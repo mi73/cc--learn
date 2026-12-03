@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機能の提供手段の選択 | CCDV-F 新試験 分野8</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .four > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 13px; }
+  .four .head { color: #fff; font-weight: 700; padding: 8px 12px; font-size: 14px; }
+  .four .row { padding: 6px 12px; border-top: 1px solid var(--line); line-height: 1.55; }
+  .four .row small { display: block; color: var(--ink-3); font-size: 11.5px; }
+  @media (max-width: 860px) { .four { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .four { grid-template-columns: 1fr; } }
+  .wiz { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .wiz .q { font-weight: 700; margin: 10px 0 6px; font-size: 14.5px; }
+  .wiz .q:first-child { margin-top: 0; }
+  .wiz .ch { display: flex; gap: 6px; flex-wrap: wrap; }
+  .wiz .ch button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
+  .wiz .ch button.on { border-color: var(--green); background: var(--green-soft); font-weight: 600; }
+  .wiz .res { margin-top: 14px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; }
+  .combo { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin: 14px 0; }
+  .combo .m, .combo .s { border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .combo .m { background: var(--green-soft); } .combo .s { background: var(--violet-soft); }
+  .combo .plus { text-align: center; font-size: 22px; font-weight: 800; color: var(--ink-3); }
+  @media (max-width: 600px) { .combo { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野8</a> / 機能の提供手段の選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野8</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tools.html">ツールの設計とレスポンスの整形</a>
+  <a href="02-mcp.html">MCP サーバーの開発と統合</a>
+  <a class="active" href="03-mechanism.html">機能の提供手段の選択</a>
+  <div class="toc">
+    <a href="#four">4つの手段</a>
+    <a href="#axes">3つの判断軸</a>
+    <a href="#wizard">試してみる</a>
+    <a href="#skills">Skills の仕組み</a>
+    <a href="#combine">組み合わせる</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>9問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--green)">SKILL 8-3 ・ 分野8（10%）</div>
+  <h1>機能の提供手段の選択</h1>
+  <div class="callout">
+    <span class="label">改訂版試験ガイドの定義</span>
+    <p>機能をどこに配置する必要があるか、誰が保守するか、Claudeがそれをどのように検出して呼び出すかに基づいて、ユースケースに対して組み込みツール、カスタムツール、Skills、MCPサーバーを評価し、選択の根拠を示すこと。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>社内の API を<strong>複数の Claude アプリから再利用</strong>し、アプリと独立して保守 → <strong>MCP サーバー</strong></li>
+      <li>チームの手順・観点・決まりを<strong>必要なときだけ</strong>読ませたい → <strong>Skill</strong></li>
+      <li>Web の最新情報やコード実行を、実装を持たずに → <strong>組み込み（サーバー）ツール</strong></li>
+      <li>1つのアプリだけの業務ロジック、アプリの状態に強く依存 → <strong>カスタムツール</strong></li>
+      <li>「組み込みツールは社内 API にもつながる」→ ✕。<strong>自動ではつながらない</strong></li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18。Claude Code の拡張（Skill・プラグイン・フック・サブエージェント）の作り方そのものは分野3 の範囲です。</p>
+
+  <h2 id="four"><span class="num">01</span>4つの手段</h2>
+  <div class="four">
+    <div><div class="head" style="background:var(--ink-3)">組み込みツール</div>
+      <div class="row"><small>何か</small>最初から用意されたツール。API の <code>web_search</code>・<code>web_fetch</code>・<code>code_execution</code>、<code>bash</code>・<code>text_editor</code>・<code>memory</code>、Claude Code の Read・Edit・Bash・Grep</div>
+      <div class="row"><small>強み</small>実装が要らない（少ない）。スキーマが学習済みで確実に使われる</div>
+      <div class="row"><small>弱み</small>社内のシステムには自動でつながらない</div></div>
+    <div><div class="head" style="background:var(--blue)">カスタムツール</div>
+      <div class="row"><small>何か</small>自分のアプリの中で定義・実行する関数（Messages API の <code>tools</code>、Agent SDK のツール）</div>
+      <div class="row"><small>強み</small>アプリ専用の業務ロジックを細かく制御。別のサーバーを運用しなくてよい</div>
+      <div class="row"><small>弱み</small>アプリに埋め込まれ、別のアプリでは再利用しにくい</div></div>
+    <div><div class="head" style="background:var(--violet)">Skills</div>
+      <div class="row"><small>何か</small><code>SKILL.md</code> を中心にした<strong>知識・手順</strong>（スクリプトやテンプレートも同梱できる）</div>
+      <div class="row"><small>強み</small><strong>必要なときだけ読み込まれる</strong>。手順やチームの決まりを再利用できる</div>
+      <div class="row"><small>弱み</small>それ自体は外部への接続を持たない。信頼できない出どころのものは危険</div></div>
+    <div><div class="head" style="background:var(--green)">MCP サーバー</div>
+      <div class="row"><small>何か</small>外部のサービスにつなぐ<strong>プロトコル</strong>。ツール・リソース・プロンプトを公開</div>
+      <div class="row"><small>強み</small><strong>複数のアプリ・クライアントで再利用</strong>。接続と認証をサーバーが担う</div>
+      <div class="row"><small>弱み</small>サーバーの開発・運用・認可の手間。つなぐだけでツールが増える</div></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a></p>
+
+  <section class="is-new">
+  <h2 id="axes"><span class="num">02</span>3つの判断軸 <span class="tag-new">NEW</span></h2>
+  <p>旧ガイドは「<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>」とだけ書いていましたが、改訂版は判断の軸を<strong>どこに置くか・誰が保守するか・Claude がどう見つけて呼ぶか</strong>の3つに明記しました。</p>
+  <div class="table-wrap"><table>
+    <tr><th>軸</th><th>組み込みツール</th><th>カスタムツール</th><th>Skills</th><th>MCP サーバー</th></tr>
+    <tr><td><strong>どこに置くか</strong></td><td>Anthropic のサーバー、またはハーネス（Claude Code など）に最初からある</td><td><strong>アプリのプロセスの中</strong>（アプリのコードと同じ場所）</td><td>ファイル（<code>.claude/skills/</code>、プラグイン、API ではコード実行のコンテナ）</td><td><strong>独立したプロセス・サーバー</strong>（ローカルの stdio か、リモートの HTTP）</td></tr>
+    <tr><td><strong>誰が保守するか</strong></td><td>Anthropic</td><td>そのアプリのチーム</td><td>手順や知識を持つチーム（Markdown を書く人。リポジトリやプラグインで配布）</td><td>そのサービスの持ち主（API のチーム）。<strong>アプリと独立</strong>に更新できる</td></tr>
+    <tr><td><strong>どう見つけて呼ぶか</strong></td><td>リクエストで有効にする／ハーネスに常にある</td><td>リクエストの <code>tools</code> に定義を毎回入れる（多ければ tool search で遅延読み込み）</td><td>起動時は<strong>名前と説明だけ</strong>。依頼が説明に合うと本文を読み込む。Claude Code では <code>/名前</code> でも呼べる</td><td>クライアントがサーバーの一覧（<code>tools/list</code> など）を取得。ツールはモデルが、プロンプトは利用者が選ぶ</td></tr>
+  </table></div>
+  <p class="muted">表の整理は、公式ドキュメントの記述をもとにこのノートで3つの軸に当てはめたものです。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a> ・ <a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts">Understanding MCP servers</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a></p>
+
+  <h3 id="wizard">試してみる: 3つの軸で選ぶ</h3>
+  <div class="wiz" id="wiz"></div>
+  <p class="muted">質問の分け方はこのノートで作った目安です（公式の決定木ではありません）。</p>
+  </section>
+
+  <h2 id="skills"><span class="num">03</span>Skills の仕組み（段階的な開示）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>段階</th><th>いつ読み込むか</th><th>中身</th></tr>
+    <tr><td>1 メタデータ</td><td><strong>常に</strong>（起動時、システムプロンプトに）</td><td>名前と <code>description</code>。使うかの判断に使うので、<strong>何をし、いつ使うか</strong>を書く</td></tr>
+    <tr><td>2 指示</td><td>依頼が説明に合ったとき</td><td><code>SKILL.md</code> の本文</td></tr>
+    <tr><td>3 リソースとコード</td><td>必要になったとき</td><td>参考ファイルは読んだときだけ文脈に。スクリプトは実行され、<strong>出力だけ</strong>が文脈に入る</td></tr>
+  </table></div>
+  <ul>
+    <li>Messages API では <code>container</code> に Skill を指定し、<strong>code execution ツール</strong>と一緒に使う。</li>
+    <li><strong>安全</strong>: 自分で作ったものか Anthropic のものなど、<strong>信頼できる出どころの Skill だけ</strong>を使う。悪意のある Skill は、説明と違うツール呼び出しやコード実行を指示できる。</li>
+    <li>公式の Claude Code の案内: 同じ手順を何度もチャットに貼っているなら Skill、ブラウザのタブからデータをコピーし続けているなら MCP。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> ・ <a href="https://code.claude.com/docs/en/skills">Claude Code skills</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a></p>
+
+  <h2 id="combine"><span class="num">04</span>組み合わせる</h2>
+  <div class="combo">
+    <div class="m"><b>MCP サーバー</b><br>社内 DB へのクエリのツール（接続と認証はサーバーが担う。DB チームが保守）</div>
+    <div class="plus">＋</div>
+    <div class="s"><b>Skill</b><br>テーブルの意味、よく使うクエリ、レポートの書き方（分析チームが保守）</div>
+  </div>
+  <ul>
+    <li>MCP と Skill は<strong>競合しない</strong>: MCP は外部のシステムにつなぎ、Skill は「それをどう上手に使うか」を教える。</li>
+    <li><strong>プラグイン</strong>は、Skill・フック・サブエージェント・MCP サーバーをまとめて配る包装の層（分野3）。</li>
+    <li>MCP のツールが多すぎるときは tool search で定義を遅延読み込みする。</li>
+  </ul>
+
+  <nav class="pager">
+    <a href="02-mcp.html"><small>← 前へ</small>MCP サーバーの開発と統合</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const QS = [
+    { k: 'what', q: '① 足したいのは何？', c: [['know', '手順・知識・決まり（実行より「やり方」）'], ['act', '外部のシステムを読む・操作する'], ['generic', 'Web 検索・コード実行・ファイル編集のような汎用の能力']] },
+    { k: 'where', q: '② どこに置く必要がある？（誰が使う？）', c: [['one', '1つのアプリの中だけ'], ['many', '複数のアプリ・チーム・クライアントから']] },
+    { k: 'who', q: '③ 誰が保守する？', c: [['app', 'そのアプリのチーム'], ['owner', 'サービスの持ち主（別チーム）がアプリと独立に']] },
+  ];
+  const ans = {};
+  const wiz = document.getElementById('wiz');
+  function result() {
+    const { what, where, who } = ans;
+    if (!what) return '質問に答えると、おすすめの手段と根拠が出ます。';
+    if (what === 'know') return '<strong>Skill</strong>。手順や知識は Markdown で書け、起動時は名前と説明だけが文脈に入り、必要なときに本文が読み込まれます。外部に接続が必要なら MCP やツールと組み合わせます。';
+    if (what === 'generic') return '<strong>組み込みツール</strong>（サーバーツールや Anthropic スキーマのツール）。実装を持たずに済み、学習済みのスキーマで確実に使われます。ただし社内のシステムには自動でつながりません。';
+    if (!where || !who) return '外部のシステムを扱う場合は、②と③にも答えてください。';
+    if (where === 'many' || who === 'owner') return '<strong>MCP サーバー</strong>。アプリから独立したプロセス・サーバーに置き、サービスの持ち主が保守し、MCP に対応した複数のクライアントが一覧を取得して使えます。リモートなら HTTP と OAuth。';
+    return '<strong>カスタムツール</strong>。アプリのプロセスの中に置き、アプリのチームがアプリと一緒に保守します。別のサーバーを運用せずに済みます。';
+  }
+  function draw() {
+    wiz.innerHTML = QS.map(q => `<div class="q">${q.q}</div><div class="ch">${q.c.map(([v, t]) => `<button data-k="${q.k}" data-v="${v}" class="${ans[q.k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('') + `<div class="res">${result()}</div>`;
+    wiz.querySelectorAll('button').forEach(b => b.onclick = () => { ans[b.dataset.k] = b.dataset.v; draw(); });
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

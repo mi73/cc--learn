@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スケールとスループットの管理 | CCDV-P 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .lim td:first-child { white-space: nowrap; font-weight: 600; }
+  .calc { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .calc .in { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; margin-bottom: 14px; }
+  .calc .in label { display: grid; gap: 3px; font-size: 13px; color: var(--ink-2); }
+  .calc .in input { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .calc h4 { margin: 4px 0 6px; font-size: 13px; color: var(--ink-3); }
+  .calc .bars { display: grid; gap: 8px; }
+  .calc .bar { display: grid; grid-template-columns: 70px 1fr 150px; gap: 10px; align-items: center; font-size: 13.5px; }
+  .calc .track { height: 14px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .calc .track i { display: block; height: 100%; background: var(--p-teal); border-radius: 99px; transition: width .2s; }
+  .calc .track i.hot { background: var(--amber); } .calc .track i.over { background: var(--red); }
+  .calc .verdict { margin-top: 12px; font-size: 14px; }
+  @media (max-width: 640px) { .calc .bar { grid-template-columns: 60px 1fr; } .calc .bar span:last-child { grid-column: 1 / -1; } }
+  .q3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .q3 .card h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .q3 .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 760px) { .q3 { grid-template-columns: 1fr; } }
+  .pipe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0; font-size: 13.5px; }
+  .pipe span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .pipe .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+  .tenant { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; font-size: 13.5px; }
+  .tenant div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+  .tenant b { display: block; color: var(--p-teal); }
+  @media (max-width: 700px) { .tenant { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .lim td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野2</a> / スケールとスループットの管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-reliability.html">Claude サービスの信頼性エンジニアリング</a>
+  <a class="active" href="02-throughput.html">スケールとスループットの管理</a>
+  <div class="toc">
+    <a href="#limits">どの制約に当たっているか</a>
+    <a href="#calc">制約の計算機</a>
+    <a href="#queue">キューとバックプレッシャー</a>
+    <a href="#batch">バッチのパイプライン</a>
+    <a href="#tenant">マルチテナントのクォータと分離</a>
+    <a href="#capacity">キャパシティの計画</a>
+  </div>
+  <a href="03-mcp-change.html">本番環境の MCP と変更管理</a>
+  <a href="04-retrieval.html">大規模な検索と知識グラウンディング</a>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 2-2 ・ 分野2（20%）</div>
+  <h1>スケールとスループットの管理</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>大量の Claude <span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>に対するレート制限戦略、キューイングとバックプレッシャー、バッチパイプラインの設計、マルチ<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>の<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>と分離、キャパシティプランニングを分析し、制約となっている要因がレート制限、トークン<span class="term" tabindex="0" data-tip="一定時間に処理できる量（1分あたりのリクエスト数やトークン数など）">スループット</span>、バッチの経済性のいずれであるかを特定する。</p>
+    <p class="muted" style="margin-bottom:0">英語: Scale and throughput management ／ トークンバケット（使った分の枠が、決まった時刻にまとめてではなく少しずつ連続的に回復する方式）と RPM・ITPM・OTPM（1分あたりのリクエスト数・入力トークン数・出力トークン数）の基本は <a href="../../ccdv-f/2026-12/domain2/04-resilience.html#rate">CCDV-F 2-4</a>、バッチの基本は <a href="../../ccdv-f/2026-12/domain2/01-api.html#batch">CCDV-F 2-1</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>詰まりの原因が<strong>リクエストの数</strong>か、<strong>入力・出力のトークン</strong>か、<strong>急な増加</strong>か、<strong>支出の上限</strong>か、<strong>バッチにすべき処理をリアルタイムで流していること</strong>か。</li>
+      <li>原因に<strong>効く</strong>手を選ぶ（RPM が原因ならリクエストをまとめる、ITPM ならキャッシュ、急な増加なら均す）。</li>
+      <li>1つのテナントの急増が、<strong>他のテナントを巻き込まない</strong>仕組み。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a>、<a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a>、<a href="https://platform.claude.com/docs/en/manage-claude/rate-limits-api">Rate Limits API</a>、<a href="https://platform.claude.com/docs/en/api/service-tiers">Service tiers</a></p>
+
+  <h2 id="limits"><span class="num">01</span>どの制約に当たっているか</h2>
+  <div class="table-wrap lim"><table>
+    <tr><th>制約</th><th>単位・見分け方</th><th>効く手</th><th>効かない手</th></tr>
+    <tr><td>RPM</td><td>リクエスト数／分。429 のメッセージがどの上限かを示す。<code>anthropic-ratelimit-requests-remaining</code></td><td>小さなリクエストをまとめる、同時の送信を絞る、急がない分をバッチへ</td><td>プロンプトを短くする</td></tr>
+    <tr><td>ITPM</td><td>入力トークン／分。<strong>キャッシュから読んだトークンは数えない</strong>（キャッシュに書いた分と、キャッシュしていない分は数える）</td><td>共通の前置きをキャッシュする、不要な文脈を削る</td><td>共通の前置きがないリクエストをまとめる（それぞれの入力の合計は変わらない。共通の前置きがあるならまとめると重複は減るが、キャッシュのほうが応答を待たせずに効く）</td></tr>
+    <tr><td>OTPM</td><td>出力トークン／分（実際に生成した量）</td><td>出力を短くする指示・形式、effort の調整</td><td><code>max_tokens</code> を下げる（実際の生成量で数えるので効かない）</td></tr>
+    <tr><td>ramp 制限</td><td>急な増加。<code>error_code: ramp_limit_exceeded</code>。上限より下でも起きる</td><td>成功する量で保ち、1分に1段ずつ増やす。一括の処理は低い速度で均す</td><td>ティアを上げるまで待つ</td></tr>
+    <tr><td>支出の上限</td><td>ティアの月の上限: 429 で <code>retry-after</code> なし／自分で決めた上限: 400</td><td>上限を見直す</td><td>再試行</td></tr>
+    <tr><td>ワークスペースの上限</td><td>組織より低く設定したワークスペースごとの上限</td><td>テナントの割り当てを見直す</td><td>組織の上限を上げるだけ（ワークスペースの上限が先に当たる）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（About rate limits ／ Spend limits ／ Cache-aware ITPM ／ Ramp limits ／ Setting lower limits for workspaces ／ Response headers）（2026-11-18 確認）。OTPM が実際の生成量で数えられる点は <a href="../../ccdv-f/2026-12/domain2/04-resilience.html#rate">CCDV-F 2-4</a> の整理と同じです。</p>
+
+  <h2 id="calc"><span class="num">02</span>🧮 制約の計算機</h2>
+  <p>ピークの1分あたりの流量と、仮の上限を入れて、どの制約が先に当たるかを見ます（自作の簡略計算。実際の上限はコンソールの Rate limits ページか Rate Limits API で確かめる）。</p>
+  <div class="calc" id="calc-demo">
+    <div class="in">
+      <label>ピークのリクエスト数（/分）<input type="number" id="c-rpm" value="800" min="0"></label>
+      <label>1リクエストの平均入力トークン<input type="number" id="c-in" value="12000" min="0"></label>
+      <label>そのうちキャッシュから読む割合（%）<input type="number" id="c-cache" value="0" min="0" max="100"></label>
+      <label>1リクエストの平均出力トークン<input type="number" id="c-out" value="400" min="0"></label>
+      <label>上限 RPM（仮）<input type="number" id="c-lrpm" value="4000" min="1"></label>
+      <label>上限 ITPM（仮）<input type="number" id="c-litpm" value="4000000" min="1"></label>
+      <label>上限 OTPM（仮）<input type="number" id="c-lotpm" value="800000" min="1"></label>
+    </div>
+    <h4>使用率（上限に対する割合）</h4>
+    <div class="bars" id="c-bars"></div>
+    <div class="verdict" id="c-verdict"></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 試してみる</span>
+    <p>初期値では ITPM が上限を超えます。キャッシュから読む割合を 80% にすると、同じ流量でも収まります。次に出力を 3,000 にすると、今度は OTPM が詰まります。<strong>効く手は、詰まっている制約によって違う</strong>ことを確かめてください。</p>
+  </div>
+
+  <h2 id="queue"><span class="num">03</span>キューとバックプレッシャー（一般知識）</h2>
+  <p>上限を超える流量を、上流に押し返す（バックプレッシャー）か、順番に流すか、落とすかを決めます。以下は <span class="term" tabindex="0" data-tip="SRE（Site Reliability Engineering）: ソフトウェアの手法で運用と信頼性を扱う考え方。Google が広めた">SRE</span> の一般知識に、Claude の上限の性質を当てはめた整理です。</p>
+  <div class="q3">
+    <div class="card"><h3>上限のあるキュー</h3><p>キューの長さに上限を付ける。いっぱいなら受け付けを断る（「混雑しています」）。無限のキューは、待ち時間が延び続けて誰の役にも立たない。</p></div>
+    <div class="card"><h3>クライアント側の流量制御</h3><p>API と同じトークンバケットを手元で持ち、ITPM・OTPM の残りに合わせて送る。ヘッダーの残量で調整する。429 を受けたら同時の数を下げ、成功が続いたら少しずつ上げる。</p></div>
+    <div class="card"><h3>優先度のクラス</h3><p>画面の前で待つ対話を最優先、次に内部のツール、急がない一括処理は最後かバッチへ。詰まったら下のクラスから落とす。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 一括の処理を一斉に流さない</span>
+    <p>公式は ramp 制限への対策として、スケジュールや一括の処理は<strong>低い速度で始めて均等に</strong>送るよう勧めています。夜間に溜めた処理を朝に一斉に流すと、上限の内側でも 429 になります。Batches API は ramp 制限の対象外です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Ramp limits ／ Response headers）（2026-11-18 確認）。キューの設計は一般知識です。</p>
+
+  <h2 id="batch"><span class="num">04</span>バッチのパイプライン</h2>
+  <div class="pipe"><span>入力を分割（10万件 or 256 MB まで）</span><span class="a">→</span><span><code>custom_id</code> を付けて投入</span><span class="a">→</span><span>状態を確認（多くは1時間以内、最大24時間）</span><span class="a">→</span><span>結果を <code>custom_id</code> で突き合わせ</span><span class="a">→</span><span>errored・expired を再投入</span></div>
+  <div class="table-wrap"><table>
+    <tr><th>性質</th><th>設計への影響</th></tr>
+    <tr><td>料金は通常の<strong>50%</strong>。キャッシュの割引と重ねられる</td><td>急がない大量処理の経済性が大きく変わる。バッチは5分より長くかかりうるので、<strong>1時間のキャッシュ</strong>が勧められている</td></tr>
+    <tr><td>結果の順番は保証されない</td><td>必ず <code>custom_id</code> で対応づける（1〜64文字、英数字・ハイフン・下線）</td></tr>
+    <tr><td><code>errored</code>・<code>canceled</code>・<code>expired</code> は課金されない</td><td>errored は原因（無効なリクエストか内部エラーか）を見て直してから再投入。expired（24時間以内に処理されなかった）はそのまま再投入</td></tr>
+    <tr><td>結果は作成から<strong>29日</strong>で取れなくなる</td><td>終わったらすぐ取得して保存する</td></tr>
+    <tr><td>独自のレート制限（<span class="term" tabindex="0" data-tip="API などで、リクエストを送る先の URL">エンドポイント</span>の RPM、処理待ちのリクエスト数）。ramp 制限の対象外</td><td>リアルタイムの上限を圧迫しない。処理待ちの上限に合わせて投入の量を調整する</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ バッチの経済性が制約のとき</span>
+    <p>「毎晩の 50 万件の分類がリアルタイムの API で 429 を出し、昼の対話のトラフィックまで遅くしている」→ 原因は上限ではなく、<strong>待てる処理をリアルタイムで流していること</strong>。バッチに移せば半額になり、リアルタイムの上限も空きます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a>（Batch limitations ／ Pricing ／ Batch results ／ Prompt caching with Message Batches）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Message Batches API ／ Ramp limits）（2026-11-18 確認）</p>
+
+  <h2 id="tenant"><span class="num">05</span>マルチテナントのクォータと分離</h2>
+  <p>レート制限は<strong>組織単位</strong>です。1つのテナントの急増が全テナントを止める「うるさい隣人」を防ぐには、2つの層で分けます。</p>
+  <div class="tenant">
+    <div><b>① ワークスペースで分ける</b>ワークスペースごとに支出とレートの上限（RPM・ITPM・OTPM ごと）を設定できる。組織の上限は常に効く。既定のワークスペースには支出の上限を付けられない。組織あたり既定で100まで</div>
+    <div><b>② <span class="term" tabindex="0" data-tip="複数のサービスへの入り口をまとめる中継点。認証・利用量の管理・振り分けを一か所で行う">ゲートウェイ</span>で分ける</b>自前のゲートウェイで、テナントごとのトークンバケットと優先度を持つ（一般知識）。Rate Limits API で設定済みの上限を起動時と定期的に読み、値を手で書かない</div>
+    <div><b>③ データも分ける</b>プロンプトキャッシュはワークスペースごとに分離（Claude API など）。Files API のファイルもワークスペース単位。テナントの分離をワークスペースで行う理由になる</div>
+  </div>
+  <ul>
+    <li><strong>コストの配分</strong>: Usage and Cost API で、ワークスペースや API キーごとに集計する。Managed Agents のセッションは <code>agent_id</code>・<code>session_id</code> でも集計できる。</li>
+    <li>ワークスペースの上限は、組織の上限を超えて足し合わせても、<strong>組織の上限が優先</strong>される。全テナントの合計が組織の上限を超える設定は、同時に使われると守れない。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a>（How workspaces work）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Setting lower limits for workspaces）・ <a href="https://platform.claude.com/docs/en/manage-claude/rate-limits-api">Rate Limits API</a>・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（キャッシュの分離）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Session observability</a>（2026-11-18 確認）</p>
+
+  <h2 id="capacity"><span class="num">06</span>キャパシティの計画（一般知識）</h2>
+  <ol>
+    <li><strong>ピーク</strong>の流量で見積もる（平均ではない）。季節・時間帯の波を含める。</li>
+    <li>必要な ITPM ＝ ピークの RPM × 1件の（キャッシュから読む分を除いた）入力トークン。OTPM ＝ ピークの RPM × 実際の出力トークン。</li>
+    <li>余裕（例: 30%）を足し、ティアやワークスペースの上限と比べる。足りないものだけ手を打つ（上限の引き上げの申請、キャッシュ、バッチへの移動）。</li>
+    <li>モデルを替えると、トークン化や出力の長さが変わり、見積もりも変わる。モデルの移行の前に測り直す。</li>
+  </ol>
+  <div class="callout warn">
+    <span class="label">⚠ Priority Tier はレガシー</span>
+    <p>サービスティアはレガシー扱いで、Priority Tier の容量の契約は<strong>新規購入できなくなりました</strong>（既存の契約は期間の終わりまで使える）。保証された容量が要る場合は営業への相談、と公式にあります。古い資料の「Priority Tier で過負荷を避ける」という前提には注意します。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/service-tiers">Service tiers</a>（2026-11-18 確認）。見積もりの手順は一般知識です。</p>
+
+  <nav class="pager">
+    <a href="01-reliability.html"><small>← 前へ</small>Claude サービスの信頼性エンジニアリング</a>
+    <a class="next" href="03-mcp-change.html"><small>次へ →</small>本番環境の MCP と変更管理</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 制約の計算機（自作の簡略計算） ----
+(() => {
+  const ids = ['c-rpm', 'c-in', 'c-cache', 'c-out', 'c-lrpm', 'c-litpm', 'c-lotpm'];
+  const v = id => Math.max(0, +document.getElementById(id).value || 0);
+  function run() {
+    const rpm = v('c-rpm'), inp = v('c-in'), cache = Math.min(100, v('c-cache')) / 100, out = v('c-out');
+    const itpm = rpm * inp * (1 - cache), otpm = rpm * out;
+    const rows = [
+      ['RPM', rpm, v('c-lrpm') || 1],
+      ['ITPM', itpm, v('c-litpm') || 1],
+      ['OTPM', otpm, v('c-lotpm') || 1],
+    ];
+    document.getElementById('c-bars').innerHTML = rows.map(([n, use, lim]) => {
+      const p = use / lim * 100;
+      return `<div class="bar"><b>${n}</b><div class="track"><i class="${p > 100 ? 'over' : p > 70 ? 'hot' : ''}" style="width:${Math.min(p, 100)}%"></i></div><span>${Math.round(use).toLocaleString()} / ${lim.toLocaleString()}（${Math.round(p)}%）</span></div>`;
+    }).join('');
+    const worst = rows.map(r => [r[0], r[1] / r[2]]).sort((a, b) => b[1] - a[1])[0];
+    const tips = {
+      RPM: 'RPM が詰まっています。小さなリクエストをまとめる、同時の送信を絞る、急がない分をバッチへ。プロンプトを短くしても効きません。',
+      ITPM: 'ITPM が詰まっています。共通の前置きをキャッシュする（読んだ分は ITPM に数えない）、不要な文脈を削る。共通の前置きがないリクエストは、まとめても入力の合計が変わりません（前置きがあるなら重複は減りますが、まとめるには待たせることになるので、先にキャッシュを考えます）。',
+      OTPM: 'OTPM が詰まっています。出力を短くする指示や形式、effort の調整。max_tokens を下げても、実際の生成量で数えるので効きません。',
+    };
+    document.getElementById('c-verdict').textContent = worst[1] > 1 ? '✕ ' + tips[worst[0]] : worst[1] > 0.7 ? `△ 収まっていますが、${worst[0]} の余裕が30%を切っています。ピークの波と急な増加（ramp 制限）に注意。` : '✓ どの制約にも余裕があります。急に増やすときは ramp 制限に注意。';
+  }
+  ids.forEach(id => document.getElementById(id).addEventListener('input', run));
+  run();
+})();
+</script>
+</body>
+</html>

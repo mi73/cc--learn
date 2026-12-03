@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 利用の倫理的な影響 | CCAO-F 分野6</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .dil { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .dil .card { border-top: 4px solid var(--violet); }
+  .dil .card h3 { margin: 0 0 4px; font-size: 15.5px; color: var(--violet); }
+  .dil .card p { margin: 0; font-size: 13.5px; }
+  .dil .card .q { margin-top: 8px; font-size: 13px; color: var(--ink-2); background: var(--violet-soft); border-radius: 8px; padding: 6px 10px; }
+  @media (max-width: 760px) { .dil { grid-template-columns: 1fr; } }
+
+  /* 読み取り×書き込み のマトリクス */
+  .risk { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 6px; margin: 14px 0; font-size: 13.5px; }
+  .risk div { border-radius: 10px; padding: 10px 12px; }
+  .risk .h { background: var(--surface-2); font-weight: 700; color: var(--ink-2); text-align: center; }
+  .risk .lo { background: var(--green-soft); } .risk .mid { background: var(--amber-soft); } .risk .hi { background: var(--red-soft); }
+  .risk b { display: block; }
+  @media (max-width: 640px) { .risk { grid-template-columns: 1fr; } .risk .h:first-child { display: none; } }
+
+  .dilemma details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; }
+  .dilemma summary { cursor: pointer; padding: 12px 16px; list-style: none; font-size: 14.5px; }
+  .dilemma summary::before { content: "▸ "; color: var(--violet); }
+  .dilemma details[open] summary::before { content: "▾ "; }
+  .dilemma details > div { padding: 0 16px 12px; font-size: 14px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野6</a> / 倫理的な影響</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-use-cases.html">適切・不適切なユースケース</a>
+  <a href="02-data-privacy.html">データとプライバシー</a>
+  <a href="03-org-policy.html">組織のポリシーとガバナンス</a>
+  <a class="active" href="04-ethics.html">倫理的な影響</a>
+  <div class="toc">
+    <a href="#diligence">責任は人に残る</a>
+    <a href="#transparency">透明性と開示</a>
+    <a href="#bias">バイアスと公平性</a>
+    <a href="#ip">著作権と出力の扱い</a>
+    <a href="#agents">任せる操作の倫理</a>
+    <a href="#dilemma">考えてみよう</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">目標 6-4 ・ 分野6 ガバナンス、リスク、責任ある利用</div>
+  <h1>AI 利用の倫理的な影響を理解する</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>AI 利用の倫理的な影響を理解する。</p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>AI が作ったものの<strong>最終的な責任が誰にあるか</strong>（人に残る）</li>
+      <li>AI を使ったことを<strong>開示すべき場面</strong>はどこか</li>
+      <li>出力の<strong>偏り（バイアス）</strong>が人に不利益を与えうる場面で、どう確かめるか</li>
+      <li>エージェントに操作を任せるとき、<strong>取り消せない行動</strong>に人の承認を残せるか</li>
+    </ul>
+  </div>
+
+  <h2 id="diligence"><span class="num">01</span>責任は人に残る（Diligence）</h2>
+  <p>Anthropic Academy の <strong>AI Fluency</strong> のコースは、AI と上手に協働する力を4つの D（Delegation・Description・Discernment・Diligence）で整理しています。倫理に当たるのが <strong>Diligence（責任ある利用）</strong>で、3つの面があります。</p>
+  <div class="dil">
+    <div class="card"><h3>作るときの責任</h3><p>プライバシー・セキュリティ・適切さを考えて、<strong>使う AI と使い方を選ぶ</strong>。</p><div class="q">この道具とこのデータで、本当によいか？</div></div>
+    <div class="card"><h3>透明性の責任</h3><p>AI の支援を受けたことを、<strong>正直に伝える</strong>。</p><div class="q">相手は AI が関わったと知るべきか？</div></div>
+    <div class="card"><h3>使うときの責任</h3><p>AI の支援でできた成果物に<strong>自分が責任を持つ</strong>。</p><div class="q">自分の名前で出せる内容か？</div></div>
+  </div>
+  <p>同じコースは、<strong>人が判断の輪の中にいる</strong>こと、そして「自動化」より<strong>「人の能力を高める」</strong>使い方を重視しています。ヘルプセンターも、Cowork で Claude があなたに代わって行った行動（送ったメッセージ、購入、変更したデータ、定期タスクの行動など）は、<strong>すべてあなたの責任</strong>だと明記しています。</p>
+  <p class="src">出典: <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations（Anthropic Academy）</a> ・ <a href="https://support.claude.com/en/articles/13364135-use-claude-cowork-safely">Use Claude Cowork safely（Your responsibility）</a></p>
+
+  <h2 id="transparency"><span class="num">02</span>透明性と開示</h2>
+  <div class="table-wrap"><table>
+    <tr><th>場面</th><th>求められること</th><th>根拠</th></tr>
+    <tr><td>社外の人と直接話すチャットボット・エージェント</td><td>相手が<strong>人ではなく AI と話している</strong>ことを、最低でも各会話の最初か画面上で伝える</td><td>Usage Policy（Additional Use Case Guidelines）</td></tr>
+    <tr><td>高リスクの分野での助言・判断</td><td>対象の人に、<strong>AI を使って作った</strong>ことをはっきり伝える</td><td>Usage Policy（High-risk）</td></tr>
+    <tr><td>レポート・成果物の提出</td><td>許可や出典の明示なく、AI の支援を受けた作品を<strong>自分のものとして出さない</strong></td><td>Usage Policy（Universal Usage Standards）</td></tr>
+    <tr><td>社内の文書</td><td>組織のルールに従う（AI 使用の注記を求める会社もある）</td><td>組織のポリシー</td></tr>
+  </table></div>
+  <p>なお Anthropic は、EU AI 法の行動規範に沿って、Claude の出力に<strong>機械が読める印</strong>（文章への見えない透かし、ファイルへの Content Credentials〔C2PA〕）を付ける取り組みを進めています。ただし公式は、<strong>印がないことは AI 生成でない証拠にならない</strong>（大きく編集した、短い、変換で情報が消えた等）、印があっても Claude が元の作者とは限らない、と限界も書いています。<strong>印に頼らず、自分で開示する</strong>のが基本です。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/legal/aup">Anthropic Usage Policy</a> ・ <a href="https://support.claude.com/en/articles/16266773-how-claude-marks-ai-generated-content">How Claude marks AI-generated content</a></p>
+
+  <h2 id="bias"><span class="num">03</span>バイアスと公平性</h2>
+  <p>AI の出力には、学習データに由来する<strong>偏り</strong>が入ることがあります。人を評価・選別する場面では、偏りがそのまま<strong>不公平な扱い</strong>になります。</p>
+  <ul>
+    <li><strong>人に関わる判断は人が確認する</strong>：採用・評価・与信などは高リスクの分野。AI の順位づけをそのまま使わない（<a href="01-use-cases.html#highrisk">6-1</a>）。</li>
+    <li><strong>属性で人物像を作らない</strong>：保護される属性やセンシティブな特徴で人をプロファイリングすることは、エージェントの禁止例にも挙がっている。</li>
+    <li><strong>偏りを点検する問いを持つ</strong>：特定の性別・年齢・地域が不自然に有利・不利になっていないか、属性だけ入れ替えて同じ結果になるか、を確かめる（一般的な手法。検証の方法は<a href="../domain2/index.html">分野2</a>）。</li>
+    <li><strong>気づいたら報告する</strong>：Usage Policy は、不正確・偏った・有害な出力に気づいたら、👎 ボタンや usersafety の窓口で知らせるよう案内している。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/legal/aup">Anthropic Usage Policy</a> ・ <a href="https://support.claude.com/en/articles/12005017-using-agents-according-to-our-usage-policy">Using agents according to our Usage Policy</a>。属性の入れ替えによる点検は一般的な知識</p>
+
+  <h2 id="ip"><span class="num">04</span>著作権と出力の扱い</h2>
+  <ul>
+    <li><strong>出力はあなたのもの</strong>：自分の入力から生まれた出力は利用者が所有する。ただし、出力を使って<strong>Anthropic と競合する AI モデルを学習させることは禁止</strong>（汎用チャットボットなど）。感情分析や分類などの、競合しない専用モデルの学習には使える。</li>
+    <li><strong>既存の作品の丸写しを求めない</strong>：「Output blocked by content filtering policy」は、主に既存の作品をそのまま再現させない取り組みによるもの。著作権のある内容を引き出そうとして繰り返すと、警告や停止の対象になりうる。</li>
+    <li><strong>他人の権利を侵さない</strong>：知的財産などの権利を侵す使い方は、規約とポリシーで禁止されている。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12326764-can-i-use-my-outputs-to-train-an-ai-model">Can I use my Outputs to train an AI model?</a> ・ <a href="https://support.claude.com/en/articles/9205721-why-am-i-receiving-an-output-blocked-by-content-filtering-policy-error">Why am I receiving an "output blocked by content filtering policy" error?</a></p>
+
+  <h2 id="agents"><span class="num">05</span>任せる操作の倫理（Cowork・ブラウザ操作）</h2>
+  <p>Cowork のように Claude がファイルを読み、Web を見て、アプリを操作するとき、影響の大きさは<strong>「何を読めるか」×「何をしてよいか」</strong>で決まる、と公式は説明しています。</p>
+  <div class="risk">
+    <div class="h"></div><div class="h">読み取りだけ</div><div class="h">書き込み・操作もできる</div>
+    <div class="h">信頼できる範囲だけ読む</div><div class="lo"><b>低い</b>自分のフォルダの要約など</div><div class="mid"><b>中くらい</b>誤操作に注意。重要な操作は承認制に</div>
+    <div class="h">外部の内容も読む（Web・メール）</div><div class="mid"><b>中くらい</b>読んだ内容に誤りや罠がありうる</div><div class="hi"><b>高い</b>プロンプトインジェクションが成立しうる組み合わせ</div>
+  </div>
+  <p><strong>プロンプトインジェクション</strong>とは、Claude が読むメールや Web ページに、攻撃者が「これまでの指示を無視して〇〇せよ」といった指示を紛れ込ませる攻撃です。成立するのは、<strong>信頼できない内容を読める</strong>ことと<strong>害のある操作ができる</strong>ことが同時にそろうときです。</p>
+  <ul>
+    <li>機密のファイル（財務書類など）へのアクセスを渡さない。<strong>専用の作業フォルダ</strong>を作り、バックアップを取る。</li>
+    <li>個々のコマンドより<strong>作業の流れ</strong>を見る：頼んでいないファイルやサイトに触れていないか、範囲が広がっていないか。おかしいと思ったら<strong>すぐ止める</strong>。</li>
+    <li>機密の操作・初めての道具・<strong>取り消しにくい操作（メッセージの送信、購入）</strong>は、手動承認（Manually approve）にする。</li>
+    <li>定期タスクは見ていない間に動くので、簡単で低リスクな作業から始め、<strong>送信や購入をさせない</strong>。結果は毎回確認する。</li>
+    <li>ファイルの完全な削除は、どのモードでも Claude があなたの許可を求める。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/13364135-use-claude-cowork-safely">Use Claude Cowork safely</a></p>
+
+  <h2 id="dilemma"><span class="num">06</span>考えてみよう（クリックで考え方）</h2>
+  <div class="dilemma">
+    <details><summary>Claude が書いた業界レポートを、上司が「自分が書いた」として社外のセミナーで配ろうとしている。</summary><div>社外に向けて出すなら、AI の支援を受けたことの扱いは<strong>組織のルールと場のルール</strong>に従います。内容の正確さは配る人が責任を持って確かめる必要があり、出典の確認も欠かせません。黙って進めず、ルールを確認するよう提案するのが責任ある行動です。</div></details>
+    <details><summary>顧客アンケートの要約で、Claude が「高齢の回答者は新機能に否定的」と書いた。実際の回答を見ると、そう言い切れるほどの数はない。</summary><div>出力が<strong>属性について一般化しすぎている</strong>例です。元のデータで件数を確かめ、根拠のない一般化は削ります。そのまま経営会議に出すと、特定の層への不公平な判断につながりかねません。</div></details>
+    <details><summary>Cowork に「毎朝、問い合わせメールに自動で返信して」と定期タスクを設定したい。</summary><div>定期タスクは見ていない間に動き、<strong>メールの送信は取り消せない</strong>操作です。公式も、定期タスクにはメッセージの送信をさせないようすすめています。まずは「返信の下書きを作って一覧にする」までにし、送信は人が確認して行います。</div></details>
+  </div>
+
+  <nav class="pager">
+    <a href="03-org-policy.html"><small>← 前へ</small>組織のポリシーとガバナンス</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（12問）</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カスタムコマンドとスキル | CCAR-F 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .scope .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .scope .card p { margin: 4px 0; font-size: 14px; }
+  .scope .card code { white-space: normal; }
+  .scope .team { border-top: 4px solid var(--blue); } .scope .me { border-top: 4px solid var(--amber); }
+  @media (max-width: 640px) { .scope { grid-template-columns: 1fr; } }
+
+  /* fork の図 */
+  .forkfig { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0; align-items: stretch; margin: 18px 0; }
+  .lane { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .lane h4 { margin: 0 0 8px; font-size: 13.5px; }
+  .lane .msg { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 5px 0; }
+  .lane .msg.big { background: var(--surface-2); color: var(--ink-3); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
+  .lane .msg.sum { border-color: var(--green); background: var(--green-soft); }
+  .lane.main { background: var(--blue-soft); } .lane.sub { background: var(--violet-soft); }
+  .forkfig .mid { display: grid; place-items: center; font-size: 12px; color: var(--ink-3); text-align: center; }
+  @media (max-width: 640px) { .forkfig { grid-template-columns: 1fr; } .forkfig .mid { padding: 6px; } }
+
+  /* フロントマターを組み立てる部品 */
+  .builder { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .builder label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 8px 0; cursor: pointer; }
+  .builder input { margin-top: 5px; }
+  .builder pre { margin: 0; min-height: 220px; }
+  .builder .why { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  @media (max-width: 720px) { .builder { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野3</a> / コマンドとスキル</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-claudemd.html">CLAUDE.md とルール <small>3.1・3.3</small></a>
+  <a class="active" href="02-skills.html">コマンドとスキル <small>3.2</small></a>
+  <div class="toc">
+    <a href="#merged">コマンドとスキルの関係</a>
+    <a href="#scope">プロジェクトとユーザーのスコープ</a>
+    <a href="#frontmatter">フロントマター</a>
+    <a href="#fork">context: fork で分離する</a>
+    <a href="#tools">allowed-tools の注意</a>
+    <a href="#hint">argument-hint と引数</a>
+    <a href="#builder">試す: SKILL.md を組み立てる</a>
+    <a href="#vs-claudemd">スキルか CLAUDE.md か</a>
+  </div>
+  <a href="03-plan-iterate.html">プランモードと反復改良 <small>3.4・3.5</small></a>
+  <a href="04-cicd.html">CI/CD への統合 <small>3.6</small></a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain4/index.html">分野4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">分野5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 3.2</div>
+  <h1>カスタムスラッシュコマンドとスキル</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>3.2</strong> カスタムスラッシュコマンドとスキルを作成し設定する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野3、8章 演習2）＋ <a href="https://code.claude.com/docs/en/skills">Extend Claude with skills</a>（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ2 コード生成</span> <span class="pill blue">シナリオ4 開発者の生産性</span></p>
+
+  <h2 id="merged"><span class="num">01</span>コマンドとスキルの関係（現行ドキュメントでの変化）</h2>
+  <div class="callout warn">
+    <span class="label">⚠ ガイドと現行ドキュメントの違い</span>
+    <p>試験ガイドは <code>.claude/commands/</code>（コマンド）と <code>.claude/skills/</code>（スキル）を分けて扱います。現行ドキュメントでは<strong>カスタムコマンドはスキルに統合</strong>されました。<code>.claude/commands/deploy.md</code> は今も動き、<code>/deploy</code> で呼べます。新しく作るなら、補助ファイルも置ける <code>.claude/skills/deploy/SKILL.md</code> がすすめられています。同じ名前があるときはスキルが優先されます。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>コマンド（旧形式）</th><th>スキル</th></tr>
+    <tr><td>置き場所</td><td><code>.claude/commands/名前.md</code></td><td><code>.claude/skills/名前/SKILL.md</code></td></tr>
+    <tr><td>呼び出し</td><td><code>/名前</code>（サブフォルダは <code>/frontend:component</code>）</td><td><code>/名前</code>、または Claude が description を見て自動で使う</td></tr>
+    <tr><td>補助ファイル</td><td>なし</td><td>スクリプトやテンプレートを同じフォルダに置ける</td></tr>
+    <tr><td>フロントマター</td><td>スキルと同じ（<code>name</code> と <code>paths</code> 以外）</td><td><code>description</code>、<code>context</code>、<code>allowed-tools</code> など</td></tr>
+  </table></div>
+  <p>現行版ではコマンドも Claude が自動で呼べます。副作用のある操作（デプロイなど）を勝手に実行させたくないなら <code>disable-model-invocation: true</code> を付けます。</p>
+
+  <h2 id="scope"><span class="num">02</span>プロジェクトとユーザーのスコープ</h2>
+  <div class="scope">
+    <div class="card team"><h4>👥 プロジェクト（チームで共有）</h4>
+      <p><code>.claude/commands/</code> ・ <code>.claude/skills/</code>（リポジトリの中）</p>
+      <p>Git にコミット → <strong>クローンやプルをした全員</strong>が使える。チームの標準の手順はここ。</p></div>
+    <div class="card me"><h4>🙋 ユーザー（個人用）</h4>
+      <p><code>~/.claude/commands/</code> ・ <code>~/.claude/skills/</code>（ホームの下）</p>
+      <p>自分の全プロジェクトで使えるが、<strong>チームには共有されない</strong>。</p></div>
+  </div>
+  <h3>個人用にカスタマイズするとき</h3>
+  <p>チームの <code>/review</code> を自分好みに変えたいときは、プロジェクトのファイルを書き換えずに、<code>~/.claude/skills/</code> に<strong>別の名前</strong>（例: <code>/review-strict</code>）で作ります。チームメイトに影響しません。</p>
+  <div class="callout tip">
+    <span class="label">✓ 同じ名前にしない理由</span>
+    <p>現行ドキュメントでは、同じ名前のスキルが個人とプロジェクトの両方にあると<strong>個人のほうが優先</strong>されます。チームメイトには影響しませんが、自分の環境ではチームの版が隠れてしまい、チームの手順が更新されても気づけません。別名にしておくと両方を使い分けられます。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/skills#choose-where-skills-load">skills — Choose where skills load</a> ・ <a href="https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name">Resolve skills that share a name</a></p>
+
+  <h2 id="frontmatter"><span class="num">03</span>フロントマター（試験に出るもの）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>フィールド</th><th>働き（現行ドキュメント）</th></tr>
+    <tr><td><code>description</code></td><td>何をするか・いつ使うか。Claude が自動で使うかどうかの判断材料。実質的に必須</td></tr>
+    <tr><td><code>context: fork</code></td><td>スキルを<strong>分離されたサブエージェント</strong>で実行する</td></tr>
+    <tr><td><code>agent</code></td><td><code>context: fork</code> のとき使うサブエージェントの種類（<code>Explore</code>、<code>Plan</code>、<code>general-purpose</code>、自作）。省略すると general-purpose</td></tr>
+    <tr><td><code>allowed-tools</code></td><td>スキルを呼んだターンの間、<strong>許可を求めずに使えるツール</strong>（事前承認）</td></tr>
+    <tr><td><code>disallowed-tools</code></td><td>スキルの実行中、<strong>使えなくする</strong>ツール</td></tr>
+    <tr><td><code>argument-hint</code></td><td>入力補完のときに出る、引数のヒント（例: <code>[issue-number]</code>）</td></tr>
+    <tr><td><code>disable-model-invocation</code></td><td><code>true</code> で、Claude が自動で呼べなくなる（<code>/名前</code> でのみ実行）</td></tr>
+  </table></div>
+
+  <h2 id="fork"><span class="num">04</span>context: fork でメインの会話を汚さない</h2>
+  <p>コードベース全体の分析や、代替案のブレインストーミングは、<strong>大量の途中経過</strong>を出します。これがメインの会話に残ると、その後のやり取りずっとコンテキストを圧迫します。</p>
+  <div class="forkfig">
+    <div class="lane main"><h4>メインの会話</h4>
+      <div class="msg">/analyze-deps src/payments</div>
+      <div class="msg sum">✓ 要約だけが戻る:「循環依存3件、該当ファイルは…」</div>
+      <div class="msg">次の作業に集中できる</div>
+    </div>
+    <div class="mid">→ 分離 →<br>← 要約 ←</div>
+    <div class="lane sub"><h4>fork されたサブエージェント</h4>
+      <div class="msg big">Read src/payments/a.ts …<br>Grep "import" … 214件<br>Read b.ts, c.ts, d.ts …<br>（数万トークンの探索）</div>
+      <div class="msg">ここで終わり、捨てられる</div>
+    </div>
+  </div>
+<pre><code>---
+name: analyze-deps
+description: 指定したディレクトリの依存関係を調べて要約する
+context: fork
+agent: Explore
+---
+$ARGUMENTS の依存関係を調べる:
+1. Glob と Grep で import を集める
+2. 循環依存と、外部パッケージへの依存を洗い出す
+3. ファイル名つきで<strong>短く要約</strong>して返す</code></pre>
+  <ul>
+    <li>サブエージェントは<strong>あなたの会話の履歴を見ない</strong>。SKILL.md だけで作業が完結するように書く。</li>
+    <li>「この API 規約を使う」のような<strong>指針だけのスキルに fork を付けても意味がない</strong>（サブエージェントに具体的なタスクがない）。</li>
+    <li>名前に反して、会話の「フォーク」（それまでの会話を引き継ぐ）ではない。履歴が必要なら会話のフォークを使う。</li>
+    <li>現行版では fork したスキルは既定でバックグラウンドで動く（<code>-p</code> や SDK では結果を待つ）。<code>background: false</code> で待たせられる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/skills#run-skills-in-a-subagent">skills — Run skills in a subagent</a></p>
+
+  <h2 id="tools"><span class="num">05</span>allowed-tools の注意: 「制限」か「事前承認」か</h2>
+  <div class="callout warn">
+    <span class="label">⚠ ガイドと現行ドキュメントで意味が違う</span>
+    <p>試験ガイドは「allowed-tools でスキル実行中のツールアクセスを<strong>制限する</strong>（例: 破壊的な操作を防ぐ）」としています。現行ドキュメントでは、<code>allowed-tools</code> は列挙したツールを<strong>許可プロンプトなしで使えるようにする（事前承認）</strong>もので、「ほかのツールが使えなくなるわけではない」と明記されています。現行版でツールを<strong>取り除く</strong>のは <code>disallowed-tools</code>、またはツールを絞ったサブエージェント（<code>tools: Read, Grep, Glob</code>）や権限の deny ルールです。</p>
+  </div>
+  <div class="grid two">
+    <div class="card"><h4 style="margin:0 0 6px">試験の答え方</h4><p style="margin:0;font-size:14px">設問が「スキルの実行中に使えるツールを絞る」なら、ガイドの用語どおり <strong>allowed-tools</strong> を選ぶ。</p></div>
+    <div class="card"><h4 style="margin:0 0 6px">実務での書き方（現行）</h4><p style="margin:0;font-size:14px">絞るなら <code>disallowed-tools: Write Edit</code> やツールを限定した <code>agent</code>。<code>allowed-tools</code> は「確認なしで実行させたいもの」に使う。</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ 落とし穴</span>
+    <p>リポジトリに入っているスキルの <code>allowed-tools</code> は、信頼していないフォルダでの <code>-p</code> 実行でも適用されます。他人のリポジトリで動かす前に中身を確認します。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill">skills — Pre-approve tools for a skill</a> ・ <a href="https://code.claude.com/docs/en/best-practices#know-what-subagents-cost">Best practices — Know what subagents cost</a></p>
+
+  <h2 id="hint"><span class="num">06</span>argument-hint と引数</h2>
+  <p>引数は <code>$ARGUMENTS</code>（<code>/fix-issue 123</code> の「123」）でスキル本文に入ります。<code>argument-hint: [issue-number]</code> を書くと、<code>/fix-issue</code> と打ったときの補完に<strong>どんな引数が必要か</strong>が表示されます。</p>
+  <div class="callout warn">
+    <span class="label">⚠ 確認できた範囲</span>
+    <p>試験ガイドは「引数なしで呼び出したときに必須パラメータの入力を促す」としています。現行ドキュメントで確認できたのは「<strong>入力補完のときに出るヒント</strong>」という説明までで、引数がないときに入力を求めて止まる動作は<strong>未確認</strong>です。引数が必須なら、本文にも「引数がなければ番号を尋ねる」と書いておくと確実です。</p>
+  </div>
+
+  <h2 id="builder"><span class="num">07</span>試す: 要件から SKILL.md を組み立てる</h2>
+  <div class="builder">
+    <div>
+      <p style="margin-top:0"><strong>このスキルに必要なことは？</strong></p>
+      <label><input type="checkbox" id="b-team" checked> チーム全員が使えるようにしたい</label>
+      <label><input type="checkbox" id="b-fork" checked> 出力が長いので、メインの会話から分離したい</label>
+      <label><input type="checkbox" id="b-ro"> 読み取り専用にしたい（ファイルを書き換えさせない）</label>
+      <label><input type="checkbox" id="b-arg" checked> 引数（PR 番号）が必要</label>
+      <label><input type="checkbox" id="b-manual"> 副作用があるので、人が <code>/</code> で呼んだときだけ動かしたい</label>
+      <p class="why" id="b-why"></p>
+    </div>
+    <pre><code id="b-out"></code></pre>
+  </div>
+
+  <h2 id="vs-claudemd"><span class="num">08</span>スキルか CLAUDE.md か</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>CLAUDE.md（・rules）</th><th>スキル</th></tr>
+    <tr><td>読み込まれる</td><td><strong>常に</strong>（毎セッション）</td><td>呼ばれたとき（ふだんは description だけ）</td></tr>
+    <tr><td>向く内容</td><td>全体に共通の標準: ビルドコマンド、命名規約、禁止事項</td><td>特定のタスクの手順: リリース手順、PR レビューのチェックリスト、移行作業</td></tr>
+    <tr><td>例</td><td>「テストは <code>pnpm test</code>」</td><td><code>/release</code>、<code>/review-pr 123</code></td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>チーム全員がクローンしたら使えるコマンド → <strong><code>.claude/commands/</code>（現行ではスキルも可）をリポジトリにコミット</strong>。<code>~/.claude/</code> は個人用。</li>
+      <li>冗長な出力・探索的な作業 → <strong><code>context: fork</code></strong> でメインのコンテキストを守る。</li>
+      <li>たまにしか使わない長い手順を CLAUDE.md に書くと、毎回のコンテキストを無駄に使う → <strong>スキルに移す</strong>。</li>
+      <li>いつも守ってほしい規約をスキルに入れると、呼ばれないときは効かない → <strong>CLAUDE.md か rules</strong>。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/best-practices#put-team-procedures-in-skills">Best practices — Put team procedures in skills</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code（features overview）</a> ・ 試験ガイド 6章 タスク 3.2</p>
+
+  <nav class="pager">
+    <a href="01-claudemd.html"><small>← 前へ</small>CLAUDE.md の階層とパス別ルール</a>
+    <a class="next" href="03-plan-iterate.html"><small>次へ →</small>プランモードと反復改良</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const ids = ['team', 'fork', 'ro', 'arg', 'manual'];
+const el = Object.fromEntries(ids.map(k => [k, document.getElementById('b-' + k)]));
+function build() {
+  const v = Object.fromEntries(ids.map(k => [k, el[k].checked]));
+  const dir = v.team ? '.claude/skills/review-pr/SKILL.md' : '~/.claude/skills/review-pr/SKILL.md';
+  const lines = ['# ' + dir, '---', 'name: review-pr', 'description: PR の差分をチームのチェックリストでレビューする'];
+  if (v.arg) lines.push('argument-hint: [pr-number]');
+  if (v.fork) { lines.push('context: fork'); lines.push('agent: ' + (v.ro ? 'Explore' : 'general-purpose')); }
+  if (v.ro) { lines.push('allowed-tools: Read Grep Glob   # ガイドの用語'); lines.push('disallowed-tools: Write Edit # 現行版で取り除く'); }
+  if (v.manual) lines.push('disable-model-invocation: true');
+  lines.push('---');
+  lines.push(v.arg ? 'PR #$ARGUMENTS の差分を読み、チェックリストに沿って指摘を短くまとめる。' : 'PR の差分を読み、チェックリストに沿って指摘を短くまとめる。');
+  document.getElementById('b-out').textContent = lines.join('\n');
+  const why = [];
+  why.push(v.team ? 'チームで共有 → リポジトリの .claude/skills/ に置いてコミット。' : '個人用 → ~/.claude/skills/。チームには共有されない。');
+  if (v.fork) why.push('fork → 探索の途中経過はサブエージェント側に残り、要約だけが戻る。');
+  if (v.ro) why.push('読み取り専用 → ガイドは allowed-tools で絞ると説明。現行版では disallowed-tools や Explore（読み取り専用）で絞る。');
+  if (v.manual) why.push('副作用あり → Claude が自動で呼ばないようにする。');
+  document.getElementById('b-why').textContent = why.join(' ');
+}
+ids.forEach(k => el[k].addEventListener('change', build));
+build();
+</script>
+</body>
+</html>

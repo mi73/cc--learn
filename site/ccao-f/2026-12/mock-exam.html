@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模擬試験（60問・120分） | CCAO-F 新試験</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* 確認問題ページ（各分野の quiz.html）の部品を流用し、試験の進め方に合わせて足したもの */
+  .examfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+  .examfacts div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .examfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .examfacts span { font-size: 12.5px; color: var(--ink-3); }
+  .startbox { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+  .btn { font: inherit; font-size: 14.5px; padding: 9px 20px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; }
+  .btn.primary:hover { color: #fff; filter: brightness(1.08); }
+  .btn.danger { color: var(--red); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px;
+    box-shadow: var(--shadow); margin: 18px 0 18px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .scoreboard .timer.low { color: var(--red); }
+  .scoreboard .sp { flex: 1; }
+  .progress { flex: 1; min-width: 120px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; background: var(--blue); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.submit { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; }
+
+  .navgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; margin: 0 0 16px; }
+  .navgrid button { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; height: 34px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink-2); position: relative; padding: 0; }
+  .navgrid button.ans { background: var(--blue-soft); color: var(--blue); border-color: transparent; font-weight: 700; }
+  .navgrid button.cur { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+  .navgrid button.flag::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .navgrid button.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
+  .navgrid button.ng { background: var(--red-soft); color: var(--red); border-color: transparent; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); margin: -6px 0 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid var(--line); }
+  .legend .l-ans { background: var(--blue-soft); border-color: transparent; }
+  .legend .l-flag { background: var(--amber); border-radius: 50%; border-color: transparent; width: 8px; height: 8px; vertical-align: 0; }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qhead .pill { max-width: 100%; white-space: normal; }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .qfoot .sp { flex: 1; }
+  .flagbtn[aria-pressed="true"] { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .result { margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { background: var(--green-soft); } .q.wrong .result { background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+
+  .paused { text-align: center; padding: 48px 20px; }
+  .paused .big { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+
+  .scorehero { display: grid; grid-template-columns: auto 1fr; gap: 18px 28px; align-items: center; }
+  .scorehero .num { font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .scorehero .num small { font-size: 16px; color: var(--ink-3); font-weight: 400; }
+  .scorehero .verdict { font-weight: 700; }
+  .scorehero .verdict.pass { color: var(--green); } .scorehero .verdict.fail { color: var(--red); }
+  .scale { position: relative; height: 12px; background: var(--surface-2); border-radius: 99px; margin: 10px 0 4px; }
+  .scale i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--blue); }
+  .scale b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .scale-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 640px) { .scorehero { grid-template-columns: 1fr; } }
+
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 240px 1fr 92px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .row small { color: var(--ink-3); }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  .bars .track i.low { background: var(--red); } .bars .track i.mid { background: var(--amber); }
+  .bars .row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 80px; } .bars .track { grid-column: 1 / -1; } }
+  .skilltable { width: 100%; font-size: 13.5px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .filters button[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .history { font-size: 13.5px; }
+  [hidden] { display: none !important; }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .q { padding: 16px 14px; }
+    .scoreboard { top: 56px; padding: 8px 12px; gap: 8px 10px; }
+    .scoreboard .big { font-size: 19px; }
+    .scoreboard button { padding: 6px 12px; font-size: 13px; }
+    .skilltable-wrap { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="index.html">CCAO-F 新試験</a> / 模擬試験</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験</h4>
+  <a href="index.html">試験の概要</a>
+  <a href="cheatsheet.html">📋 チートシート（自己チェック）</a>
+  <a class="active" href="mock-exam.html">📝 模擬試験 <small>60問</small></a>
+  <a href="../../revision-2026-12.html#ccao-f">⚖️ 新旧の徹底比較</a>
+  <h4>このページ</h4>
+  <a href="#intro">試験の進め方</a>
+  <a href="#exam-area">問題</a>
+  <a href="#result">結果</a>
+  <h4>分野ごとのノート</h4>
+  <a href="domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+  <h4>改定前の版</h4>
+  <a href="../index.html">CCAO-F（〜12/6）</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した模擬試験です。</span><a href="../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">MOCK EXAM ・ CCAO-F 新試験</div>
+  <h1>模擬試験（オリジナル60問・120分）</h1>
+
+  <section id="intro">
+    <p class="lead">改訂版の試験と同じ<strong>シナリオ形式</strong>で、6分野・21スキルを通して解きます。問題文の症状・証拠・制約を読み、<strong>原因に効く一手</strong>を選んでください。</p>
+    <div class="examfacts">
+      <div><b>60問</b><span>本番は採点60＋採点なし10の70問</span></div>
+      <div><b>120分</b><span>本番と同じ。一時停止できます</span></div>
+      <div><b>まとめて採点</b><span>途中で正誤は出ません</span></div>
+      <div><b>21スキル</b><span>すべて1問以上。配点に比例して配分</span></div>
+    </div>
+    <div class="callout exam">
+      <span class="label">◎ 試験ガイドの定義（改訂版 v1.1、2026-12-07 発効）</span>
+      <p>出題は70問（採点される60問と、採点されない10問）、試験時間は120分。問題はシナリオに基づく多肢選択式で、選ぶ数は問題ごとに示されます。合格点は 100〜1,000点のスケールスコアで 720点です。</p>
+    </div>
+    <div class="callout warn">
+      <span class="label">⚠ この模擬試験の目安スコアについて</span>
+      <p>目安スコアは、<strong>分野ごとの正答率を試験ガイドの配点（15/20/15/18/15/17%）で重み付けし、1,000点に換算したサイト独自の目安</strong>です。公式の採点方法（スケールスコアの算出）は公開されておらず、本番の点数とは一致しません。720 の線も「配点で重み付けした正答率 72%」に当たるだけです。</p>
+    </div>
+    <p class="muted">問題はすべてこのサイトのオリジナルで、試験問題・試験ガイドのサンプル問題・対策サイトの問題を写したものではありません。問題の順番は試験ごと、選択肢の順番は表示のたびに入れ替わります。途中経過はこのブラウザに保存され、ページを閉じても続きから再開できます（タイマーは一時停止の状態で戻ります）。</p>
+    <div class="startbox">
+      <button class="btn primary" id="btn-start">模擬試験を始める（120分）</button>
+      <button class="btn" id="btn-resume" hidden>続きから再開する</button>
+      <span class="muted" id="resume-info"></span>
+    </div>
+    <div class="history" id="history"></div>
+  </section>
+
+  <section id="exam-area" hidden>
+    <div class="scoreboard">
+      <div class="big"><span class="timer" id="timer">120:00</span><small id="timer-label"> 残り</small></div>
+      <button id="btn-pause">一時停止</button>
+      <div class="progress" aria-hidden="true"><i id="pg" style="width:0"></i></div>
+      <span class="muted" id="answered"></span>
+      <button class="submit" id="btn-submit">採点する</button>
+    </div>
+    <div id="paused" class="card paused" hidden>
+      <div class="big">⏸ 一時停止中</div>
+      <p class="muted">タイマーは止まっています。問題は再開するまで隠しています。</p>
+      <button class="btn primary" id="btn-unpause">再開する</button>
+    </div>
+    <div id="exam-body">
+      <div class="navgrid" id="navgrid"></div>
+      <div class="legend"><span><i class="l-ans"></i>回答済み</span><span><i></i>未回答</span><span><i class="l-flag"></i> 見直し</span></div>
+      <div id="qbox"></div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <h2><span class="num">RESULT</span><span id="result-title">採点結果</span></h2>
+    <div class="card" id="scorecard"></div>
+    <h3>分野ごとの正答率</h3>
+    <div class="bars" id="bars"></div>
+    <details>
+      <summary>スキルごとの結果を見る</summary>
+      <div class="skilltable-wrap"><table class="skilltable" id="skilltable"></table></div>
+    </details>
+    <div class="startbox">
+      <button class="btn primary" id="btn-retry">間違えた問題だけ解き直す</button>
+      <button class="btn" id="btn-new">新しく模擬試験を始める</button>
+    </div>
+    <h3>問題と解説</h3>
+    <div class="filters" id="filters">
+      <button class="btn" data-f="wrong" aria-pressed="true">間違えた・未回答</button>
+      <button class="btn" data-f="flag" aria-pressed="false">見直しの印</button>
+      <button class="btn" data-f="all" aria-pressed="false">すべて</button>
+    </div>
+    <div id="review"></div>
+  </section>
+
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAO-F_exam-guide_v1.1-2026-12-07_ja.pdf">改訂版の試験ガイド v1.1（2026-12-07 発効）</a>の 4章（試験の概要）・5章（出題範囲の概要）・8章（採点方法）、各問の解説にリンクしたノートと、その出典の公式ドキュメント・ヘルプセンター。作成日 2026-11-20（問題の内容は各ノートの確認日 2026-11-18 時点の情報。プランや画面は変わることがあります）。</p>
+
+  <nav class="pager">
+    <a href="cheatsheet.html"><small>← チートシート</small>全スキルの要点と準備度</a>
+    <a class="next" href="index.html"><small>概要へ →</small>CCAO-F 新試験の概要</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const DOMAINS = {
+  1: { name: 'タスク定義とプロンプト作成', w: 15 },
+  2: { name: '出力の評価と品質管理', w: 20 },
+  3: { name: '機能、モデル、コンテキストの選択', w: 15 },
+  4: { name: 'ワークフローの設計と統合', w: 18 },
+  5: { name: '設定とナレッジ管理', w: 15 },
+  6: { name: '責任ある利用、データ保護、ガバナンス', w: 17 },
+};
+const SKILLS = {
+  prm:   { d: 1, no: '1-1', name: 'プロンプトの構築', page: 'domain1/01-prompt.html' },
+  dec:   { d: 1, no: '1-2', name: 'タスクの分解と順序付け', page: 'domain1/02-decompose.html' },
+  diag:  { d: 1, no: '1-3', name: 'プロンプトの診断と反復改善', page: 'domain1/03-diagnose.html' },
+  eval:  { d: 2, no: '2-1', name: '出力の評価と目的への適合性', page: 'domain2/01-evaluate.html' },
+  hal:   { d: 2, no: '2-2', name: 'ハルシネーションの検出と検証', page: 'domain2/02-hallucination.html' },
+  rev:   { d: 2, no: '2-3', name: 'レビューの深さとエスカレーション', page: 'domain2/03-review-depth.html' },
+  fmt:   { d: 2, no: '2-4', name: '出力の調整と形式の選択', page: 'domain2/04-adapt-format.html' },
+  cap:   { d: 3, no: '3-1', name: '機能の選択', page: 'domain3/01-capabilities.html' },
+  model: { d: 3, no: '3-2', name: 'モデルとエフォートの選択', page: 'domain3/02-model-effort.html' },
+  ctx:   { d: 3, no: '3-3', name: 'コンテキストとメモリの管理', page: 'domain3/03-context-memory.html' },
+  e2e:   { d: 4, no: '4-1', name: '成果物のエンドツーエンドのワークフロー', page: 'domain4/01-end-to-end.html' },
+  dlg:   { d: 4, no: '4-2', name: '委任とワークフローの再設計', page: 'domain4/02-delegation.html' },
+  rep:   { d: 4, no: '4-3', name: '反復可能なワークフローの設計', page: 'domain4/03-repeatable.html' },
+  com:   { d: 4, no: '4-4', name: '機能に関するコミュニケーション', page: 'domain4/04-communication.html' },
+  proj:  { d: 5, no: '5-1', name: 'Project の設定', page: 'domain5/01-project-config.html' },
+  conn:  { d: 5, no: '5-2', name: 'コネクタとナレッジの管理', page: 'domain5/02-connectors-knowledge.html' },
+  inst:  { d: 5, no: '5-3', name: '永続的な指示の設計', page: 'domain5/03-persistent-instructions.html' },
+  life:  { d: 5, no: '5-4', name: '設定のライフサイクルと劣化', page: 'domain5/04-lifecycle.html' },
+  app:   { d: 6, no: '6-1', name: 'ユースケースの適切性', page: 'domain6/01-appropriateness.html' },
+  data:  { d: 6, no: '6-2', name: 'データ保護の実践', page: 'domain6/02-data-protection.html' },
+  pol:   { d: 6, no: '6-3', name: 'ポリシー、倫理、Diligence', page: 'domain6/03-policy-ethics.html' },
+};
+// 問題: s=スキル、q=問題文、o=選択肢（先頭からの番号で a に正解）、multi=複数選択、nw=改訂版で新しく範囲に入った内容、e=解説、l=ノートのアンカー
+const Q = [
+  /* ---------- 分野1 タスク定義とプロンプト作成（9問） ---------- */
+  { s: 'prm', q: '総務部の担当者が、来月から始まる在宅勤務手当の社内告知文を頼みました。依頼は「在宅勤務手当の告知文を書いて」の一文だけです。返ってきた文は一般的な説明で、契約社員が対象外であることに触れておらず、申請先も社内で使っていないシステムの名前でした。規程の PDF は手元にあります。告知は明朝に配信するので、次の1回の依頼で目的に合う文を得たいと考えています。最も効果的な依頼の直し方はどれですか。',
+    o: ['規程の PDF を添付して根拠をそれに限り、読み手と配信の目的、見出しつき400字の形式、規程にない点は「要確認」と書くことを入れる。', '冒頭に「あなたは経験豊富な人事・総務の専門家です」と役割を足し、ほかは元の一文のまま、より丁寧に書くよう頼み直す。', 'モデルを上位のティアに替えて effort を最大にし、同じ一文の依頼のまま社内の事情まで深く推論させて書き直させる。', '「誤りは厳禁です」「最重要」と強い言葉を依頼の先頭と末尾に重ね、正確に書くことを強く求めて送り直す。'],
+    a: [0], e: '対象者や申請先を取り違えたのは、Claude が既定では知らない社内の事情と元資料が依頼になかったためです。根拠の資料を渡して範囲を限り、読み手・目的・形式・分からないときの扱いを書くと、最初の応答から目的に近づきます。役割や強い言葉だけでは前提は補えず、上位のモデルも書かれていない事情は推論できません。', l: '#unknown' },
+  { s: 'prm', q: '品質保証の担当者が、旧規程（40ページ）、新規程（45ページ）、改定の Q&A の3つを続けて1つのメッセージに貼り、その先頭に「新しい規程で変わった点を表にして」と書きました。資料には名前を付けていません。返ってきた表では、旧規程の条文を「新」として載せている行がいくつもありました。3つの資料はどれも比較に必要です。Q&A には改定の背景も書かれています。旧規程の条文を「新」として載せる誤りを最も直接的に修正する依頼の直し方はどれですか。',
+    o: ['旧規程を貼るのをやめて新規程と Q&A だけを渡し、変わった点を表にするよう頼み直す。', '資料ごとに「資料A: 旧規程」のように名前を付けて区切り、資料を先に、比べる観点と指示を最後に書く。', '3つの資料を別々の会話で1つずつ要約させ、できた要約どうしを人が最後に見比べて表にする。', 'effort を上げ、「資料をよく読んでから答えること」を先頭の指示に足して、同じ構成のまま送り直す。'],
+    a: [1], e: '長い資料は前に置き、質問や指示は最後に書きます。資料が複数あるときは名前を付けて区別すると、どの資料の話かが混ざりません。旧規程を外すと比較そのものができず、別々に要約すると条文どうしの対応が失われます。effort を上げても、資料の区別がつかない依頼の形は直りません。', l: '#tips' },
+  { s: 'prm', q: 'サポート担当のリーダーが、問い合わせへの返信の下書きのトーンをそろえたいと考え、過去の良い返信を1通だけ例として依頼に入れました。すると、配送の遅れや請求の質問への返信まで、その例と同じ「返品の手続き」の段落構成や言い回しになってしまいました。トーンはそろえたいが、中身は問い合わせごとに変えたいと考えています。返信はひと月に約400通作ります。例の話題や段落構成まで引きずられる原因に最も直接的に対処する直し方はどれですか。',
+    o: ['例をやめて「丁寧で親しみやすいトーンで」と書き、形容詞だけでトーンを伝える依頼に変える。', '例の1通をもっと長く詳しいものに差し替え、細かい言い回しまでまねできるようにする。', '用途に近く話題のばらばらな良い返信を3〜5通にし、そろえたいのはトーンだと添える。', '依頼の末尾に「例の段落構成はまねしないこと」と書き足し、同じ1通の例のまま送り直す。'],
+    a: [2], e: '例は形式やトーンをそろえるのに確実ですが、似た例ばかりだと意図しない共通点（話題や段落構成）までまねされます。実際の用途に近い、ばらつきのある例を数通見せ、理由を添えるのが効きます。形容詞だけでは人によって意味が変わり、「〜しないで」より「してほしい形」を示すほうが形式を操れます。', l: '#tips' },
+  { s: 'dec', q: 'マーケティング部の担当者が、年次の顧客満足度の報告を「アンケートの集計、課題の分析、来期の施策の提言、役員会用のスライド10枚」まで1回の依頼で作らせました。スライドの満足度の数字がアンケートの集計と食い違っていましたが、どの段階で入った誤りなのか分かりません。役員会までは1週間あります。アンケートの回答は約1,200件です。次に取るべき行動として最も適切なのはどれですか。',
+    o: ['同じ1回の依頼に「数字には特に注意すること」と書き足し、スライドまでもう一度通して作らせる。', '段階ごとに依頼を分け、集計の後は元データとの照合、骨子の後は上司との合意を確かめてから次へ進む。', 'できあがったスライドを Claude に自己点検させ、「問題なし」と返ってきたら役員会の資料として使う。', '段階ごとに依頼を分けるが、確認は時間を節約するため、最後のスライドができてからまとめて行う。'],
+    a: [1], e: '一度に出すと、途中の誤りが最後まで残り、どこで入ったかも分かりません。段階に分け、段階の間に検証のチェックポイントを置くと、誤りをその段階で止められます。分けても確かめずに進めば分けた意味がなく、Claude の自己点検は事実の正しさの保証になりません。', l: '#checkpoint' },
+  { s: 'dec', q: '企画担当者が、3週間かけて新製品の提案書を作っています。作業のたびに新しいチャットを開き、市場調査の PDF と、上司と合意した骨子のメモを毎回アップロードし直しています。ときどき前回決めた章立てが反映されず、アップロードし忘れた日もありました。チームの1人も途中から作業に加わる予定です。骨子は上司と合意済みで、今後は変えない予定です。貼り忘れや章立ての抜けを防ぎ、同僚とも同じ前提で進めるという要件を満たす進め方はどれですか。',
+    o: ['Project を作り、調査の PDF と合意した骨子をナレッジに、読み手と形式を指示に置いて、段階ごとに会話を分ける。', '1つの会話に資料と骨子をまとめて置き、3週間ずっと同じ会話の中で章ごとに続けて書いていく。', '毎回の会話の最初に資料と骨子を貼る手順書を作り、自分と同僚が貼り忘れないように徹底する。', '骨子と章立てを自分のメモリに「覚えて」と頼んで保存させ、新しいチャットでも使われるようにする。'],
+    a: [0], e: '何日もかけて資料と途中の成果物を使い回す仕事は、Project にまとめると、段階ごとに会話を分けても同じ前提が毎回効きます。長い1つの会話は古い指示や誤りに引きずられやすく、毎回貼る運用は抜けが出ます。メモリは自動で覚える個人の文脈で、確定した骨子を確実に、チームで共有する手段ではありません。', l: '#project' },
+  { s: 'dec', q: '広報の担当者が、来月の社内イベントの準備で、会場のレイアウト案、案内メールの件名案、当日の進行の時間配分、参加者アンケートの質問案という、互いに関係する小さな質問を1つずつ別のメッセージで順に送っていました。どれも短い答えで足りる内容です。ところが昼前に使用量の上限に近づき、午後の業務で使えなくなりそうです。成果物の質を落とさずに、使用量を最も大きく減らす見直しはどれですか。',
+    o: ['質問ごとに Research で調べさせ、出典つきのまとまったレポートとして一度に受け取る。', 'モデルを上位のティアに替え、1回ごとの答えの質を上げて、聞き直しの回数を減らす。', '関係する小さな質問は1つのメッセージにまとめて番号を付け、番号ごとに答えてもらう。', '質問ごとに新しい Project を作り、指示とナレッジを分けたうえで別々に送り直す。'],
+    a: [2], e: '関係する小さな質問がいくつもあるときは、分けずに1つのメッセージにまとめると、やり取りが減り使用量も節約できます。Research や上位のティアは使用量を多く消費し、短い答えで足りる質問には大げさです。質問ごとに Project を作るのは、くり返す仕事のための仕組みの使い方として合いません。', l: '#split' },
+  { s: 'diag', q: '営業担当者が、1つの会話で2時間以上かけて提案書を直し続けています。途中で「価格は税込で書く」という指示を「税抜に統一」に改めましたが、指摘するたびに一度は直るものの、次の版ではまた税込の表記が混ざります。会話には古い版の提案書がいくつも残っています。提案書は明日先方に送ります。税込と税抜が混ざった版を送ると、先方が金額を誤解するおそれがあります。税抜への統一が守られない原因に最も直接的に対処する次の行動はどれですか。',
+    o: ['同じ会話で「税抜に統一」を太字で再度伝え、直るまで指摘をくり返して版を重ねる。', 'モデルを上位のティアに替えて、同じ会話のまま長い経緯を正しく読み取らせる。', '回答の評価ボタンで👎を押し、税込に戻る誤りを報告してから同じ会話で続ける。', '現行の決まりと最新の本文を要約させ、新しい会話で続ける。'],
+    a: [3], e: '会話が長くなり、古い指示や誤りに引きずられて直らないときは、要点をまとめて新しい会話でやり直すのが合います。同じ会話で指摘を重ねても古い版が残り続け、上位のモデルでも混ざった前提はなくなりません。評価ボタンは Anthropic への製品のフィードバックで、目の前の出力は直りません。', l: '#decide' },
+  { s: 'diag', multi: true, q: '業務改善チームが、社内で集めた「期待外れだった Claude の出力」の事例を、改訂版ガイドの4つの仕様の不足（コンテキストの欠如・曖昧な指示・制約の欠落・タスクに合わない戦略）で分類し、研修資料にまとめています。研修の目的は、症状から原因を言い当て、原因に合った直し方を選べるようにすることです。担当者が作った対応表の下書きのうち、症状と原因の組み合わせとして正しいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['先月施行された法改正に触れず古い内容で答えた → タスクに合わない戦略（検索や最新の資料を使っていない）', '1万行の売上の合計が聞くたびに違った → タスクに合わない戦略（コード実行で計算させていない）', '自社の製品に合わない一般論ばかりが返ってきた → 制約の欠落（回答の長さを指定していない）', '渡した資料にない数字を書き足してきた → 曖昧な指示（何をどこまで書いてほしいかが具体的でない）', '頼んだ範囲と違う部署の話までまとめてきた → コンテキストの欠如（社内の略語を説明していない）'],
+    a: [0, 1], e: '最新の事実がない・計算が合わないは、頼み方ではなく道具が合っていない症状で、どちらも「タスクに合わない戦略」です。検索や最新の資料、コード実行に変えると直ります。自社に合わない一般論ばかりなのは、長さの指定の問題ではなく、自社の事情を渡していない「コンテキストの欠如」です。資料にない数字を書き足すのは、「資料だけを使い、ないことは「不明」と書く」という条件がない「制約の欠落」の症状です。頼んだ範囲と違う部署までまとめるのは、社内の略語の説明ではなく、範囲をはっきり書いていない「曖昧な指示」の症状です。', l: '#gaps' },
+  { s: 'diag', q: '経営企画の担当者が、部長向けの報告の下書きに「もっと良くして」「なんか違う」と3回返しました。そのたびに全体が書き換わり、部長が気に入っていた冒頭の表まで崩れてしまいます。実際に直したいのは、2段落目の費用の説明が専門用語だらけで長いことだけです。ほかの部分は今のままでよいと考えています。費用の説明の数字そのものは、元の資料で正しいことを確かめてあります。ほかの部分を変えずに、2段落目だけを直すための次の依頼として最も適切なものはどれですか。',
+    o: ['新しい会話を開き、最初と同じ一文の依頼から下書きを作り直させる。', '2段落目の費用の説明を、用語に一言の説明を添えて半分の長さにし、ほかは変えないよう頼む。', '回答に👍👎で評価を付け、どこが良くないかを Claude に学習させてから同じ依頼を送る。', 'effort を上げ、「部長の意図をくみ取って全体を良くして」と頼んで推論を深くさせる。'],
+    a: [1], e: '伝わるフィードバックは「どこが・どう違うか・どうしてほしいか」をそろえ、範囲を限って「ほかは変えない」と伝えます。同じ依頼でやり直しても不足は同じで、評価ボタンは製品へのフィードバックです。effort を上げても、何を直したいかが書かれていない依頼は補えません。', l: '#feedback' },
+
+  /* ---------- 分野2 出力の評価と品質管理（12問） ---------- */
+  { s: 'eval', nw: true, q: '経理担当者が、取引先向けの「支払い条件変更のお知らせ」を、社内の決定メモをもとに Claude に下書きさせました。文章は丁寧で構成も整っています。ところが、決定メモでは「月末締め翌々月10日払い」に変わるのに、下書きは「月末締め翌月末払い」と書いています。ほかの記載は決定メモと合っていました。お知らせは来週、全取引先に一斉に送ります。全取引先に送る社外文書の要件に照らして、この下書きの分類と次の行動として最も適切なものはどれですか。',
+    o: ['そのまま使える。構成とトーンが整っていて、要点は取引先に十分伝わる。', '修正が必要。Claude に「もう少し正確に」と頼んで書き直させれば足りる。', '人による訂正が必要。条件を決定メモで正し、ほかの事実も照らす。', 'そのまま使える。条件の細部に違いがあれば、取引先が問い合わせてくれる。'],
+    a: [2], e: '支払い条件のような事実の誤りがあり、社外に出す文書なので「人による訂正が必要」です。元資料で正し、ほかの事実も照らしてから使います。「もう少し正確に」では何が誤りかが伝わらず、体裁の良さは評価の物差しになりません。確認を相手に任せるのは、説明責任を預けることになります。', l: '#classify' },
+  { s: 'eval', q: '調達担当者が、ベンダー3社の比較表を「価格・納期・サポート・セキュリティ認証・解約条件」の5つの観点で作るよう頼みました。返ってきた表は見やすく、価格と納期は各社の見積書と一致していました。ただし解約条件の列がなく、表の下には頼んでいない「総合的に A社がおすすめです」という結論が付いていました。比較表は来週の選定会議でそのまま使います。依頼した5つの観点の要件に照らして、この出力の評価として最も適切なものはどれですか。',
+    o: ['数字が見積書と一致していて、最も大事な正確性の観点を満たしているので、そのまま使える。', '完全性（解約条件の抜け）と関連性（頼んでいない推奨）に問題があり、修正が必要として具体的に直させる。', '推奨が勝手に付いているので信頼できず、人による訂正が必要として表を破棄し、一から作り直す。', '表の体裁が判断のしやすさを左右するので、色分けや注記を足して見やすくするよう修正を頼む。'],
+    a: [1], e: '依頼の項目と1つずつ照らすと、解約条件が抜けており（完全性）、頼んでいない結論が混ざっています（関連性）。事実は合っているので、具体的な指示で直せる「修正が必要」です。正確性だけでは使える判断になりません。事実の誤りがないのに全部を作り直すのは過剰で、体裁は問題の中心ではありません。', l: '#axes' },
+  { s: 'eval', q: 'マーケティング担当者が、新製品の紹介文を「添付の仕様書（PDF）だけを根拠に書いて」と頼みました。返ってきた紹介文には「業界最軽量の 980g」と書かれています。仕様書には重さが 980g と書かれていますが、他社製品との比較はどこにもありません。紹介文は来週から自社サイトに載せる予定です。チームの1人は「軽いのは事実だから問題ない」と言っています。仕様書だけを根拠にするという依頼の要件に照らして、この部分の扱いとして最も適切なものはどれですか。',
+    o: ['「業界最軽量」は広告でよく使う表現で読み手に伝わりやすいので、目的への適合性を重んじて残す。', 'Claude に「業界最軽量は事実ですか」と確かめさせ、「はい」と答えれば根拠のある表現として残す。', '仕様書の 980g が正しいことは確かめたので、その数字にもとづく表現として紹介文に残してよい。', '仕様書という元資料にない比較の主張なので、確かな根拠を示せるまで「業界最軽量」は削って載せる。'],
+    a: [3], e: '出力は要件と元資料に照らして評価します。根拠を仕様書に限った依頼で、仕様書にない比較の主張が入っています。数字が正しくても「業界最軽量」という比較は裏付けがありません。Claude 自身に確かめさせるのは独立した確認にならず、伝わりやすさは根拠の代わりになりません。', l: '#yardstick' },
+  { s: 'hal', q: '人事担当者が、ウェブ検索をオフにしたチャットで、社員の育児支援に使える助成金の要件を聞きました。回答は「2026年4月の改正で上限が150万円に引き上げられました（厚生労働省の告示による）」と具体的で、迷いのない書き方でした。申請書は来週提出します。社内の誰もこの改正を確かめていません。申請が通らないと、来年度の支援制度の予算が組めません。この回答を申請に使う前に、最初に取るべき行動はどれですか。',
+    o: ['同じ質問を新しい会話で3回送り、3回とも同じ金額が返ってきたら正しいとみなして申請に使う。', '回答に確信度を答えさせ、「高い」と返ってきた部分だけを申請書の記載に使う。', '省庁の公式の発表や告示の原文で改正と金額を確かめ、確かめられなければ申請に使わない。', 'ウェブ検索をオンにして同じ質問をし、出典のリンクが付いたら開かずにそのまま申請に使う。'],
+    a: [2], e: '日付・金額・告示のように具体的で自信のある記述ほど、一次情報で確かめます。何回か出して同じでも多数決は正しさの証拠にならず、自己申告の確信度も指標になりません。出典のリンクが付いても、開いて主張が本当に書かれているかを確かめなければ検証になりません。', l: '#verify' },
+  { s: 'hal', multi: true, q: '研修担当者が、Claude と作った研修の効果測定レポートの下書きを点検しています。(1) 本文では「受講後の得点は平均12点上昇」、表では「8点上昇」。(2) 「受講者の声」として「人生が変わった（営業部・田中さん）」とあるが、アンケートは無記名。(3) 結論に「若手ほど研修を嫌う傾向」とあるが、若手の回答は2件だけ。正しい分析と対応はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['(1) は出力の中の不整合なので、元の得点データで計算し直し、本文と表のどちらが正しいかを確かめる。', '(2) は無記名のはずの回答に名前つきの発言があるので捏造の疑いとし、元の回答と照らして確認できなければ削る。', '(3) は件数が少なくても傾向には違いないので、「若手ほど」を「若手の一部は」と和らげて結論に残す。', '(1) はどちらかが正しいはずなので、数字だけを並べた表より、本文の具体的な説明のほうの値を採用する。', '(2) は Claude に「この発言は実在しますか」と確かめさせ、実在すると答えれば引用として残す。'],
+    a: [0, 1], e: '本文と表の食い違いは不整合で、元データで確かめます。無記名のアンケートに人名つきの発言があるのは捏造された引用のサインです。2件で属性について言い切るのはバイアスで、言い方を和らげても根拠は増えません。どちらの値が具体的かは正しさと無関係で、Claude 自身の確認は独立した裏付けになりません。', l: '#kinds' },
+  { s: 'hal', q: '経営企画の担当者が、Research で業界の市場動向をまとめさせました。主張ごとに出典のリンクが付いています。重要な数字のリンクを開くと、記事は実在し、数字も一致していました。ところが記事の中では、その数字は「2027年の予測」として書かれており、レポートでは「2025年の実績」として要約されていました。レポートは来週の経営会議で使います。経営会議で使う前に、数字の読み違いが残るリスクを最も下げる次の行動はどれですか。',
+    o: ['リンク先が実在して数字も一致していたので、出典として問題ないと判断してそのまま使う。', 'Research をもう一度実行し、同じ数字が同じ説明で出てくるかで正しさを判断する。', '要約を信用できないので Research の結果は使わずに、自分の知識だけで一から書き直す。', 'その数字を原文どおり「予測」と直し、ほかの重要な数字も原文の文脈まで確かめてから使う。'],
+    a: [3], e: '出典の確認は、リンク先があるかではなく、主張がその文脈で本当に書かれているかを見ます（引用のレビュー）。原文に合わせて直し、ほかの重要な引用も同じように確かめます。もう一度実行しても同じ読み違いが出ることがあり、全部を捨てると裏付けのある内容まで失います。', l: '#web' },
+  { s: 'rev', nw: true, q: '人事部が社内向けに作った「福利厚生 FAQ」は、Claude の下書きに「要確認」の印を付けたまま、半年ほど社員に共有されてきました。苦情は出ていません。今回、採用担当者が、この FAQ を採用候補者向けの公開ページにそのまま転用したいと言っています。FAQ には住宅手当の金額や休暇の日数の記載があり、要確認の印もいくつか残っています。社外に公開する前に満たすべき確認の要件に照らして、最も適切な対応はどれですか。',
+    o: ['社内で半年使って苦情が出ていないので、内容は確認済みとみなしてそのまま公開する。', '金額や日数を規程と照らして要確認の点を解消し、人事の責任者の承認を得てから公開する。', 'Claude に社外向けの丁寧なトーンへ書き直させれば、社外に出す基準を満たせるので公開する。', '「AI が作成した内容を含みます」と注記を付ければ、確認の責任を読み手と分け合えるので公開する。'],
+    a: [1], e: '社内向けの下書きと社外への提出物では基準が違い、行き先が変わったら確認をやり直します。社外の読み手はそのまま事実として使うため、条件や数字はすべて確かめ、責任者の承認を通します。苦情がないことは確認の代わりにならず、トーンの調整は修正にすぎません。注記で説明責任は移りません。', l: '#inout' },
+  { s: 'rev', q: 'チームリーダーが、ミスを防ぐため「Claude の出力は、用途にかかわらず全部、法務と部長のレビューを通す」と決めました。すると、自分用の会議メモや社内の懇親会の案内まで1週間待ちになり、急ぎの顧客対応も遅れています。一方で、社外に出す契約関係の文書の誤りは、今後も確実に止めたいと考えています。レビュー待ちの列には、月に数件の契約関係の文書と、数百件の社内向けの出力が並んでいます。契約関係の文書の誤りを止める仕組みを維持したまま、待ち時間を最も大きく減らす見直しはどれですか。',
+    o: ['ルールはそのままにして、法務と部長のレビューの担当者を増やし、待ち時間を短くする。', 'レビューのルールをやめ、出力をどこまで確かめるかは各自の判断に一律に任せる。', 'Claude に自己点検させて「問題なし」と出たものは、法務と部長のレビューを省く。', '誤りの影響と社内か社外かで深さを分け、影響の小さいものは自分で確かめる。'],
+    a: [3], e: '確認の深さは、間違えたときの影響と、社内か社外かで決めます。影響の小さいものまで重いレビューにかけると仕事が止まり、Claude を使う意味もなくなります。担当者を増やしても深さの差はつかず、すべて各自に任せると契約文書の誤りを止められません。自己点検はレビューの代わりになりません。', l: '#consequence' },
+  { s: 'rev', multi: true, q: 'カスタマーサポートの担当者が、顧客からの「製品の使用中に本体が熱くなるが、使い続けてよいか。保証で交換できるか」という問い合わせへの回答を Claude に下書きさせました。下書きには、安全上の注意、保証の適用条件の説明、製品名、発売日、お詫びの文面が入っています。回答は確認の後、そのまま顧客に送られます。送る前に、自分で直すのではなく<strong>人のレビューにエスカレーションすべきもの</strong>はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['取扱説明書と食い違うかもしれない「使い続けてよいか」の安全上の注意を、品質保証の担当者に確かめてもらう。', '保証で交換できるかという適用条件の解釈を、保証規定を管理する責任者に確かめてもらう。', 'お詫びの文面がやや硬い点を、広報の責任者のレビューに回して丁寧な言い方に直してもらう。', '製品名の表記に全角と半角のゆれがある点を、製品担当の部長に確認して統一してもらう。', '発売日の記載が正しいかを、法務部のレビューに回して判断してもらう。'],
+    a: [0, 1], e: '健康・安全に関わる内容や、契約・保証の条件の解釈は、自分では正しさを判断できない専門的な内容で、影響も大きいので人のレビューに回します。文面のトーンや表記ゆれは自分で直せる「修正」で、発売日は公式の発表で確かめる「独立した検証」で足ります。全部を回すと仕事が止まります。', l: '#what' },
+  { s: 'fmt', nw: true, q: '経営企画の担当者が、30店舗の月次売上の CSV から、店舗別の前年比を Claude に文章で答えさせました。いくつかを電卓で確かめると、3店舗で結果が食い違っていました。数字は来週の取締役会の資料に載せます。CSV には店舗コード・年月・売上の列があり、閉店した店舗の行も含まれています。資料の数字は、取締役会で出店と閉店の判断に使われます。取締役会の判断に使う数字に誤りが残るリスクを最も下げる進め方はどれですか。',
+    o: ['effort を最大にして、同じ CSV の前年比を文章でもう一度計算し直させ、結果を比べる。', '店舗を10店ずつ3回に分けて文章で計算させ、1回あたりの計算の量を減らして誤りを防ぐ。', 'コード実行で集計させ、使った列と除いた行を書かせたうえで、いくつかの店舗を元データで検算する。', '食い違った3店舗だけを電卓で計算した値に直し、残りの27店舗は Claude の答えをそのまま使う。'],
+    a: [2], e: '正確さが求められる計算は、文章で答えさせず、コード実行の結果を使います。使った列や除いた行を書かせると条件の取り違えも確かめられ、元データとの照合で裏付けます。effort や分け方を変えても文章の計算は検証しにくく、食い違いの見つかった店舗以外にも誤りがある可能性は残ります。', l: '#code' },
+  { s: 'fmt', q: '営業事務の担当者が、半年分の問い合わせの記録から、見込みのある会社の一覧を作り、社内の営業管理ツールに取り込みたいと考えています。Claude は会社ごとに見出しを立て、担当者名や関心のある製品を文章の箇条書きで返してきました。営業管理ツールは列名の決まった CSV を取り込めます。一覧は200社ほどになります。取り込みは来週、まとめて一度に行う予定です。営業管理ツールにまとめて取り込むという要件を満たす出力形式の指定はどれですか。',
+    o: ['ツールの列名と形式（日付は YYYY-MM-DD など）を指定し、1社1行の CSV で出させる。', 'アーティファクトで見やすい表のページを作らせ、画面からコピーしてツールに貼る。', 'Word の Skill で一覧を文書のファイルにして、ツールの担当者に添付して送る。', '今の箇条書きのまま受け取り、営業管理ツールへの入力は担当者が手で行う。'],
+    a: [0], e: 'ほかのツールで使うデータは、列名と形式をそろえた構造化データ（CSV など）で出させます。見やすい表やきれいな文書は人が読むための形で、取り込みには向きません。手入力は件数が多いと転記の誤りも増えます。', l: '#formats' },
+  { s: 'fmt', q: '研修担当者が、新人研修のアンケート分析を Claude と作り、2,000字ほどの詳しいレポートになりました。これを人事部長にメールで送ります。部長は出張中で、移動の合間にスマートフォンで読み、「来年度も同じ形式で続けるか」を今週中に決める予定です。詳しいレポートは社内の共有フォルダに置けます。部長からは「判断に要ることだけ先に知りたい」と言われています。移動中に今週中に判断するという部長の要件を満たすメール本文の調整はどれですか。',
+    o: ['2,000字のレポートの全文をメール本文に貼り、件名に「要約は最後の段落にあります」と書き添える。', '専門用語を減らして分かりやすくしたうえで、2,000字の全文を本文としてそのまま送る。', 'PowerPoint の Skill で10枚のスライドにして添付し、本文には「ご確認ください」とだけ書く。', '件名で用件が分かるようにし、本文は結論と判断してほしいことを数行で先に書き、詳細はリンクにする。'],
+    a: [3], e: '同じ内容でも、読み手と提供チャネルに合わせて調整します。移動中にスマートフォンで判断する部長には、件名で用件、本文の先頭に結論と判断してほしいことを短く書き、詳細はリンクで渡します。全文を本文に入れると要点が埋もれ、スライドの添付は小さな画面での判断に向きません。', l: '#channel' },
+
+  /* ---------- 分野3 機能、モデル、コンテキストの選択（9問） ---------- */
+  { s: 'cap', q: '海外事業部の担当者が、移動中にスマートフォンのアプリでリサーチを始め、東南アジアの規制の動向を調べさせました。社内の Google Drive にある過去の調査報告も突き合わせるつもりで、Drive のコネクタはつないであります。ところが届いたレポートは、ウェブの情報源だけで、Drive の資料は1つも引用されていません。エラーは出ていません。Drive の資料が引用されない原因に最も直接的に対処する方法はどれですか。',
+    o: ['Drive のコネクタをいったん切断してつなぎ直し、同じスマートフォンのアプリでリサーチを始め直す。', 'チャットで選ぶモデルを上位のティアに替え、Drive も含めて調べるよう依頼に書き足して始め直す。', 'ウェブ版かデスクトップ版の Claude でリサーチを始め直し、Drive の資料も調べさせる。', '過去の調査報告を Drive からダウンロードし、スマートフォンからチャットにアップロードし直して頼む。'],
+    a: [2], e: 'スマートフォンのアプリで始めたリサーチは、ウェブだけを調べてコネクタを使わず、エラーも出ません。社内の資料も含めたいなら、ウェブ版かデスクトップ版で始めます。コネクタのつなぎ直しは原因に当たらず、リサーチはチャットで選んだモデルに関係なく決まったモデルで動きます。報告をダウンロードして上げ直すのは、コネクタが使われない原因を残したまま手作業で回り道をするもので、Drive の資料が増えるたびに同じ手間がかかります。', l: '#research' },
+  { s: 'cap', nw: true, q: '法務部の担当者は毎月、取引先から Gmail で届く契約更新の通知（更新の期限は本文に書かれている）を探し、社内の契約台帳（Excel、約800行）と照らして、期限が近い契約の一覧を作っています。メールを手で探して本文をコピーし、台帳と目で見比べているため、毎月半日かかり、見落としもありました。台帳には契約ごとの更新期限の列があります。見落としをなくし、毎月の手作業を最も大きく減らす機能の組み合わせはどれですか。',
+    o: ['Research に Gmail とウェブを広く調べさせ、更新の期限を出典つきのレポートとしてまとめさせる。', '通知のメール本文を毎月チャットに貼り付け、台帳と見比べた結果を文章の箇条書きで答えさせる。', '台帳の内容をメモリに覚えさせておき、毎月「今月更新する契約は？」と聞いて一覧を答えさせる。', 'Gmail のコネクタで通知を探させ、台帳はコード実行で読み込んで照合し、一覧を Excel で出させる。'],
+    a: [3], e: '外のサービスのデータはコネクタ、大量の照合や正確な集計はコード実行、という役割の違いで選びます。Research は多くの情報源を突き合わせる調査向けで、台帳との照合には合いません。貼り付けと文章での見比べは手作業と見落としが残り、メモリは個人の文脈を覚える機能で、台帳のようなデータの置き場ではありません。', l: '#combo' },
+  { s: 'cap', q: '経理部の主任が、Claude を使うたびに、どの会話でも最初に「私は経理部の主任です。数字は千円単位の表で見せてください」と書いています。使い道は、メールの下書き、規程の質問、会議メモの整理などさまざまで、決まった資料や手順はありません。書き忘れると、円単位の文章で返ってきます。チームのほかの人には、この前提は関係ありません。本人は今の設定画面を一度も開いたことがありません。作業の種類を問わず、自分の会話にだけ毎回この前提がかかるという要件を満たす設定はどれですか。',
+    o: ['「経理」という Project を作り、指示にこの前提を書いて、今後はすべての会話をその中で行う。', '自分の役割と表示の好みを、すべての会話にかかる個人の指示（またはメモリ）に置く。', 'この前提を手順書にしたカスタム Skill を作り、関係するときに読み込まれるようにする。', '前提の文を定型文としてパソコンに登録し、会話の最初に必ず貼り付ける習慣にする。'],
+    a: [1], e: '作業を問わず毎回の前提にしたい自分の役割や好みは、すべての会話に広くかかる個人の指示か、メモリに頼るのが合います。個人の指示は、設定画面の「Instructions」に書く、アカウント全体のすべての会話にかかる指示のことです。Project は同じ資料と指示でくり返す特定の仕事の場所で、無関係な作業まで入れると流れが混ざります。Skill は特定の作業の手順です。貼り付けの習慣は書き忘れを防げません。', l: '#skills-vs' },
+  { s: 'model', nw: true, q: '広報の担当者が、毎朝、業界ニュース10本を社内向けに要約しています。上位のティアのモデルと最も高い effort を使っており、要約の品質には満足していますが、1回の応答に数分かかり、使用量の上限にも週の半ばで届いてしまいます。要約は社内の共有用で、毎朝9時までに出せれば十分です。ほかの部署からも、使用量の多さを見直すよう求められています。品質を保ちながら最初に試すべきことはどれですか。',
+    o: ['effort を既定か低めに下げ、数日分の要約を今の品質と比べて確かめる。', '最も速い段のモデルにすぐ替え、effort も最低にして時間と使用量を減らす。', '要約する記事を10本から5本に減らし、1回あたりの量を半分にする。', '要約を Research に切り替え、記事ごとに出典つきでまとめさせる。'],
+    a: [0], e: '品質はほぼ足りているのに遅い・使用量が多いときは、モデルを替える前に effort を下げます。公式も、品質と速さ・費用の調整では effort の調整が良い手段であることが多いとしています。いきなり最下位に替えると品質が落ちるおそれがあり、本数を減らすのは要件を変えることです。Research はさらに使用量を使います。', l: '#effort' },
+  { s: 'model', q: 'カスタマーサポートの担当者が、毎日届く約1,500件の問い合わせを「請求」「技術」「解約」「その他」に分けるのに、速い段のモデルを使っています。試行の200件では、上位の段のモデルと正答がほぼ同じで、処理は数倍速く、使用量も少なく済みました。上司から「なぜ一番良いモデルを使わないのか」と聞かれました。上司は、品質の差が本当にないのかを気にしています。品質・速度・コストの比較で選んだ理由を示すという要件を満たす説明はどれですか。',
+    o: ['速い段のモデルは最新の世代なので、分類に限らず、どの作業でも上位の段より正確に答えるから。', '上位の段のモデルは社内の問い合わせのような業務データを扱えない決まりになっているから。', '分類は単純で、試行では上位の段と正答がほぼ同じだった。量が多く、時間と使用量が積み上がるから。', '速い段のモデルなら誤りが出ないので、分類の結果を人が確かめる手間も省けるから。'],
+    a: [2], e: '選んだ理由は、ほかの選択肢と比べて、品質・速度・コストの言葉で説明します。単純で大量の作業では、上位でも品質がほぼ変わらず、速さと使用量の差が積み上がります。速い段がどの作業でも上位より正確ということはなく、誤りが出ないわけでもありません。ティアで扱えるデータが変わることもありません。', l: '#defend' },
+  { s: 'model', q: '経営企画の担当者が、ウェブ検索をオフにしたチャットで「今月公募が始まった自治体の補助金」を聞くと、昨年度の制度の内容で答えが返ってきます。そこでモデルを上位のティアに替え、effort も最大にしましたが、答えは昨年度の内容のままで、応答が遅くなっただけでした。今週中に応募するかを決めたいと考えています。社内の誰もまだ公募の要領を読んでいません。答えが昨年度の内容のままになる原因に最も直接的に対処する対応はどれですか。',
+    o: ['さらに上の最上位のティアに替え、思考を有効にして、最新の制度を深く推論させる。', '依頼の先頭に「最新の情報で答えること」と書き足し、同じ設定のまま送り直す。', 'effort は最大のまま、同じ質問を何回か送り、多く返ってきた答えを採用する。', 'ウェブ検索をオンにするか、自治体の公募要領を資料として渡して答えさせる。'],
+    a: [3], e: 'モデルのティアや effort は推論の質のつまみで、知識の時点より新しい情報は補えません。最新の情報が要るなら、検索を使うか、最新の資料を渡します。「最新で」と書いても、知らない情報は出てきません。何回か送って多数決をとっても、古い知識が繰り返されるだけです。', l: '#limits' },
+  { s: 'ctx', nw: true, q: '営業部から人事部に異動して1か月の担当者が、研修の企画を相談すると、Claude が「営業目標の達成に向けて」と、営業担当を前提にした提案を返してきます。前の部署で使っていた会話はすでに全部削除しました。メモリはオンで、普段の好み（結論から書く、など）はそのまま生かしたいと考えています。人事部での新しい役割は、まだメモリに保存されていないようです。普段の好みの記憶を残したまま、営業担当を前提にした提案の原因を最も直接的に取り除く対応はどれですか。',
+    o: ['削除し忘れた会話がないかを探し、営業部のころの会話を残らず削除する。', 'メモリをリセットし、覚えている内容を消してから一から覚え直させる。', 'メモリの管理画面で、営業部の役割に関するトピックを編集か削除をする。', '今後の依頼の冒頭に、毎回「私は人事部の担当者です」と書き足す。'],
+    a: [2], e: '会話を削除しても、そこから作られたメモリは消えません。古い役割の記憶を、メモリの管理画面で編集・削除します（会話で「忘れて」と頼むこともできます）。リセットはすべての記憶を消し、元に戻せないので、残したい好みまで失います。毎回書き足すのは症状の手当てで、古い記憶は残ります。', l: '#quality' },
+  { s: 'ctx', multi: true, q: '新しく Claude の利用を始めたチームのリーダーが、「長い作業や複数の会話にまたがる作業」での使い分けの早見表を作っています。改訂版ガイドの4つの選択肢（やり直す・要約する・Project に保存する・メモリに頼る）に沿って、メンバーから出た場面と対応の組み合わせを点検しています。早見表は、新しいメンバーが迷わず選べるようにするためのものです。適切な組み合わせはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['3日続いた長い会話で、決定事項だけを持ち越したい → 決定事項・未解決の論点・次の作業を要約させ、新しい会話の最初に貼る。', 'チームで毎回使う用語集と確定した方針 → Project のナレッジに保存し、チャットをまたいで同じ前提で使う。', 'チームで守りたい確定した方針 → 各自のメモリに「覚えて」と頼んで保存し、メモリを通してメンバー全員と共有する。', '話題が企画の検討から経費精算の質問に変わった → 同じ会話を続け、文脈が増えたら自動の要約に任せる。', '会話が上限に近づいて自動で要約された → 品質も保たれるので、話題が混ざっても同じ会話で続けてよい。'],
+    a: [0, 1], e: '同じ仕事を続けたいが会話が長いときは要約して引き継ぎ、何度も使う資料や確定した決まりは Project に保存します。メモリは自動で覚える個人の文脈で、チームでの共有には使えません。まったく別の話題ならやり直します。自動の要約で続けられても、話題の混ざった長い会話で品質が保てるとは限りません。', l: '#four' },
+  { s: 'ctx', nw: true, q: '営業担当者が、「大口取引先との交渉」Project の資料と指示を使って、来週の価格交渉の練習をしたいと考えています。練習では強気の値引きの案も試すので、その内容を Project のメモリにもアカウントのメモリにも残したくありません。チャットの履歴は後で見返したいので残ってかまいません。Project の中にはシークレットチャットのアイコンが出てきません。Project の資料と指示を使い、どちらのメモリにも残さず、履歴は残すという要件を満たす方法はどれですか。',
+    o: ['Project の中で、最初のメッセージを送る前に「+」メニューで Memory をオフにしたチャットを使う。', '練習の後で、そのチャットを削除して、そこから作られた記憶も一緒に消えるようにする。', 'Project の設定で「Use account memory」をオフにしてから、ふつうのチャットで練習する。', '練習の後で、メモリをリセットして、Project のメモリも含めてまとめて消しておく。'],
+    a: [0], e: 'シークレットチャットは Project の中では使えません。この会話だけメモリをオフにすると、履歴は残り、Project のメモリもアカウントのメモリも使わず、新しく作りません。会話を削除してもメモリは消えません。「Use account memory」のオフは Project の外との行き来を止めるだけで、Project のメモリには残ります。リセットは不要な記憶まで失います。', l: '#incognito' },
+
+  /* ---------- 分野4 ワークフローの設計と統合（11問） ---------- */
+  { s: 'e2e', q: '総務部の担当者が、備品の貸し出し手順の見直しを任され、関係者5人のヒアリングのメモから Claude に要件を整理させました。返ってきた要件表は読みやすいものの、どの要件が誰の発言にもとづくかが書かれておらず、メモどうしで食い違っていた点（貸し出しの期限）も1つの値にまとめられていました。来週からは他社の事例を調べる段階に進む予定です。他社の事例を調べる段階に進む前に、最初に行うべきことはどれですか。',
+    o: ['要件の根拠となる発言者と、食い違いや未決の点を書き出させ、関係者と合意してから次の段階に進む。', 'Research で他社の事例を調べる段階に進み、事例と比べることで要件表の正しさを確かめる。', 'Claude に要件表を自己点検させ、「矛盾はありません」と返ってきたら要件を確定して次に進む。', '要件表をそのまま計画書の付録にして調査に進み、関係者との合意は計画書ができた最後にまとめてとる。'],
+    a: [0], e: '要件分析は、根拠（誰の発言か）と食い違い・未決の点を見えるようにし、関係者と合意してから次へ進む関門です。Claude が整理した要件はたたき台です。他社の事例は自社の関係者の要件の正しさを示さず、自己点検は独立した確認になりません。合意を最後に回すと、誤りが後ろの段階で大きくなります。', l: '#req' },
+  { s: 'e2e', nw: true, q: '物流部の担当者が、配送の遅れの原因を調べて改善の計画を作っています。手元には6か月分の配送ログ（約5万行）があり、配送先の地域・曜日・時間帯・遅延の分数の列のほか、ドライバーの氏名と携帯番号の列も入っています。社内のポリシーは、分析に要らない個人情報を AI に渡さないことを求めています。計画は来月の部長会で、配送の体制を変えるかの判断に使われます。社内のポリシーを守りながら、計画の根拠に誤りが残るリスクを最も下げる分析の進め方はどれですか。',
+    o: ['ログをそのままアップロードし、地域や曜日ごとの遅延の傾向を文章で詳しく説明させる。', 'ログの最初の200行だけをチャットに貼り、全体の遅延の傾向を推測してまとめさせる。', 'Research で業界の配送遅延の傾向を調べさせ、自社のログの分析の代わりに計画の根拠にする。', '個人の列を除き、コード実行で遅延率を集計して元データで照合する。'],
+    a: [3], e: '分析の段階では、不要な個人情報をアップロード前に除き、正確さが要る集計はコード実行に回して、いくつかの値を元データと照らします。文章での説明や一部の行からの推測は、計画の根拠として確かめられません。業界の一般的な傾向は、自社のログの分析の代わりになりません。', l: '#code' },
+  { s: 'e2e', q: '事業企画の担当者が、Research とデータ分析の結果をもとに Claude と新サービスの計画書をまとめ、役員会に出しました。計画書は読みやすい要約でしたが、役員から「この売上見込みの数字はどこから来たのか」「最初に何から手を付け、誰が担当するのか」と聞かれ、すぐに答えられませんでした。次回の役員会までに計画書を直します。どの施策を進めるかは、事業部の中ではすでに合意しています。役員の2つの質問にすぐ答えられなかった不足を最も直接的に修正する直し方はどれですか。',
+    o: ['計画書の文章を役員向けにさらに短く整え、1ページで全体像が分かる要約に書き直す。', 'Research をやり直して出典の数を増やし、計画書の巻末に参考文献の一覧として載せる。', 'どの案がよいかの判断も Claude に「推奨案」として決めさせ、計画書の結論として示す。', '各提案に根拠の数字を付け、作業・担当・順番・リスク・前提を表にさせる。'],
+    a: [3], e: '実行可能な計画は、作業と担当、依存関係と順番、リスク、前提に加え、各提案が根拠の調査や数字にたどれる形にします。短くしても根拠と担当は示せず、出典を増やしても提案との対応は分かりません。どの案を選ぶかは人が判断することで、Claude に決めさせるものではありません。', l: '#plan' },
+  { s: 'dlg', nw: true, q: '採用担当のチームが、中途採用の流れに Claude を組み込もうとしています。流れは「応募書類の受け付け → 経歴の要約 → 書類選考の合否の決定 → 不合格の通知の送信」です。チームの1人は「全部 Claude に任せれば、担当者は面接だけに集中できる」と提案しています。応募は月に300件ほどあります。Delegation の基準に照らして、各ステップの影響と説明責任の要件に見合った割り当てはどれですか。',
+    o: ['要約は AI が実行、合否は採用担当が決め、不合格の通知は下書きを担当者が直して送る。', '受け付けから通知の送信までを Claude に任せ、月に1回、採用担当がまとめて結果を見直す運用にする。', 'AI は誤ることがあるので、要約も含めて各ステップを人が行い、Claude は使わない。', '合否の判定まで Claude に任せ、相手の気持ちに配慮が要る不合格の通知だけを担当者が書く。'],
+    a: [0], e: 'Delegation は AI Fluency の4つの能力の1つで、何を AI に任せ、何を人が持つかを決める力です。基準は、取り消せるか・影響の大きさ・人の判断や共感の必要性・説明責任です。要約は取り消せて影響が小さく、AI が実行してよい作業です（ステップごとに「AI が実行」「人がレビュー」「人が担当」のどれかに割り当てます）。採否は人に重大な影響があり説明責任も伴うので人が担当し、共感が要る通知は下書きを人がレビューします。全部を任せるのは過度な委任で、合否を AI の出力のまま決めるのも同じです。逆に、要約まで人がやるのは委任が少なすぎます。', l: '#assign' },
+  { s: 'dlg', multi: true, q: '経理部では、経費精算の一次チェックを「Claude が規程と照らして判定 → 人がレビュー」という流れにしています。ところが実際には、担当者1人が1日300件ほどを画面で流し見し、承認ボタンを押しているだけで、何を確かめるかも決まっていません。先月、規程の上限を超える精算が通っていたことが分かりました。担当者は「量が多すぎて中身まで見られない」と話しています。適切な見直しはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['レビューで確かめる項目（金額・規程の上限・領収書の日付）を決め、担当者に差し戻す権限があることを明確にする。', '上限内の定型の精算は AI が実行に任せ、上限を超える件や例外だけを人のレビューに回して見る量を絞る。', 'レビューの担当者をもう1人増やし、1件ずつを2人が続けて承認ボタンを押す二重承認の流れに切り替える。', 'Claude に各件の判定の確信度を出させ、確信度が高い件は人が見ずに承認してよいことにする。', '人のレビューは形だけになっているので廃止し、上限を超える件も含めて AI が実行に切り替えて処理を早める。'],
+    a: [0, 1], e: '中身を読まずに承認するだけなら、実質は「AI が実行」で、過度な委任のサインです。改訂版ガイドは、各ステップを「AI が実行」「人がレビュー」「人が担当」のどれかに割り当てるとしています。確かめる項目と直す権限を決め、人の目は影響の大きい件に集中させます。形だけのレビューを2人に増やしても中身は変わらず、自己申告の確信度は正確さの指標になりません。レビューの廃止は問題を広げます。', l: '#over' },
+  { s: 'dlg', q: '営業担当者が、定期タスクで毎朝、商談後の顧客へのお礼とフォローアップのメールを Claude に送らせたいと考えています。Gmail のコネクタはつないであり、送信の前の確認を「常に確認（Always ask）」に設定すると、夜間に動く定期タスクが朝まで止まってしまいます。商談の内容によっては、約束していない条件を書かれると困ります。約束していない条件のメールが送られるリスクを最も下げ、夜間の定期タスクも止めない設計はどれですか。',
+    o: ['送信まで自動にして、週に1回、送信済みのメールをまとめて読み返して問題がないかを確かめる。', '定期タスクは Gmail の下書きを作るところまでにし、担当者が朝に読んで直してから送る。', 'Always ask のまま定期タスクで送信させ、承認待ちで止まった分は翌日の実行に任せる。', '送る相手と文面の両方を Claude に毎朝選ばせ、送信の記録をスプレッドシートに残させる。'],
+    a: [1], e: '定期タスクは見ていない間に動くので、メッセージの送信のような取り消せない操作は任せず、下書きまでにとどめて人が確かめてから送ります。送信後の見直しでは誤りを止められません。Always ask にすると定期タスクは答えを待つか、そのツールを使わずに終わります。相手と文面を任せるのは委任をさらに広げることです。', l: '#auto' },
+  { s: 'rep', nw: true, q: '3つの支店が、同じ「月次の顧客対応レポート」を Claude で作っています。各支店は自分のチャットに価格表をアップロードしていますが、支店によって価格表の版が違い、本部で比べると同じ商品の金額が合いません。価格表は本部が年に数回改定し、Google Drive で管理しています。支店の担当者は、毎月のレポートの作業をなるべく増やしたくないと考えています。支店の作業を増やさずに、価格表の版がずれる原因を最も直接的に取り除く見直しはどれですか。',
+    o: ['価格表が改定されるたびに本部が最新版をメールで送り、各支店で古い版と差し替えてもらう。', '共有の Project のナレッジか、Drive のコネクタで、全支店が同じ元の価格表を参照するようにする。', '各支店の依頼に「最新の価格表を使うこと」と書くよう、本部から全支店に周知する。', '各支店のレポートを本部が Claude にまとめさせ、金額の違いは平均をとって1つにそろえる。'],
+    a: [1], e: 'ユーザーをまたいだ一貫性は、毎回の言い方に頼らず、同じ元の資料を参照する仕組みで作ります。共有の Project のナレッジか、コネクタで Drive の文書を直接読むと、版のずれがなくなります。メールでの差し替えは支店ごとにずれが再発し、指示の一文では古い版を使っていることは直りません。平均は誤りを隠すだけです。', l: '#consistency' },
+  { s: 'rep', nw: true, q: 'あなたは異動の前に、週次の顧客の声レポートの仕組みを後輩に引き継ぎ、以後は後輩が管理することになりました。Project は後輩に「編集可」で共有し、章立てと表の書式をまとめた Skill も共有しました。1か月後、章立てを変える必要が出ましたが、後輩は Skill を編集できず、毎回あなたに更新を頼んできます。Project の指示とナレッジは、後輩が自分で直せています。後輩が以後の Skill の管理を自分で行えるという要件を満たす対応はどれですか。',
+    o: ['後輩から頼まれるたびに自分が Skill を更新し、後輩には変わったことを伝える運用を続ける。', '章立ての変更を Project の指示に書き足し、Skill の章立てより指示を優先させるよう書く。', 'Skill のファイルを後輩に渡して後輩自身が上げるか、組織に公開して組織の管理に移す。', 'Skill をやめ、章立ての手順を後輩が毎回の依頼に貼り付けて使う形に切り替えてもらう。'],
+    a: [2], e: '共有された Skill は受け取った人が編集できず、直せるのは作成者だけです。以後の管理を相手に移すなら、ファイルを渡して相手が自分で上げるか、組織に公開して組織の管理にします。自分が更新し続けると引き継ぎが終わらず、指示で上書きすると Skill と矛盾します。毎回貼る形に戻すのは、反復可能な仕組みを手放すことです。', l: '#handoff' },
+  { s: 'rep', q: '経理部の担当者は毎月、Google Drive から経費の CSV をダウンロードして新しいチャットに貼り、前月の報告書も貼って「同じ形で部門別の集計を作って」と頼んでいます。章立てが毎回少しずつ変わり、合計は文章の答えをそのまま使っています。担当者が休んだ月は報告が止まりました。報告の章立てと集計の方法は、部長とすでに合意しています。誰が回しても合意した章立てと正しい計算で報告が出るという要件を満たす設計はどれですか。',
+    o: ['CSV と前月の報告書を同じ1つの会話に毎月追加し続け、その長い会話の中で毎月の報告を作る。', 'Drive のコネクタで CSV を読み、集計はコード実行、章立てと表の形は Skill、目的と用語は Project に置く。', '報告書の章立てを自分のメモリに覚えさせ、毎月「いつもの経費の報告書を作って」とだけ頼む。', '毎月の CSV を Research に渡して分析させ、出典つきのレポートとして部門別の集計を受け取る。'],
+    a: [1], e: '固定する部分を部品に割り当てます。データの取り出しはコネクタ、計算はコード実行、手順と書式は Skill、背景と決まりは Project です。こうすると、誰が回しても同じ形と同じ計算になります。長い1つの会話は古い内容に引きずられ、メモリは個人のもので引き継げません。Research は多くの情報源を突き合わせる調査向けで、決まった章立てと計算の手順を固定する仕組みではありません。', l: '#parts' },
+  { s: 'com', q: '事業部長が、Claude のデモで会議の議事録と ToDo がきれいに作られたのを見て、「来月から全部門で議事録を Claude に任せ、確認はいらないことにしよう」と言いました。あなたは AI 導入の推進担当です。デモで使ったのは、話し手が少なく論点の明確な1回の会議だけでした。部長は来週の部長会で、この方針を発表するつもりです。デモ1回の結果を過大にも過小にも伝えないという要件を満たす、部長への説明はどれですか。',
+    o: ['「最上位のモデルを使えば誤りは出ないので、部長の方針どおり全部門で始めて大丈夫です」。', '「AI は事実と違うことを書くので、議事録のような記録の仕事には使わないほうが安全です」。', '「まず2部門で1か月試して時間と誤りを測り、ToDo は人が確かめます」。', '「まず全部門で始めて、問題が報告された部門から順に使うのをやめていく形にしましょう」。'],
+    a: [2], e: '1例のデモの成功を全体の効果のように言わず、試行で時間と誤りの件数を測ってから広げる範囲を決めます。人が確かめる役割も説明に入れます。「誤りは出ない」「全部門ですぐ」は過大、「使わないほうが安全」は過小な伝え方です。問題が出てから止める進め方は、確認のない運用で誤りを広げます。', l: '#outcome' },
+  { s: 'com', q: 'あなたは、問い合わせ対応の部署に Claude を導入する説明会を開きます。事前のアンケートでは、現場の担当者から「自分の仕事がなくなるのでは」「使い方が難しそう」という声が多く出ました。経営層への説明では、試行で対応時間が平均4割減ったことを示して了承を得ています。説明会の時間は30分で、質疑応答も含みます。現場の担当者の2つの不安に最も直接的に答える説明はどれですか。',
+    o: ['対応時間が4割減ったという経営層向けの数字を中心に示し、会社にとっての効果を伝える。', '「これからは全部 Claude が自動で答えるので、皆さんの仕事はずっと楽になります」と伝える。', 'モデルのティアや effort の仕組みを詳しく説明し、技術を理解すれば不安はなくなると伝える。', '分類と下書きは Claude が作り、確認と最後の判断は担当者の仕事として残ることを、使い方の例と相談先とともに伝える。'],
+    a: [3], e: '相手が気にしていることから話します。現場の担当者には、どの手順が楽になるか、確認と判断は人の役割として残ること、使い方の例と相談先を伝えます。経営層向けの数字は現場の不安に答えず、「全部自動」は過大な説明です。技術の仕組みの詳しい説明は、相手の関心に合いません。', l: '#audience' },
+
+  /* ---------- 分野5 設定とナレッジ管理（9問） ---------- */
+  { s: 'proj', nw: true, q: 'サポート担当のリーダーが、「製品問い合わせ」Project の指示に、回答の口調の決まり、150語の用語集、返品を受け付けるときの7段階の手順、全製品の価格表をすべて貼り込みました。指示はとても長くなり、口調の決まり（です・ます調、結論から）がときどき守られません。返品の手順は返品の問い合わせのときだけ使います。用語集と価格表は四半期ごとに更新されます。口調の決まりが守られない原因に最も直接的に対処する設定の見直しはどれですか。',
+    o: ['口調の決まりを指示の先頭に移して太字にし、ほかの内容はそのまま指示に残して強調する。', '用語集と価格表はナレッジに、返品の手順は Skill にし、指示には振る舞いの決まりだけを短く書く。', '指示の内容を丸ごとナレッジのファイルに移し、Project の指示の欄は空のままにしておく。', '指示を半分ずつに分けて Project を2つ作り、問い合わせの種類によって使う Project を分ける。'],
+    a: [1], e: '要件ごとに置き場所を選びます。振る舞いの決まりは指示、参照する資料はナレッジ、特定の作業の手順は Skill です。指示は毎回読み込まれるので、長いほど決まりが埋もれます。強調しても長さの問題は残り、決まりまでナレッジに移すと振る舞いが定まりません。Project を分けると、関係する作業の流れが分断されます。', l: '#choose' },
+  { s: 'proj', nw: true, q: 'コンサルタントが、Project を使わず、Project の外の1つの長いチャットで3社の案件を並行して進めてきました。来月から始まる D社の案件は、契約で「他の顧客の情報と混ぜないこと」が求められています。D社の案件は数か月続き、資料と過去のやり取りを使い続ける必要があります。メモリはオンです。これまでの3社の案件も、まだ続いています。D社の契約と、資料とやり取りを数か月使い続けることの両方の要件を満たす始め方はどれですか。',
+    o: ['今の長いチャットで D社の作業も進め、区切りごとに「D社のことは忘れて」と Claude に頼む。', 'D社の Project を作り、指示に「他の顧客の情報は使わない」と書いて、アカウントのメモリは使う。', 'D社の作業は毎回シークレットチャットで行い、資料は会話のたびにアップロードし直す。', 'D社専用の Project を作り、その Project の設定で「Use account memory」をオフにして進める。'],
+    a: [3], e: '関連のない作業の流れは、案件ごとの Project で分け、機密性の高い案件は「Use account memory」をオフにして、Project の外の記憶との行き来も止めます。1つのチャットで続けると記憶が積み重なり、指示の一文では混ざった記憶は止まりません。シークレットチャットは履歴が残らず、数か月続く案件の資料とやり取りを使い続けられません。', l: '#isolate' },
+  { s: 'proj', q: '営業企画の担当者が、法人向けの提案に使う Project を作り、Project の説明欄に「回答は法人顧客向け。敬語で書き、価格は税抜で示す」と書きました。ナレッジには製品資料を入れてあります。ところが、Project の中のチャットでは、くだけた口調で、税込の価格を示す回答が返ってきます。指示の欄は空のままです。Project はチームの4人で使っています。決まりが回答に反映されない原因を最も直接的に修正する直し方はどれですか。',
+    o: ['Project の名前の先頭に「【法人・敬語・税抜】」と付け、決まりがひと目で分かるようにする。', '決まりを書いたテキストファイルをナレッジに追加し、製品資料と一緒に読み込ませる。', 'モデルを上位のティアに替え、説明欄の内容まで読み取って従うようにする。', '説明欄の内容を Project の指示（Instructions）の欄に書き直す。'],
+    a: [3], e: 'Project の名前と説明は人向けのラベルで、Claude からは見えません。振る舞いの決まりは指示に書きます。名前を変えても Claude には届かず、決まりをナレッジに置くと資料と同じ背景知識として扱われ、毎回の振る舞いを定めるには向きません。モデルを替えても見えない情報は読めません。', l: '#parts' },
+  { s: 'conn', q: 'チームで共有している「新製品の発売準備」Project に、毎週更新される Google ドキュメントの進捗表を入れたいと考えています。担当者が Drive からナレッジに追加しようとしましたが、この Project ではできませんでした。進捗表はチーム全員が毎週見る前提で、Project の共有はやめられません。進捗表は毎週月曜に更新されます。Project の共有を維持したまま、ナレッジの進捗表を最新に保つ方法はどれですか。',
+    o: ['Project の共有をやめて非公開に戻し、Drive から同期させたうえで、結果だけをメンバーに送る。', '週ごとの版を削除せずに追加し続け、指示に「日付の一番新しい版を使うこと」と書いておく。', '進捗表を全員に「編集可」で共有し直せば、共有の Project でも Drive から追加できるようになる。', '毎週、最新版をアップロードする前に古い版を削除する担当と曜日を決め、ナレッジを差し替える。'],
+    a: [3], e: 'Drive からナレッジへの追加は非公開の Project でしか使えません。共有の Project ではアップロードになり、その時点のコピーなので、古い版を削除してから新しい版を入れる担当とタイミングを決めます。共有をやめるとチームで使えず、旧版を残すと新旧で答えが揺れます。文書の共有設定を変えても、この制約は変わりません。', l: '#upload' },
+  { s: 'conn', q: '人事部の担当者が、新しく作った「人事規程 Q&A」Project に、共有フォルダにあった人事関連のファイル約200個を丸ごとアップロードしました。すると、同じ質問でも旧版と新版の規程で答えが揺れ、ときどきグループ会社の規程を引用するようになりました。ファイル名は「規程(1).pdf」のようなものが多く、中身が分かりません。質問は社員から毎日20件ほど届きます。答えが揺れる原因に最も直接的に対処する対応はどれですか。',
+    o: ['指示に「最新の版の規程を優先して答えること」と書き足し、ファイルはそのまま残す。', 'アップロードしたファイルを1つの PDF に結合して、ナレッジのファイルの数を減らしておく。', '目的に使う現行の自社規程だけを選び直し、旧版と他社分を外して名前に版を付ける。', '答えが揺れるのは資料の不足が原因なので、関連しそうなファイルをさらに追加して網羅する。'],
+    a: [2], e: 'ナレッジは多いほど良いわけではありません。関係のない資料・古い版・重複は、どれを根拠にすべきか迷わせ、矛盾した回答を生みます。目的に使う現行版だけを選び、名前に中身と版を付けます。指示で優先を頼んでも旧版は残り、1つに結合しても中身のノイズは減りません。さらに足すと悪化します。', l: '#curate' },
+  { s: 'inst', nw: true, q: '営業チーム8人が使う「提案メール」Project で、各自が毎回の依頼に「結論から」「です・ます調」「社名は正式名称で」と書いていますが、書き忘れる人がいて、出力の形がばらつきます。また、10月に誰かが指示に足した「今週の重点は新製品 X の案内」という一文が、11月の今も残っていて、関係のないメールにも新製品 X の話が入ります。出力のばらつきと古い重点の混入の両方を最も直接的に修正する見直しはどれですか。',
+    o: ['毎回同じ3つの決まりを指示に移し、古い今週の重点の一文は指示から消して、その週の重点は依頼に書く。', '3つの決まりも今週の重点も指示に書き、重点の一文は毎週月曜に担当者が書き換える運用にする。', '3つの決まりを書いた依頼のひな形を8人に配り、毎回の依頼の冒頭に貼り付けてもらうようにする。', '3つの決まりを各自のメモリに覚えさせ、今週の重点は Project のナレッジに議事録として追加する。'],
+    a: [0], e: '次の回も同じ決まりは永続的な指示に、その回だけの内容は依頼に書きます。毎回同じことをプロンプトで言うと書き忘れでばらつき、その回だけの注文を指示に書くと以後のすべての回に効いてしまいます。重点を指示で毎週書き換えると更新漏れが再発し、ひな形の貼り付けも忘れが残ります。メモリは個人のもので、チームの決まりはそろいません。', l: '#split' },
+  { s: 'inst', nw: true, q: '総務部の「経費の質問」Project は、ふつうの質問にはよく答えます。ところが、(1) 正社員と契約社員で答えが変わる質問に、正社員の場合の答えだけを返す、(2) 社員個人の給与の相談にも、規程から推測した答えを返す、ということが起きています。ナレッジには雇用形態ごとの経費規程がそろっています。回答の形式（結論→手順→規程名）は守られています。(1) と (2) の症状を最も直接的に修正する指示の直し方はどれですか。',
+    o: ['指示に「正確に、慎重に答えること」「誤解を招かないこと」と書き足し、全体の注意を強める。', '質問する社員に、毎回の依頼に雇用形態と「給与の相談には答えないで」を書いてもらう。', 'ナレッジに雇用形態ごとの規程の要約を追加し、答えに必要な情報をさらに増やしておく。', '雇用形態で変わるなら先に確認、給与の相談は窓口へ、と例外を指示に書いて試す。'],
+    a: [3], e: '出力をそろえるには、来そうな依頼と例外（情報が足りないとき・範囲外の依頼）の扱いを先に想定して指示に書き、種類の違う依頼で試します。「正確に、慎重に」はあいまいで判断の基準になりません。毎回の依頼に頼ると人によってばらつき、規程はすでにナレッジにあるので、資料を足しても振る舞いは変わりません。', l: '#anticipate' },
+  { s: 'life', nw: true, q: '社内で組織に公開されている「議事録」Skill を使って、毎週の会議の議事録を作っています。先週から、議事録を頼んでも Skill の書式で出てこなくなり、ふつうの文章で返ってきます。ほかの作業の出力は今までどおりです。Project の指示とナレッジは誰も変えていません。管理者によると、先週この Skill の新しい版が承認されたそうです。Skill の書式で出なくなった原因を確かめるために、最初に行うべきことはどれですか。',
+    o: ['作成者か管理者に新しい版の変更点（いつ使うかの説明を含む）を確かめ、議事録の依頼で試す。', 'Project の指示に議事録の書式を細かく書き込み、Skill を使わなくても同じ形で出るようにしておく。', 'メモリの管理画面で議事録に関するトピックを探し、古い記憶が影響していないかを確かめて削除する。', 'モデルを上位のティアに替え、effort も上げて、Skill の書式を読み取れるようにしてから試す。'],
+    a: [0], e: '出力が変わったときは、指示・ナレッジの鮮度・Skill のバージョン・蓄積されたメモリの4つの層のうち、変わった層に原因があると考えます。特定の作業だけ書式が変わった・Skill が使われなくなったのは、Skill のバージョンの層の兆候で、新しい版が承認された時期とも合います。変わった層から疑い、いつ使うかの説明（description）を含めて変更点を確かめます。変えていない指示で代わりをさせると矛盾を生み、メモリやモデルは原因の層ではありません。', l: '#fix' },
+  { s: 'life', nw: true, multi: true, q: 'あなたが使っている「社内報」Project で、この2週間に2つの変化が起きました。(1) 回答の口調が、です・ます調とだ・である調の間で揺れる。編集の履歴を見ると、2人の担当者がそれぞれ「です・ます調で」「簡潔に、だ・である調で」を指示に書き足していた。(2) 以前いた広報部の役割を前提にした提案が混ざる。ナレッジと Skill は最近変わっていません。適切な対応はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['指示を通して読み、口調の決まりの矛盾を1つにまとめ、古い決まりやその回だけの注文を取り除く。', 'メモリの管理画面で、広報部の役割に関するトピックを編集するか削除する。', 'ナレッジの資料を最新の版に入れ替え、古い版の資料を削除してから入れ直す。', 'モデルを上位のティアに替え、effort も上げて、指示どうしの矛盾を自分で解決させる。', '共有されている Skill の作成者に連絡し、最近の更新の内容を問い合わせる。'],
+    a: [0, 1], e: '症状が2つなら、原因の層（指示・ナレッジの鮮度・Skill のバージョン・蓄積されたメモリ）も2つありえます。口調の揺れは、編集の履歴が示すとおり指示どうしの矛盾で、通して読み直して1つにします。以前の役割を前提にするのは蓄積されたメモリの兆候です。変わっていないナレッジと Skill は変化の原因になりにくく、モデルや effort は推論の質のつまみで、層の問題を直しません。', l: '#map' },
+
+  /* ---------- 分野6 責任ある利用、データ保護、ガバナンス（10問） ---------- */
+  { s: 'app', nw: true, q: '学習塾の教務担当者が、中学生の作文に対する添削コメントの下書きを Claude で作る案を出しました。作文には生徒の氏名が書かれています。講師が週に100本近い作文を見ており、コメントを書く時間が足りません。成績や合否の判定には使わず、コメントは講師から生徒に返します。あなたはこの案を分類し、根拠を記録します。教室の責任者は、生徒の個人情報の扱いを気にしています。個人情報の扱いと委任の限界の両方の要件を満たす分類と記録はどれですか。',
+    o: ['適切。コメントの下書きを作るだけなので、氏名も含めてそのまま入れ、講師の確認も省いてよい。', '安全策を講じれば適切。氏名を伏せて入れ、講師が読んで直してから返す。根拠と安全策の担当も記録する。', '不適切。未成年に関わる用途は Usage Policy で一律に禁じられているので、案を取り下げる。', '安全策を講じれば適切。作文の点数も Claude に付けさせ、講師はその点数をそのまま記録して返す。'],
+    a: [1], e: 'コメントの下書きは Claude に向く作業ですが、氏名などの個人情報と、生徒に返す前の確認が課題です。氏名を伏せ、講師がレビューする安全策を付け、根拠と担当を記録して「安全策を講じれば適切」にします。Usage Policy は業界を一律に禁止するものではなく、点数を AI の出力のまま付けるのは委任の限界（AI に任せてよい範囲）を超えます。', l: '#three' },
+  { s: 'app', q: '地方銀行の窓口担当者が、個人の顧客ごとに住宅ローンの借り換えの助言（どの商品に借り換えるべきか）を Claude で作り、そのまま顧客に渡す仕組みを提案しています。上司は、Anthropic の Usage Policy に照らして使ってよいか、使うなら何が必要かを知りたいと言っています。顧客は、渡された助言をもとに借り換えを決めます。Usage Policy の要件に照らして、上司への説明として最も適切なものはどれですか。',
+    o: ['金融の助言は Usage Policy で禁止された分野なので、Claude はこの業務には使えない。', '一般的な説明の範囲なので高リスクの条件はかからず、顧客にそのまま渡してよい。', '資格・経験のある担当者が届ける前に確かめて直す権限を持ち、顧客には AI を使ったことを伝える。', '「Claude（Anthropic）が作成」と社名入りで明記すれば、担当者の確認は省いてよい。'],
+    a: [2], e: '特定の個人に向けた金融の助言は High-risk Use Case Requirements（人の健康・法的な権利・お金などに影響する用途に追加でかかる条件）の対象で、禁止ではなく、条件を満たせば使えます。条件は、有資格者が届ける前に意味のある形で確認・変更できることと、AI を使ったことを対象者に伝えることです。個人ごとの助言は一般的な説明には当たらず、開示は確認の代わりになりません。', l: '#highrisk' },
+  { s: 'app', nw: true, q: 'マーケティング部の担当者が、ブログで紹介されていた個人開発のカスタムコネクタ（SNS の反応を分析するもの）を、会社の Team アカウントにつなぎたいと考えています。つなごうとすると、認証の画面で Google Drive のすべてのファイルの読み書きを許可するよう求められました。キャンペーンは来週始まり、急いでいます。同じ部署の数人も、すでにこのコネクタに興味を示しています。会社のデータが管理の外に渡るリスクを最も下げる対応はどれですか。',
+    o: ['会社に影響が出ないよう、個人のアカウントでつないで試し、問題がなければ会社のアカウントでも使う。', '読み書きを許可していったん分析を済ませ、キャンペーンが終わったらすぐにコネクタを切断する。', 'Claude に「このコネクタは安全ですか」と聞き、安全だと答えれば会社のアカウントでつなぐ。', 'つながずに情報セキュリティの担当に相談し、必要な権限だけで済む、組織が承認したコネクタを使う。'],
+    a: [3], e: 'カスタムコネクタは Anthropic が検証していないサービスにもつながります。つなぐことはデータを読み、変更する許可を与えることなので、出どころと求められる権限を確かめ、信頼でき必要なものだけにします。個人のアカウントで業務に使うのは管理の外に出ることで、許可した時点でデータは渡ります。Claude の自己申告は確認になりません。', l: '#third' },
+  { s: 'data', nw: true, q: '営業部の担当者が、地域別・製品別の売上の傾向をコード実行で分析するため、Excel のファイルを準備しました。売上のシートからは顧客名と電話番号の列を削除済みです。ところがこのファイルには、本人が以前作った「顧客一覧」という別のシート（氏名・住所・取引額）が残っています。社内のポリシーは、分析に要らない個人情報を AI に渡さないことを求めています。社内のポリシーに照らして、不要な個人情報を渡すリスクを最も下げる対応はどれですか。',
+    o: ['分析に使うシートと列だけを残し、別のシートや隠し列、メモ欄に個人情報がないかを確かめてから上げる。', 'コード実行の環境は隔離されているので、ファイル全体をそのまま上げ、売上のシートだけを使うよう指示する。', 'ファイルを上げたあとで、Claude に「顧客一覧のシートは読まないこと」と伝えてから分析を頼む。', 'シークレットチャットでアップロードすれば記録に残らないので、ファイルをそのまま上げて分析させる。'],
+    a: [0], e: 'コード実行にファイルを上げると、全部のシート・列・行が渡ります。判断はアップロードの前に行い、分析に要るものだけを残して、別のシートや隠し列も確かめます。隔離された環境でもデータは開示され、上げたあとの指示は遅すぎます。シークレットチャットは履歴とメモリを制御するだけで、開示される中身は変わりません。', l: '#code' },
+  { s: 'data', nw: true, multi: true, q: 'Team プランを使う会社の AI 推進担当が、新人研修で「メモリとシークレットチャットの制御」を説明する資料を作っています。下書きには次の説明が並んでいます。受講者には取引先の機密資料や個人情報を扱う人も多く、「シークレットチャットなら何を入れてもよい」と考えている人もいます。説明の誤りは、そのまま誤った使い方につながります。研修で正しい説明として扱ってよいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['シークレットチャットは履歴とメモリに残さないための機能で、入力した中身を Claude に見せないようにするものではない。', 'Team や Enterprise のシークレットチャットは、組織のデータのエクスポートや保持のポリシーの対象になりうる。', '会話を削除すると、その会話から作られたメモリも一緒に消えるので、メモリを個別に消す必要はない。', '「この会話は覚えないで」と頼めば、すでに入力した個人情報も組織の保持の対象から外れる。', 'Project の「Use account memory」をオフにすれば、その Project の資料をほかのメンバーから見えなくできる。'],
+    a: [0, 1], e: 'シークレットチャットとメモリの設定は、記録と記憶を制御する機能で、何を Claude に開示するかは変わりません。シークレットチャットも一定期間保持され、Team・Enterprise では組織のエクスポートや保持の対象になります。会話を削除してもメモリは消えず、「Use account memory」のオフは記憶の行き来を止めるだけで、メンバーやデータは変わりません。', l: '#memory' },
+  { s: 'data', nw: true, q: '総務部の担当者が、オフィス移転の準備に使う Project に、次の資料を入れようとしています。公開済みの移転のプレスリリース、社内向けの移転スケジュール、未公開の移転費用の見積もり、社員の座席表（氏名・内線・在宅勤務の頻度・健康上の配慮事項の欄あり）です。社内のポリシーでは、健康情報は AI への入力を禁止し、機密の情報は会社の Team の環境でだけ扱えます。社内のポリシーの要件を満たしながら、移転の準備に Claude を使う方法はどれですか。',
+    o: ['どれも社内で使う資料なので、会社の Team の Project であれば4つともそのまま入れてよい。', '座席表を含め、4つの資料をシークレットチャットで扱えば、ポリシーの条件を満たせる。', '座席表から健康上の配慮事項の欄を除いて入れ、ほかは Team の Project で扱う。', '入力が禁止された情報を含む資料があるので、移転の準備では Claude を使わないことにする。'],
+    a: [2], e: '資料ごとに組織の区分を確かめ、禁止された情報は入れる前に除きます。機密の資料は承認された環境で扱えます。「社内の資料だから」とそのまま入れるのは管理策にならず、シークレットチャットは開示される中身を変えません。1つの欄のために全部をやめるのは、安全に使える業務まで手放すことです。', l: '#classify' },
+  { s: 'data', q: '人事企画の担当者が、社員の働きがい調査の結果を分析します。氏名と社員番号の列はすでに削除しました。残っているのは部署・年代・役職・回答の点数で、部署のうち1つは3人だけ、その部署の管理職は1人だけです。社内のポリシーは「個人を特定できない形でのみ AI で分析してよい」と定めています。分析の結果は、部署ごとの職場改善の材料として全社に共有されます。ポリシーの「個人を特定できない形」という要件を満たすために、アップロードの前に取るべき対応はどれですか。',
+    o: ['氏名と社員番号の列は削除済みなので、ポリシーの「特定できない形」はすでに満たしている。', '人数の少ない部署や役職を「その他」にまとめ、年代も粗くして、組み合わせで個人が分からない粒度にする。', '氏名と ID の対応表も一緒に上げ、Claude に照合させて、部署ごとの分析の正確さを保つ。', '分析結果を見られる人を人事部だけに限れば、元のデータの粒度はそのままで上げてよい。'],
+    a: [1], e: '名前の列を消しても、少人数の部署×役職のような組み合わせで個人が分かることがあります。区分をまとめたり粗くしたりして、特定できない粒度にしてから上げます。対応表は Claude に渡さず手元で管理します。結果を見られる人を絞っても、特定できるデータを上げることに変わりはありません。', l: '#redact' },
+  { s: 'pol', nw: true, q: 'あなたは部署の AI 推進担当です。社内の AI ポリシーには「社外に出す資料の数字は元の資料で確かめる」と明記され、全員が研修を受けて同意しています。ところが利用状況を見ると、複数の担当者が、Research のレポートに出典のリンクが付いていれば「確認済み」として社外の資料に数字を載せていました。本人たちは決まりを守っているつもりです。この状況の原因に最も直接的に対処する是正措置はどれですか。',
+    o: ['「出典がある」と「確かめた」の違いを具体例で示す研修と、社外資料の確認のチェックリストを用意する。', 'ポリシーを改定して、社外に出す資料には Claude を使わない、というより厳しい決まりに変える。', '該当する担当者の Claude の利用をいったん止め、部署の全員の利用も同じように見直しが済むまで止める。', 'ポリシーに「出典のリンクがあれば確認済みとしない」という条文を新しく追加して全員に再度同意させる。'],
+    a: [0], e: '決まりはあるのに、やり方を誤解しているので、トレーニングのギャップです。決まりがない・あいまい・古い場合はポリシーのギャップで、そのときは決まりを作り直します。具体例つきの研修やチェックリストで、何をすれば確かめたことになるかを示します。ポリシーを厳しくしても知らないことは知らないままで、全員の利用停止は役に立つ使い方まで失います。条文を足して同意を取り直しても、何をすれば確かめたことになるかという具体的な手順は伝わらず、決まりを守っているつもりという誤解が残ります。', l: '#gap' },
+  { s: 'pol', multi: true, q: 'AI 推進担当が、四半期ごとの利用状況の点検で、次のような使い方を見つけました。それぞれについて、組織の AI ポリシーと Anthropic の Usage Policy に照らして是正措置の案を作っています。点検には、各チームのリーダーへの聞き取りと、管理画面の利用記録を使いました。是正措置の案は来月の AI 委員会に出します。観察と是正措置の組み合わせとして適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['組織で無効にされたコネクタを個人のアカウントでつなぎ、業務データを扱っている → 個人アカウントでの業務利用をやめさせ、必要ならオーナーに有効化を依頼する手順を示す。', '自社サイトの問い合わせ用チャットボットが、AI であることを示さずに顧客と話している → 会話の最初か画面上で、AI であることを開示する。', '安全機能を回避するプロンプトの工夫がチーム内で共有されている → 便利な工夫として手順書にまとめ、使ってよい場面と担当者を限ったうえで認める。', 'AI の下書きを使った社外への寄稿を、本人の文章として出している → 社内規程に触れていないので、特に対応せずに見送る。', '書類選考の要約に、特定の属性に偏った書き方が見つかった → 指摘のあった1件だけを直し、同じ使い方をそのまま続ける。'],
+    a: [0, 1], e: '個人のアカウントで業務データを扱うのは組織の管理の外に出すコンプライアンス上のギャップで、利用をやめさせて正規の手順を示します。社外の利用者と直接話すチャットボットは AI であることの開示が必要です。安全機能の回避は禁止事項ですぐ止めて報告し、AI の支援を伏せて自分の作として出すのは透明性の欠如です。偏りは使い方ごと見直します。', l: '#compliance' },
+  { s: 'pol', nw: true, q: '営業担当者が、定期タスクで取引先への週次の進捗報告メールを Claude に自動で送らせていたところ、誤った納期を送ってしまい、取引先が混乱しました。担当者は「送ったのは Claude なので、自分の責任ではない」と言っています。あなたは部署の AI 推進担当として対応を考えています。取引先への訂正の連絡は、まだ誰もしていません。Diligence の考え方で、最初に取るべき対応はどれですか。',
+    o: ['Claude の誤りなので Anthropic に報告し、回答があるまで担当者は取引先への対応を待つ。', '誤送信が起きたので、部署の全員に定期タスクの利用を禁止し、使っていた仕組みも止める。', 'モデルを上位のティアに替えて納期の誤りを減らし、同じ自動送信の設定のまま運用を続ける。', 'Claude が代わりに行った行動も担当者の責任だと確認し、取引先への訂正と、送信前に人が確かめる手順に戻す。'],
+    a: [3], e: 'Diligence は AI Fluency の4つの能力の1つで、AI を責任を持って使うことです。Claude があなたに代わって行った行動（送ったメッセージなど）はあなたの責任だと公式は明記しています。「AI が書いたので」と責任を逃れるのは Diligence の欠如です。担当者が訂正し、取り消せない送信の前に人の確認を戻します。報告だけで待つのは責任の放棄で、全面禁止は過剰です。上位のモデルでも確認のない送信の問題は残ります。', l: '#diligence' },
+];
+
+const STORE = 'mock-ccao-f-2026-12';
+const TOTAL_SEC = 120 * 60;
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const $ = id => document.getElementById(id);
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function shuffle(arr) { const a = arr.slice(); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } return a; }
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+
+// S: 保存する状態。run = 進行中または直近の回（mode: full / retry）、history = 本番形式の回の記録
+let S = load();
+S.history = S.history || [];
+let ticking = null, lastTick = 0, filter = 'wrong';
+
+function newRun(mode, ids) {
+  S.run = {
+    mode, ids, cur: 0, ans: {}, flag: [], elapsed: 0, paused: false, done: false,
+    // 選択肢の並びは回ごとに決めて保存する（再読み込みで正解の位置が変わらないように）
+    perm: Object.fromEntries(ids.map(i => [i, shuffle(Q[i].o.map((_, j) => j))])),
+  };
+  save(); showExam();
+}
+function isOk(i) { const a = S.run.ans[i] || []; return a.length === Q[i].a.length && Q[i].a.every(k => a.includes(k)); }
+
+/* ---------- 試験の画面 ---------- */
+function showExam() {
+  $('intro').hidden = true; $('result').hidden = true; $('exam-area').hidden = false;
+  const r = S.run;
+  $('btn-pause').hidden = r.mode !== 'full';
+  renderNav(); renderQ(); updateBar(); setPaused(r.paused);
+}
+function renderNav() {
+  const r = S.run;
+  $('navgrid').innerHTML = r.ids.map((qi, n) => {
+    const c = [(r.ans[qi] || []).length ? 'ans' : '', r.flag.includes(qi) ? 'flag' : '', n === r.cur ? 'cur' : ''].join(' ');
+    return `<button class="${c}" data-n="${n}" aria-label="問${n + 1}">${n + 1}</button>`;
+  }).join('');
+}
+$('navgrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; go(+b.dataset.n); });
+function go(n) { S.run.cur = Math.max(0, Math.min(S.run.ids.length - 1, n)); save(); renderNav(); renderQ(); }
+function renderQ() {
+  const r = S.run, qi = r.ids[r.cur], item = Q[qi], sk = SKILLS[item.s], perm = r.perm[qi];
+  const need = item.a.length, sel = r.ans[qi] || [], flagged = r.flag.includes(qi);
+  $('qbox').innerHTML = `<article class="q">
+    <div class="qhead"><span class="no">問${r.cur + 1}</span><span class="muted">/ ${r.ids.length}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${perm.map((orig, j) => `<button class="opt${sel.includes(orig) ? ' sel' : ''}" data-o="${orig}"><span class="key">${KEYS[j]}</span><span>${item.o[orig]}</span></button>`).join('')}</div>
+    <div class="qfoot">
+      <button class="btn" id="btn-prev" ${r.cur === 0 ? 'disabled' : ''}>← 前へ</button>
+      <button class="btn flagbtn" id="btn-flag" aria-pressed="${flagged}">${flagged ? '★ 見直しの印あり' : '☆ 見直しの印'}</button>
+      <span class="hint">${need > 1 ? `${need}つ選んでください（${sel.length}/${need}）` : ''}</span>
+      <span class="sp"></span>
+      <button class="btn${r.cur === r.ids.length - 1 ? '' : ' primary'}" id="btn-next">${r.cur === r.ids.length - 1 ? '採点へ' : '次へ →'}</button>
+    </div></article>`;
+  $('qbox').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+    const o = +b.dataset.o; let a = (r.ans[qi] || []).slice();
+    if (need === 1) a = [o];
+    else if (a.includes(o)) a = a.filter(x => x !== o);
+    else if (a.length < need) a.push(o);
+    r.ans[qi] = a; save(); renderQ(); renderNav(); updateBar();
+  }));
+  $('btn-prev').addEventListener('click', () => go(r.cur - 1));
+  $('btn-next').addEventListener('click', () => r.cur === r.ids.length - 1 ? submit() : go(r.cur + 1));
+  $('btn-flag').addEventListener('click', () => {
+    r.flag = flagged ? r.flag.filter(x => x !== qi) : r.flag.concat(qi); save(); renderQ(); renderNav(); updateBar();
+  });
+}
+function answeredCount() { const r = S.run; return r.ids.filter(i => (r.ans[i] || []).length === Q[i].a.length).length; }
+function updateBar() {
+  const r = S.run, n = answeredCount();
+  $('answered').textContent = `回答 ${n} / ${r.ids.length}・見直し ${r.flag.length}`;
+  $('pg').style.width = (n / r.ids.length * 100) + '%';
+  if (r.mode === 'full') {
+    const left = TOTAL_SEC - r.elapsed;
+    $('timer').textContent = fmt(left); $('timer-label').textContent = ' 残り';
+    $('timer').classList.toggle('low', left <= 600);
+  } else { $('timer').textContent = fmt(r.elapsed); $('timer-label').textContent = ' 経過（解き直し・時間制限なし）'; $('timer').classList.remove('low'); }
+}
+function setPaused(p) {
+  S.run.paused = p; save();
+  $('paused').hidden = !p; $('exam-body').hidden = p;
+  $('btn-pause').textContent = p ? '再開' : '一時停止';
+  clearInterval(ticking); ticking = null;
+  if (!p) { lastTick = Date.now(); ticking = setInterval(tick, 1000); }
+}
+function tick() {
+  const now = Date.now(); S.run.elapsed += (now - lastTick) / 1000; lastTick = now;
+  if (S.run.mode === 'full' && S.run.elapsed >= TOTAL_SEC) { S.run.elapsed = TOTAL_SEC; updateBar(); alert('120分が経過しました。採点します。'); finish(); return; }
+  updateBar(); save();
+}
+$('btn-pause').addEventListener('click', () => setPaused(!S.run.paused));
+$('btn-unpause').addEventListener('click', () => setPaused(false));
+function submit() {
+  const r = S.run, rest = r.ids.length - answeredCount();
+  const msg = rest ? `未回答（または選んだ数が足りない問題）が ${rest} 問あります。採点しますか？` : (r.flag.length ? `見直しの印が ${r.flag.length} 問に残っています。採点しますか？` : '採点しますか？');
+  if (confirm(msg)) finish();
+}
+$('btn-submit').addEventListener('click', submit);
+
+/* ---------- 採点と結果 ---------- */
+function finish() {
+  clearInterval(ticking); ticking = null;
+  const r = S.run; r.done = true; r.paused = false;
+  if (r.mode === 'full') {
+    const sc = scoreOf(r);
+    S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), ok: sc.ok, n: r.ids.length, score: sc.score, min: Math.round(r.elapsed / 60) });
+    S.history = S.history.slice(0, 10);
+  }
+  save(); showResult(); location.hash = 'result';
+}
+function scoreOf(r) {
+  const byD = {};
+  r.ids.forEach(i => { const d = SKILLS[Q[i].s].d; byD[d] = byD[d] || { ok: 0, n: 0 }; byD[d].n++; if (isOk(i)) byD[d].ok++; });
+  const ds = Object.keys(byD), wsum = ds.reduce((s, d) => s + DOMAINS[d].w, 0);
+  const rate = ds.reduce((s, d) => s + DOMAINS[d].w * byD[d].ok / byD[d].n, 0) / wsum;
+  return { byD, rate, score: Math.round(rate * 1000), ok: r.ids.filter(isOk).length };
+}
+function showResult() {
+  const r = S.run, sc = scoreOf(r), full = r.mode === 'full';
+  $('intro').hidden = true; $('exam-area').hidden = true; $('result').hidden = false;
+  $('result-title').textContent = full ? '採点結果' : '解き直しの結果';
+  const pass = sc.score >= 720;
+  $('scorecard').innerHTML = `<div class="scorehero">
+      <div><div class="num">${full ? sc.score : sc.ok}<small>${full ? ' / 1000（目安）' : ` / ${r.ids.length} 問正解`}</small></div></div>
+      <div>${full ? `<div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? '目安の 720 を超えています' : '目安の 720 に届いていません'}</div>
+        <div class="scale" aria-hidden="true"><i style="width:${sc.score / 10}%"></i><b style="left:72%"></b></div>
+        <div class="scale-l"><span>0</span><span>720</span><span>1000</span></div>` : ''}
+        <p class="muted" style="margin:8px 0 0">${full ? `${sc.ok} / ${r.ids.length} 問正解・` : ''}かかった時間 ${fmt(r.elapsed)}${full ? '。目安スコアは、分野ごとの正答率を配点で重み付けして 1,000点に換算したサイト独自の値で、本番のスケールスコアとは別物です。' : '。解き直しは重み付けの目安スコアを出しません。'}</p></div></div>`;
+  $('bars').innerHTML = Object.keys(sc.byD).map(d => {
+    const b = sc.byD[d], p = b.ok / b.n * 100;
+    return `<div class="row"><a href="domain${d}/index.html">${d} ${DOMAINS[d].name} <small>${DOMAINS[d].w}%</small></a><div class="track"><i class="${p < 50 ? 'low' : p < 72 ? 'mid' : ''}" style="width:${p}%"></i></div><span>${b.ok} / ${b.n}（${Math.round(p)}%）</span></div>`;
+  }).join('');
+  const bySk = {};
+  r.ids.forEach(i => { const s = Q[i].s; bySk[s] = bySk[s] || { ok: 0, n: 0 }; bySk[s].n++; if (isOk(i)) bySk[s].ok++; });
+  $('skilltable').innerHTML = '<tr><th>スキル</th><th>正解</th></tr>' + Object.keys(SKILLS).filter(k => bySk[k]).map(k =>
+    `<tr><td>${SKILLS[k].no} <a href="${SKILLS[k].page}">${SKILLS[k].name}</a></td><td>${bySk[k].ok} / ${bySk[k].n}</td></tr>`).join('');
+  $('btn-retry').disabled = !r.ids.some(i => !isOk(i));
+  renderReview();
+}
+function renderReview() {
+  const r = S.run;
+  document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+  const list = r.ids.map((qi, n) => ({ qi, n })).filter(({ qi }) => filter === 'all' || (filter === 'flag' ? r.flag.includes(qi) : !isOk(qi)));
+  $('review').innerHTML = list.length ? list.map(({ qi, n }) => {
+    const item = Q[qi], sk = SKILLS[item.s], ok = isOk(qi), sel = r.ans[qi] || [], perm = r.perm[qi];
+    return `<article class="q ${ok ? 'correct' : 'wrong'}">
+      <div class="qhead"><span class="no">問${n + 1}</span>${item.nw ? '<span class="tag-new">NEW</span>' : ''}<span class="pill">分野${sk.d}・${sk.no} ${sk.name}</span>${r.flag.includes(qi) ? '<span class="pill amber">見直し</span>' : ''}</div>
+      <div class="qtext">${qHtml(item.q)}</div>
+      <div class="opts">${perm.map((orig, j) => `<button class="opt${item.a.includes(orig) ? ' is-answer' : sel.includes(orig) ? ' is-wrong' : ''}" disabled><span class="key">${KEYS[j]}</span><span>${item.o[orig]}</span></button>`).join('')}</div>
+      <div class="result"><b class="v">${ok ? '✓ 正解' : sel.length ? '✕ 不正解' : '— 未回答'}</b> 正解は <b>${perm.map((o, j) => item.a.includes(o) ? KEYS[j] : '').filter(Boolean).join('・')}</b><p style="margin:6px 0">${item.e}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.no} ${sk.name}）</a></div></article>`;
+  }).join('') : '<p class="muted">該当する問題はありません。</p>';
+}
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; renderReview(); });
+$('btn-retry').addEventListener('click', () => {
+  const wrong = S.run.ids.filter(i => !isOk(i));
+  if (wrong.length) { filter = 'wrong'; newRun('retry', wrong); location.hash = 'exam-area'; }
+});
+function startFull() {
+  if (S.run && !S.run.done && !confirm('進行中の回の記録を消して、新しく始めますか？')) return;
+  filter = 'wrong'; newRun('full', shuffle(Q.map((_, i) => i))); location.hash = 'exam-area';
+}
+$('btn-start').addEventListener('click', startFull);
+$('btn-new').addEventListener('click', () => { S.run = null; save(); startFull(); });
+$('btn-resume').addEventListener('click', () => { showExam(); location.hash = 'exam-area'; });
+
+/* ---------- 最初の表示 ---------- */
+function showIntro() {
+  $('intro').hidden = false; $('exam-area').hidden = true;
+  const r = S.run;
+  if (r && !r.done) {
+    $('btn-resume').hidden = false;
+    $('resume-info').textContent = `${r.mode === 'full' ? '模擬試験' : '解き直し'}が途中です（回答 ${answeredCount()} / ${r.ids.length}・${r.mode === 'full' ? '残り ' + fmt(TOTAL_SEC - r.elapsed) : '経過 ' + fmt(r.elapsed)}）`;
+  }
+  $('history').innerHTML = S.history.length ? '<h3>これまでの記録（このブラウザ）</h3><ul>' + S.history.map(h =>
+    `<li>${h.at} ・ ${h.ok} / ${h.n} 問正解 ・ 目安スコア ${h.score} ・ ${h.min} 分</li>`).join('') + '</ul>' : '';
+}
+if (S.run && S.run.done) { showResult(); $('intro').hidden = false; showIntro(); $('result').hidden = false; }
+else { if (S.run && !S.run.done) S.run.paused = true; showIntro(); }
+</script>
+</body>
+</html>

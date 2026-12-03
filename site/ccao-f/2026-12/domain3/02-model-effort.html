@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モデルとエフォートの選択 | CCAO-F 新試験 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .knob2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .knob2 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; }
+  .knob2 h4 { margin: 0 0 6px; font-size: 16px; }
+  .knob2 p { margin: 4px 0; font-size: 14px; }
+  .knob2 .scale { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
+  .knob2 .bar { height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--green), var(--blue), var(--accent)); }
+  @media (max-width: 640px) { .knob2 { grid-template-columns: 1fr; } }
+
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .tier { border-radius: 14px; padding: 12px 16px; color: #fff; }
+  .tier b { display: block; font-size: 16px; } .tier p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.6; opacity: .95; }
+  @media (max-width: 640px) { .tiers { grid-template-columns: 1fr; } }
+
+  .effort { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; }
+  .effort div { text-align: center; border-radius: 12px; padding: 10px 6px; font-size: 12.5px; line-height: 1.5; background: color-mix(in srgb, var(--blue) calc(var(--k) * 1%), var(--surface)); border: 1px solid var(--line); }
+  .effort b { display: block; font-size: 14.5px; }
+  @media (max-width: 640px) { .effort { grid-template-columns: 1fr 1fr; } }
+
+  .sel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .sel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 14.5px; }
+  .sel .row > span { min-width: 9.5em; font-weight: 600; }
+  .sel .row button { font: inherit; font-size: 13.5px; padding: 4px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .sel .row button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .sel .res { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; }
+  .sel .res b { font-size: 16.5px; }
+
+  /* ---- コラム: トークンとコンテキストウィンドウ ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .trio { grid-template-columns: 1fr; } }
+  .trio > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .trio b { display: block; color: var(--col); }
+  .trio small { display: block; color: var(--ink-3); margin-top: 4px; }
+  .tk-split { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 4px; font: 14px/1.5 var(--mono); }
+  .tk-split span { padding: 2px 6px; border-radius: 6px; background: var(--col-soft); border: 1px solid color-mix(in srgb, var(--col) 30%, transparent); white-space: pre; }
+  .tk-split span:nth-child(even) { background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 30%, transparent); }
+  .tk-win { display: flex; height: 46px; border-radius: 10px; overflow: hidden; margin: 12px 0 4px; font-size: 12px; line-height: 1.3; color: #fff; text-align: center; }
+  .tk-win > div { display: flex; align-items: center; justify-content: center; padding: 0 4px; min-width: 0; overflow: hidden; }
+  .tk-win .in { background: var(--blue); } .tk-win .th { background: var(--violet); } .tk-win .out { background: var(--green); }
+  .tk-win .free { background: var(--surface-2); color: var(--ink-2); border: 1px dashed var(--line); }
+  .tk-brace { display: grid; grid-template-columns: 5fr 4fr 3fr; font-size: 12px; color: var(--ink-2); text-align: center; }
+  .tk-brace > div { border-top: 2px solid var(--ink-3); margin: 0 3px; padding-top: 3px; }
+  .tk-brace > div.mx { border-color: var(--accent); color: var(--accent); }
+  .tk-turns { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--bg); margin: 12px 0; }
+  .tk-turns .r { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; align-items: center; margin: 5px 0; font-size: 12.5px; }
+  .tk-turns .bar { display: flex; height: 16px; }
+  .tk-turns .bar i { display: block; height: 100%; }
+  .tk-turns .h { background: var(--ink-3); opacity: .55; } .tk-turns .q { background: var(--blue); } .tk-turns .a { background: var(--green); }
+  .tk-turns .lg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+  .tk-turns .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野3</a> / モデルとエフォートの選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-capabilities.html">機能の選択</a>
+  <a class="active" href="02-model-effort.html">モデルとエフォートの選択</a>
+  <div class="toc">
+    <a href="#what-token">コラム: トークンとコンテキストウィンドウ</a>
+    <a href="#two-knobs">2つのつまみ</a>
+    <a href="#tiers">モデルのティア</a>
+    <a href="#effort">エフォートレベル</a>
+    <a href="#cheap">速くて安いが正解の場面</a>
+    <a href="#defend">選んだ理由を説明する</a>
+    <a href="#limits">上げても直らないこと</a>
+    <a href="#selector">演習: 選んでみる</a>
+  </div>
+  <a href="03-context-memory.html">コンテキストとメモリの管理</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow">分野3 ・ スキル2（15%）</div>
+  <h1>モデルとエフォートの選択</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>Claude のモデルティアとエフォートレベルを、タスクの品質、速度、コストの要件に照らして評価すること。これには、タスクの複雑さと重要度に応じたティアの選択、より高速で低コストの選択肢が適切な場合の見極め、他の選択肢と比較した選択の根拠の提示が含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野3 モデルとエフォートの選択</p>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 改訂版ガイドは料金などの数値の暗記を求めません。このページも数値は覚えるものとして扱いません。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>単純で大量・速さと費用が大事 → <strong>速くて安いティア</strong>を選べるか（「いつも最上位」を避ける）。</li>
+      <li>複雑で重要度が高い（間違えると影響が大きい） → <strong>上位のティアと高い effort</strong>。</li>
+      <li>品質はほぼ足りているが遅い・使用量が多い → モデルを替える前に<strong>effort を下げる</strong>。</li>
+      <li>出力の問題が<strong>モデルや effort では直らない種類</strong>（古い資料、メモリの混入、依頼の不足）だと見抜けるか。</li>
+    </ul>
+  </div>
+
+  <section class="column" aria-labelledby="what-token">
+  <h2 id="what-token"><span class="num">コラム</span>トークンとコンテキストウィンドウ</h2>
+  <p>このページの「使用量」「長い作業」、ページ3の「コンテキスト」は、どれも<strong>トークン</strong>という単位で数えます。モデルや effort の選び方の前に、トークンとコンテキストウィンドウの関係を押さえておきます。<span class="pill">一般知識</span> の部分は言語モデル全般の話で、Claude 固有の仕様ではありません。数値は仕組みをつかむための参考で、<strong>試験で暗記を求められるものではありません</strong>。</p>
+
+  <h3>トークン ＝ モデルが読み書きする文章の小片</h3>
+  <p>Claude は文章を文字や単語そのままではなく、<strong>トークン</strong>という小片に区切って読み、応答もトークンを1つずつ作っていきます。公式は、同じ文章が何トークンになるかは<strong>モデルのトークナイザー・言語・内容の種類</strong>で変わる、と説明しています。</p>
+  <div class="tk-split" aria-label="文章をトークンに区切るイメージ"><span>来週</span><span>の</span><span>会議</span><span>メモ</span><span>を</span><span>要約</span><span>して</span><span>ください</span><span>。</span></div>
+  <p class="muted" style="margin-top:0">区切り方は学習用のイメージです。実際の区切りはモデルによって違い、画面には表示されません。</p>
+  <div class="trio">
+    <div><b>入力トークン</b>Claude に読ませたもの全部。今の質問だけでなく、<strong>それまでの会話・添付ファイル・Project の指示や資料・ツールやコネクタの情報</strong>も入る。<small>長い会話ほど、毎回の入力が大きくなる</small></div>
+    <div><b>出力トークン</b>Claude が書いた応答の本文。<small>長い返答を頼むほど増え、時間もかかる</small></div>
+    <div><b>思考のトークン</b>応答の前に考える部分（Thinking）。公式では<strong>出力トークンとして数えられ</strong>、effort を上げると増えやすい。<small>画面に出る要約より多く考えていることがある</small></div>
+  </div>
+
+  <h3>日本語だと何文字くらい？</h3>
+  <ul>
+    <li>公式が示す目安は英語の語数で、現行のトークナイザー（Claude Opus 4.7 から）では <strong>100万トークン ≈ 約55.5万語・約250万文字</strong>、20万トークン ≈ 約15万語です。claude.ai のヘルプでは、20万トークンを「<strong>約500ページ以上の文章</strong>」と説明しています。</li>
+    <li><strong>日本語の換算は公式には示されていません</strong>。言語によって1トークンに入る文字数が違うので、英語の目安をそのまま日本語に当てはめないようにします<span class="pill">一般知識</span>。</li>
+    <li>同じ文章でも、Opus 4.7 以降のモデルは以前のモデルより<strong>約30%多いトークン</strong>になります（内容によって増え方は違う）。</li>
+    <li>正確に知りたいときは、開発者は使うモデルでトークン数を数える API（<code>count_tokens</code>）で実測します。claude.ai を使う立場では、<strong>数字より「長い・多いほど使う」という感覚</strong>を持てば十分です。</li>
+  </ul>
+
+  <h3>コンテキストウィンドウ ＝ 1回の応答で扱える量の上限</h3>
+  <p>コンテキストウィンドウは、Claude が応答を作るときに参照できる量の上限です。公式は、<strong>入力だけでなく、その回の出力（思考を含む）もウィンドウに入る</strong>と説明しています。API を使う開発者は、1回の応答の出力の上限を <code>max_tokens</code> で決めます（claude.ai では利用者が設定するものではありません）。</p>
+  <div class="tk-win" role="img" aria-label="コンテキストウィンドウの内訳。入力、思考、出力、空き。思考と出力の合計の上限が max_tokens">
+    <div class="in" style="flex:5">入力（会話の履歴・添付・指示・ツール）</div>
+    <div class="th" style="flex:1.6">思考</div>
+    <div class="out" style="flex:1.4">出力</div>
+    <div class="free" style="flex:3">空き</div>
+  </div>
+  <div class="tk-brace"><div>入力</div><div class="mx">思考＋出力 ≦ max_tokens（API）</div><div>余り</div></div>
+  <ul>
+    <li>大きさはモデルと製品で違います。API の現行の主なモデルは <strong>100万トークン</strong>（1回の出力は最大12.8万トークン）。claude.ai のチャットでは主なモデルで50万〜100万トークン（一覧にないモデルは20万）、Claude Code や Cowork ではまた違います。</li>
+    <li>有料プランで、コード実行が有効なら、上限に近づくと Claude が<strong>前のほうのメッセージを自動で要約</strong>して会話を続けます。そのぶん<strong>使用量を多く使います</strong>。</li>
+  </ul>
+
+  <h3>長い会話ほど、1回ごとの入力が増える</h3>
+  <p>Claude は前の会話を「覚えている」のではなく、<strong>毎回それまでの会話を入力として読み直して</strong>います。だから同じ長さの質問でも、会話が長くなるほど1回の入力が大きくなります。</p>
+  <div class="tk-turns" role="img" aria-label="ターンごとの入力の増え方。回を重ねるごとに、それまでの履歴が入力に積み上がる">
+    <div class="r"><span>1回目</span><div class="bar"><i class="q" style="width:8%"></i><i class="a" style="width:12%"></i></div></div>
+    <div class="r"><span>2回目</span><div class="bar"><i class="h" style="width:20%"></i><i class="q" style="width:8%"></i><i class="a" style="width:12%"></i></div></div>
+    <div class="r"><span>3回目</span><div class="bar"><i class="h" style="width:40%"></i><i class="q" style="width:8%"></i><i class="a" style="width:12%"></i></div></div>
+    <div class="r"><span>4回目</span><div class="bar"><i class="h" style="width:60%"></i><i class="q" style="width:8%"></i><i class="a" style="width:12%"></i></div></div>
+    <div class="lg"><span><i class="h"></i>それまでの会話（入力として毎回読む）</span><span><i class="q"></i>今回の質問（入力）</span><span><i class="a"></i>今回の応答（出力）</span></div>
+  </div>
+  <p class="muted" style="margin-top:0">長さは学習用の架空の比率です。</p>
+
+  <h3>たくさん入るほど良い、ではない（context rot）</h3>
+  <p>公式は、ウィンドウが大きければ長く複雑な依頼を扱えるが、<strong>多く入れれば自動的に良くなるわけではない</strong>とし、トークンが増えるほど正確さや思い出す力が落ちる現象を <strong>context rot</strong> と呼んでいます。どれだけ入るかと同じくらい、<strong>何を入れるかを選ぶ</strong>ことが大事です。</p>
+  <ul>
+    <li>話題が変わったら新しいチャットにする。関係のない長い履歴を引きずらない（ページ3）。</li>
+    <li>Project の資料は、必要な部分だけを読み込む方式（RAG）で扱われることがある。ツールやコネクタは多くのトークンを使うので、使うものだけをオンにする。</li>
+    <li>上位のモデルや高い effort にしても、ウィンドウに入った<strong>余計な情報や古い情報</strong>の害は消えません（<a href="#limits">06</a>）。</li>
+  </ul>
+
+  <h3>料金・使用量との関係</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>使い方</th><th>何で決まるか</th><th>このページの選択とのつながり</th></tr></thead>
+    <tbody>
+      <tr><td>claude.ai（プランの使用量の上限）</td><td>メッセージの長さ、添付の大きさ、<strong>会話の長さ</strong>、ツールの使用（リサーチ・Web 検索）、<strong>モデル</strong>、<strong>effort</strong> などで使う量が変わる。Project の資料はキャッシュされ、再利用すると少なく数えられる</td><td>上位のティアや高い effort は使用量の上限に早く届く。単純な作業は速い段・低い effort で長持ちさせる</td></tr>
+      <tr><td>API（トークン単位の従量課金）</td><td>入力・出力のトークン数 × モデルごとの単価。現行のモデルでは<strong>出力の単価が入力の約5倍</strong>。思考は出力として課金される。キャッシュから読んだ入力は安くなるが、<strong>ウィンドウは同じだけ使う</strong></td><td>長い出力・深い思考ほど費用が増える。モデルと effort の選択がそのまま費用になる</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>1文字 ＝ 1トークン</strong> → ちがう。区切り方はモデルと言語で変わる。</li>
+    <li><strong>ウィンドウが大きいので、資料は全部入れておけばよい</strong> → context rot で質が落ち、使用量も増える。必要なものを選ぶ。</li>
+    <li><strong>思考は画面に出ないので、使用量に関係ない</strong> → 思考も出力として数えられる。effort を上げると増える。</li>
+    <li><strong>前の会話は覚えているので、続けて聞くほど安い</strong> → 毎回、履歴ごと読み直すので、長い会話ほど1回が重くなる。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a>（How the context window works ／ Context window sizes by model ／ The context window with thinking）・ <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a>（How is token usage calculated?）・ <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a>（Context window の注記）・ <a href="https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans">How large is the context window on paid Claude plans?</a> ・ <a href="https://support.claude.com/en/articles/9797557-usage-limit-best-practices">Usage limit best practices</a>（2026-12-02 確認）。トークンの区切りと会話の増え方の図は学習用のイメージ。</p>
+  </section>
+
+  <h2 id="two-knobs"><span class="num">01</span>2つのつまみ</h2>
+  <p>claude.ai では、送信ボタンの横のモデルメニューで<strong>モデル</strong>と<strong>エフォート（考える量）</strong>を選べます。会話の途中でも変えられ、次の応答から反映されます。</p>
+  <div class="knob2">
+    <div><h4>🧠 モデルのティア</h4><p>どの<strong>能力の段</strong>のモデルを使うか。上位ほど複雑な推論に強いが、遅く、使用量を多く消費する。</p><div class="bar"></div><div class="scale"><span>速い・安い</span><span>バランス</span><span>深い・高い</span></div></div>
+    <div><h4>🎚 エフォートレベル <span class="tag-new">NEW</span></h4><p>同じモデルで、<strong>1回の応答にどれだけ考えさせるか</strong>。上げると丁寧になるが、時間がかかり、使用量の上限に早く届く。</p><div class="bar"></div><div class="scale"><span>Low</span><span>High</span><span>Max</span></div></div>
+  </div>
+  <p>Team・Enterprise では、<strong>管理者が使えるモデルや effort、既定の組み合わせを決めている</strong>ことがあります。メニューに見当たらないときは管理者の設定を疑います。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings</a></p>
+
+  <h2 id="tiers"><span class="num">02</span>モデルのティア</h2>
+  <p>v1.0 のガイドは「Haiku・Sonnet・Opus を区別する」と<strong>モデル名</strong>で書いていましたが、改訂版は「<strong>モデルティア</strong>」と書いています。名前や世代は入れ替わるので、<strong>段ごとの役割</strong>で覚えます。</p>
+  <div class="tiers">
+    <div class="tier" style="background:#3d7a4f"><b>速い・低コストの段</b><p>分類・抽出・振り分け、短い定型の返信など、<strong>単純で大量</strong>の作業。</p></div>
+    <div class="tier" style="background:#3b6ea8"><b>バランスの段</b><p>文書作成・データ分析・コンテンツ作成など、<strong>日常の業務の多く</strong>。</p></div>
+    <div class="tier" style="background:#c96442"><b>上位の段</b><p>長く複雑な知識労働、微妙な理解、<strong>正確さが費用より大事</strong>な作業。</p></div>
+  </div>
+  <p class="muted">参考（2026-11-18 時点の名前）: 速い段に Haiku、バランスに Sonnet、上位に Opus、さらに最上位として Fable があります。試験では名前の暗記より、段の使い分けを押さえます。</p>
+  <p>公式は始め方を2つ挙げています。<strong>効率から始める</strong>（速い段で試し、足りなければ上げる。単純で大量の作業や試作向け）と、<strong>能力から始める</strong>（上位で始め、あとで効率化する。複雑な推論や正確さ優先の作業向け）です。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a> ・ 試験ガイド v1.0 分野3 ／ v1.1 分野3</p>
+
+  <h2 id="effort"><span class="num">03</span>エフォートレベル <span class="tag-new">NEW</span></h2>
+  <section class="is-new" style="padding:4px 14px 8px">
+  <p>改訂版ガイドで新しく出題目標に入ったのが<strong>エフォートレベル</strong>です。ヘルプセンターでは次の段階が説明されています。各モデルには推奨の既定値（Default）があります。</p>
+  <div class="effort">
+    <div style="--k:8"><b>Low</b>定型作業。使用量を節約</div>
+    <div style="--k:16"><b>Medium</b>定型作業</div>
+    <div style="--k:26"><b>High</b>品質と速さのバランスが最も良い</div>
+    <div style="--k:38"><b>Extra high</b>長いコーディング・エージェント作業</div>
+    <div style="--k:52"><b>Max</b>最も深い推論。時間がかかる</div>
+  </div>
+  <ul>
+    <li>日常の作業（簡単な質問、基本的な情報、一般的な文章）は<strong>既定のままで十分</strong>。effort を下げると使用量が長持ちする。</li>
+    <li><strong>計算、詳しい文書の分析、総合的な計画、多段階の問題</strong>では effort を上げる（思考も有効にする）と効果が大きい。</li>
+    <li>いちばん難しく正しさが重要な作業は Max。応答に時間がかかる前提で使う。</li>
+    <li>最近のモデルでは思考（Thinking）をオフにできないものがある。考える量を減らしたいときは <strong>effort を下げる</strong>。</li>
+    <li>公式は、品質と速さ・費用の調整では、<strong>モデルを替えるより effort の調整が良い手段であることが多い</strong>としている。</li>
+  </ul>
+  <div class="callout tip">
+    <span class="label">✓ effort を上げても、依頼のあいまいさは補えない</span>
+    <p>ヘルプセンターは、どの設定でも<strong>問題や質問を具体的に書く</strong>ことで、effort と思考の時間が有効に使われるとしています（分野1）。</p>
+  </div>
+  </section>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings</a>（Choose an effort level / Choose the right settings for your task） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a></p>
+
+  <h2 id="cheap"><span class="num">04</span>速くて安いが正解の場面</h2>
+  <p>改訂版ガイドは「<strong>より高速で低コストの選択肢が適切な場合の見極め</strong>」を明記しています。いつも最上位を使うと、費用と待ち時間の予算をむだにします。</p>
+  <div class="table-wrap"><table>
+    <tr><th>業務の例</th><th>考え方</th><th>選択</th></tr>
+    <tr><td>数百件の問い合わせを「請求・技術・その他」に分ける</td><td>単純・大量・速さ重視</td><td><strong>速い段</strong>、effort は低め</td></tr>
+    <tr><td>短い定型のお礼メールをたくさん下書き</td><td>深い推論は不要</td><td><strong>速い段</strong>またはバランス</td></tr>
+    <tr><td>会議メモから議事録と ToDo を作る</td><td>日常的、ほどよい品質</td><td><strong>バランスの段</strong>、既定の effort</td></tr>
+    <tr><td>複数の契約書を比べて論点を整理し、法務に渡す</td><td>長い文書・微妙な理解・重要度が高い</td><td><strong>上位の段</strong>、effort は高め</td></tr>
+    <tr><td>来期の事業計画を、多くの前提を比べて組み立てる</td><td>総合的な計画・多段階の推論</td><td><strong>上位の段</strong>、effort を上げる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a> ・ 試験ガイド v1.0「8. サンプル問題」サンプル2の解説（単純で大量の作業には速くて安いモデル、という考え方のみ）。業務の例はこのノートで作成。</p>
+
+  <h2 id="defend"><span class="num">05</span>選んだ理由を説明する</h2>
+  <p>ガイドは「<strong>他の選択肢と比較した選択の根拠の提示</strong>」を求めています。「なぜ上ではないか」「なぜ下ではないか」を、<strong>品質・速度・コスト</strong>の言葉で説明します。</p>
+  <div class="table-wrap"><table>
+    <tr><th>選択</th><th>なぜ上位にしないか</th><th>なぜ下位にしないか</th></tr>
+    <tr><td>問い合わせの振り分けに速い段</td><td>分類は単純で、上位でも正答はほぼ変わらない。量が多く、費用と待ち時間が積み上がる</td><td>（最下位の段）</td></tr>
+    <tr><td>月次レポートの下書きにバランスの段</td><td>深い推論は不要。速さと使用量を優先できる</td><td>読み手に合わせた文章の質が要る。速い段では言い回しの直しが増える</td></tr>
+    <tr><td>契約書の比較に上位の段＋高い effort</td><td>（最上位を除けば最上段）</td><td>見落としの影響が大きい。微妙な条件の違いを読み取る必要がある</td></tr>
+  </table></div>
+  <p class="muted">表はこのノートの作成者による例です。最後は、実際の業務の出力で品質を確かめて決めます。</p>
+
+  <h2 id="limits"><span class="num">06</span>上げても直らないこと</h2>
+  <div class="callout warn">
+    <span class="label">⚠ モデルと effort は「推論の質」のつまみ</span>
+    <p>上位のモデルや高い effort は、考える深さを変えます。しかし次の原因による問題は直りません。ガイドのサンプル問題の解説も、モデルや effort の変更は推論の品質に影響するもので、<strong>最新で適切な範囲のナレッジにもとづいているかどうかには影響しない</strong>という考え方を示しています。</p>
+    <ul>
+      <li>Project のナレッジにある資料が古い（分野5）</li>
+      <li>別の案件の情報がメモリに混ざっている（ページ3）</li>
+      <li>依頼に読み手・目的・制約が書かれていない（分野1）</li>
+      <li>最新の情報が要るのに検索していない（ページ1）</li>
+    </ul>
+  </div>
+  <p>なお、<strong>リサーチ</strong>は、チャットで選んだモデルに関係なく決まったモデルで動きます。リサーチの品質を上げようとしてチャットのモデルを変えても効きません。</p>
+  <p class="src">出典: 試験ガイド v1.1「7. サンプル問題」サンプル2の解説（考え方のみ） ・ <a href="https://support.claude.com/en/articles/11088861-use-research-on-claude">Use research on Claude</a></p>
+
+  <h2 id="selector"><span class="num">07</span>演習: 選んでみる</h2>
+  <p>タスクの性質を選ぶと、候補のティアと effort が出ます。</p>
+  <div class="sel" id="sel-demo">
+    <div class="row" data-k="cx"><span>推論の複雑さ</span><button data-v="0">単純</button><button data-v="1">ふつう</button><button data-v="2">複雑</button></div>
+    <div class="row" data-k="st"><span>重要度（誤りの影響）</span><button data-v="0">小さい</button><button data-v="1">大きい</button></div>
+    <div class="row" data-k="vol"><span>量・速さ</span><button data-v="0">少量・待てる</button><button data-v="1">大量・すぐほしい</button></div>
+    <div class="res" id="sel-res">3つすべて選んでください。</div>
+  </div>
+  <p class="muted">判定はこのノートの作成者による目安です。</p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「最上位のモデルなら常に最良」と考え、単純な大量作業にも使う。</li>
+      <li>品質はほぼ足りているのに遅いからと、いきなりモデルを下げる（まず effort を下げてみる）。</li>
+      <li>古い資料が原因の誤りを、モデルを上げて直そうとする。</li>
+      <li>料金や上限の数字を覚えることに時間を使う（改訂版は数値の暗記を求めない）。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="01-capabilities.html"><small>← 前へ</small>機能の選択</a>
+    <a class="next" href="03-context-memory.html"><small>次へ →</small>コンテキストとメモリの管理</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const st = {};
+  document.querySelectorAll('#sel-demo .row').forEach(row => row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    st[row.dataset.k] = +b.dataset.v;
+    if (Object.keys(st).length < 3) return;
+    let m, e, c, d;
+    if (st.cx === 2 || (st.cx === 1 && st.st === 1)) {
+      m = '上位の段'; c = '#c96442'; e = st.st ? '高め（High〜Max）' : 'High（既定）';
+      d = '複雑さや重要度が高い作業です。' + (st.vol ? '大量なら、難しい部分だけ上位にし、定型部分は速い段に分けることも考えます。' : '');
+    } else if (st.cx === 1) {
+      m = 'バランスの段'; c = '#3b6ea8'; e = '既定のまま';
+      d = '日常の多くの作業はバランスの段で。品質が足りなければ effort を上げるか上位へ。';
+    } else {
+      m = st.st ? 'バランスの段（または速い段＋人の確認）' : '速い段'; c = '#3d7a4f'; e = 'Low〜Medium';
+      d = '単純な作業に最上位は費用と待ち時間のむだです。' + (st.st ? '誤りの影響が大きいなら、ティアを上げるより、人の確認の工程を入れることを考えます（分野2）。' : '');
+    }
+    document.getElementById('sel-res').innerHTML = `ティア: <b style="color:${c}">${m}</b> ／ effort: <b>${e}</b><br>${d}`;
+  })));
+</script>
+</body>
+</html>

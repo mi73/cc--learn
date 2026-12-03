@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モデルバージョンの移行 | CCAR-P 新試験 分野4</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .life { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .life div { border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .life b { display: block; font-size: 14.5px; }
+  .life .a { background: var(--green-soft); } .life .l { background: var(--blue-soft); } .life .d { background: var(--amber-soft); } .life .r { background: var(--red-soft); }
+  @media (max-width: 700px) { .life { grid-template-columns: 1fr 1fr; } }
+
+  .four { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .four .card h4 { margin: 0 0 4px; font-size: 15.5px; }
+  .four .card p { font-size: 14px; margin: 4px 0; }
+  .four .card .when { font-size: 13px; color: var(--ink-2); }
+  @media (max-width: 700px) { .four { grid-template-columns: 1fr; } }
+
+  .mig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .mig label { display: block; font-size: 14px; margin: 6px 0; }
+  .mig select, .mig input[type=range] { font: inherit; width: 100%; max-width: 520px; }
+  .mig select { padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .mig .rec { margin-top: 12px; border-radius: 10px; padding: 12px 14px; font-size: 14.5px; background: var(--blue-soft); }
+  .mig .rec b.t { font-size: 16px; display: block; margin-bottom: 4px; }
+  .mig .tl { position: relative; height: 34px; margin: 12px 0 4px; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+  .mig .tl i { position: absolute; top: 0; bottom: 0; }
+  .mig .tl .work { background: color-mix(in srgb, var(--blue) 35%, transparent); }
+  .mig .tl .now { width: 3px; background: var(--ink); left: 0; }
+  .mig .tl .ret { right: 0; width: 3px; background: var(--red); }
+  .mig .tlab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  p code, li code, td code, dd code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野4</a> / モデルバージョンの移行</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-coverage.html">評価のカバレッジと業務からの導出</a>
+  <a href="02-judge.html">LLM-as-judge の設計とバイアス</a>
+  <a href="03-experiment.html">構成を比較する実験計画</a>
+  <a href="04-rootcause.html">ログとトレースからの根本原因</a>
+  <a href="05-cost-latency.html">コストとレイテンシの最適化</a>
+  <a class="active" href="06-migration.html">モデルバージョンの移行</a>
+  <div class="toc">
+    <a href="#timeline">非推奨化のタイムライン</a>
+    <a href="#pin">固定の意味と限界</a>
+    <a href="#drift">動作のドリフトの源</a>
+    <a href="#four">4つの対応</a>
+    <a href="#decide">対応を選んでみる</a>
+    <a href="#steps">移行の手順</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">分野1 ソリューション設計</a>
+  <a href="../domain2/index.html">分野2 モデル・プロンプト</a>
+  <a href="../domain3/index.html">分野3 統合</a>
+  <a href="../domain5/index.html">分野5 ガバナンス・安全性</a>
+  <a href="../domain6/index.html">分野6 ステークホルダー</a>
+  <a href="../domain7/index.html">分野7 開発者の生産性</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">分野4 ・ スキル7</div>
+  <h1>モデルバージョンの移行 <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（改訂版 v1.1）</span>
+    <p>モデルの非推奨化のタイムラインと候補バージョンの回帰テストの結果から移行の準備状況を評価し、タイムライン内で動作の<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>を管理する対応（固定、プロンプトの再調整、評価の<span class="term" tabindex="0" data-tip="比べるときの基準にする、変更前の値や構成">ベースライン</span>の再設定、延期）を選択すること。</p>
+  </div>
+  <p class="muted">確認日 2026-11-18。旧 v1.0 にはモデルの移行を扱う目標がなく、改訂版で新しく入りました（旧版のこのサイトのノートでは、分野6「文書化とライフサイクル」で廃止と移行の基礎を紹介していました）。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>非推奨化の通知・退役日・回帰テストの結果を読み、<strong>今すぐ切り替える／固定して準備する／プロンプトを再調整する／評価の基準を取り直す／延期する</strong>のどれが適切かを選ぶ。</li>
+      <li><strong>退役日を過ぎたリクエストは失敗する</strong>ので、延期できるのは退役日の手前まで。</li>
+      <li>回帰の原因（プロンプトが古いモデル向け／評価の基準が古い／本当に能力が足りない／API の互換性のない変更）を見分ける。</li>
+    </ul>
+  </div>
+
+  <h2 id="timeline"><span class="num">01</span>非推奨化のタイムライン</h2>
+  <div class="life">
+    <div class="a"><b>Active</b>完全にサポートされ、推奨</div>
+    <div class="l"><b>Legacy</b>更新されなくなり、将来非推奨になりうる</div>
+    <div class="d"><b>Deprecated</b>動くが推奨されない。後継モデルと退役日が示される</div>
+    <div class="r"><b>Retired</b>使えない。リクエストは失敗する</div>
+  </div>
+  <ul>
+    <li>公開モデルの退役は、使っている顧客に<strong>少なくとも 60 日前</strong>に通知される（メールとドキュメント）。</li>
+    <li>Deprecated のモデルは Active より<strong>信頼性が下がりやすい</strong>ので、早めに移る。</li>
+    <li>どのキー・どのモデルを使っているかは、Console の Usage ページから CSV をエクスポートして確かめられる。</li>
+    <li>このページの日付は Anthropic が運営する経路（Claude API、Claude Platform on AWS、Google Cloud の Anthropic managed、Microsoft Foundry）のもの。<strong>Amazon Bedrock と Google Cloud の Google managed は独自の退役スケジュール</strong>なので、日付が違うことがある。</li>
+  </ul>
+  <div class="callout tip">
+    <span class="label">✓ 実例（2026-11-18 時点）</span>
+    <p>2026-09-30 に Claude Sonnet 4.5（<code>claude-sonnet-4-5-20250929</code>）の退役が通知され、退役日は 2026-11-30、推奨の後継は <code>claude-sonnet-5-5</code>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>（Overview・Notifications・Auditing model usage・Model status・Deprecation history）</p>
+
+  <h2 id="pin"><span class="num">02</span>固定（pin）の意味と限界</h2>
+  <ul>
+    <li><strong>モデル ID は版が固定されている</strong>。4.6 世代以降の日付のない ID（例: <code>claude-sonnet-5-5</code>）は「常に最新」を指す別名ではなく、それ自体が1つのスナップショット。新しい版は新しい ID で出る。</li>
+    <li>4.6 世代より前のモデルには、最新の日付つきスナップショットを指す<strong>別名</strong>（例: <code>claude-sonnet-4-5</code>）があり、こちらは固定の保証の対象外。本番では日付つきの ID を使う。</li>
+    <li>ID が同じでも、ルーター・安全分類器・サンプリングなど<strong>提供側の基盤の更新</strong>で、観測できる振る舞いがわずかに変わることがある。</li>
+    <li>ID ごとに非推奨化と退役のスケジュールがある。<strong>固定は時間を買うだけ</strong>で、退役日の後は使えない。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versions</a></p>
+
+  <h2 id="drift"><span class="num">03</span>動作のドリフトの源</h2>
+  <p>新しいモデルに替えると、同じプロンプトでも振る舞いが変わります。公式の移行ガイドはモデルごとにあり、互換性のない変更と推奨の変更を書いています。例として Claude Opus 5.5 への移行のチェックリスト（すべての移行元に共通の項目）から:</p>
+  <div class="table-wrap"><table>
+    <tr><th>変化</th><th>何が起きるか</th><th>種類</th></tr>
+    <tr><td>thinking を無効にできない</td><td><code>thinking: {"type": "disabled"}</code> などを外し、effort で調整する</td><td>API の互換性</td></tr>
+    <tr><td>effort の既定値が medium（Opus 5 は high）</td><td>effort を省略したリクエストは、前より1段低い設定で動く</td><td>振る舞い・品質</td></tr>
+    <tr><td><code>tool_choice</code> の <code>any</code>・<code>tool</code> が使えない</td><td><code>auto</code>＋strict tool use か構造化出力に置き換える</td><td>API の互換性</td></tr>
+    <tr><td>max_tokens に思考も含まれる</td><td>thinking を無効にしていたコードは max_tokens を見直す</td><td>出力の切れ</td></tr>
+    <tr><td>モデル向けのプロンプト指示</td><td>古いモデルの癖に合わせた指示が不要になる・逆効果になる（推奨の変更: 再評価する）</td><td>振る舞い</td></tr>
+    <tr><td>コストと<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span></td><td>選んだ effort でコストとレイテンシの<strong>ベースラインを取り直す</strong>（チェックリストの項目）</td><td>評価の基準</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/models/opus-5-5/migration-guide">Claude Opus 5.5 migration guide</a>（Migration checklist by starting model・Recommended changes） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/migration-guide">Migration guides</a></p>
+
+  <h2 id="four" class="is-new"><span class="num">04</span>4つの対応 <span class="tag-new">NEW</span></h2>
+  <div class="four">
+    <div class="card"><h4>📌 固定（pin）</h4><p>今のモデルの固定 ID を使い続け、移行の準備（評価・修正）をする時間を作る。</p><p class="when">向く: 退役日まで余裕があり、候補で回帰が出ている。別名を使っていたら日付つきの ID に固定する。</p></div>
+    <div class="card"><h4>🔧 プロンプトの再調整（re-tune）</h4><p>新しいモデルに合わせてプロンプトを直す。古いモデル向けの過剰な指示を外す、effort を選び直す。</p><p class="when">向く: 回帰の原因がプロンプト（古いモデル向けの指示、新しいモデルが文字どおりに従いすぎる）にある。</p></div>
+    <div class="card"><h4>📏 評価のベースラインの再設定（re-baseline）</h4><p>新しいモデルの出力を基準に、評価の期待値・judge の基準・コストとレイテンシの目安を取り直す。</p><p class="when">向く: 「違い」はあるが品質の悪化ではない（言い回し・長さ・形式の許容できる変化）。古い出力との一致で採点している評価が落ちているだけ。</p></div>
+    <div class="card"><h4>⏸️ 延期（defer）</h4><p>本番の切り替えを先に延ばす。旧モデルを使い続けながら対策を進める。</p><p class="when">向く: 重要な指標で本当の能力の回帰があり、退役日まで時間がある。<strong>退役日を越えては延期できない</strong>ので、期限内の代替案（別の後継モデル、構成の変更）も並行して用意する。</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>回帰テストで点が下がったのですぐ「延期」 → 下がった理由が<strong>古い出力との一致での採点</strong>なら、評価のベースラインを取り直すのが先。判断は人のレビューや結果の採点で確かめる。</li>
+      <li>評価の基準を取り直して合格にする → <strong>本当の能力の回帰</strong>（重要な区分での誤り増）を基準の変更で隠してはいけない。</li>
+      <li>「同じ ID なら永久に同じ」と考えて評価を止める → 退役も、基盤の更新による小さな変化もある。</li>
+    </ul>
+  </div>
+  <p class="src">出典: 改訂版の試験ガイド v1.1 分野4（4つの対応の名前） ・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>（Migrating to replacements・Best practices） ・ <a href="https://platform.claude.com/docs/en/models/opus-5-5/migration-guide">Claude Opus 5.5 migration guide</a>（Re-baseline cost and latency・Re-evaluate model-specific prompt instructions）。どの場面にどれが向くかはこのサイトの整理</p>
+
+  <h2 id="decide"><span class="num">05</span>対応を選んでみる</h2>
+  <div class="mig" id="mig-demo">
+    <label>退役日までの日数: <b id="mg-days-v">90</b> 日<input type="range" id="mg-days" min="0" max="180" step="5" value="90"></label>
+    <label>候補バージョンの回帰テストの結果
+      <select id="mg-res">
+        <option value="pass">すべての軸でしきい値を満たす</option>
+        <option value="style">点は下がったが、差は言い回し・長さ・形式。人のレビューでは品質は同等</option>
+        <option value="prompt">特定の指示（古いモデル向けの細かい指示）が過剰に守られ、余計な確認や往復が増えた</option>
+        <option value="capability">重要な区分（高額の請求など）で誤りが増え、プロンプトを直しても改善しない</option>
+        <option value="api">一部のリクエストが 400 になる（使えなくなったパラメータ）</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="mg-alias"> 本番で古い世代の別名（エイリアス）を使っている</label>
+    <div class="tl"><i class="work" id="mg-work"></i><i class="now"></i><i class="ret"></i></div>
+    <div class="tlab"><span>今日</span><span>退役日（以降は失敗）</span></div>
+    <div class="rec" id="mg-rec"></div>
+  </div>
+  <p class="muted">このページの整理にもとづく学習用の目安です。</p>
+
+  <h2 id="steps"><span class="num">06</span>移行の手順</h2>
+  <div class="table-wrap"><table>
+    <tr><th>手順</th><th>中身</th></tr>
+    <tr><td>1. 影響の洗い出し</td><td>Usage の CSV で、どのキー・どの業務が対象モデルを使っているか特定。クラウド経由はそのクラウドの退役日も確認</td></tr>
+    <tr><td>2. 移行ガイドを読む</td><td>互換性のない変更（400 になる設定）と推奨の変更を確認</td></tr>
+    <tr><td>3. 評価で比べる</td><td>同じ評価セット（回帰評価・能力評価）で、品質・コスト・レイテンシを比べる。ノイズの幅も見る（<a href="03-experiment.html">03</a>）</td></tr>
+    <tr><td>4. 対応を選ぶ</td><td>固定・再調整・ベースラインの再設定・延期（このページの 04）</td></tr>
+    <tr><td>5. 段階的に切り替え</td><td>開発環境で試してから、一部のトラフィックで。戻す手順も用意（戻せるのは旧モデルの退役日まで）</td></tr>
+    <tr><td>6. 記録と報告</td><td>何が変わったか（品質・費用・挙動）を数字で伝え、決定記録とランブック（障害や移行のときの運用の手順書）を更新（<a href="../domain6/index.html">分野6</a>）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>（Auditing model usage・Best practices） ・ <a href="https://platform.claude.com/docs/en/models/opus-5-5/migration-guide">Claude Opus 5.5 migration guide</a>（Test in a development environment before switching production traffic）</p>
+
+  <nav class="pager">
+    <a href="05-cost-latency.html"><small>← 前へ</small>コストとレイテンシの最適化</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（14問）</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const q = id => document.getElementById(id);
+function mig() {
+  const d = +q('mg-days').value, r = q('mg-res').value, alias = q('mg-alias').checked;
+  q('mg-days-v').textContent = d;
+  const need = { pass: 14, style: 21, prompt: 30, capability: 60, api: 10 }[r];
+  q('mg-work').style.width = Math.min(100, need / Math.max(d, 1) * 100) + '%';
+  let t, e;
+  if (d === 0) { t = '⛔ 退役日に到達'; e = '退役後のリクエストは失敗します。延期はもうできません。後継モデルへ直ちに切り替え、必要なら縮退運転（人への切り替えなど）で業務を守ります。'; }
+  else if (r === 'pass') { t = '✅ 切り替える（段階的に）'; e = 'しきい値を満たしているので、一部のトラフィックから切り替え、監視を続けます。選んだ effort でコストとレイテンシのベースラインも更新します。'; }
+  else if (r === 'style') { t = '📏 評価のベースラインを再設定'; e = '人のレビューで品質が同等なら、点の低下は「古い出力との一致」で採点しているためです。新しいモデルの出力を基準に期待値・judge の基準を取り直し、そのうえで切り替えます。'; }
+  else if (r === 'prompt') { t = '🔧 プロンプトを再調整'; e = '古いモデル向けの指示が新しいモデルで過剰に効いています。公式も移行時にモデル向けの指示の再評価を勧めています。直したプロンプトで回帰評価を取り直します。'; }
+  else if (r === 'capability') { t = d >= need ? '⏸️ 延期（期限内）＋代替案の検証' : '⚠ 延期の余地が小さい'; e = d >= need ? '重要な区分で本当の回帰があるので、本番の切り替えは延期し、旧モデルの固定 ID で運用を続けます。並行して、別の後継モデル・effort・構成（難しいケースだけ上位モデル）を評価します。退役日を越えては延期できません。' : '本当の回帰があるのに、退役日までに対策を終える時間がありません。重要な区分だけ上位モデルや人の確認に回すなどの構成の変更で期限内に移り、関係者にリスクを伝えます。'; }
+  else { t = '🔧 互換性のない変更を直す'; e = '400 は移行ガイドの互換性のない変更です。パラメータを置き換えて（例: tool_choice の any → auto＋strict tool use）から回帰評価を取り直します。振る舞いの問題ではありません。'; }
+  if (alias) e += '<br><br>📌 さらに: 古い世代の別名は最新のスナップショットを指し、固定の保証がありません。まず日付つきの ID に固定して、評価の前提をそろえます。';
+  q('mg-rec').innerHTML = `<b class="t">${t}</b>${e}`;
+}
+['mg-days', 'mg-res', 'mg-alias'].forEach(id => q(id).addEventListener('input', mig));
+mig();
+</script>
+</body>
+</html>

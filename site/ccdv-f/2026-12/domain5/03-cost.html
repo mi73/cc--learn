@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コストの診断と最適化 | CCDV-F 新試験 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .mult { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0; }
+  .mult div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+  .mult b { display: block; font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { font: inherit; font-size: 13.5px; padding: 7px 12px; border: 0; border-right: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--blue); color: #fff; font-weight: 700; }
+  .row2 { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 6px 0 12px; font-size: 13.5px; }
+  .reqs { display: grid; gap: 6px; margin: 10px 0; }
+  .req { display: grid; grid-template-columns: 120px 1fr 110px; gap: 10px; align-items: center; font-size: 12.5px; }
+  .blocks { display: flex; gap: 2px; flex-wrap: wrap; }
+  .blk { padding: 3px 6px; border-radius: 5px; color: #fff; font-weight: 600; position: relative; white-space: nowrap; }
+  .blk.r { background: var(--green); } .blk.w { background: var(--amber); } .blk.u { background: var(--ink-3); }
+  .blk.bp::after { content: "◆"; position: absolute; right: -5px; top: -9px; color: #d6336c; font-size: 11px; }
+  .req .cost { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  @media (max-width: 640px) { .req { grid-template-columns: 1fr; } .req .cost { text-align: left; } }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .tot { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
+  .tot b { font-variant-numeric: tabular-nums; }
+  .bpcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .bpcards .card h3 { margin: 4px 0; font-size: 16px; }
+  .bpcards .card p { font-size: 13.5px; margin: 4px 0 0; }
+  .mini { display: flex; gap: 2px; margin: 8px 0 2px; font-size: 11px; color: #fff; font-weight: 700; }
+  .mini span { padding: 4px 5px; border-radius: 4px; background: var(--ink-3); position: relative; }
+  .mini span.bp::after { content: "◆"; position: absolute; right: -4px; top: -10px; color: #d6336c; }
+  @media (max-width: 760px) { .bpcards { grid-template-columns: 1fr; } }
+  .prof { display: grid; gap: 6px; }
+  .prof button { font: inherit; text-align: left; font-size: 14px; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .prof button.on { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+  .stack { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 12px 0 4px; font-size: 11.5px; color: #fff; font-weight: 700; }
+  .stack div { display: grid; place-items: center; overflow: hidden; white-space: nowrap; }
+  .dxout { margin-top: 10px; border-radius: 12px; padding: 12px 14px; background: var(--surface-2); font-size: 14px; }
+  .calc { font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; line-height: 1.8; overflow-x: auto; }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野5</a> / コストの診断と最適化</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-mechanics.html">生成の仕組みとモデルのオプション</a>
+  <a href="02-tiers.html">モデルティアの選択とリリース計画</a>
+  <a class="active" href="03-cost.html">コストの診断と最適化</a>
+  <div class="toc">
+    <a href="#price">料金のしくみ</a>
+    <a href="#diagnose">主要なコスト要因を特定する</a>
+    <a href="#breakpoints">ブレークポイントの3つの置き方</a>
+    <a href="#cachelab">キャッシュの実験</a>
+    <a href="#batch">バッチ処理</a>
+    <a href="#budget">トークン予算</a>
+    <a href="#quantify">効果を定量化する</a>
+    <a href="#track">使用量の追跡</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 5-3 ・ 分野5（12%）</div>
+  <h1>コストの診断と最適化</h1>
+  <div class="callout">
+    <span class="label">改訂版試験ガイドの定義</span>
+    <p>使用量またはコストのデータを分析して主要なコスト要因を特定し、プロンプトキャッシュ（単一、階層型、ローリングの各ブレークポイントとチェックポイントの配置）、バッチ処理、トークン予算など、その要因に対処する最適化策を選択して、期待される効果を定量化すること。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>キャッシュの読み取りがほぼゼロ → ブレークポイントが<strong>毎回変わるブロック</strong>（質問・時刻）に付いている。<strong>毎回同じ部分の最後</strong>へ移す</li>
+      <li>変わる頻度が違う部分（固定の指示／1日数回変わる文書／質問）→ <strong>頻度ごとにブレークポイントを分ける（階層型）</strong></li>
+      <li>会話が伸びるチャット・エージェント → <strong>末尾のブレークポイントを毎ターン動かす（ローリング）</strong>。自動キャッシュがこれをやる</li>
+      <li>誰も待っていない大量処理 → <strong>Batches API で50%引き</strong>（キャッシュとも重なる）</li>
+      <li>出力・思考が主な要因 → <strong>effort を下げる・<code>max_tokens</code></strong>。入力向けの対策では減らない</li>
+      <li>対策は「何％・いくら減るか」を<strong>使用量の数字から計算</strong>して示す</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18。</p>
+
+  <h2 id="price"><span class="num">01</span>料金のしくみ</h2>
+  <p><strong>入力トークン × 入力単価 ＋ 出力トークン × 出力単価</strong>（100万トークンあたり）。思考のトークンは<strong>出力</strong>として課金されます。倍率は次のとおりです。</p>
+  <div class="mult">
+    <div><b>×1.25</b>キャッシュ書き込み（5分）</div>
+    <div><b>×2</b>キャッシュ書き込み（1時間）</div>
+    <div><b>×0.1</b>キャッシュ読み取り（Opus 5.5・Sonnet 5.5 は ×0.05、Fable 5.2 は ×0.025）</div>
+    <div><b>×0.5</b>Batches API（入出力とも。キャッシュとも重なる）</div>
+  </div>
+  <ul>
+    <li>5分キャッシュは<strong>1回</strong>読めば、1時間キャッシュは<strong>2回</strong>読めば元が取れる。キャッシュが外れると、前置き全体が<strong>書き込みの単価</strong>になる。</li>
+    <li>ブレークポイント自体は<strong>無料</strong>。増やしても料金は増えない（払うのは実際の書き込み・読み取り）。</li>
+    <li>Haiku 5.5 はプロンプトが10万トークンを超えると単価が5倍（キャッシュの読み書きも数える）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Pricing / Understanding cache breakpoint costs）</p>
+
+  <section class="is-new">
+  <h2 id="diagnose"><span class="num">02</span>主要なコスト要因を特定する <span class="tag-new">NEW</span></h2>
+  <p>改訂版は「使用量またはコストのデータを分析して<strong>主要なコスト要因</strong>を特定し、<strong>その要因に対処する</strong>最適化策を選ぶ」ことを求めます。要因と対策がずれると、手間をかけても減りません。</p>
+  <div class="table-wrap"><table>
+    <tr><th>使用量データに出ること</th><th>主要な要因</th><th>効く対策</th></tr>
+    <tr><td><code>input_tokens</code> が大きく、<code>cache_read_input_tokens</code> がほぼ 0</td><td>同じ前置きを毎回フル料金で送っている</td><td><strong>キャッシュ</strong>（ブレークポイントの位置を直す）</td></tr>
+    <tr><td><code>cache_creation_input_tokens</code> が毎回大きい</td><td>毎回書き込んで一度も読まれない（変わるブロックにブレークポイント、5分を超える間隔）</td><td>ブレークポイントを固定部分の最後へ／間隔が長いなら1時間 TTL</td></tr>
+    <tr><td><code>output_tokens</code> が大きい（思考が多い）</td><td>出力・思考</td><td><strong>effort を下げる</strong>、<code>max_tokens</code>、プロンプトで長さを指定</td></tr>
+    <tr><td>夜間の一括処理・評価がリアルタイム API で動いている</td><td>急がない処理に割引を使っていない</td><td><strong>Batches API</strong>（50%引き）</td></tr>
+    <tr><td>少数の長いエージェント実行が費用の大半</td><td>上限のない長い実行（裾の重い分布）</td><td><strong>トークン予算</strong>・セッション予算・ワークスペースの上限</td></tr>
+    <tr><td>単純な大量タスクに上位モデル</td><td>過剰なティア</td><td>effort を下げる、評価のうえで下位モデル</td></tr>
+  </table></div>
+  <h3>試してみる: どこにお金がかかっている？</h3>
+  <div class="lab">
+    <div class="prof" id="prof"></div>
+    <div class="stack" id="stack"></div>
+    <div class="legend"><span><i style="background:var(--ink-3)"></i>キャッシュなしの入力</span><span><i style="background:var(--amber)"></i>キャッシュ書き込み</span><span><i style="background:var(--green)"></i>キャッシュ読み取り</span><span><i style="background:var(--accent)"></i>出力（思考を含む）</span></div>
+    <div class="dxout" id="dxout"></div>
+  </div>
+  <p class="muted">Sonnet 5.5（入力 $2・5分書き込み $2.50・読み取り $0.10・出力 $10、100万トークンあたり）で計算した学習用の例です。</p>
+  </section>
+
+  <section class="is-new">
+  <h2 id="breakpoints"><span class="num">03</span>ブレークポイントの3つの置き方 <span class="tag-new">NEW</span></h2>
+  <p>キャッシュは <code>tools</code> → <code>system</code> → <code>messages</code> の順の<strong>前置きの完全一致</strong>で照合されます。仕組みの3原則（公式）:</p>
+  <ol>
+    <li><strong>書き込みはブレークポイントでだけ起きる</strong>。そこまでの前置きのハッシュが1つ書かれる。</li>
+    <li><strong>読み取りは、前のリクエストが書いたエントリをさかのぼって探す</strong>（安定した部分を自動で見つけてくれるわけではない）。</li>
+    <li><strong>さかのぼる範囲は20ブロック</strong>。超えると見つからない。ブレークポイントは<strong>最大4個</strong>。</li>
+  </ol>
+  <div class="bpcards">
+    <div class="card">
+      <span class="pill">単一</span><h3>固定部分の最後に1つ</h3>
+      <div class="mini"><span>tools</span><span class="bp">system</span><span style="background:var(--blue)">質問</span></div>
+      <p>前置きが1種類で、後ろだけ変わるとき。<strong>毎回変わるブロックには付けない</strong>。</p>
+    </div>
+    <div class="card">
+      <span class="pill blue">階層型（layered）</span><h3>変わる頻度ごとに分ける</h3>
+      <div class="mini"><span>tools</span><span class="bp">system</span><span class="bp" style="background:var(--violet)">文書</span><span style="background:var(--blue)">質問</span></div>
+      <p>固定の指示／1日数回変わる文書／質問、のように<strong>頻度の違う層</strong>があるとき。固定部分は全顧客で、文書部分は顧客ごとに再利用される。</p>
+    </div>
+    <div class="card">
+      <span class="pill green">ローリング（rolling）</span><h3>末尾を毎ターン動かす</h3>
+      <div class="mini"><span>tools</span><span class="bp">system</span><span style="background:var(--green)">履歴…</span><span class="bp" style="background:var(--blue)">最新</span></div>
+      <p>会話やエージェントのループで、<strong>伸びていく履歴</strong>を毎ターンキャッシュする。<strong>自動キャッシュ</strong>（トップレベルに <code>cache_control</code>）がこれを行う。</p>
+    </div>
+  </div>
+  <ul>
+    <li><strong>ローリングの注意</strong>: 1ターンで20ブロック以上増えると、前回の書き込みがさかのぼる範囲の外になる。履歴の途中にもう1つブレークポイントを置いておく（公式）。並列のツール呼び出しの連続した <code>tool_use</code>／<code>tool_result</code> は1つと数える。</li>
+    <li><strong>自動キャッシュの注意</strong>: 最後のブロックが毎回変わる構成（例: 末尾に時刻入りの文脈）では外れ続ける。その場合は固定部分の最後に<strong>明示のブレークポイント</strong>を置く。自動キャッシュも4枠のうち1枠を使う。</li>
+    <li><strong>キャッシュを壊すもの</strong>: ツール定義の変更（全部無効）、web search や citations のオン・オフ・<code>speed</code>（system 以降が無効）、<code>tool_choice</code>・画像の有無・思考の設定・effort の変更（messages が無効）、キーの順序が変わる JSON。</li>
+    <li>会話の途中で指示を足すときは、トップレベルの <code>system</code> を書き換えず、<code>messages</code> に <code>{"role": "system"}</code> のメッセージを追加すると前置きが保たれる（対応モデル）。</li>
+    <li>原因が分からない外れは <strong>cache diagnostics</strong>（<code>diagnostics.previous_message_id</code> に前の応答の ID）で、どこから前置きがずれたかを API に比べさせる。</li>
+  </ul>
+  <p class="muted">「単一・階層型・ローリング」は改訂版ガイドの用語です。公式ドキュメントにこの3つの名前は出てきません。このノートでは、公式の「複数のブレークポイントで変わる頻度の違う部分を分ける」を階層型、「自動キャッシュ／毎ターン最後のブロックに付ける」をローリングに対応させています。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Automatic caching / How automatic prefix checking works / When to use multiple breakpoints / What invalidates the cache） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a></p>
+
+  <h3 id="cachelab">試してみる: ブレークポイントの置き方でどう変わる？</h3>
+  <div class="lab">
+    <div class="row2"><b>場面</b><span class="seg" id="scn"><button data-v="single" class="on">1問1答（顧客ごとのポリシー文書つき）</button><button data-v="chat">会話が続くチャット</button></span></div>
+    <div class="row2"><b>置き方</b><span class="seg" id="stg"><button data-v="none">なし</button><button data-v="last" class="on">末尾に1つ</button><button data-v="single">単一（固定部分の後）</button><button data-v="layered">階層型</button><button data-v="rolling">階層型＋ローリング</button></span></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>読み取り（×0.05）</span><span><i style="background:var(--amber)"></i>書き込み（×1.25）</span><span><i style="background:var(--ink-3)"></i>キャッシュなし（×1）</span><span style="color:#d6336c">◆ ブレークポイント</span></div>
+    <div class="reqs" id="reqs"></div>
+    <div class="tot" id="tot"></div>
+  </div>
+  <p class="muted">固定部分（tools＋system）8,000、ポリシー文書 3,000、質問 200、回答 1,500 トークン、Sonnet 5.5 の入力料金だけを計算した模型です。5分以内に続けて送り、さかのぼる範囲（20ブロック）と最小キャッシュ長は満たすものとしています。</p>
+  </section>
+
+  <h2 id="batch"><span class="num">04</span>バッチ処理 <span class="tag-moved">移動</span> <span class="muted" style="font-size:13px">旧 分野2 から</span></h2>
+  <div class="grid">
+    <div class="card"><b>50% OFF</b><p style="margin:4px 0 0;font-size:14px">入力・出力・キャッシュ分も含め全トークンが半額</p></div>
+    <div class="card"><b>24時間以内</b><p style="margin:4px 0 0;font-size:14px">結果はいつ届くか分からない。多くは1時間以内</p></div>
+    <div class="card"><b>使いどころ</b><p style="margin:4px 0 0;font-size:14px">評価の実行、データの埋め戻し、定期ジョブなど<strong>誰も待っていない</strong>処理</p></div>
+  </div>
+  <ul>
+    <li>公式は、無人のエージェント作業では<strong>キャッシュに次いで2番目に大きい「品質を落とさない」節約</strong>と位置づけている。</li>
+    <li>結果の順番は保証されない（<code>custom_id</code> で対応づける）。課金は <code>succeeded</code> だけ。</li>
+    <li>高速モード・Managed Agents のセッションとは併用できない。バッチ内ではキャッシュのヒットが確実でないので、1時間 TTL がすすめられている。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait）</p>
+
+  <h2 id="budget"><span class="num">05</span>トークン予算</h2>
+  <div class="table-wrap"><table>
+    <tr><th>しくみ</th><th>範囲</th><th>強さ</th></tr>
+    <tr><td><code>max_tokens</code></td><td>1回の応答（思考＋本文）</td><td><strong>厳密な上限</strong>。達すると <code>stop_reason: "max_tokens"</code></td></tr>
+    <tr><td>effort</td><td>応答全体の手間</td><td>指示（目安）。厳密な上限ではない</td></tr>
+    <tr><td>task budget（ベータ）<br><code>output_config.task_budget</code></td><td>エージェントのループ1回分（思考・ツール呼び出し・結果・出力）</td><td>助言的。残りをモデルに知らせ、<strong>予算内できれいに終わらせる</strong></td></tr>
+    <tr><td>Managed Agents のセッション予算</td><td>1セッションの金額</td><td>上限で一時停止（<code>budget_reached</code>）</td></tr>
+    <tr><td>ワークスペースの spend limit</td><td>ワークスペースの月額</td><td>最後の安全網</td></tr>
+  </table></div>
+  <ul>
+    <li><code>max_tokens</code> で終わる試行が多いなら、公式は <strong>64,000 に上げる</strong>ことを例示（Anthropic の試験では、それ以上長いターンはまれで、解けたタスクあたりのコストも上がらなかった）。</li>
+    <li>結果を検証できるタスクは、<strong><code>low</code> で実行して失敗だけ <code>high</code> で再実行</strong>すると、全部 <code>high</code> より約40%安く、同じ合格率（公式の例）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/task-budgets">Task budgets</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Set budgets and output caps / Re-run failures at higher effort）</p>
+
+  <section class="is-new">
+  <h2 id="quantify"><span class="num">06</span>効果を定量化する <span class="tag-new">NEW</span></h2>
+  <p>改訂版は「期待される効果を定量化する」ことまで求めています。<strong>前後の1リクエストあたりの金額 × リクエスト数</strong>で示します。</p>
+  <p><strong>例</strong>: 1日1万件。固定部分 6,000・顧客ごとのポリシー 2,000・質問 300・出力 500 トークン（Sonnet 5.5）。今は質問の後にブレークポイントが1つある。</p>
+  <div class="calc">
+    <b>改善前</b>（毎回、前置き全体を書き込むだけで読まれない）<br>
+    入力 8,300 × $2.50/M = $0.02075　出力 500 × $10/M = $0.005<br>
+    → 1件 <b>$0.02575</b>、1日 <b>$257.50</b><br><br>
+    <b>改善後</b>（固定部分の後とポリシーの後に階層型のブレークポイント。ポリシーのヒット率 95% と仮定）<br>
+    固定 6,000 × $0.10/M = $0.00060<br>
+    ポリシー 1,900 × $0.10/M ＋ 100 × $2.50/M = $0.00044<br>
+    質問 300 × $2/M = $0.00060　出力 $0.005<br>
+    → 1件 <b>$0.00664</b>、1日 <b>$66.40</b>（<b>約74%減</b>）
+  </div>
+  <ul>
+    <li>出力が残りの大半（$0.005 / $0.00664）になった → 次に効くのは<strong>出力側</strong>（effort、長さの指定）。<strong>要因は対策のたびに入れ替わる</strong>。</li>
+    <li>急がない処理なら Batches API でさらに半分。ただしリアルタイムの応答には使えない。</li>
+    <li>公式の目安: エージェントのループは入力の中央値84%をキャッシュから読む。<strong>約80%を下回ったら</strong>キャッシュを壊している原因を探す。</li>
+  </ul>
+  <p class="muted">数値は説明用の例です（料金は 2026-11-18 時点の公式の値）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Why caching comes first）</p>
+  </section>
+
+  <h2 id="track"><span class="num">07</span>使用量の追跡</h2>
+  <ul>
+    <li><code>usage</code> の <code>input_tokens</code> は<strong>最後のブレークポイントより後ろの分だけ</strong>。入力の合計は <code>input_tokens</code> ＋ <code>cache_creation_input_tokens</code> ＋ <code>cache_read_input_tokens</code>。</li>
+    <li>キャッシュの読み取り率 ≒ <code>cache_read</code> ÷（3つの合計）。書き込みも読み取りも 0 なら、最小キャッシュ長（モデルにより 512〜4,096）に届いていない可能性。</li>
+    <li>組織全体は <strong>Usage and Cost API</strong>（Admin API キーが必要）。送る前の見積もりは <code>count_tokens</code>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Tracking cache performance / Cache limitations） ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-api">Usage and Cost API</a></p>
+
+  <nav class="pager">
+    <a href="02-tiers.html"><small>← 前へ</small>モデルティアの選択とリリース計画</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 02 主要なコスト要因 ----
+(() => {
+  const P = { in: 2, w: 2.5, r: 0.10, out: 10 };
+  const PROF = [
+    { n: 'A: 社内マニュアル Q&A（毎回 30,000 トークンのマニュアルを送る。キャッシュなし）', u: { in: 30300, w: 0, r: 0, out: 400 },
+      t: '<strong>キャッシュなしの入力</strong>が大半。マニュアルの後にブレークポイントを置くと、マニュアル分が ×0.05 になります。' },
+    { n: 'B: 調査エージェント（キャッシュ済み、ただし思考と長いレポートを出す）', u: { in: 800, w: 1500, r: 40000, out: 9000 },
+      t: '<strong>出力（思考を含む）</strong>が大半。キャッシュはすでに効いています。effort を下げる、レポートの長さをプロンプトで指定する、<code>max_tokens</code> を見直すのが効きます。' },
+    { n: 'C: ブレークポイントを質問の後に置いた Q&A', u: { in: 0, w: 12200, r: 0, out: 300 },
+      t: '毎回<strong>書き込みだけ</strong>で読まれない（キャッシュなしより高い）。ブレークポイントを、毎回同じ部分の最後に移します。' },
+  ];
+  const prof = document.getElementById('prof'), stack = document.getElementById('stack'), out = document.getElementById('dxout');
+  function show(p, btn) {
+    prof.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+    const c = { u: p.u.in * P.in, w: p.u.w * P.w, r: p.u.r * P.r, o: p.u.out * P.out };
+    const sum = c.u + c.w + c.r + c.o;
+    const parts = [['u', 'var(--ink-3)', 'キャッシュなし'], ['w', 'var(--amber)', '書き込み'], ['r', 'var(--green)', '読み取り'], ['o', 'var(--accent)', '出力']];
+    stack.innerHTML = parts.filter(([k]) => c[k] > 0).map(([k, col, lab]) => `<div style="flex:${c[k]};background:${col}" title="${lab}">${Math.round(c[k] / sum * 100)}%</div>`).join('');
+    out.innerHTML = `1件あたり <b>$${(sum / 1e6).toFixed(5)}</b>。${p.t}`;
+  }
+  PROF.forEach(p => { const b = document.createElement('button'); b.textContent = p.n; b.addEventListener('click', () => show(p, b)); prof.appendChild(b); });
+  show(PROF[0], prof.querySelector('button'));
+})();
+
+// ---- 03 ブレークポイントの実験 ----
+(() => {
+  const RATE = { in: 2, w: 2.5, r: 0.10 };
+  const S = { id: 'S', lab: '固定', tok: 8000 };
+  const pol = c => ({ id: 'P' + c, lab: 'ポリシー' + c, tok: 3000 });
+  const q = (c, n) => ({ id: 'Q' + c + n, lab: '質問' + n, tok: 200 });
+  const a = (c, n) => ({ id: 'A' + c + n, lab: '回答' + n, tok: 1500 });
+  const SCN = {
+    single: [
+      ['顧客A 質問1', [S, pol('A'), q('A', 1)]],
+      ['顧客A 質問2', [S, pol('A'), q('A', 2)]],
+      ['顧客A 質問3', [S, pol('A'), q('A', 3)]],
+      ['顧客B 質問1', [S, pol('B'), q('B', 1)]],
+      ['顧客B 質問2', [S, pol('B'), q('B', 2)]],
+    ],
+    chat: [
+      ['顧客A ターン1', [S, pol('A'), q('A', 1)]],
+      ['顧客A ターン2', [S, pol('A'), q('A', 1), a('A', 1), q('A', 2)]],
+      ['顧客A ターン3', [S, pol('A'), q('A', 1), a('A', 1), q('A', 2), a('A', 2), q('A', 3)]],
+      ['顧客B ターン1', [S, pol('B'), q('B', 1)]],
+      ['顧客B ターン2', [S, pol('B'), q('B', 1), a('B', 1), q('B', 2)]],
+    ],
+  };
+  const bps = (st, n) => ({ none: [], last: [n - 1], single: [0], layered: [0, 1], rolling: [...new Set([0, 1, n - 1])] }[st]);
+  let scn = 'single', stg = 'last';
+  function run() {
+    const cache = new Set(); let total = 0, base = 0;
+    const rows = SCN[scn].map(([name, blocks]) => {
+      const keys = blocks.map((_, i) => blocks.slice(0, i + 1).map(b => b.id).join('|'));
+      const bp = bps(stg, blocks.length);
+      const maxBp = bp.length ? Math.max(...bp) : -1;
+      let readPos = -1;
+      for (let i = maxBp; i >= 0; i--) if (cache.has(keys[i])) { readPos = i; break; }
+      const kind = blocks.map((_, i) => i <= readPos ? 'r' : (i <= maxBp ? 'w' : 'u'));
+      bp.filter(i => i > readPos).forEach(i => cache.add(keys[i]));
+      let cost = 0;
+      blocks.forEach((b, i) => { cost += b.tok * RATE[{ r: 'r', w: 'w', u: 'in' }[kind[i]]]; base += b.tok * RATE.in; });
+      total += cost;
+      const html = blocks.map((b, i) => `<span class="blk ${kind[i]}${bp.includes(i) ? ' bp' : ''}" title="${b.tok} トークン">${b.lab}</span>`).join('');
+      return `<div class="req"><span>${name}</span><span class="blocks">${html}</span><span class="cost">$${(cost / 1e6).toFixed(5)}</span></div>`;
+    });
+    document.getElementById('reqs').innerHTML = rows.join('');
+    const diff = (1 - total / base) * 100;
+    const msg = { none: 'キャッシュなし。毎回すべてを入力の単価で払います。',
+      last: scn === 'single' ? '末尾（質問）は毎回違うので、<strong>書き込むだけで一度も読まれません</strong>。キャッシュなしより高くつきます（試験ガイドのサンプル問題2と同じ形）。' : '会話が続く間は前回の書き込みを読めますが、<strong>新しい顧客や新しい会話では固定部分も読めません</strong>。',
+      single: '固定部分は全員で共有されます。ポリシー文書は毎回フル料金です。',
+      layered: scn === 'single' ? '固定部分は全員で、ポリシーは<strong>顧客ごと</strong>に再利用されます。この場面で最も安い置き方です。' : '固定部分とポリシーは再利用されますが、<strong>伸びていく会話履歴</strong>は毎回フル料金です。',
+      rolling: scn === 'chat' ? '固定部分・ポリシー・会話履歴のすべてが再利用されます。会話が続く場面で最も安い置き方です。' : '1問1答では末尾のブレークポイントは読まれず、書き込み分だけ少し高くなります。' }[stg];
+    document.getElementById('tot').innerHTML = `5リクエストの入力の合計 <b>$${(total / 1e6).toFixed(4)}</b>（キャッシュなし $${(base / 1e6).toFixed(4)} に対して <b>${diff >= 0 ? diff.toFixed(0) + '% 減' : (-diff).toFixed(0) + '% 増'}</b>）。${msg}`;
+  }
+  function seg(id, set) {
+    const el = document.getElementById(id);
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b.dataset.v); run();
+    }));
+  }
+  seg('scn', v => scn = v); seg('stg', v => stg = v);
+  run();
+})();
+</script>
+</body>
+</html>

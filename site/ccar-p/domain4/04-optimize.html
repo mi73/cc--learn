@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最適化とモニタリング | CCAR-P 分野4</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .tiers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .tier { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .tier h3 { margin: 4px 0 8px; font-size: 16px; }
+  .tier ol { margin: 0; padding-left: 1.2em; font-size: 13.5px; }
+  .tier li { margin: 5px 0; }
+  .tier.t1 { border-top: 5px solid var(--green); } .tier.t2 { border-top: 5px solid var(--amber); } .tier.t3 { border-top: 5px solid var(--violet); }
+  @media (max-width: 800px) { .tiers { grid-template-columns: 1fr; } }
+
+  .sq { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .sq .row { display: grid; grid-template-columns: 160px 1fr 70px; gap: 12px; align-items: center; font-size: 14px; }
+  .sq input[type=range] { width: 100%; }
+  .sq .bars { display: grid; gap: 8px; margin-top: 12px; }
+  .sq .bars .r { display: grid; grid-template-columns: 160px 1fr 120px; gap: 12px; align-items: center; font-size: 13.5px; }
+  .sq .bars .t { height: 16px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+  .sq .bars .t i { display: block; height: 100%; transition: width .2s; }
+  .sq .v { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .sq .row, .sq .bars .r { grid-template-columns: 1fr; } }
+
+  .plan { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .plan label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 4px 0; cursor: pointer; }
+  .plan ol { margin: 10px 0 0; font-size: 14px; }
+  .plan .res { border-radius: 12px; padding: 12px 16px; background: var(--accent-soft); margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野4</a> / 最適化とモニタリング</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-metrics.html">評価指標とデータセット</a>
+  <a href="02-ab.html">A/B テストと反復改善</a>
+  <a href="03-diagnose.html">問題の診断</a>
+  <a class="active" href="04-optimize.html">最適化とモニタリング</a>
+  <div class="toc">
+    <a href="#order">最適化の順番</a>
+    <a href="#square">なぜキャッシュが最初か</a>
+    <a href="#free">品質を落とさない節約</a>
+    <a href="#trade">品質と引き換えのレバー</a>
+    <a href="#planner">順番を組んでみる</a>
+    <a href="#monitor">ログとオブザーバビリティ</a>
+  </div>
+  <a href="05-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 4 ・ 目標 5・6</div>
+  <h1>トークン・レイテンシ・コストの最適化と、モニタリング</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <ul>
+      <li>トークン使用量、<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>、コストとパフォーマンスの<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>を最適化する</li>
+      <li>ロギングツールと<span class="term" tabindex="0" data-tip="ログ・メトリクス・トレースから、システムの中で何が起きているかを外から分かるようにすること（可観測性）">オブザーバビリティ</span>ツールを使用してシステムのパフォーマンスをモニタリングする</li>
+    </ul>
+  </div>
+  <p>料金・キャッシュの倍率・コストの計算は <a href="../../ccdv-f/domain5/04-cost.html">CCDV-F 分野5: コストとトークン</a>、モデルの選び方は<a href="../domain2/01-models.html">分野2</a>、精度とレイテンシの構成は<a href="../domain3/05-tradeoffs.html">分野3</a>にあります。このページは「<strong>どの順で、何を根拠に</strong>」に絞ります。</p>
+
+  <h2 id="order"><span class="num">01</span>最適化の順番</h2>
+  <p>公式の「コストと賢さの最適化」のガイドは、レバーを<strong>品質を落とさずに支出を減らすもの</strong>と、<strong>コストと賢さを引き換えるもの</strong>、そして<strong>モデルの組み合わせ</strong>に分けています。</p>
+  <div class="tiers">
+    <div class="tier t1"><span class="pill green">① 品質を落とさない</span><h3>まずここから</h3><ol>
+      <li><strong>プロンプトキャッシング</strong>（ほかのどのレバーより先に）</li>
+      <li><strong>入力とコンテキストのトークンを削る</strong>（Tool Search、programmatic tool calling、取得ページの絞り込み、画像の縮小）</li>
+      <li><strong>待てる処理はバッチ</strong>（全トークン 50% 引き、24 時間以内に結果）</li>
+      <li><strong>今のモデルに合わせてプロンプトを見直す</strong>（古いモデル向けの「2回確かめよ」などを外す）</li></ol></div>
+    <div class="tier t2"><span class="pill amber">② コストと賢さの引き換え</span><h3>評価で確かめながら</h3><ol>
+      <li><strong>タスクあたりのコスト</strong>でモデルを比べる（裾の難しいタスクで）</li>
+      <li>古いなら<strong>モデルを更新</strong>（一番安いレバーになることが多い）</li>
+      <li><strong>effort を調整</strong></li>
+      <li><strong>失敗だけ高い effort で再実行</strong></li>
+      <li><strong>予算と上限</strong>（session budget、<code>max_tokens</code>、ワークスペースの支出上限）</li>
+      <li><strong>経過時間を見せる</strong>（時間が大事だと伝え、経過時間を毎回示す）</li></ol></div>
+    <div class="tier t3"><span class="pill violet">③ モデルを組み合わせる</span><h3>1つのモデルを調整し切ってから</h3><ol>
+      <li><strong>advisor</strong>: 安いモデルが実行し、難しい判断だけ上位に</li>
+      <li><strong>orchestrator</strong>: 上位が指揮し、大量の作業は安いモデルに</li>
+      <li>組み合わせは、<strong>1つのモデルの effort の曲線全体</strong>に勝つときだけ採用</li></ol></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Cut spend without losing quality ／ Trade cost against intelligence ／ Combine models）（2026-11-16 取得。数値は測定時点の定価にもとづき、変わりうる）</p>
+
+  <h2 id="square"><span class="num">02</span>なぜキャッシュが最初か</h2>
+  <p>エージェントの作業では、既定では<strong>毎ターン、伸び続ける会話全体を送り直す</strong>ので、40 ターンの作業は最初のターンを 40 回送ることになり、<strong>タスクのコストはターン数のおよそ2乗で増えます</strong>。キャッシュは送り直しを止めませんが、送り直しの単価を基本入力の約 1/10（Opus 5.5・Sonnet 5.5 は 1/20、Fable 5.2 などは 1/40）にし、処理も速くします。つまみを動かしてください。</p>
+  <div class="sq">
+    <div class="row"><span>ターン数</span><input type="range" id="sq-n" min="1" max="80" value="40"><span class="v" id="sq-nv"></span></div>
+    <div class="row"><span>1ターンで増える量</span><input type="range" id="sq-t" min="1" max="20" value="5"><span class="v" id="sq-tv"></span></div>
+    <div class="bars">
+      <div class="r"><span>キャッシュなし</span><div class="t"><i id="sq-b0" style="background:var(--red)"></i></div><span class="v" id="sq-v0"></span></div>
+      <div class="r"><span>キャッシュあり（読み取り 0.1 倍・書き込み 1.25 倍）</span><div class="t"><i id="sq-b1" style="background:var(--green)"></i></div><span class="v" id="sq-v1"></span></div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">入力トークンの合計を、基本入力の単価に換算した相対値（出力・システムプロンプト・ツール定義は省略した単純化した作例）。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Why caching comes first） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Pricing）</p>
+
+  <h2 id="free"><span class="num">03</span>品質を落とさない節約の注意点</h2>
+  <ul>
+    <li><strong>バッチ</strong>は割引の代わりに<strong>レイテンシ</strong>を払う（最大 24 時間）。評価の実行、過去データの一括処理、定期のジョブ向け。fast mode・Managed Agents のセッションとは組み合わせられない。</li>
+    <li><strong>context editing</strong> は、公式の短い測定では節約より費用が上回り、長い測定でも変化がなかった。効くかは自分の作業で測る。</li>
+    <li><strong>プロンプトの見直し</strong>: 新しいモデルは古いモデル向けの過剰な指示（「最大限に徹底せよ」、手作りの推論の欄など）を<strong>文字どおりに守り</strong>、余計なツールの往復と文章を生む。モデルを替えるたびに見直す。</li>
+    <li><strong>出力を短く</strong>: 現行の主なモデルでは出力が入力の 5 倍の単価。ループでは出力が後のすべてのターンの入力になる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait ／ Audit prompts against the current model ／ Set budgets and output caps）</p>
+
+  <h2 id="trade"><span class="num">04</span>品質と引き換えのレバー</h2>
+  <div class="table-wrap"><table>
+    <tr><th>レバー</th><th>効くもの</th><th>注意（公式）</th></tr>
+    <tr><td>モデルの更新</td><td>コスト・品質</td><td>同じ文章で 4.7 以降はトークン数が約 30% 増えるので、<strong>トークン単価で比べない</strong></td></tr>
+    <tr><td>effort</td><td>コスト・レイテンシ・品質</td><td>モデルを替えるより良いレバーであることが多い</td></tr>
+    <tr><td>失敗だけ再実行</td><td>コスト</td><td>失敗の信号（テスト）が要る。失敗した件のレイテンシは2回分</td></tr>
+    <tr><td><code>max_tokens</code></td><td>1応答の長さの上限</td><td>モデルには見えないので節約させる効果はない。切れた試行も課金される。エージェントでは 64,000 など大きめに</td></tr>
+    <tr><td>session budget（Managed Agents）</td><td>1セッションの支出の上限</td><td>上限で <code>stop_reason: budget_reached</code> で止まり、予算を上げると再開</td></tr>
+    <tr><td>経過時間を見せる</td><td>時間・コスト</td><td>公式の測定では時間 47%・コスト 60% 減、点数は 4.1 点下がった（作業による）</td></tr>
+    <tr><td>fast mode</td><td>出力の速さ</td><td>最大 2.5 倍の速さで料金は 2 倍。途中で切り替えるとキャッシュを外す</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Upgrade the model ／ Tune effort ／ Re-run failures at higher effort ／ Set budgets and output caps ／ Show the model elapsed time）</p>
+
+  <h2 id="planner"><span class="num">05</span>順番を組んでみる</h2>
+  <p><span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>の特徴を選ぶと、公式の順番に沿った「試す順」が出ます（学習用の作例）。</p>
+  <div class="plan" id="plan">
+    <label><input type="checkbox" data-k="prefix" checked> 長い共通の前置き（指示・ツール定義・文書）がある、または多ターン</label>
+    <label><input type="checkbox" data-k="tools"> ツールが多い、またはツールの結果が大きい</label>
+    <label><input type="checkbox" data-k="async"> 利用者が待っていない処理がある（夜間・一括）</label>
+    <label><input type="checkbox" data-k="old"> 1〜2 世代前のモデルを使っている</label>
+    <label><input type="checkbox" data-k="check"> 結果をテストなどで自動判定できる</label>
+    <label><input type="checkbox" data-k="hard"> 一部のタスクだけがとても難しい（裾が重い）</label>
+    <div class="res" id="pres" aria-live="polite"></div>
+  </div>
+
+  <h2 id="monitor"><span class="num">06</span>ログとオブザーバビリティのツールで見張る</h2>
+  <div class="table-wrap"><table>
+    <tr><th>ツール</th><th>分かること</th><th>使いどころ</th></tr>
+    <tr><td>応答の <code>usage</code></td><td>1リクエストの入力・キャッシュの書き込み（5分・1時間）・読み取り・出力のトークン</td><td>タスクあたりのコストを、5種類のトークン数をそれぞれの単価で足して計算</td></tr>
+    <tr><td><strong>Usage and Cost Analytics API</strong></td><td>組織の使用量とコストを、モデル・ワークスペース・API キー・利用者／サービスアカウントなどで集計</td><td>請求の照合、部署やキーごとの内訳、急増の検知</td></tr>
+    <tr><td><strong>OpenTelemetry</strong>（ベータ）</td><td>リクエスト・ツールの使用・Managed Agents のセッションのトレースとスパン</td><td>遅い・失敗した依頼の原因、<strong>本番のトレースから評価を作る</strong>（全文のモード）</td></tr>
+    <tr><td>Console のセッションビューアー</td><td>Managed Agents のセッションのタイムライン、ツールごとの呼び出し回数・失敗・中央値の時間、スレッドごとのコスト</td><td>コードを書かずにエージェントの動きを確かめる</td></tr>
+    <tr><td>ワークスペースの支出上限・レート制限</td><td>使いすぎの歯止め</td><td>最後の安全網（session budget や max_tokens の外側）</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ 監視を評価につなげる</span>
+    <p>記事は、本番監視は<strong>分布の変化</strong>や合成の評価が見逃す問題を拾う一方、<strong>後追いで正解のラベルがない</strong>としています。監視で見つけた失敗を評価データに足し、評価を回し続けることで、監視と評価がつながります（<a href="02-ab.html#loop">02 改善のループ</a>）。どこに計測点を置くかは<a href="../domain3/05-tradeoffs.html#otel">分野3</a>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Session observability</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（How to price a task） ・ <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a></p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>コストを下げたい → まず<strong>品質を落とさない</strong>レバー（キャッシュ → トークンの削減 → バッチ → プロンプトの見直し）。モデルの格下げはその後。</li>
+      <li>利用者が待っていない大量処理 → <strong>バッチ</strong>（50% 引き、最大 24 時間）。対話の経路には使わない。</li>
+      <li>モデルの比較は<strong>タスクあたりのコスト</strong>、見る範囲は<strong>裾</strong>。新旧のトークン単価の比較は誤解のもと。</li>
+      <li>監視は<strong>usage・使用量とコストの API・OpenTelemetry</strong>を組み合わせ、見つけた失敗を評価に戻す。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="03-diagnose.html"><small>← 前へ</small>問題の診断</a>
+    <a class="next" href="05-quiz.html"><small>次へ →</small>確認問題（12問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+function sq() {
+  const n = +document.getElementById('sq-n').value, t = +document.getElementById('sq-t').value;
+  document.getElementById('sq-nv').textContent = n + ' 回'; document.getElementById('sq-tv').textContent = t + 'K';
+  // ターン i（1始まり）の入力は i*t。キャッシュなし: 全部を基本単価。あり: 前回までの (i-1)*t を 0.1 倍、新しい t を 1.25 倍
+  let a = 0, b = 0;
+  for (let i = 1; i <= n; i++) { a += i * t; b += (i - 1) * t * 0.1 + t * 1.25; }
+  const m = Math.max(a, b);
+  document.getElementById('sq-b0').style.width = (a / m * 100) + '%';
+  document.getElementById('sq-b1').style.width = (b / m * 100) + '%';
+  document.getElementById('sq-v0').textContent = Math.round(a).toLocaleString() + 'K 相当';
+  document.getElementById('sq-v1').textContent = Math.round(b).toLocaleString() + 'K 相当（' + Math.round((1 - b / a) * 100) + '% 減）';
+}
+['sq-n', 'sq-t'].forEach(id => document.getElementById(id).addEventListener('input', sq));
+sq();
+
+function plan() {
+  const on = k => document.querySelector(`#plan input[data-k=${k}]`).checked;
+  const s = [];
+  if (on('prefix')) s.push('プロンプトキャッシングを有効にする（ほかのどのレバーより先に）');
+  if (on('tools')) s.push('Tool Search（deferred loading）や programmatic tool calling で入力を削る');
+  if (on('async')) s.push('待っていない処理を Batch API へ（50% 引き、最大 24 時間）');
+  s.push('今のモデルに合わせてプロンプトを見直す（古いモデル向けの過剰な指示を外す）');
+  if (on('old')) s.push('モデルを最新の世代に更新し、タスクあたりのコストで比べる');
+  s.push('effort を評価で上下させ、点数とコストの曲線を描く');
+  if (on('check')) s.push('低い effort で全件 → 失敗だけ高い effort で再実行');
+  if (on('hard')) s.push('裾の難しいタスクだけ上位モデルに（advisor／orchestrator）。1つのモデルの曲線全体に勝つときだけ採用');
+  s.push('上限をかける（max_tokens、session budget、ワークスペースの支出上限）');
+  document.getElementById('pres').innerHTML = `<b>試す順</b><ol>${s.map(x => `<li>${x}</li>`).join('')}</ol>`;
+}
+document.querySelectorAll('#plan input').forEach(i => i.addEventListener('change', plan));
+plan();
+</script>
+</body>
+</html>

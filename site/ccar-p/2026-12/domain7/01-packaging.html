@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code ワークフローのパッケージ化と配布 | CCAR-P 新試験 分野7</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .anat { display: grid; grid-template-columns: 240px 1fr; gap: 14px; margin: 16px 0; align-items: start; }
+  .anat pre { margin: 0; font-size: 12.5px; }
+  .anat .parts { display: grid; gap: 6px; }
+  .anat .parts div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .anat .parts b { color: var(--accent); }
+  @media (max-width: 760px) { .anat { grid-template-columns: 1fr; } }
+
+  .flow3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .flow3 div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+  .flow3 b { display: block; font-size: 14px; }
+  @media (max-width: 760px) { .flow3 { grid-template-columns: 1fr; } }
+
+  .cvt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .cvt .row { display: grid; grid-template-columns: 1fr 190px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .cvt .row:last-of-type { border-bottom: 0; }
+  .cvt .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .cvt .seg button { flex: 1; font: inherit; font-size: 12.5px; padding: 5px 6px; border: 0; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .cvt .seg button.on { background: var(--accent); color: #fff; }
+  .cvt .fb { grid-column: 1 / -1; font-size: 13px; border-radius: 8px; padding: 6px 10px; display: none; }
+  .cvt .fb.ok { display: block; background: var(--green-soft); } .cvt .fb.ng { display: block; background: var(--red-soft); }
+  .cvt .sum { margin-top: 10px; font-size: 14px; font-weight: 700; }
+  @media (max-width: 640px) { .cvt .row { grid-template-columns: 1fr; } }
+  p code, li code, td code, dd code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野7</a> / ワークフローのパッケージ化と配布</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野7</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-packaging.html">ワークフローのパッケージ化と配布</a>
+  <div class="toc">
+    <a href="#plugin">プラグインに何を入れるか</a>
+    <a href="#market">マーケットプレイスと配り方</a>
+    <a href="#lock">中央で固定する制御</a>
+    <a href="#limits">managed settings で強制できないこと</a>
+    <a href="#split">中央とチームに分けてみる</a>
+  </div>
+  <a href="02-config.html">Agent SDK と Claude Code の設定</a>
+  <a href="03-accountability.html">AI 生成コードの説明責任</a>
+  <a href="quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">分野1 ソリューション設計</a>
+  <a href="../domain2/index.html">分野2 モデル・プロンプト</a>
+  <a href="../domain3/index.html">分野3 統合</a>
+  <a href="../domain4/index.html">分野4 評価・テスト</a>
+  <a href="../domain5/index.html">分野5 ガバナンス・安全性</a>
+  <a href="../domain6/index.html">分野6 ステークホルダー</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">分野7 ・ スキル1</div>
+  <h1>Claude Code ワークフローのパッケージ化と配布</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（改訂版 v1.1）</span>
+    <p>1つのチームで有効性が実証されたClaude Codeワークフローを組織全体にパッケージ化して配布する方法を、プラグインの内容（Skills、フック、サブエージェント、コマンド、MCPの設定）、マーケットプレイス、管理設定を含めて評価し、ワークフローが無人で実行されるときにも安全性が保たれるよう、どの制御を一元的に適用し、どの制御をチームに任せるかを判断する。</p>
+  </div>
+  <p class="muted">確認日 2026-11-18。旧 v1.0 の「AI 支援ツールを使用して開発者のワークフローを改善する」の名称変更です。<strong>プラグイン・マーケットプレイス・managed settings</strong> と、<strong>中央とチームの役割分担</strong>が新しく加わりました。Claude Code は更新が速いので、設定キーは配布前に最新のドキュメントで確かめてください。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>実証済みのワークフロー（Skills・フック・サブエージェント・MCP）を、<strong>プラグインにまとめて組織のマーケットプレイスから配る</strong>。各リポジトリにコピーして回る案は保守できない。</li>
+      <li><strong>安全に関わる制御は中央で固定</strong>（入れてよいマーケットプレイス、動かしてよいフック、拒否ルール、bypass の禁止）、<strong>業務の中身はチームに任せる</strong>（チーム固有の Skills・CLAUDE.md・許可の追加）。</li>
+      <li>無人で動く（CI・定期実行）ときに、誰も確認しない前提で安全か。</li>
+    </ul>
+  </div>
+
+  <h2 id="plugin" class="is-new"><span class="num">01</span>プラグインに何を入れるか <span class="tag-new">NEW</span></h2>
+  <p>プラグインは、コンポーネントをまとめたディレクトリで、通常はマニフェスト（<code>.claude-plugin/plugin.json</code>）を持ちます。複数の Skills・サブエージェント・フック・MCP サーバーを<strong>1つの単位</strong>として配り、マーケットプレイスから更新できます。</p>
+  <div class="anat">
+<pre><code>review-flow/
+├─ .claude-plugin/
+│   └─ plugin.json
+├─ skills/
+│   └─ review/SKILL.md
+├─ agents/
+│   └─ reviewer.md
+├─ hooks/
+│   └─ hooks.json
+└─ .mcp.json</code></pre>
+    <div class="parts">
+      <div><b>Skills</b>: SKILL.md の手順。Claude が必要なときに読み込み、コマンドとしても実行できる（<code>/review-flow:review</code> のように）</div>
+      <div><b>サブエージェント</b>: 委任先の定義。<strong>プラグインのサブエージェントでは <code>hooks</code>・<code>mcpServers</code>・<code>permissionMode</code> の指定はセキュリティ上の理由で無視される</strong></div>
+      <div><b>フック</b>: ライフサイクルの各時点で動くコマンド（例: 編集のたびにフォーマッタ）</div>
+      <div><b>MCP サーバー</b>: プラグインが有効な間つながるツールのサーバー</div>
+      <div><b>マニフェスト</b>: 名前・版・説明などのメタデータ</div>
+    </div>
+  </div>
+  <ul>
+    <li>有効なプラグインは<strong>すべてのセッションの一部</strong>になる。Claude が自分で呼べる Skill・エージェント・コマンドの名前と説明は毎ターンのコンテキストに入り、MCP サーバーは動き続け、フックは発火する。<strong>入れすぎると費用とコンテキストを食う</strong>。</li>
+    <li>プラグインが動かすものは<strong>「あなたとして」動く</strong>。導入は信頼できる出どころから。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/plugins">Plugins overview</a>（Understand what a plugin is・What an enabled plugin adds to your sessions） ・ <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>（plugin subagents の制限）</p>
+
+  <h2 id="market" class="is-new"><span class="num">02</span>マーケットプレイスと配り方 <span class="tag-new">NEW</span></h2>
+  <p>マーケットプレイスは、git リポジトリ・URL・ローカルパスから取得するプラグインのカタログ（<code>marketplace.json</code>）です。組織で配るときは、managed settings で次の2つを一緒に設定します。</p>
+<pre><code>{
+  <span class="s">"extraKnownMarketplaces"</span>: {
+    <span class="s">"acme-tools"</span>: { <span class="s">"source"</span>: { <span class="s">"source"</span>: <span class="s">"github"</span>, <span class="s">"repo"</span>: <span class="s">"acme/claude-plugins"</span> } }
+  },
+  <span class="s">"enabledPlugins"</span>: { <span class="s">"review-flow@acme-tools"</span>: <span class="k">true</span> }
+}</code></pre>
+  <div class="flow3">
+    <div><b>サーバー管理の設定</b>claude.ai の管理画面（Owner 権限）。Teams / Enterprise で、端末が MDM（モバイルデバイス管理。Jamf や Intune などで、会社の PC に設定やポリシーをまとめて配る仕組み）の管理下にないとき向き</div>
+    <div><b>MDM のポリシー</b>macOS の plist、Windows のレジストリ</div>
+    <div><b>managed-settings.json</b>OS のシステムパスに置くファイル（<code>managed-settings.d/</code> で分割も可）</div>
+  </div>
+  <ul>
+    <li>既定では、<strong>1台の端末に適用される managed の出どころは1つ</strong>（サーバー管理 → MDM → ファイルの順で最初に見つかったもの）。全部を合わせたいなら <code>managedSourcesBehavior: "merge"</code>。</li>
+    <li>CI やコンテナでは、ビルド時にプラグインを入れたディレクトリを用意し、<code>CLAUDE_CODE_PLUGIN_SEED_DIR</code> で指す（実行時にクローンしない）。</li>
+    <li>届いたかは <code>/status</code> の設定の出どころで確かめる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/plugins/org">Manage plugins for your organization</a>（Pre-install and require plugins・Seed containers and CI） ・ <a href="https://code.claude.com/docs/en/plugin-marketplaces">Create a marketplace</a> ・ <a href="https://code.claude.com/docs/en/managed-settings">Deploy managed settings</a></p>
+
+  <h2 id="lock" class="is-new"><span class="num">03</span>中央で固定する制御 <span class="tag-new">NEW</span></h2>
+  <p>managed settings の値は、開発者のユーザー設定・プロジェクト設定・<code>--settings</code> より優先されます。次のキーは<strong>managed からしか効かない</strong>（ロック）ものです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>キー</th><th>何を固定するか</th></tr>
+    <tr><td><code>strictKnownMarketplaces</code></td><td>利用者が追加・導入してよい<strong>マーケットプレイスの出どころを許可リストで</strong>限定（<code>blockedMarketplaces</code> は拒否リスト）</td></tr>
+    <tr><td><code>allowManagedHooksOnly</code></td><td>managed のフック、Agent SDK のフック、<strong>managed で強制有効にしたプラグインのフック</strong>だけを動かす</td></tr>
+    <tr><td><code>allowManagedPermissionRulesOnly</code></td><td>権限のルールを managed からだけ受け付ける</td></tr>
+    <tr><td><code>allowManagedMcpServersOnly</code></td><td>managed の <code>allowedMcpServers</code> だけを有効にする</td></tr>
+    <tr><td><code>strictPluginOnlyCustomization</code></td><td>ユーザー・プロジェクトの Skills・エージェント・フック・MCP を止め、プラグイン経由だけにする</td></tr>
+    <tr><td><code>disableSideloadFlags</code></td><td><code>--plugin-dir</code>・<code>--agents</code>・<code>--mcp-config</code> などの持ち込みのフラグを拒否</td></tr>
+    <tr><td><code>sandbox.network.allowManagedDomainsOnly</code></td><td>managed の許可ドメインだけを通す</td></tr>
+  </table></div>
+  <p>ほかに、managed に置くとよく使うもの: <code>permissions.deny</code>（配列は全部の出どころが合わさり、開発者は足せるが消せない）、<code>permissions.disableBypassPermissionsMode: "disable"</code>（bypass を禁止）、<code>disableAutoMode: "disable"</code>（auto を外す）、<code>availableModels</code>（選べるモデルを制限）。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/managed-settings">Deploy managed settings</a>（Keys only a managed source can set・What a developer can change） ・ <a href="https://code.claude.com/docs/en/settings">Settings</a> ・ <a href="https://code.claude.com/docs/en/plugins/org">Manage plugins for your organization</a>（Restrict what users can install）</p>
+
+  <h2 id="limits"><span class="num">04</span>managed settings で強制できないこと</h2>
+  <ul>
+    <li><strong>モデルの選択</strong>: managed の <code>model</code> は既定値でロックではない（<code>--model</code> で変えられる）。制限するなら <code>availableModels</code>。</li>
+    <li><strong>グループごとの方針</strong>: プラグインのキーは設定を受け取る全員に効く。グループごとに違う方針なら、グループごとに別の設定を配る。</li>
+    <li><strong>許可したマーケットプレイスの中の1つのプラグインだけ禁止</strong>: 許可リストは出どころの単位。managed の <code>enabledPlugins</code> でそのプラグインを <code>false</code> にする。</li>
+    <li><strong>端末の管理者権限を持つ開発者</strong>は managed の出どころそのものを書き換えうる（MDM で定期的に配り直す）。</li>
+    <li><strong>ほかのツール</strong>: managed settings は Claude Code だけを縛る。API を別のツールから呼べば対象外。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/managed-settings">Deploy managed settings</a>（What a developer can change） ・ <a href="https://code.claude.com/docs/en/plugins/org">Manage plugins for your organization</a>（Plan for what managed settings can't enforce）</p>
+
+  <h2 id="split"><span class="num">05</span>中央とチームに分けてみる</h2>
+  <p>プラットフォームチームが、コードレビュー支援のワークフロー（Skills・フック・サブエージェント・MCP）を全社に配ります。各制御を<strong>中央で固定</strong>するか<strong>チームに任せる</strong>か選んでください（このサイトの整理にもとづく目安）。</p>
+  <div class="cvt" id="cvt-demo"></div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野7の目次と要点</a>
+    <a class="next" href="02-config.html"><small>次へ →</small>Agent SDK と Claude Code の設定</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const CV = [
+  ['プラグインを入れてよいマーケットプレイスの出どころ', 'c', '外部の未審査のプラグインは「あなたとして」動く。出どころは strictKnownMarketplaces で中央に固定する。'],
+  ['秘密情報を含むファイル（.env など）の読み取りの拒否', 'c', '安全の最低線。managed の permissions.deny に置けば、開発者は足せても消せない。'],
+  ['bypassPermissions の禁止', 'c', 'disableBypassPermissionsMode を managed に。無人の実行で全確認が消える事故を防ぐ。'],
+  ['監査ログを送るフック（ツール呼び出しの記録）', 'c', '監査は抜けると意味がない。managed で強制有効にしたプラグインのフックとして配り、allowManagedHooksOnly でほかのフックを止める。'],
+  ['チーム固有のコーディング規約の Skill と CLAUDE.md', 't', '業務の中身はチームが一番よく知っている。プロジェクトに置いてチームが育てる。'],
+  ['テストやビルドのコマンドの事前承認（npm test など）', 't', 'リポジトリごとに違う。プロジェクトの permissions.allow でチームが足す（中央の deny は消せない）。'],
+  ['レビュー用サブエージェントのプロンプトの細部', 't', 'チームの経験で改善する部分。中央はひな形をプラグインで配り、チームが調整する。'],
+  ['外部に接続してよい MCP サーバーの範囲', 'c', 'データの持ち出しの経路になる。allowedMcpServers と allowManagedMcpServersOnly で中央に固定する。'],
+];
+const cv = document.getElementById('cvt-demo');
+let right = 0, answered = 0;
+CV.forEach((c, i) => {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = `<span>${c[0]}</span><span class="seg"><button data-v="c">中央で固定</button><button data-v="t">チームに任せる</button></span><div class="fb"></div>`;
+  const fb = r.querySelector('.fb'); let done = false;
+  r.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    const ok = b.dataset.v === c[1];
+    fb.className = 'fb ' + (ok ? 'ok' : 'ng');
+    fb.textContent = (ok ? '✓ ' : '✕ ') + c[2];
+    if (!done) { done = true; answered++; if (ok) right++; }
+    sum.textContent = `最初の回答での正解 ${right} / ${answered}（全 ${CV.length}）`;
+  }));
+  cv.appendChild(r);
+});
+const sum = document.createElement('div'); sum.className = 'sum'; cv.appendChild(sum);
+</script>
+</body>
+</html>

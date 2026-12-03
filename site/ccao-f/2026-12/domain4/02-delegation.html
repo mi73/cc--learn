@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>委任とワークフローの再設計 | CCAO-F 新試験 分野4</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .fourd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .fourd div { border-radius: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.6; }
+  .fourd div.hl { border-color: var(--blue); background: var(--blue-soft); }
+  .fourd b { display: block; font-size: 14.5px; }
+  @media (max-width: 700px) { .fourd { grid-template-columns: 1fr 1fr; } }
+
+  .crit { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .crit .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .crit .card .q { font-size: 13.5px; color: var(--blue); font-weight: 700; }
+  .crit .card p { margin: 6px 0 0; font-size: 14px; }
+  .crit .card .ex { font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 640px) { .crit { grid-template-columns: 1fr; } }
+
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .three div { border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.65; }
+  .three b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+  .three .ai { background: var(--green-soft); } .three .ai b { color: var(--green); }
+  .three .rv { background: var(--amber-soft); } .three .rv b { color: var(--amber); }
+  .three .hu { background: var(--violet-soft); } .three .hu b { color: var(--violet); }
+  @media (max-width: 700px) { .three { grid-template-columns: 1fr; } }
+
+  /* 判断フロー */
+  .df { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 16px 0; }
+  .df .qrow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .df .qrow:last-of-type { border-bottom: 0; }
+  .df .qrow p { margin: 0; font-size: 14.5px; }
+  .df .yn { display: flex; gap: 6px; }
+  .df .yn button { font: inherit; font-size: 13.5px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .df .yn button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .df .out { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; }
+  .df .out b { font-size: 16px; }
+
+  /* 再設計の練習 */
+  .rd { display: grid; gap: 8px; margin: 14px 0; }
+  .rd .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .rd .row p { margin: 0; font-size: 14px; } .rd .row small { color: var(--ink-3); display: block; font-size: 12.5px; }
+  .rd .pick { display: flex; gap: 4px; flex-wrap: wrap; }
+  .rd .pick button { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .rd .pick button.on { border-color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+  .rd .fb { grid-column: 1 / -1; font-size: 13.5px; display: none; border-radius: 8px; padding: 8px 12px; }
+  .rd .row.ok .fb { display: block; background: var(--green-soft); } .rd .row.ng .fb { display: block; background: var(--red-soft); }
+  .rd-ctl { display: flex; gap: 10px; align-items: center; }
+  .rd-ctl button { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  @media (max-width: 640px) { .rd .row { grid-template-columns: 1fr; } }
+
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .sign .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .sign .ng { border-top: 4px solid var(--red); } .sign .ok { border-top: 4px solid var(--green); }
+  .sign ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .sign { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野4</a> / 委任とワークフローの再設計</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-end-to-end.html">成果物のエンドツーエンドのワークフロー</a>
+  <a class="active" href="02-delegation.html">委任とワークフローの再設計</a>
+  <div class="toc">
+    <a href="#delegation">Delegation とは</a>
+    <a href="#criteria">4つの基準</a>
+    <a href="#assign">3つの割り当て</a>
+    <a href="#flow">判断フロー</a>
+    <a href="#redesign">練習：流れを組み直す</a>
+    <a href="#over">過度な委任のサイン</a>
+    <a href="#auto">自動で動く仕組みの確認点</a>
+  </div>
+  <a href="03-repeatable.html">反復可能なワークフローの設計</a>
+  <a href="04-communication.html">機能に関するコミュニケーション</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">スキル 4.2 ・ 分野4 ワークフローの設計と統合（18%）</div>
+  <h1>委任とワークフローの再設計 <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>既存の業務ワークフローを Delegation の基準を用いて評価し、各ステップを「AI が実行」「人が担当」「人がレビュー」のいずれかに割り当てるとともに、過度な委任を見極めること。この基準には、タスクの可逆性、重要度、人の判断や共感の必要性、説明責任が含まれます。</p>
+    <p class="src" style="margin-bottom:0">出典: 試験ガイド v1.1（2026-12-07 発効）「5. 出題範囲の概要」分野4 ／ 確認日 2026-11-18 ／ 旧 v1.0 の 4.4「既存のワークフローに統合し、強化または再設計する」が土台。<strong>4つの基準・3つの割り当て・過度な委任は v1.1 で新しく明記</strong></p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>業務の流れを<strong>ステップに分け</strong>、ステップごとに任せ方を決められるか（流れ全体を一括で「任せる／任せない」にしない）</li>
+      <li>4つの基準（<strong>可逆性・重要度・人の判断や共感・説明責任</strong>）で理由を言えるか</li>
+      <li>「AI が実行」「人がレビュー」「人が担当」の<strong>違い</strong>が分かるか</li>
+      <li><strong>過度な委任</strong>（取り消せない・影響の大きい・共感が要るステップまで AI に任せる）に気づけるか</li>
+    </ul>
+  </div>
+
+  <h2 id="delegation"><span class="num">01</span>Delegation とは</h2>
+  <p>改訂版ガイドは、Anthropic の <strong>AI Fluency</strong> の4つの能力が、すべての分野の目標の土台だとしています。Delegation はその1つ目で、<strong>何を AI に任せ、何を人が持つかを決める力</strong>です。</p>
+  <div class="fourd">
+    <div class="hl"><b>Delegation</b>何を任せるかを決める ← このページ</div>
+    <div><b>Description</b>AI に伝える（分野1）</div>
+    <div><b>Discernment</b>出力を見極める（分野2）</div>
+    <div><b>Diligence</b>責任を持って使う（分野6）</div>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1「3. 対象者」「6. 試験の準備方法」 ・ <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>（章「Delegation」「Project planning and Delegation」）。分野との対応づけはノート作成者による</p>
+
+  <h2 id="criteria"><span class="num">02</span>4つの基準</h2>
+  <p>ガイドが名指しする基準は4つです。ステップごとに、次の問いを当てます。</p>
+  <div class="crit">
+    <div class="card"><h3>① 可逆性</h3><div class="q">間違えたら、取り消せるか？</div><p>下書きは書き直せる。送ったメール、支払い、削除、公表は取り消しにくい。</p><p class="ex">例: 社内メモの下書き＝取り消せる ／ 顧客への一斉送信＝取り消せない</p></div>
+    <div class="card"><h3>② 重要度（ステークス）</h3><div class="q">間違えたときの影響はどれくらいか？</div><p>お金・法的な権利・評判・人の生活に関わるほど重い。</p><p class="ex">例: 会議室の候補出し＝軽い ／ 取引先との契約条件＝重い</p></div>
+    <div class="card"><h3>③ 人の判断や共感の必要性</h3><div class="q">価値判断や、相手の気持ちへの配慮が要るか？</div><p>正解が1つでない判断、つらい知らせ、人間関係が絡む場面。</p><p class="ex">例: 議事録の整形＝不要 ／ 不採用や処分の通知、苦情への謝罪＝必要</p></div>
+    <div class="card"><h3>④ 説明責任</h3><div class="q">結果に誰が責任を持ち、説明するのか？</div><p>責任を持つ人が、中身を理解して判断できる形にしておく。AI は責任を持てない。</p><p class="ex">例: 予算の承認、人事評価、社外への公式見解</p></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ コツ：4つは「重ねて」見る</span>
+    <p>1つでも重い答えが出たら、そのステップは AI だけに任せない、と考えると判断がぶれません。逆に、<strong>取り消せて・影響が小さく・共感が要らず・責任者がはっきりしている</strong>ステップは、AI に任せてよい候補です。</p>
+  </div>
+  <p class="src">基準の名前は試験ガイド v1.1 分野4。問いの言い回しと例はノート作成者が作成。人に重大な影響がある判断については、Usage Policy が「有資格者の確認」を求めています（<a href="../domain6/01-appropriateness.html#highrisk">分野6</a>）。</p>
+
+  <h2 id="assign"><span class="num">03</span>3つの割り当て</h2>
+  <div class="three">
+    <div class="ai"><b>🤖 AI が実行</b>Claude がこなし、結果をそのまま次に流してよい。<br><small>条件: 取り消せる・影響が小さい・あとで人が全体を見る機会がある</small><br>例: 問い合わせの分類、会議メモの整形、社内向けのたたき台</div>
+    <div class="rv"><b>👀 人がレビュー</b>Claude が作り、<strong>人が確かめて直してから</strong>使う・出す。<br><small>条件: AI の下書きは役に立つが、誤りの影響がある</small><br>例: 顧客への返信の下書き、社外資料の数字、報告書</div>
+    <div class="hu"><b>🧑 人が担当</b>判断や実行そのものを人が行う。Claude は材料の整理まで。<br><small>条件: 取り消せない・影響が大きい・共感が要る・責任者の判断</small><br>例: 補償額の決定、採否の判断、つらい知らせを伝える</div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 「人がレビュー」は形だけにしない</span>
+    <p>中身を読まずに承認ボタンを押すだけなら、実質は「AI が実行」です。レビューする人には、<strong>何を確かめるか</strong>（数字・宛先・約束していないか、など）と、<strong>直す権限</strong>が要ります。</p>
+  </div>
+
+  <h2 id="flow"><span class="num">04</span>判断フロー：このステップはどれ？</h2>
+  <p>任せたいステップを1つ思い浮かべて、問いに答えてください（フローはノート作成者が4つの基準をもとに作った目安です。組織のポリシーがあればそちらが優先します）。</p>
+  <div class="df" id="df-demo">
+    <div class="qrow"><p>① 結果を<strong>取り消せない</strong>、または取り消すのが難しい</p><div class="yn" data-k="rev"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="qrow"><p>② 間違えたときの<strong>影響が大きい</strong>（お金・権利・評判・人の生活）</p><div class="yn" data-k="stake"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="qrow"><p>③ <strong>人の判断や共感</strong>が中心になる</p><div class="yn" data-k="emp"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="qrow"><p>④ その結果の<strong>責任者が自分で判断すべき</strong>こと（承認・決定）</p><div class="yn" data-k="acc"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="out" id="df-out">4つの問いに答えると、割り当ての目安が出ます。</div>
+  </div>
+
+  <h2 id="redesign"><span class="num">05</span>練習：既存の流れを組み直す</h2>
+  <p>カスタマーサポートの「製品の不具合の苦情対応」です。各ステップに割り当てを選び、「答え合わせ」を押してください（架空の例。正解はノート作成者が4つの基準で判定したもの）。</p>
+  <div class="rd" id="rd-demo"></div>
+  <div class="rd-ctl"><button id="rd-check">答え合わせ</button><span class="muted" id="rd-score"></span></div>
+
+  <h3>強化か、再設計か</h3>
+  <p>旧ガイドから続く考え方です。<strong>強化</strong>は今の流れのまま時間のかかる手順を Claude で支援すること、<strong>再設計</strong>は Claude を前提に手順の順番や担当を組み直すことです。上の練習のように、再設計では<strong>ステップごとの割り当てを決め直し、新しい確認点を置く</strong>ことになります。まず強化で効果を確かめ、流れ自体にむだがあれば再設計する、が無理のない順番です。</p>
+  <p class="src">強化と再設計の対比は、旧 v1.0 の目標 4.4 の言葉をもとにノート作成者が整理したもの。</p>
+
+  <h2 id="over"><span class="num">06</span>過度な委任のサイン</h2>
+  <div class="sign">
+    <div class="card ng"><h4>✕ 過度な委任（over-delegation）</h4><ul>
+      <li>取り消せない操作（送信・支払い・削除・公表）を、人の確認なしに自動で実行</li>
+      <li>人に重大な影響がある判断（採否・与信・処分）を、AI の出力のまま決定</li>
+      <li>共感が要る連絡（お悔やみ、不採用、深刻な苦情）を AI の文章のまま送る</li>
+      <li>「レビュー」の担当者が中身を読まず承認している</li>
+      <li>責任者が、AI が何をしたかを説明できない</li>
+    </ul></div>
+    <div class="card ok"><h4>✓ 適切な委任</h4><ul>
+      <li>AI は下書き・分類・整理・集計まで。重い操作の前に人の確認点</li>
+      <li>判断は人。AI の出力は<strong>判断材料</strong>として使う</li>
+      <li>共感が要る連絡は、AI の下書きを人が自分の言葉で直す</li>
+      <li>レビューで確かめる項目が決まっている</li>
+      <li>任せる範囲を、うまくいったら少しずつ広げる</li>
+    </ul></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ 逆の失敗：委任が少なすぎる</span>
+    <p>「AI は間違えるから」と、取り消せて影響の小さい作業（分類、下書き、整形）まで全部人がやるのも、改善の機会を逃しています。試験では、<strong>過度な委任を避けつつ、任せてよいところは任せる</strong>選択肢が正解になりやすいです。</p>
+  </div>
+
+  <h2 id="auto"><span class="num">07</span>自動で動く仕組みの確認点</h2>
+  <p>Cowork や定期タスク、コネクタの操作のように、Claude が<strong>自分で手順を進める</strong>仕組みでは、確認点を設計に組み込みます。</p>
+  <ul>
+    <li>Cowork には、各手順で止まらずに進む設定と、<strong>操作の前に許可を求める</strong>設定がある。メッセージの送信や重要なファイルの変更など結果が重い作業では、近くで見守り、Claude のしたことを確かめるよう公式はすすめている。</li>
+    <li>定期タスクは<strong>見ていない間に動く</strong>。公式は、簡単で低リスクの作業から始め、メッセージの送信や購入をさせないようすすめている。結果は毎回確かめる。</li>
+    <li>コネクタのツールを「常に確認（Always ask）」にしていると、定期タスクは答えを待つか、そのツールを使わずに終わることがある。</li>
+    <li>Cowork で Claude があなたに代わって行った行動（送ったメッセージ、購入、変更したデータなど）は、<strong>あなたの責任</strong>だと公式は明記している。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude">Claude Cowork and chat are one Claude</a> ・ <a href="https://support.claude.com/en/articles/13364135-use-claude-cowork-safely">Use Claude Cowork safely</a> ・ <a href="https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork">Schedule recurring tasks in Claude Cowork</a>（2026-11-18 確認）</p>
+
+  <nav class="pager">
+    <a href="01-end-to-end.html"><small>← 前へ</small>成果物のエンドツーエンドのワークフロー</a>
+    <a class="next" href="03-repeatable.html"><small>次へ →</small>反復可能なワークフローの設計</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// 判断フロー
+(() => {
+  const ans = {};
+  const out = document.getElementById('df-out');
+  document.querySelectorAll('#df-demo .yn').forEach(g => {
+    g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      ans[g.dataset.k] = +b.dataset.v;
+      render();
+    }));
+  });
+  function render() {
+    if (Object.keys(ans).length < 4) { out.innerHTML = 'あと ' + (4 - Object.keys(ans).length) + ' 問に答えてください。'; return; }
+    const heavy = ans.rev + ans.stake;
+    if (ans.emp || ans.acc || heavy === 2) {
+      out.innerHTML = '<b style="color:var(--violet)">🧑 人が担当</b><br>判断・実行そのものは人が行います。Claude には材料の整理や選択肢の比較までを任せます。' + (ans.emp ? '共感が要る場面では、AI の文章をそのまま使わないこと。' : '') + (ans.acc ? '責任者が中身を理解して決められる形にします。' : '');
+    } else if (heavy === 1) {
+      out.innerHTML = '<b style="color:var(--amber)">👀 人がレビュー</b><br>Claude が作り、人が確かめて直してから使います。' + (ans.rev ? '取り消せない操作の<strong>直前</strong>に確認点を置きます。' : '影響が大きいので、確かめる項目（数字・宛先・約束の有無など）を決めておきます。');
+    } else {
+      out.innerHTML = '<b style="color:var(--green)">🤖 AI が実行</b><br>取り消せて影響が小さく、共感や責任者の判断も要らないステップです。Claude に任せてよい候補です。ただし、流れのどこかで人が結果を見る機会は残します。';
+    }
+  }
+})();
+
+// 再設計の練習
+(() => {
+  const L = { ai: '🤖 AI が実行', rv: '👀 人がレビュー', hu: '🧑 人が担当' };
+  const steps = [
+    { t: '届いた苦情メールを、製品・症状・緊急度で分類する', s: '取り消せる・社内だけ', a: 'ai', e: '分類は社内の整理で、誤りはあとで直せます。担当者が中身を見る機会もあります。' },
+    { t: '過去の対応記録から、似た事例と当時の対応を探してまとめる', s: '社内の材料', a: 'ai', e: '判断材料の整理で、取り消せて影響も小さい作業です。' },
+    { t: '不具合が製品の欠陥によるものかを判断する', s: '責任・法的な影響', a: 'hu', e: '会社の責任や補償に直結する判断で、説明責任は人にあります。Claude の整理は材料として使います。' },
+    { t: '顧客へのおわびと今後の対応を伝える返信を書く', s: '社外に出る・共感', a: 'rv', e: 'Claude の下書きは役に立ちますが、社外に出て取り消せず、共感も要ります。担当者が読み、自分の言葉で直してから送ります。' },
+    { t: '返金や交換などの補償の内容と金額を決める', s: 'お金・取り消しにくい', a: 'hu', e: 'お金が動き、取り消しにくく、決める権限を持つ人の判断です。' },
+    { t: '月末に、苦情の件数と傾向を社内向けに集計してグラフにする', s: '社内の報告', a: 'ai', e: 'コード実行での集計に向く作業です。報告前に合計を元データと照合すれば十分です。' },
+  ];
+  const root = document.getElementById('rd-demo');
+  const sel = steps.map(() => null);
+  steps.forEach((st, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<p>${i + 1}. ${st.t}<small>${st.s}</small></p><div class="pick">${Object.entries(L).map(([k, v]) => `<button data-k="${k}">${v}</button>`).join('')}</div><div class="fb"></div>`;
+    row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      sel[i] = b.dataset.k;
+      row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      row.classList.remove('ok', 'ng');
+    }));
+    root.appendChild(row);
+  });
+  document.getElementById('rd-check').addEventListener('click', () => {
+    let ok = 0;
+    root.querySelectorAll('.row').forEach((row, i) => {
+      const good = sel[i] === steps[i].a;
+      if (good) ok++;
+      row.classList.remove('ok', 'ng');
+      row.classList.add(good ? 'ok' : 'ng');
+      row.querySelector('.fb').innerHTML = (good ? '✓ ' : '✕ 目安は「' + L[steps[i].a] + '」。') + steps[i].e;
+    });
+    document.getElementById('rd-score').textContent = `${ok} / ${steps.length} が目安と一致`;
+  });
+})();
+</script>
+</body>
+</html>

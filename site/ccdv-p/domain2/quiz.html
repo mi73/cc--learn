@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCDV-P 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+  .qhead .no { color: #0f766e; }
+  .qfoot .check { background: #0f766e; }
+  .opt:hover:not(:disabled) { border-color: #0f766e; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野2</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-reliability.html">Claude サービスの信頼性エンジニアリング</a>
+  <a href="02-throughput.html">スケールとスループットの管理</a>
+  <a href="03-mcp-change.html">本番環境の MCP と変更管理</a>
+  <a href="04-retrieval.html">大規模な検索と知識グラウンディング</a>
+  <a class="active" href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">QUIZ ・ 分野2 本番の統合・信頼性・グラウンディング</div>
+  <h1>確認問題（オリジナル14問）</h1>
+  <p class="lead">CCDV-P と同じ<strong>シナリオ形式</strong>の択一式と複数選択式です。本番で運用している場面を読み、<strong>原因に直接効く</strong>選択肢を選んでください。</p>
+  <p class="muted">試験問題や試験ガイドのサンプル問題、対策サイトの問題を写したものではありません。すべてオリジナルです。選択肢の順番は表示のたびに入れ替わります。作成日 2026-11-18。</p>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>スキルごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低いスキルは、ノートの該当ページを読み直しましょう。</p>
+  </section>
+
+  <nav class="pager">
+    <a href="04-retrieval.html"><small>← 前へ</small>大規模な検索と知識グラウンディング</a>
+    <a class="next" href="index.html"><small>目次へ →</small>分野2の目次と要点</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  rel: { name: 'Claude サービスの信頼性エンジニアリング', page: '01-reliability.html' },
+  thr: { name: 'スケールとスループットの管理', page: '02-throughput.html' },
+  mcp: { name: '本番環境の MCP と変更管理', page: '03-mcp-change.html' },
+  ret: { name: '大規模な検索と知識グラウンディング', page: '04-retrieval.html' },
+};
+const Q = [
+  { s: 'rel', q: '過負荷（529）の波が来るたびに、要約サービスの API 呼び出しが平常時の十数倍に跳ね上がり、回復も遅れます。調べると、アプリのループで4回、SDK の既定の再試行、さらにキューの再配信で3回と、再試行が三重にかかっていました。過負荷のときに呼び出しが増幅する原因を最も直接的に取り除く変更はどれですか。',
+    o: ['再試行を1か所にまとめ、指数バックオフにゆらぎを足し、再試行の予算と、続く失敗で開くサーキットブレーカーを入れる。', '待ち時間を固定の2秒から固定の10秒に延ばし、三重の再試行の構成はそのままにして回数の上限だけを下げる。', '529 が出たら、どのリクエストもすぐに別のモデルへ送り直し、同じモデルへの再試行は行わない。', 'SDK の再試行を無効にし、アプリのループの回数を10回に増やして、再試行の制御をアプリ側に寄せる。'],
+    a: [0], e: '再試行が重なると回数は掛け算になり、回復しかけた依存先に一斉に押し寄せます。回数を1か所で決め、ゆらぎで分散し、予算とブレーカーで増幅を止めます。再試行の予算は全リクエストに対する再試行の割合の上限（例: 10%）、<span class="term" tabindex="0" data-tip="失敗が続く呼び出し先への送信をいったん止め、障害が連鎖するのを防ぐ仕組み。しばらくしたら少しずつ再開する">サーキットブレーカー</span>は失敗が続く依存先への呼び出しを一時的に止める仕組みです。固定の待ち時間を延ばしても、三重の構成が残る限り回数は掛け算のままで、一斉に再送される形も変わりません。別のモデルへすぐ送り直すと、待たずに負荷を別の依存先へ移すだけです。SDK の再試行を止めてアプリで10回にすると、1か所にはなりますが回数が増え、ゆらぎや予算がなければ増幅は止まりません。', l: '#retry' },
+  { s: 'rel', q: 'Claude API の障害時に Amazon Bedrock（Messages API）へ自動で切り替える仕組みを作りました。切り替えの訓練では、チャットは動きましたが、アップロード済みの契約書（PDF）の要約だけがすべて失敗しました。失敗した 37 件のリクエストはどれも、事前に Claude API へアップロードしておいた契約書を ID で参照していました。原因と対策として最も適切なものはどれですか。',
+    o: ['Bedrock の Claude は PDF の文書ブロックを読めないので、切り替えたら契約書を1ページずつ画像に変換して image ブロックで送り直す。', 'Bedrock には Files API が無く file_id が通らない。両方で使える機能だけで経路を組むか、劣化モードに回す。', 'Bedrock のクォータが既定のままだったので、入力 TPM の引き上げを申請してから訓練をやり直す。', 'Bedrock ではモデル ID の形式が違うので、要約のリクエストだけモデル ID を変換し忘れていた。'],
+    a: [1], e: '失敗したのがどれもアップロード済みの文書を ID で参照するリクエストだったことから、Files API が使えないことが原因と分かります。Bedrock の Messages API では Files API や URL での文書の入力などが使えません。<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>の経路は両方で使える機能だけで組むか、使えない機能は劣化モード（評価済みの小さいモデルや事前に用意した回答などで、機能を落として動き続ける状態）に回し、定期的に実際に動かして確かめます。チャットは切り替え先でも動いているので、<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>やモデル ID の形式の問題ならチャットも同じように失敗するはずで、PDF の要約だけが落ちる症状と合いません。ページを画像に変えて送り直す案は、原因である file_id の参照を直しません。', l: '#platform' },
+  { s: 'rel', multi: true, q: '社内アシスタントのトレースに、いくつかの止まり方が混ざっています。それぞれの扱いとして正しいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['<code>stop_reason: "refusal"</code> の応答は、同じモデルに再送せず、サーバー側の <code>fallbacks</code> か SDK のミドルウェアでフォールバックのモデルに回す。', '<code>stop_reason: "model_context_window_exceeded"</code> の応答は切れたものとして扱い、圧縮やコンテキスト編集で入力を減らす。', '<code>stop_reason: "max_tokens"</code> の応答は、同じリクエストをそのままフォールバックのモデルに送れば、最後まで生成される。', '<code>retry-after</code> の無い 429 は一時的な混雑なので、指数バックオフで成功するまで再試行を続ける。', '<code>stop_reason: "refusal"</code> の応答は、effort を最大に上げて同じモデルに再送すれば、より慎重に考えた結果として受け入れられることが多いので、まず同じモデルで再試行する。'],
+    a: [0, 1], e: '拒否は同じモデルへの再送では変わらないので、フォールバックのモデルか安全性の経路へ。文脈の上限での停止は切れた応答として扱い、入力を減らします。max_tokens（出力の上限）で切れた応答は、同じ設定なら別のモデルでも同じく切れます。retry-after の無い 429 は、混雑ではなくティアの月の支出上限に達したことを示すので、待っても直りません。', l: '#classify' },
+  { s: 'rel', q: '検索アシスタントにサーキットブレーカーを入れたところ、ある利用者が不正な形式のリクエストを大量に送った時間帯に、ブレーカーが開いて全利用者が劣化モードになりました。ブレーカーの失敗の数え方は「HTTP 200 で end_turn 以外はすべて失敗」でした。どう直すべきですか。',
+    o: ['失敗のしきい値を5件から50件に上げて、少数の利用者が起こした失敗だけではブレーカーが開かないように余裕を持たせる。', 'ブレーカーが開いている時間を30秒から5秒に縮め、誤って開いたときでも全利用者への影響がごく短く済むようにする。', '依存先の不調（529・500・タイムアウト）だけを失敗に数え、400 や拒否はリクエストの問題として別に扱う。', '利用者ごとに別のブレーカーを持たせ、不正なリクエストを送った利用者のブレーカーだけが開くように分けて個別に管理する。'],
+    a: [2], e: 'ブレーカーは依存先の不調から守る仕組みです。400 や拒否はリクエスト側の問題で、依存先は健全です。数える対象を誤ると、1人の利用者の誤りが全員を止めます。しきい値を上げても開く時間を縮めても、400 を失敗に数える誤りは残ります。利用者ごとにブレーカーを分けると、依存先の本当の不調を全体で捉えにくくなり、数え方の誤りも残ります。', l: '#breaker' },
+  { s: 'thr', q: '毎朝9時に、夜間に溜めた2万件の処理を一斉に送り始めると、数分間 429 が続きます。エラーの <code>error.details.error_code</code> は <code>ramp_limit_exceeded</code> で、組織の ITPM と <span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span> の上限には届いていません。朝の一斉送信で 429 が続く原因に最も直接的に対処する方法はどれですか。',
+    o: ['ITPM の上限に届いていないので API 側の不具合と判断し、request ID を添えてサポートに問い合わせる。', 'ティアを上げて ITPM と OTPM の上限を引き上げ、朝の一斉送信でも上限に余裕があるようにする。', '429 が出なくなるまで、送信する全件のプロンプトを短く削ってトークンの総量を減らす。', '低い速度で始めて均等に送り、成功する量で保ってから1分に1段ずつ増やす。急がない分はバッチに回す。'],
+    a: [3], e: 'ITPM と OTPM は、1分あたりの入力と出力のトークン数の上限です。ramp 制限は急な増加を抑える仕組みで、これらの上限の内側でも起きます。公式は、一括の処理を低い速度で始めて均し、1分に1段ずつ増やすよう勧めています。Batches API は ramp 制限の対象外です。', l: '#limits' },
+  { s: 'thr', q: '社内ヘルプデスクのボットは、毎回 3万トークンの共通の手順書を先頭に付けて送っています。トラフィックが増え、ITPM の上限による 429 が頻発するようになりました。リクエスト数（<span class="term" tabindex="0" data-tip="RPM（Requests Per Minute）: 1分あたりのリクエスト数のレート制限">RPM</span>）にはまだ余裕があります。ボットは質問が届いたらすぐに1件ずつ答える必要があり、ほかの利用者の質問を待ってまとめることはできません。最も効果的な対応はどれですか。',
+    o: ['共通の手順書にキャッシュのブレークポイントを置く。キャッシュから読んだトークンは ITPM に数えない。', '利用者の5件の質問を1つのリクエストにまとめて送り、RPM と ITPM の両方の使用量を同時に大きく減らす。', '<code>max_tokens</code> を今の半分にして、1リクエストあたりに見積もられる入力と出力のトークンの量を減らす。', '同時に送るリクエストの数を増やして処理を早く終わらせ、上限に当たっている時間帯そのものを短くしておく。'],
+    a: [0], e: '429 の原因は ITPM（1分あたりの入力トークン数の上限）で、毎回の 3万トークンの手順書が入力に数えられています。キャッシュから読んだトークンは ITPM に数えないので、共通の前置きをキャッシュすると同じ上限で多く処理できます。質問をまとめれば手順書の重複は減りますが、ほかの利用者の質問がそろうまで待たせることになり、すぐに1件ずつ答えるという要件に反します。RPM にはもともと余裕があるので、RPM を減らす意味もありません。max_tokens は入力の上限に関係しません。同時に送る数を増やすと、1分あたりの入力のトークンが増え、上限にかえって当たりやすくなります。', l: '#limits' },
+  { s: 'thr', q: 'SaaS の各顧客企業（<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>）の依頼を、1つの組織の API キーで処理しています。ある大口のテナントが一括の処理を始めると、ほかのテナントの応答まで遅くなり、429 も出ます。この「うるさい隣人」の問題について、1つのテナントの急増がほかのテナントに響かないという要件を満たす設計はどれですか。',
+    o: ['テナントの依頼をまとめて1本の FIFO のキューに入れ、テナントを区別せずに到着した順番どおり公平に処理する。', 'テナントごとにワークスペースを分けて上限を設定し、ゲートウェイでもテナントごとのクォータと優先度を持つ。', '大口のテナントの依頼だけ別のモデルに振り分け、モデルごとの上限を使い分けて影響を避ける。', '組織のレート制限の引き上げを申請し、大口のテナントの一括処理でも上限に届かないようにする。'],
+    a: [1], e: 'レート制限は組織単位なので、分けない限り1つのテナントの急増が全員に響きます。ワークスペースごとの上限と、<span class="term" tabindex="0" data-tip="複数のサービスへの入り口をまとめる中継点。認証・利用量の管理・振り分けを一か所で行う">ゲートウェイ</span>でのテナントごとのクォータで分けます。1本の FIFO は大口の依頼が前を塞ぎます。', l: '#tenant' },
+  { s: 'thr', multi: true, q: '毎晩 40万件の商品説明を分類する処理を、リアルタイムの Messages API で流しています。翌朝の9時までに終わればよいのですが、夜間の 429 と費用が問題です。改善として正しいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['Message Batches API に移し、結果は順番が保証されないので <code>custom_id</code> で元の商品と対応づける。', '共通の分類の指示に 1時間のキャッシュを付ける。バッチは5分より長くかかりうるので、命中率が上がる。', 'バッチの結果は作成から90日間取れるので、急いで取得せず、翌月の集計のときにまとめてダウンロードして保存すればよい。', 'expired になった件は課金されたうえで失敗しているので、費用を抑えるため再投入せずに諦める。', '1つのバッチには件数の上限が無いので、40万件を1つのバッチにまとめて投入するのが最も効率がよい。'],
+    a: [0, 1], e: '待てる大量処理は Batches API で半額になり、キャッシュの割引とも重なります。結果は順不同なので custom_id で対応づけ、バッチには1時間のキャッシュが勧められています。結果は29日で取れなくなり、expired は課金されず、1バッチは10万件か256 MB までです。', l: '#batch' },
+  { s: 'mcp', q: 'Messages API の MCP コネクターで社内の在庫サーバーを使っています。サーバーのチームがツールを追加・改名した日から、長い会話の途中で Claude の振る舞いが変わり、キャッシュの書き込みも急増しました。リクエストのログを見ると、同じ会話の中でターンごとに受け取るツールの一覧が違い、キャッシュが外れた理由はどれも寿命切れではなくツールの変更でした。サーバー側の運用を変えずに、会話の途中でツールの一覧が変わらないようにする方法はどれですか。',
+    o: ['在庫サーバーのチームに、ツールを変えるのは深夜の時間帯だけにするよう依頼し、日中の会話への影響を避ける。', '会話のたびにツールの一覧を system プロンプトに書き写し、モデルがその一覧どおりに動くよう指示する。', '<code>mcp-client-2026-09-15</code> で返る一覧を <code>mcp_toolset</code> の <code>tools</code> に写して固定し、許可リストで使うツールを絞る。', 'キャッシュの寿命を1時間に延ばして、ツールの一覧が変わっても前のキャッシュを使い続けられるようにする。'],
+    a: [2], e: 'ログのとおり、原因は会話の途中でツールの一覧が変わることです。mcp-client-2026-09-15 では、記録した一覧を toolset の tools に写すと、API がサーバーに一覧を聞かなくなり、会話の途中で変わりません。外れた理由は寿命切れではなくツールの変更で、ツールの定義の変更はキャッシュ全体を無効にするので、寿命を延ばしても防げません。ツールの変更を深夜に限るよう頼んでも、日をまたぐ長い会話の途中で一覧が変わることは防げず、サーバー側の運用に頼ることになります。一覧を system プロンプトに書き写しても、API がサーバーから取り直すツールの定義が変われば、振る舞いの変化は止まりません。', l: '#toolver' },
+  { s: 'mcp', q: '依存関係の更新ボットが Anthropic の SDK のメジャー版を上げ、それが本番に出た直後から、すべてのリクエストが 400 になりました。エラーの内容は <code>temperature</code> に関するものです。原因と、今後の対策として最も適切なものはどれですか。',
+    o: ['新しい SDK に不具合があるので、修正版が出るまで旧版に固定し、更新ボットの対象から SDK を恒久的に外して手動で管理する。', 'API の利用が月の支出上限に達したので、上限を見直し、SDK の更新とは切り離して別の原因として調べ、SDK の更新はそのまま残す。', 'モデルが退役したので、モデル ID を後継のモデルに替え、SDK の版は新しいもののまま使い続ける。', 'SDK の更新で API の版が変わり temperature が 400 に。SDK の更新も評価と段階的な展開に通す。'],
+    a: [3], e: 'SDK はメジャー版のリリース時点の API の版を使います。2026-10-21 では temperature・top_p・top_k を送ると既定値でも 400 です。SDK の更新もモデルの変更と同じ変更管理に通します。', l: '#model' },
+  { s: 'mcp', q: 'Managed Agents の請求調査エージェントを新しいモデルに移すため、新しいエージェントの版を作り、新規セッションの 10% だけに使い始めました。1時間後、新しい版のセッションで拒否の率が 0.4% から 3% に上がっていることが分かりました。事前に決めた戻す条件は「拒否の率 1% 以上」です。事前に決めた条件に沿って、最初に行うべき対応はどれですか。',
+    o: ['新規セッションを前の版に固定して戻し、拒否されたケースを調べて評価セットに加えてから再び試す。', '拒否は利用者の入力の問題なので、展開を 50% に広げて、より多くのデータで傾向を確かめる。', '動いている新しい版のセッションのモデルを、セッションの更新で旧モデルに書き換えて続ける。', 'system プロンプトに「拒否しないこと」と書き足した版を作り、そのまま 100% に展開する。'],
+    a: [0], e: '事前に決めた条件を外れたら、広げずに戻します。セッションはエージェントの版に固定でき、モデルは途中で変えられないので、新規セッションを前の版に固定します。原因のケースを評価に足してから再挑戦します。', l: '#rollout' },
+  { s: 'ret', q: '製品サポートの RAG で、「エラーコード E-4012 の対処は？」のような質問に、一般的な手順ばかり答えます。トレースを見ると、正解の文書は索引にあるのに、検索の上位20件に入っていません。順位を調べると、正解の文書はどれも 500 位より下でした。検索は埋め込みのベクトルだけで行っています。最も効果的な改善はどれですか。',
+    o: ['生成のモデルをより大きなものに替え、渡した一般的な手順の文脈からでも正しい対処を推測できるようにする。', 'BM25 などの語の一致の検索を加えたハイブリッド検索にして、固有の文字列を拾えるようにする。', 'チャンクを文書全体の大きさにまで広げて、エラーコードを含む文書が丸ごと1つのチャンクに入るようにしておく。', '上位に入れる件数を20件から200件に増やし、正解の文書が渡す文脈のどこかに入りやすくしておく。'],
+    a: [1], e: '正解は索引にあるのに検索で落ちています。エラーコードのような固有の文字列は埋め込み（意味の近さで探す検索）が苦手で、語の一致で探すキーワード検索の <span class="term" tabindex="0" data-tip="BM25: 検索語の一致の度合いで文書を順位づける、キーワード検索の代表的な方式">BM25</span> が得意です。モデルを替えても、文脈に正解が無ければ答えられません。上位の件数を200件に増やしても、500 位より下の文書は入らず、無関係な文脈が増えるだけです。<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>を文書全体に広げても、埋め込みが固有の文字列を拾いにくい点は変わりません。', l: '#hybrid' },
+  { s: 'ret', q: '社内規程の Q&A で、ときどき規程に無い条件を付け加えた回答が出ます。トレースでは、正解の条文は毎回渡した文脈の中にあり、上位にも入っています。規程に無い条件が付け加わる原因に最も直接的に対処する変更はどれですか。',
+    o: ['埋め込みモデルを分野特化のものに替え、規程を丸ごと埋め込み直して検索の精度を上げる。', 'リランキングを追加して、正解の条文が渡す文脈のいちばん最初に来るように並べ直しておく。', '文脈だけに基づいて答え、根拠が無ければそう言うよう指示し、Citations で主張に出典を付けさせて、出典の無い主張を検出する。', 'チャンクをもっと小さくして、1つの条文が複数の短いチャンクに分かれて検索されるようにする。'],
+    a: [2], e: '正解は文脈にあるので、検索ではなく生成（忠実性）の問題です。文脈に基づく指示と not found の許可、Citations による出典の強制と検出で対処します。検索側を直しても効きません。', l: '#diagnose' },
+  { s: 'ret', q: '約6万トークンの業務マニュアル（月に1回更新）について、1日数万件の質問に答えるアシスタントを作ります。チームはベクトル DB を使った RAG を計画していますが、検索の取りこぼしを心配しています。検索の取りこぼしをなくし、1日数万件の質問でも費用と遅延を抑えるという要件を満たす構成はどれですか。',
+    o: ['マニュアル全体をプロンプトに入れてキャッシュし、更新のたびにキャッシュを作り直す。', 'エージェント型検索にして、Claude が納得するまで何度でも検索を繰り返せるようにする。', 'RAG に Contextual Retrieval とリランキングを加え、検索の失敗をできるだけ減らす。', 'マニュアルを章ごとに別のサブエージェントに持たせ、質問のたびに全員に聞いて答えを統合する。'],
+    a: [0], e: 'Anthropic は、知識が20万トークン（約500ページ）未満なら、検索を使わずに全部プロンプトに入れられるとしています。キャッシュを使えば、大量の質問でも費用と遅延を抑えられ、検索の取りこぼしも起きません。エージェント型の検索は、何度も検索するぶん遅延と費用が増え、取りこぼしもなくなりません。Contextual Retrieval（各チャンクの前に文書から見た説明を付けてから索引する手法）とリランキング（取り出した候補を並べ直すこと）は取りこぼしを減らしますが、検索を使う限りゼロにはなりません。章ごとのサブエージェントに毎回聞く形は、1件ごとの呼び出しが章の数だけ増えます。', l: '#choose' },
+];
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span>${item.nw ? '<span class="tag-new">NEW</span>' : ''}<span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+</script>
+</body>
+</html>

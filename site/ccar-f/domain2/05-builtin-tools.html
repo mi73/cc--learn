@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組み込みツールの選び方 | CCAR-F 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .tools6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .t6 { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .t6 .n { font-family: var(--mono); font-weight: 800; font-size: 16px; }
+  .t6 p { margin: 4px 0 0; font-size: 13.5px; }
+  .t6 .ex { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 6px; display: block; }
+  @media (max-width: 760px) { .tools6 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .tools6 { grid-template-columns: 1fr; } }
+
+  /* Edit の一意性を試す */
+  .editlab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .editlab pre { margin: 0 0 10px; font-size: 12.5px; }
+  .editlab pre .hit { background: #a86b12; color: #fff; border-radius: 3px; }
+  .editlab .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .editlab input { font-family: var(--mono); font-size: 13px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); flex: 1; min-width: 220px; }
+  .editlab button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .editlab .out { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; background: var(--surface-2); }
+  .editlab .out.ok { background: var(--green-soft); } .editlab .out.ng { background: var(--red-soft); } .editlab .out.warn { background: var(--amber-soft); }
+
+  .steps { counter-reset: s; display: grid; gap: 8px; margin: 14px 0; }
+  .steps div { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 46px; position: relative; font-size: 14px; }
+  .steps div::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .steps code { white-space: normal; }
+
+  /* ツールを選ぶ練習 */
+  .pick { display: grid; gap: 8px; margin: 14px 0; }
+  .pick .item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .pick .item p { margin: 0 0 6px; font-size: 14px; }
+  .pick .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pick button { font-family: var(--mono); font-size: 12.5px; padding: 4px 12px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .pick button:disabled { cursor: default; }
+  .pick .fb { display: none; margin-top: 6px; font-size: 13.5px; border-radius: 8px; padding: 6px 10px; }
+  .pick .item.ok { border-color: var(--green); } .pick .item.ok .fb { display: block; background: var(--green-soft); }
+  .pick .item.ng { border-color: var(--red); } .pick .item.ng .fb { display: block; background: var(--red-soft); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野2</a> / 組み込みツール</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tool-interface.html">2.1 ツールの説明と境界</a>
+  <a href="02-errors.html">2.2 構造化されたエラー</a>
+  <a href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
+  <a href="04-mcp-integration.html">2.4 MCP サーバーの統合</a>
+  <a class="active" href="05-builtin-tools.html">2.5 組み込みツール</a>
+  <div class="toc">
+    <a href="#six">6つのツールの役割</a>
+    <a href="#grep-glob">Grep と Glob</a>
+    <a href="#edit">Edit と、失敗したとき</a>
+    <a href="#explore">コードベースを段階的に理解する</a>
+    <a href="#wrapper">ラッパーをまたぐ追跡</a>
+    <a href="#pick">どれを使う？（練習）</a>
+  </div>
+  <a href="06-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 2.5 ・ 分野2 ツール設計と MCP 統合</div>
+  <h1>組み込みツール（Read・Write・Edit・Bash・Grep・Glob）を使い分ける</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント2.5）</span>
+    <p>組み込みツール（Read、Write、Edit、Bash、Grep、Glob）を効果的に選択し適用する。</p>
+    <p class="muted" style="margin-bottom:0">知識: 内容の検索は Grep、ファイルパスのパターンは Glob、ファイル全体は Read／Write、一意のテキストで的を絞った変更は Edit、Edit が一意に一致しないときは Read ＋ Write で確実に。<br>スキル: 呼び出し元やエラーメッセージを探すのに Grep、<code>**/*.test.tsx</code> のような名前のパターンに Glob、Edit が失敗したら全体を Read して Write、Grep で入口を見つけてから Read で import をたどる、エクスポートされた名前を洗い出してから各名前を検索する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.5）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ2 コード生成</span></p>
+
+  <h2 id="six"><span class="num">01</span>6つのツールの役割</h2>
+  <div class="tools6">
+    <div class="t6"><span class="n" style="color:var(--blue)">Grep</span><p>ファイルの<strong>中身</strong>をパターンで検索する（ripgrep ベースの正規表現）</p><span class="ex">関数名・エラーメッセージ・import 文</span></div>
+    <div class="t6"><span class="n" style="color:var(--blue)">Glob</span><p>ファイルの<strong>パス・名前</strong>をパターンで探す</p><span class="ex">**/*.test.tsx、src/**/*.ts</span></div>
+    <div class="t6"><span class="n" style="color:var(--green)">Read</span><p>ファイルの内容を<strong>行番号付きで</strong>読む</p><span class="ex">全体を理解する・Edit の前に確認</span></div>
+    <div class="t6"><span class="n" style="color:var(--accent)">Edit</span><p><code>old_string</code> を <code>new_string</code> に<strong>正確な文字列で</strong>置き換える（的を絞った変更）</p><span class="ex">関数1つの修正</span></div>
+    <div class="t6"><span class="n" style="color:var(--accent)">Write</span><p>ファイルを<strong>新規作成、または全体を上書き</strong>する</p><span class="ex">新しいファイル・全面書き直し</span></div>
+    <div class="t6"><span class="n" style="color:var(--violet)">Bash</span><p>シェルコマンドを実行する</p><span class="ex">テスト実行・git・ビルド</span></div>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference">Tools reference（Claude Code）</a></p>
+
+  <h2 id="grep-glob"><span class="num">02</span>Grep と Glob</h2>
+  <div class="table-wrap"><table>
+    <tr><th>知りたいこと</th><th>使うツール</th><th>例</th></tr>
+    <tr><td><code>parseInvoice</code> を呼んでいる所は全部どこ？</td><td><strong>Grep</strong>（中身）</td><td>パターン <code>parseInvoice\(</code></td></tr>
+    <tr><td>エラー「<code>quota exceeded for tenant</code>」はどこで出している？</td><td><strong>Grep</strong>（中身）</td><td>メッセージの一部で検索</td></tr>
+    <tr><td>テストファイルはどこにある？</td><td><strong>Glob</strong>（名前）</td><td><code>**/*.test.tsx</code></td></tr>
+    <tr><td>設定ファイル（JSON と YAML）の一覧</td><td><strong>Glob</strong>（名前）</td><td><code>config/**/*.{json,yaml}</code></td></tr>
+  </table></div>
+  <ul>
+    <li>Glob の結果は<strong>更新日時の順</strong>で、<strong>100件まで</strong>。上限に達すると切り詰めの印が付くので、パターンを絞ります。Glob は既定で <code>.gitignore</code> を無視しない（無視されたファイルも見つかる）、Grep は <code>.gitignore</code> のファイルを飛ばす、という違いがあります。</li>
+    <li>Grep は ripgrep の正規表現なので、<code>interface{}</code> を探すなら <code>interface\{\}</code> のようにエスケープが必要です。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 現行の Claude Code での注意（2026-11-16 確認）</span>
+    <p>macOS・Linux・WSL では、Claude Code は<strong>既定のツールセットから Glob と Grep を外し</strong>、Bash の <code>find</code>・<code>grep</code>（中身は組み込みの bfs・ugrep）で検索します。<code>--tools</code>／<code>--allowedTools</code>（または Agent SDK の同等のオプション）に Glob・Grep を書く、Bash を外す、サブエージェントの <code>tools</code> に Glob・Grep を書いて Bash を外す、などの場合は Glob・Grep が戻ります。Windows では既定のセットに入っています。<br>試験ガイドは Grep・Glob が使える前提です。「中身なら Grep、名前なら Glob」という<strong>考え方</strong>は変わりません。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference#glob-tool-behavior">Glob tool behavior</a> ・ <a href="https://code.claude.com/docs/en/tools-reference#grep-tool-behavior">Grep tool behavior</a></p>
+
+  <h2 id="edit"><span class="num">03</span>Edit と、失敗したときの Read ＋ Write</h2>
+  <p>Edit は<strong>正確な文字列の置き換え</strong>です。正規表現もあいまい一致も使いません。</p>
+  <ul>
+    <li><strong>一致</strong>: <code>old_string</code> がファイルに書かれたとおりに存在する必要がある。空白やインデントが1文字違っても外れる。</li>
+    <li><strong>一意</strong>: <code>old_string</code> は<strong>ちょうど1回</strong>だけ現れる必要がある。複数あるときは、前後を含めた長い文字列にして1か所に絞るか、全部を置き換えるなら <code>replace_all: true</code>。</li>
+  </ul>
+  <div class="editlab">
+    <b style="font-size:14px">試してみる: この <code>config.py</code> で <code>old_string</code> を入れると、何か所に一致するかを数えます</b>
+    <pre id="e-file"></pre>
+    <div class="row">
+      <input id="e-in" value="timeout = 30" aria-label="old_string">
+      <button data-v="timeout = 30">timeout = 30</button>
+      <button data-v="[payment]&#10;timeout = 30">[payment] から2行</button>
+      <button data-v="timeout=30">timeout=30</button>
+    </div>
+    <div class="out" id="e-out"></div>
+  </div>
+  <p>一意のアンカーがどうしても見つからない（同じブロックが何度も出てくる、生成されたファイルで行が似ている）ときは、<strong>Read でファイル全体を読み、直した全体を Write で書く</strong>のが確実な<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>です。</p>
+  <p class="muted">補足: 書き込みの前に読む必要があるかはモデルや条件で変わります（古いモデルでは、既存ファイルの上書き前に必ず Read が必要）。Read ＋ Write の順にしておけば、どの場合でも安全です。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference#edit-tool-behavior">Edit tool behavior</a> ・ <a href="https://code.claude.com/docs/en/tools-reference#write-tool-behavior">Write tool behavior</a></p>
+
+  <h2 id="explore"><span class="num">04</span>コードベースを段階的に理解する</h2>
+  <p>シナリオ4で「この決済処理はどう動いている？」と聞かれたとき、<strong>最初に全ファイルを Read するのは悪手</strong>です。コンテキストがすぐ埋まり、関係のない内容で注意が散ります。</p>
+  <div class="steps">
+    <div><strong>Grep で入口を見つける</strong>: ルート定義やハンドラー名（例: <code>router.post("/checkout"</code>）を検索</div>
+    <div><strong>入口のファイルを Read</strong>: どの関数を呼び、何を import しているかを見る</div>
+    <div><strong>import をたどって Read</strong>: 関係するモジュールだけを順に読む</div>
+    <div>必要になったら、また Grep で呼び出し元や設定値を探す</div>
+  </div>
+  <p class="muted">広い探索が必要なら、探索をサブエージェント（Claude Code の組み込みの Explore など）に任せ、メインの会話には要約だけを戻す方法もあります（<a href="../domain5/01-context.html">分野5 コンテキストの管理</a>に関係）。</p>
+
+  <h2 id="wrapper"><span class="num">05</span>ラッパーモジュールをまたいで、使用箇所を追う</h2>
+  <p>例: <code>utils/date.ts</code> が内部の関数を別名で再エクスポートしていて、利用側は別名で呼んでいる。元の関数名で Grep しても、使用箇所が見つかりません。</p>
+<pre><code><span class="c">// utils/date.ts（ラッパー）</span>
+<span class="k">export</span> { formatJst <span class="k">as</span> formatDate, parseJst <span class="k">as</span> parseDate } <span class="k">from</span> <span class="s">"./internal/jst"</span>;</code></pre>
+  <div class="steps">
+    <div>ラッパーを Read して、<strong>エクスポートされているすべての名前</strong>を洗い出す（<code>formatDate</code>、<code>parseDate</code>）</div>
+    <div>それぞれの名前で、コードベース全体を <strong>Grep</strong> する</div>
+    <div>見つかった使用箇所を必要に応じて Read して確かめる</div>
+  </div>
+
+  <h2 id="pick"><span class="num">06</span>どれを使う？（クリックで練習）</h2>
+  <div class="pick" id="pick-box"></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>中身を探す → Grep、名前・拡張子で探す → Glob（取り違えた選択肢が誤答の定番）</li>
+      <li>Edit が「一意でない」で失敗 → 前後を含めて一意にする／全体を <strong>Read してから Write</strong></li>
+      <li>不慣れなコードベース → 全部読まずに、<strong>Grep で入口 → Read で import をたどる</strong></li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="04-mcp-integration.html"><small>← 前へ</small>2.4 MCP サーバーの統合</a>
+    <a class="next" href="06-quiz.html"><small>次へ →</small>分野2 確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// Edit の一意性デモ
+const FILE = `[database]
+host = "db.internal"
+timeout = 30
+
+[payment]
+timeout = 30
+retries = 3
+
+[search]
+timeout = 30`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function check() {
+  const q = document.getElementById('e-in').value.replace(/\\n/g, '\n');
+  const pre = document.getElementById('e-file'), out = document.getElementById('e-out');
+  if (!q) { pre.innerHTML = esc(FILE); out.className = 'out'; out.textContent = 'old_string を入れてください。'; return; }
+  const parts = FILE.split(q), n = parts.length - 1;
+  pre.innerHTML = parts.map(esc).join(`<span class="hit">${esc(q)}</span>`);
+  if (n === 1) { out.className = 'out ok'; out.innerHTML = '<b>1か所に一致 → Edit は成功します。</b>前後の行を含めたので、[payment] の timeout だけを変えられます。'; }
+  else if (n === 0) { out.className = 'out ng'; out.innerHTML = '<b>0か所 → Edit は失敗します。</b>空白が1文字違うだけでも一致しません。Read で正確な文字列を確かめます。'; }
+  else { out.className = 'out warn'; out.innerHTML = `<b>${n}か所に一致 → 一意でないので Edit は失敗します。</b>前後を含めて1か所に絞る、全部変えるなら replace_all: true、それでも難しければ Read ＋ Write。`; }
+}
+document.getElementById('e-in').addEventListener('input', check);
+document.querySelectorAll('.editlab button').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('e-in').value = b.dataset.v.replace(/\n/g, '\\n'); check();
+}));
+check();
+
+// ツール選択の練習
+const PICK = [
+  { t: '<code>legacyAuth()</code> を呼んでいる箇所をすべて洗い出したい', a: 'Grep', e: '関数の呼び出しはファイルの中身なので Grep です。' },
+  { t: 'リポジトリ内のすべての Storybook ファイル（<code>*.stories.tsx</code>）を見つけたい', a: 'Glob', e: 'ファイル名のパターンなので Glob（<code>**/*.stories.tsx</code>）です。' },
+  { t: '<code>retry.ts</code> の中の <code>maxAttempts = 3</code> を 5 に変えたい（ファイル内で1か所だけ）', a: 'Edit', e: '一意の文字列で的を絞った変更なので Edit です。' },
+  { t: '自動生成された <code>routes.ts</code> で、同じ形の行が何十行も並び、Edit が一意に一致せず失敗した', a: 'Read + Write', e: '一意のアンカーがないときは、全体を Read してから直した全体を Write するのが確実です。' },
+  { t: '直した後に、テストスイートを実行して結果を確かめたい', a: 'Bash', e: 'コマンドの実行は Bash です。' },
+];
+const OPTS = ['Grep', 'Glob', 'Edit', 'Read + Write', 'Bash'];
+const root = document.getElementById("pick-box");
+PICK.forEach(p => {
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.innerHTML = `<p>${p.t}</p><div class="btns">${OPTS.map(o => `<button>${o}</button>`).join('')}</div><div class="fb"></div>`;
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const ok = b.textContent === p.a;
+    el.classList.add(ok ? 'ok' : 'ng');
+    el.querySelector('.fb').innerHTML = (ok ? '<b>○ 正解。</b>' : `<b>✕ 正解は ${p.a}。</b>`) + p.e;
+    el.querySelectorAll('button').forEach(x => x.disabled = true);
+  }));
+  root.appendChild(el);
+});
+</script>
+</body>
+</html>

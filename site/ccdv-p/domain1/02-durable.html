@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>耐久性のある実行と状態管理 | CCDV-P 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .layers { display: grid; gap: 8px; margin: 14px 0; }
+  .layer { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .layer b { color: var(--p-teal); }
+  .layer .lost { color: var(--red); }
+  .layer .keep { color: var(--green); }
+  @media (max-width: 700px) { .layer { grid-template-columns: 1fr; gap: 2px; } }
+
+  .states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; font-size: 13.5px; }
+  .states .s { border: 1.5px solid var(--line); border-radius: 99px; padding: 5px 14px; background: var(--surface); }
+  .states .s.run { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  .states .s.res { border-color: var(--amber); background: var(--amber-soft); }
+  .states .s.term { border-color: var(--red); background: var(--red-soft); }
+  .states .a { color: var(--ink-3); }
+
+  .crf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .crf .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .crf .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 700px) { .crf { grid-template-columns: 1fr; } }
+
+  .rsim { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .rsim .ctl { display: grid; gap: 8px; font-size: 14px; margin-bottom: 12px; }
+  .rsim .ctl label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .rsim select { font: inherit; font-size: 13.5px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .rsim .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+  .rsim .log { font-family: var(--mono); font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; line-height: 1.8; min-height: 210px; }
+  .rsim .log .crash { color: var(--red); font-weight: 700; }
+  .rsim .log .dup { background: var(--red-soft); }
+  .rsim .log .skip { color: var(--ink-3); }
+  .rsim .log .dedupe { background: var(--amber-soft); }
+  .rsim .tally { font-size: 14px; }
+  .rsim .tally .row { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 5px 0; }
+  .rsim .tally .row b.bad { color: var(--red); } .rsim .tally .row b.good { color: var(--green); }
+  .rsim .verdict { margin-top: 10px; font-size: 14px; }
+  .rsim h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 700px) { .rsim .cols { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+
+  /* ---- コラム: ステートレスと状態の置き場所 ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .trio { grid-template-columns: 1fr; } }
+  .trio > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; min-width: 0; }
+  .trio b { display: block; color: var(--col); }
+  .trio small { display: block; color: var(--ink-3); margin-top: 4px; }
+  .req { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px 14px; margin: 12px 0; font-size: 12.5px; }
+  .req .r { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; align-items: center; margin: 5px 0; }
+  .req .msgs { display: flex; flex-wrap: wrap; gap: 3px; }
+  .req .msgs span { padding: 1px 7px; border-radius: 6px; font-family: var(--mono); font-size: 11.5px; }
+  .req .u { background: var(--blue-soft); color: var(--blue); } .req .a { background: var(--green-soft); color: var(--green); }
+  .req .old { opacity: .55; } .req .ref { background: var(--amber-soft); color: var(--amber); }
+  .owner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .owner { grid-template-columns: 1fr; } }
+  .owner > div { border-radius: 14px; padding: 10px 14px; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); min-width: 0; }
+  .owner h4 { margin: 0 0 4px; font-size: 14.5px; }
+  .owner ul { margin: 4px 0 0; padding-left: 18px; }
+  .owner .z { display: inline-block; margin-top: 6px; font-size: 12px; padding: 1px 8px; border-radius: 99px; }
+  .owner .z.ok { background: var(--green-soft); color: var(--green); } .owner .z.ng { background: var(--red-soft); color: var(--red); } .owner .z.mid { background: var(--amber-soft); color: var(--amber); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / 耐久性のある実行と状態管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a class="active" href="02-durable.html">耐久性のある実行と状態管理</a>
+  <div class="toc">
+    <a href="#what-stateless">コラム: ステートレスと状態の置き場所</a>
+    <a href="#layers">何が失われ、何で守るか</a>
+    <a href="#managed">Managed Agents のセッション</a>
+    <a href="#sdk">Agent SDK のセッション</a>
+    <a href="#checkpoint">ファイルのチェックポイント</a>
+    <a href="#idempotent">再開しても二重に起きない</a>
+    <a href="#restart-sim">再起動のシミュレーター</a>
+    <a href="#multiwindow">複数のコンテキストをまたぐ作業</a>
+    <a href="#model">モデルの版の変更をまたぐ</a>
+  </div>
+  <a href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 1-2 ・ 分野1（17%）</div>
+  <h1>耐久性のある実行と状態管理</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>中断、再起動、モデルバージョンの変更を経ても動作を継続する必要がある長時間稼働のエージェントに、セッションの永続化、チェックポイント、再開可能性、メモリアーキテクチャのパターンを適用する。</p>
+    <p class="muted" style="margin-bottom:0">英語: Durable execution and state management ／ メモリの基礎は <a href="../../ccdv-f/2026-12/domain1/03-diagnosis.html#memory">CCDV-F 1-3</a>、メモリの方針の選び方は <a href="04-context-memory.html#memory">1-4</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>止まったときに<strong>何が失われるか</strong>（会話・ファイル・外部への副作用・進み具合）を層に分けて、それぞれに合う仕組みを選ぶ。</li>
+      <li>再開したときに<strong>副作用が二重に起きない</strong>設計になっているか（チェックポイントだけでは足りない）。</li>
+      <li>別のホスト・コンテナで再開するとき、<strong>セッションの記録がどこにあるか</strong>。</li>
+      <li>モデルの版を変えるときに、走っているセッションをどう扱い、<strong>どう段階的に移す</strong>か。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/managed-agents/sessions">Sessions</a>、<a href="https://platform.claude.com/docs/en/managed-agents/session-operations">Session operations</a>、<a href="https://code.claude.com/docs/en/agent-sdk/sessions">Agent SDK: Work with sessions</a>、<a href="https://code.claude.com/docs/en/agent-sdk/file-checkpointing">File checkpointing</a>、<a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a></p>
+
+  <section class="column" aria-labelledby="what-stateless">
+  <h2 id="what-stateless"><span class="num">コラム</span>ステートレスと状態の置き場所</h2>
+  <p>このページは「セッションの永続化」「チェックポイント」「再開」を扱います。その前提として、<strong>Claude の API や MCP は状態を覚えないのが基本</strong>で、状態はどこかに<strong>自分で置く</strong>必要がある、という点を押さえておきます。<span class="pill">一般知識</span> の部分はシステム設計の一般的な考え方で、Claude 固有の仕様ではありません。</p>
+
+  <h3>ステートレス ＝ サーバーが前の呼び出しを覚えていない</h3>
+  <div class="trio">
+    <div><b>ステートレス（stateless）</b>1回ごとの呼び出しが独立。必要な情報は<strong>毎回すべて送る</strong>。<small>例: 既定の Messages API、2026-07-28 版の MCP</small></div>
+    <div><b>ステートフル（stateful）</b>サーバーが前のやり取りを保存していて、続きを ID で指せる。<small>例: Managed Agents のセッション</small></div>
+    <div><b>なぜステートレスにするか</b>どのサーバーが受けても同じに処理でき、増やしやすく、サーバーが落ちても状態が消えない<span class="pill">一般知識</span>。<small>代わりに、状態を持つ責任は呼ぶ側に移る</small></div>
+  </div>
+
+  <h3>API に毎回、履歴を送る理由</h3>
+  <p>公式は、Messages API は<strong>既定でステートレス</strong>なので、リクエストのたびに<strong>会話の履歴全体</strong>を送る、と説明しています。続けるときは、応答の <code>content</code> を<strong>そのまま</strong> <code>assistant</code> のメッセージとして <code>messages</code> に足します（<code>thinking</code> や <code>tool_use</code> のブロックも、受け取った形のまま返す）。</p>
+  <div class="req" role="img" aria-label="ステートレスな API では、ターンごとに履歴全体を送る。message threads では新しいメッセージと前の応答の ID だけを送る">
+    <div class="r"><span>1回目</span><div class="msgs"><span class="u">user①</span></div></div>
+    <div class="r"><span>2回目</span><div class="msgs"><span class="u old">user①</span><span class="a old">assistant①</span><span class="u">user②</span></div></div>
+    <div class="r"><span>3回目</span><div class="msgs"><span class="u old">user①</span><span class="a old">assistant①</span><span class="u old">user②</span><span class="a old">assistant②</span><span class="u">user③</span></div></div>
+    <div class="r"><span>threads</span><div class="msgs"><span class="ref">previous_message_id</span><span class="u">user③</span></div></div>
+  </div>
+  <ul>
+    <li>だから、会話を長く保つ・別のプロセスで続ける・落ちても再開する、のどれも<strong>アプリが履歴を保存していること</strong>が前提です。履歴の正本はアプリにあります。</li>
+    <li><strong>message threads</strong>（ベータ）を使うと、サーバーが会話を<strong>短い間だけ</strong>持ち、2回目からは新しいメッセージと前の応答の ID だけを送れます。ただし最後のリクエストから5分で期限が切れ、1時間以内に消える<strong><span class="term" tabindex="0" data-tip="できる限りは行うが、確実さは保証しないこと（失われたり重複したりすることがある）">ベストエフォート</span></strong>の仕組みで、目的は <span class="term" tabindex="0" data-tip="TTFT（Time To First Token）: リクエストを送ってから、最初の文字が返ってくるまでの時間">TTFT</span> を下げることです。公式も、<strong>アプリが会話の正本であり続け</strong>、期限切れ（404）のときに全部を送り直す道を最初から作るよう求めています。</li>
+    <li>プロンプトキャッシュも状態ではありません。同じ前置きの処理を省くだけで、履歴は毎回送ります。</li>
+  </ul>
+
+  <h3>MCP も 2026-07-28 版でステートレスに</h3>
+  <ul>
+    <li><code>initialize</code> の握手と、プロトコルのセッション（<code>Mcp-Session-Id</code> ヘッダー）がなくなった。<strong>毎回のリクエスト</strong>が、プロトコルの版とクライアントの機能を <code>_meta</code> に入れて送る。</li>
+    <li>ツールの一覧などは接続ごとに変わらない。呼び出しをまたいで状態が要るサーバーは、<strong>サーバーが発行したハンドル</strong>をふつうのツールの引数として受け渡す。</li>
+    <li>効果: 前の呼び出しと同じサーバーに振り分ける必要（スティッキーセッション）がなくなり、負荷分散しやすい。運用への影響は <a href="../domain2/03-mcp-change.html#spec">2-3</a>。</li>
+  </ul>
+
+  <h3>状態をどこに置くか</h3>
+  <p>状態を持つ仕組みは、<strong>誰が保存するか</strong>で3つに分かれます。どこに置くかは、再開のしやすさだけでなく、<strong>データがどこにどれだけ残るか</strong>（保持と <span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>）も決めます。</p>
+  <div class="owner">
+    <div><h4>アプリ（自分）が持つ</h4><ul>
+      <li>Messages API の会話の履歴（自分の DB）</li>
+      <li>memory ツールの中身（保存はクライアント側）</li>
+      <li>進捗ファイル・タスクの一覧・git のコミット（<a href="#multiwindow">07</a>）</li>
+    </ul><span class="z ok">ZDR の対象にできる（memory ツールは対象）</span></div>
+    <div><h4>手元の SDK が持つ</h4><ul>
+      <li>Agent SDK のセッション: 会話をディスク（<code>~/.claude/projects/…/*.jsonl</code>）か SessionStore に書く（<a href="#sdk">03</a>）</li>
+      <li>ファイルのチェックポイント: 変更前のファイルを残し、巻き戻せる（<a href="#checkpoint">04</a>）</li>
+    </ul><span class="z mid">保存先は自分の環境。別のホストで再開するなら共有の置き場所が要る</span></div>
+    <div><h4>Anthropic が持つ</h4><ul>
+      <li>Managed Agents のセッション: <strong>状態を持つリソース</strong>。記録は<strong>削除するまで残る</strong>（<a href="#managed">02</a>）</li>
+      <li>Managed Agents のメモリストア</li>
+      <li>message threads（最長1時間）、Files API（削除か期限まで）</li>
+    </ul><span class="z ng">ZDR の対象外（セルフホストの Managed Agents を除く）</span></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>言葉</th><th>何を残すか</th><th>このページでの節</th></tr></thead>
+    <tbody>
+      <tr><td>セッション</td><td>1つの作業の<strong>会話</strong>（メッセージ・ツールの呼び出しと結果）。続き（resume）や分岐（fork）の起点</td><td><a href="#managed">02</a>・<a href="#sdk">03</a></td></tr>
+      <tr><td>メモリ</td><td>セッションをまたいで使う<strong>知識</strong>（決めたこと、好み、学んだこと）。会話そのものではない</td><td><a href="#multiwindow">07</a>（方針の選び方は <a href="04-context-memory.html#memory">1-4</a>）</td></tr>
+      <tr><td>チェックポイント</td><td>ある時点の<strong>ファイルの状態</strong>。会話は巻き戻さない</td><td><a href="#checkpoint">04</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Managed Agents と ZDR</h3>
+  <p>公式は、Managed Agents を<strong>状態を持つリソース</strong>とし、セッションの記録は削除するまで残るため <strong>ZDR の対象外</strong>としています（自分で記録を保存するセルフホストの Managed Agents を Legacy ZDR で使う場合を除く）。「ZDR が必要」「サーバー側に長く残したくない」という条件なら、状態は自分の側に置く設計（Messages API ＋自前の保存、memory ツール）を選ぶか、セルフホストを検討します。保持の管理策は <a href="../../ccar-p/2026-12/domain5/05-compliance.html#retention">CCAR-P 5-5</a>。</p>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>API は前の会話を覚えている</strong> → 既定では覚えていない。毎回、履歴ごと送る。</li>
+    <li><strong>message threads を使えば履歴を保存しなくてよい</strong> → 短命でベストエフォート。正本はアプリに残す。</li>
+    <li><strong>MCP のセッション ID で利用者の状態を持てばよい</strong> → 2026-07-28 版で廃止。状態はハンドルを引数で渡す。</li>
+    <li><strong>ZDR の組織でも、Managed Agents のセッションは残らない</strong> → 削除するまで残る。ZDR の対象外。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Using the Messages API</a>（Multiple conversational turns）・ <a href="https://platform.claude.com/docs/en/build-with-claude/message-threads">Message threads</a>（How message threads work）・ <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP 2026-07-28: Key Changes</a>（Major changes）・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（What Legacy ZDR does not cover ／ Feature eligibility）（2026-12-02 確認）。ステートレスにする理由と3つの置き場所の分け方は一般知識にもとづく整理。</p>
+  </section>
+
+  <h2 id="layers"><span class="num">01</span>何が失われ、何で守るか</h2>
+  <p>「エージェントの状態」は1つではありません。層ごとに、守る仕組みが違います。</p>
+  <div class="layers">
+    <div class="layer"><b>会話の履歴</b><span class="lost">プロセスが落ちると、何を話し何を呼んだかが消える</span><span class="keep">セッションの永続化（Managed Agents はサーバー側、Agent SDK はディスクか SessionStore）</span></div>
+    <div class="layer"><b>ファイルの変更</b><span class="lost">途中まで書き換えたファイルが残る</span><span class="keep">ファイルのチェックポイントと巻き戻し、git のコミット</span></div>
+    <div class="layer"><b>外部への副作用</b><span class="lost">返金・送信・発注が「やったか分からない」</span><span class="keep"><span class="term" tabindex="0" data-tip="同じ操作を何回くり返しても、1回だけ行ったのと同じ結果になる性質。再試行しても二重に処理されない">冪等</span>キー、実行前の照会、操作の記録（一般知識）</span></div>
+    <div class="layer"><b>進み具合と計画</b><span class="lost">新しい文脈で「もう終わった」と誤認する</span><span class="keep">進捗ファイル、タスクの一覧、メモリストア</span></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 会話を戻せばファイルも戻る</span>
+    <p>Agent SDK のセッションは<strong>会話</strong>を保存し、<strong>ファイルシステムは保存しません</strong>。逆に、ファイルの巻き戻しは<strong>会話を巻き戻しません</strong>。両方が必要な場面では両方を使います。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Work with sessions</a>（冒頭の注記）・ <a href="https://code.claude.com/docs/en/agent-sdk/file-checkpointing">File checkpointing</a>（How checkpointing works）（2026-11-18 確認）。層の整理は自作です。</p>
+
+  <h2 id="managed"><span class="num">02</span>Managed Agents のセッション</h2>
+  <p>Managed Agents のセッションは<strong>状態を持つリソース</strong>で、記録は削除するまで残ります（そのため ZDR の対象外。自分の環境でホストする場合を除く）。状態は次のように動きます。</p>
+  <div class="states">
+    <span class="s">idle（入力待ち）</span><span class="a">⇄</span><span class="s run">running（実行中）</span><span class="a">→</span><span class="s res">rescheduling（一時的なエラー。自動で再試行中）</span><span class="a">→</span><span class="s term">terminated（回復できないエラー、またはアーカイブ）</span>
+  </div>
+  <ul>
+    <li><strong>仕事を終えたセッションは <code>idle</code></strong> に戻る（terminated ではない）。続きの指示を送れる。</li>
+    <li>アーカイブすると新しいイベントは送れなくなるが、<strong>履歴は残る</strong>。実行中のセッションは、<code>user.interrupt</code> で idle にしてからアーカイブする。</li>
+    <li>エージェントは<strong>版を持つリソース</strong>。ID の文字列だけで作ると最新版、<strong>版を指定すると固定</strong>される。新しい版の展開を段階的に進められる。</li>
+    <li>セッションの作成後に変えられるのは <code>tools</code> と <code>mcp_servers</code> だけ（idle のときに、配列ごと置き換え）。<strong>モデル・system・スキルは途中で変えられない</strong>。違う値で動かすには、新しいセッションを<strong>構成の上書き</strong>（<code>agent_with_overrides</code>）で作る。上書きはエージェントの新しい版を作らない。</li>
+    <li>メモリストアは<strong>セッションの作成時にだけ</strong>付けられる。</li>
+    <li>予算（budget）に達すると止まり、予算を上げるか外すと<strong>続きから</strong>動く。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/sessions">Sessions</a>（Creating a session ／ Override agent configuration for a session）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-operations">Session operations</a>（Session statuses ／ Updating the agent configuration ／ Archiving a session）・ <a href="https://platform.claude.com/docs/en/managed-agents/memory">Memory</a>（Attach a memory store to a session）（2026-11-18 確認）</p>
+
+  <h2 id="sdk"><span class="num">03</span>Agent SDK のセッション: continue・resume・fork</h2>
+  <p>Agent SDK は会話の履歴を<strong>自動でディスクに書きます</strong>（<code>~/.claude/projects/&lt;作業ディレクトリ&gt;/*.jsonl</code>）。戻り方は3つです。</p>
+  <div class="crf">
+    <div class="card"><h3>continue</h3><p>今のディレクトリの<strong>最新の</strong>セッションを続ける。ID は不要。1つずつ会話するアプリ向け。</p></div>
+    <div class="card"><h3>resume</h3><p><strong>セッション ID を指定</strong>して続ける。利用者ごとにセッションがあるマルチユーザーのアプリでは必須。ID は結果のメッセージの <code>session_id</code> にある。</p></div>
+    <div class="card"><h3>fork</h3><p>元の履歴をコピーした<strong>新しいセッション</strong>を作る。元は変わらない。別の方針を試すときに。</p></div>
+  </div>
+  <ul>
+    <li><code>error_max_turns</code> や <code>error_max_budget_usd</code> で止まった実行は、<strong>上限を上げて resume</strong> すれば続きから進められる。</li>
+    <li><strong>別のホストで再開する</strong>（CI のワーカー、使い捨てのコンテナ、サーバーレス）には、<strong>SessionStore のアダプター</strong>で記録を共有のストレージに写すか、セッションのファイルを移す。検索のキーは作業ディレクトリから作られるので、<strong>元と同じ cwd</strong> で再開する。</li>
+    <li>何もディスクに残したくない処理は、TypeScript なら <code>persistSession: false</code>。</li>
+  </ul>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: コンテナを作り直したら resume できない</span>
+    <p>セッションのファイルは<strong>作ったマシンの中</strong>にあります。オートスケールでワーカーが入れ替わる環境では、ID を保存していても記録が無いので続けられません。SessionStore で外に出します。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Work with sessions</a>（Choose an approach ／ Continue, resume, and fork ／ Resume by ID ／ Resume across hosts）（2026-11-18 確認）</p>
+
+  <h2 id="checkpoint"><span class="num">04</span>ファイルのチェックポイント</h2>
+  <p>Agent SDK の<strong>ファイルのチェックポイント</strong>（<code>enable_file_checkpointing</code>／<code>enableFileCheckpointing</code>）を有効にすると、Write・Edit・NotebookEdit による変更を記録し、<code>rewind_files()</code> でその時点に戻せます。作ったファイルは消え、変えたファイルは元の内容に戻ります。</p>
+  <div class="table-wrap"><table>
+    <tr><th>戻せる</th><th>戻せない（記録の対象外）</th></tr>
+    <tr><td>メインの会話で Write・Edit・NotebookEdit が行った変更</td><td><code>sed -i</code> など <strong>Bash のコマンド</strong>による変更（そのファイルを Write・Edit でも変えていた場合を除く）／<strong>サブエージェント</strong>による編集／会話の履歴そのもの／外部への副作用</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ 公式のパターン: 危険な操作の前に</span>
+    <p>ターンを始めるたびに最新のチェックポイント（ユーザーのメッセージの <span class="term" tabindex="0" data-tip="UUID: 重ならないように作られる 128 ビットの識別子。人には意味が読めない">UUID</span>）を覚えておき、問題が起きたらすぐそこへ巻き戻す。ストリームが終わった後で戻すなら、空のプロンプトでセッションを resume してから巻き戻す。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/file-checkpointing">Rewind file changes with checkpointing</a>（How checkpointing works ／ Implement checkpointing ／ Checkpoint before risky operations）（2026-11-18 確認）</p>
+
+  <h2 id="idempotent"><span class="num">05</span>再開しても副作用が二重に起きないようにする</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../../ccar-p/2026-12/domain3/07-reliability.html#what-idem">コラム「冪等性」</a>（CCAR-P 3-7。二重の支払いの起き方、冪等性キー、<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>）を読むと分かりやすくなります。</p>
+  <p>ここからは<strong>一般知識（分散システムの定石）</strong>を Claude のエージェントに当てはめた整理です。チェックポイントは「どこまで進んだか」を記録しますが、<strong>操作を実行した直後、記録する直前</strong>に落ちると、再開時に同じ操作をもう一度実行します。これを防ぐのは<strong>冪等性</strong>です。</p>
+  <ul>
+    <li><strong>冪等キー</strong>: 返金・送信などのツールに、タスク ID とステップから作ったキーを渡す。受け手が同じキーの2回目を無視する。</li>
+    <li><strong>実行前の照会</strong>: 「この注文はもう返金済みか」を調べるツールを用意し、ツールの説明に「実行前に確認する」と書く。</li>
+    <li><strong>操作の記録をモデルの外に</strong>: ツールの実装が、実行した操作をデータベースに記録する。モデルの記憶や会話の履歴に頼らない。</li>
+  </ul>
+
+  <h2 id="restart-sim"><span class="num">06</span>🧪 再起動のシミュレーター</h2>
+  <p>返金対応のエージェントが4つのステップを進めます。途中でプロセスが落ち、再起動して続きを実行します。チェックポイントと冪等キーの有無で、何が起きるか比べてください（自作の簡略モデル）。</p>
+  <div class="rsim" id="restart-demo">
+    <div class="ctl">
+      <label>落ちる位置: <select id="rs-crash">
+        <option value="2">② 返金を実行した直後（記録の前）</option>
+        <option value="3" selected>③ メールを送った直後（記録の前）</option>
+        <option value="4">④ チケットを閉じた直後（記録の前）</option>
+      </select></label>
+      <label><input type="checkbox" id="rs-ckpt"> 各ステップの後に進み具合を外部に記録する（チェックポイント）</label>
+      <label><input type="checkbox" id="rs-idem"> 副作用のあるツールに冪等キーを渡す</label>
+    </div>
+    <div class="cols">
+      <div><h4>実行ログ</h4><div class="log" id="rs-log"></div></div>
+      <div><h4>顧客から見た結果</h4><div class="tally" id="rs-tally"></div><div class="verdict" id="rs-verdict"></div></div>
+    </div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「再起動後に返金が二重になった」→ チェックポイントの<strong>間隔を短くする</strong>だけでは、境目で落ちる可能性が残ります。<strong>副作用のある操作を冪等にする</strong>のが根本の対策です。</p>
+  </div>
+
+  <h2 id="multiwindow"><span class="num">07</span>複数のコンテキストをまたぐ長い作業</h2>
+  <p>Anthropic のエンジニアリング記事は、Agent SDK で多数のコンテキストウィンドウにまたがる長い作業をさせるときの失敗と対策を紹介しています。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--red)"><b>起きた失敗</b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li>一度に全部やろうとして、途中で文脈が尽き、中途半端な状態が残る</li>
+        <li>後のセッションが、進んだ様子を見て<strong>「もう終わった」と宣言</strong>する</li>
+      </ul></div>
+    <div class="card" style="border-top:4px solid var(--green)"><b>記事の対策</b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li>最初のセッションだけ<strong>初期化役</strong>のエージェントにし、環境・進捗ファイル・機能の一覧を作る</li>
+        <li>以降のセッションは<strong>少しずつ進め</strong>、毎回きれいな状態（コミット済み）で終える</li>
+        <li>進み具合は<strong>ファイルと git の履歴</strong>に残し、次のセッションはそれを読んで始める</li>
+      </ul></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a>（2026-11-18 確認）</p>
+
+  <h2 id="model"><span class="num">08</span>モデルの版の変更をまたぐ</h2>
+  <p>モデルは「Legacy → Deprecated（後継と退役日が示される）→ Retired（リクエストが失敗）」と進みます。公開モデルの退役は、使っている顧客に<strong>少なくとも60日前</strong>に通知されます。長く動くエージェントは、この変化をまたいで動き続ける必要があります。</p>
+  <div class="table-wrap"><table>
+    <tr><th>やること</th><th>理由</th></tr>
+    <tr><td>モデル ID とエージェントの版を<strong>固定</strong>する</td><td>知らないうちに振る舞いが変わらないようにする。Managed Agents ではセッションをエージェントの版に固定できる</td></tr>
+    <tr><td>新しいモデルの版の<strong>エージェントを新しく作り</strong>、一部のセッションから使う</td><td>走っているセッションのモデルは途中で変えられない。新しいセッションから段階的に移す（構成の上書きで試すこともできる）</td></tr>
+    <tr><td>セッションをまたぐ状態を<strong>モデルに依存しない形</strong>で持つ</td><td>メモリストア・ファイル・進捗の記録なら、新しいモデルのセッションでも読める</td></tr>
+    <tr><td>退役日より<strong>十分前に</strong>評価する</td><td>公式は、退役日よりかなり前に新しいモデルでアプリをテストするよう勧めている。評価のゲートは<a href="../domain5/index.html">分野5</a></td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ 会話の途中でモデルを替えるとき（Messages API）</span>
+    <p>自前のループでモデルを替えると、プロンプトキャッシュは使えず、思考のブロックの扱いにも注意が要ります（別の会話に結び付いた思考のブロックは 400 になりうる）。履歴を新しいモデルにそのまま渡すより、<strong>要約（圧縮）や外部の記録から新しく始める</strong>ほうが安全な場面があります。移行の詳しい手順は<a href="../domain2/03-mcp-change.html#model">分野2 2-3</a>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>（Overview ／ Migrating to replacements ／ Notifications）・ <a href="https://platform.claude.com/docs/en/managed-agents/sessions">Sessions</a>・ <a href="https://platform.claude.com/docs/en/managed-agents/session-operations">Session operations</a>（Updating the agent configuration）・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（Thinking block bound to a different conversation）（2026-11-18 確認）</p>
+
+  <nav class="pager">
+    <a href="01-orchestration.html"><small>← 前へ</small>マルチエージェントのオーケストレーション</a>
+    <a class="next" href="03-architecture.html"><small>次へ →</small>大規模環境でのアーキテクチャの選択</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 再起動のシミュレーター（自作の簡略モデル） ----
+const STEPS = [
+  { n: '① 注文を検索', fx: null },
+  { n: '② 返金を実行', fx: 'refund', label: '返金' },
+  { n: '③ 顧客にメール', fx: 'mail', label: 'メール' },
+  { n: '④ チケットを閉じる', fx: 'close', label: 'チケットのクローズ' },
+];
+function rsRun() {
+  const crash = +document.getElementById('rs-crash').value; // 1-based step after whose action we crash
+  const ckpt = document.getElementById('rs-ckpt').checked, idem = document.getElementById('rs-idem').checked;
+  const done = { refund: 0, mail: 0, close: 0 }, log = [];
+  const act = (s, again) => {
+    if (!s.fx) { log.push(`<div>${s.n} … OK</div>`); return; }
+    if (again && idem) { log.push(`<div class="dedupe">${s.n} … 冪等キーが同じなので受け手が無視</div>`); return; }
+    done[s.fx]++;
+    log.push(`<div class="${done[s.fx] > 1 ? 'dup' : ''}">${s.n} … 実行${done[s.fx] > 1 ? '（2回目！）' : ''}</div>`);
+  };
+  // 1回目の実行
+  for (let i = 0; i < crash; i++) { act(STEPS[i], false); if (i < crash - 1 && ckpt) log.push(`<div class="skip">　└ 記録: ステップ${i + 1}まで完了</div>`); }
+  log.push('<div class="crash">💥 プロセスが落ちる（記録の前）→ 再起動</div>');
+  const start = ckpt ? crash - 1 : 0;
+  log.push(`<div class="skip">再開位置: ${ckpt ? '記録から ' + STEPS[start].n : '記録が無いので最初から'}</div>`);
+  for (let i = start; i < STEPS.length; i++) act(STEPS[i], i < crash);
+  document.getElementById('rs-log').innerHTML = log.join('');
+  const rows = STEPS.filter(s => s.fx).map(s => `<div class="row"><span>${s.label}</span><b class="${done[s.fx] === 1 ? 'good' : 'bad'}">${done[s.fx]} 回</b></div>`).join('');
+  document.getElementById('rs-tally').innerHTML = rows;
+  const dups = Object.values(done).filter(v => v > 1).length;
+  let v;
+  if (!dups && idem && ckpt) v = '✓ 記録した位置から再開し、境目の操作も冪等キーで重複を防げました。';
+  else if (!dups && idem) v = '✓ 重複は防げました。ただし記録が無いので最初からやり直し、照会や処理を無駄に繰り返しています。';
+  else if (ckpt) v = '✕ チェックポイントで最初からのやり直しは避けましたが、「実行した直後・記録の前」に落ちた操作は2回目が走ります。';
+  else v = '✕ 記録も冪等性も無いので、最初からやり直し、済んだ副作用を繰り返しています。';
+  document.getElementById('rs-verdict').textContent = v;
+}
+document.querySelectorAll('#restart-demo select, #restart-demo input').forEach(el => el.addEventListener('change', rsRun));
+rsRun();
+</script>
+</body>
+</html>

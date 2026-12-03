@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>セッションの状態・再開・フォーク | CCAR-F 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .op { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .op h3 { margin: 0 0 4px; font-size: 16px; }
+  .op svg { width: 100%; height: 70px; display: block; margin: 6px 0; }
+  .op p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 760px) { .ops { grid-template-columns: 1fr; } }
+
+  /* 判定ウィザード */
+  .wiz { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .wiz .q { margin: 0 0 12px; }
+  .wiz .q p { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
+  .wiz .q label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; font-size: 14px; cursor: pointer; }
+  .wiz .ans { border-radius: 12px; padding: 12px 16px; font-size: 14.5px; background: var(--surface-2); }
+  .wiz .ans.resume { background: var(--green-soft); } .wiz .ans.fresh { background: var(--blue-soft); } .wiz .ans.fork { background: var(--violet-soft); }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野1</a> / セッション管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-agent-loop.html">1.1 エージェントループ</a>
+  <a href="02-multi-agent.html">1.2–1.3 マルチエージェント</a>
+  <a href="03-enforcement-hooks.html">1.4–1.5 強制・ハンドオフ・フック</a>
+  <a href="04-decomposition.html">1.6 タスク分解</a>
+  <a class="active" href="05-sessions.html">1.7 セッション管理</a>
+  <div class="toc">
+    <a href="#ops">再開・続行・フォーク</a>
+    <a href="#named">名前付きセッション</a>
+    <a href="#fork">fork_session</a>
+    <a href="#changes">変更を伝えて再開する</a>
+    <a href="#fresh">サマリーで新しく始める</a>
+    <a href="#wizard">どれを選ぶ？</a>
+  </div>
+  <a href="06-quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 1.7 ・ 分野1 エージェントアーキテクチャとオーケストレーション</div>
+  <h1>セッションの状態、再開、フォーク</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント1.7）</span>
+    <p>セッションの状態、再開、フォークを管理する。</p>
+    <p class="muted" style="margin-bottom:0">知識: <code>--resume &lt;session-name&gt;</code> による名前付きセッションの再開、共通の分析から分かれる <code>fork_session</code>、コード変更後の再開ではファイルの変更を伝えることが重要、古いツール結果を抱えて再開するよりサマリーで新しく始めるほうが信頼できる理由。<br>スキル: 名前で <code>--resume</code> して調査を続ける、<code>fork_session</code> で並列の探索ブランチを作る、再開と「サマリーを入れて新規」を選び分ける、再開したセッションに具体的なファイル変更を伝えて的を絞った再分析をさせる。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 1.7）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ2 コード生成</span></p>
+
+  <h2 id="ops"><span class="num">01</span>再開・続行・フォーク</h2>
+  <p>セッションは、プロンプト・ツール呼び出し・ツール結果・応答をすべて含む<strong>会話の履歴</strong>です。SDK と Claude Code はこれをディスクに保存するので、後で戻れます。</p>
+  <div class="ops">
+    <div class="op">
+      <span class="pill green">resume</span><h3>再開</h3>
+      <svg viewBox="0 0 200 70"><line x1="10" y1="35" x2="120" y2="35" stroke="var(--green)" stroke-width="4"/><line x1="130" y1="35" x2="190" y2="35" stroke="var(--green)" stroke-width="4" stroke-dasharray="6 4"/><circle cx="125" cy="35" r="6" fill="var(--green)"/></svg>
+      <p><strong>特定の</strong>セッション（ID または名前）に戻り、同じ履歴に追記していく。</p>
+    </div>
+    <div class="op">
+      <span class="pill blue">continue</span><h3>続行</h3>
+      <svg viewBox="0 0 200 70"><line x1="10" y1="35" x2="120" y2="35" stroke="var(--blue)" stroke-width="4"/><line x1="130" y1="35" x2="190" y2="35" stroke="var(--blue)" stroke-width="4" stroke-dasharray="6 4"/><circle cx="125" cy="35" r="6" fill="var(--blue)"/></svg>
+      <p>このディレクトリで<strong>一番最近の</strong>セッションを開く。ID は不要。</p>
+    </div>
+    <div class="op">
+      <span class="pill violet">fork</span><h3>フォーク</h3>
+      <svg viewBox="0 0 200 70"><line x1="10" y1="35" x2="90" y2="35" stroke="var(--violet)" stroke-width="4"/><path d="M90 35 Q120 35 140 15 L190 15" stroke="var(--violet)" stroke-width="4" fill="none"/><path d="M90 35 Q120 35 140 55 L190 55" stroke="var(--violet)" stroke-width="4" fill="none" stroke-dasharray="6 4"/><circle cx="90" cy="35" r="6" fill="var(--violet)"/></svg>
+      <p>履歴を<strong>コピーした新しいセッション</strong>を作る。元はそのまま残り、別の ID になる。</p>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>やりたいこと</th><th>Claude Code（CLI）</th><th>Agent SDK</th></tr>
+    <tr><td>特定のセッションに戻る</td><td><code>claude --resume &lt;名前 または ID&gt;</code>、セッション内で <code>/resume</code></td><td><code>resume=session_id</code>（Python）／<code>resume: sessionId</code>（TS）</td></tr>
+    <tr><td>最近のセッションを続ける</td><td><code>claude --continue</code></td><td><code>continue_conversation=True</code>／<code>continue: true</code></td></tr>
+    <tr><td>分岐させる</td><td><code>claude --resume … --fork-session</code>、セッション内で <code>/branch</code></td><td><code>resume</code> ＋ <code>fork_session=True</code>／<code>forkSession: true</code></td></tr>
+    <tr><td>名前を付ける</td><td>起動時 <code>claude -n auth-refactor</code>、途中で <code>/rename auth-refactor</code></td><td>（SDK は主に ID で管理。<code>ResultMessage.session_id</code> を保存する）</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ セッションが保存するのは「会話」だけ</span>
+    <p>ファイルシステムの状態は保存しません。再開しても、ファイルは<strong>今のディスクの状態</strong>のままです。だから、前回の後でコードが変わっていると、履歴の中のツール結果（前に読んだファイルの中身）は<strong>古く</strong>なっています。ファイルを元に戻したいときは、別の仕組み（ファイルのチェックポイント）を使います。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Work with sessions（Agent SDK）</a> ・ <a href="https://code.claude.com/docs/en/sessions">Sessions（Claude Code）</a></p>
+
+  <h2 id="named"><span class="num">02</span>名前付きセッションで、作業を何日かに分けて続ける</h2>
+<pre><code><span class="c"># 月曜: 名前を付けて調査を始める</span>
+claude -n payment-legacy-audit
+<span class="c"># 水曜: 名前で直接戻る（ID を覚えておく必要がない）</span>
+claude --resume payment-legacy-audit</code></pre>
+  <p>名前が1つのセッションにだけ一致すれば直接再開し、複数に一致すると選択画面が開きます。調査を並行して複数持つときは、用途がわかる名前を付けておくと取り違えません。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/sessions">Sessions（Claude Code）</a></p>
+
+  <h2 id="fork"><span class="num">03</span><code>fork_session</code> で、共通の分析から2つの案を比べる</h2>
+  <p>例: コードベースの分析をした後、「テストを単体テスト中心で書く案」と「<span class="term" tabindex="0" data-tip="E2E（End to End）: 入口から出口まで、全体を通して確かめるテスト">E2E</span> テスト中心で書く案」を比べたい。同じ分析を2回やり直すのは無駄です。</p>
+<pre><code><span class="c"># 共通の分析をしたセッション base_id から2本に分ける</span>
+<span class="k">for</span> plan <span class="k">in</span> [<span class="s">"単体テスト中心で計画して"</span>, <span class="s">"E2E テスト中心で計画して"</span>]:
+    <span class="k">async for</span> m <span class="k">in</span> query(prompt=plan,
+                         options=ClaudeAgentOptions(resume=base_id, fork_session=<span class="k">True</span>)):
+        ...   <span class="c"># それぞれ新しい session_id になる。base_id の履歴は変わらない</span></code></pre>
+  <p class="muted">CLI なら <code>claude --resume base-analysis --fork-session</code> または、セッション内で <code>/branch e2e-plan</code>。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/sessions#fork-to-explore-alternatives">Fork to explore alternatives</a></p>
+
+  <h2 id="changes"><span class="num">04</span>コードが変わった後に再開するなら、変更を伝える</h2>
+  <div class="vs">
+    <div class="bad"><b>✕ 何も言わずに再開／全部を読み直させる</b>「続きをお願い」だけ → Claude は前に読んだ古い内容を前提に話す。<br>「念のため全ファイルを読み直して」→ 時間とコンテキストの無駄。</div>
+    <div class="good"><b>○ 具体的な変更を伝えて、的を絞る</b>「前回の後に <code>src/billing/invoice.ts</code> の <code>calcTax()</code> を書き換え、<code>tax_rates.json</code> を追加した。この2ファイルを読み直して、前回の分析のどこが変わるかだけ教えて」</div>
+  </div>
+
+  <h2 id="fresh"><span class="num">05</span>古いツール結果が多いなら、サマリーで新しく始める</h2>
+  <p>大きなリファクタリングの後など、<strong>履歴の中のツール結果の多くが古くなっている</strong>なら、再開するより、<strong>構造化されたサマリーを入れて新しいセッションを始める</strong>ほうが信頼できます。古い結果と新しい事実が同じコンテキストに混ざると、Claude がどちらを信じるべきか迷い、古い情報に引きずられるためです。</p>
+<pre><code><span class="c">## これまでの調査のまとめ（新しいセッションの最初に渡す）</span>
+- 目的: 決済モジュールのテストを追加する
+- 確定した事実: 入口は src/billing/index.ts。外部依存は Stripe クライアントのみ
+- 決めたこと: 単体テスト中心。Stripe はモックにする
+- 未解決: 返金の境界条件（部分返金）の仕様
+- 注意: invoice.ts は 11/14 に大きく変わった。前の分析は使わない</code></pre>
+  <p class="muted">「古い結果で再開するより、サマリーで新規のほうが信頼できる」は試験ガイドが挙げる考え方です。公式ドキュメントには、長いセッションでは関係ない作業の間に文脈をリセットする（<code>/clear</code>）ことや、圧縮で序盤の指示が失われうることが書かれています。</p>
+  <p class="src">出典: 試験ガイド v1.0（1.7） ・ <a href="https://code.claude.com/docs/en/best-practices">Best practices（Claude Code）</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop#automatic-compaction">Automatic compaction</a></p>
+
+  <h2 id="wizard"><span class="num">06</span>どれを選ぶ？（状況を選ぶと答えが出ます）</h2>
+  <div class="wiz">
+    <div class="q"><p>Q1. 2つ以上の別の方針を、同じ土台から比べたい？</p>
+      <label><input type="radio" name="w1" value="y"> はい</label><label><input type="radio" name="w1" value="n"> いいえ</label></div>
+    <div class="q"><p>Q2. 前回の後、コードはどのくらい変わった？</p>
+      <label><input type="radio" name="w2" value="none"> ほぼ変わっていない</label><label><input type="radio" name="w2" value="few"> 数ファイルだけ</label><label><input type="radio" name="w2" value="many"> 大きく変わった</label></div>
+    <div class="ans" id="w-ans">質問に答えてください。</div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>以前のコンテキストが<strong>おおむね有効</strong> → 再開（<code>--resume &lt;名前&gt;</code>）</li>
+      <li>一部のファイルだけ変わった → 再開し、<strong>変わったファイルを具体的に伝える</strong></li>
+      <li>ツール結果の多くが<strong>古い</strong> → 構造化サマリーを入れて<strong>新しいセッション</strong></li>
+      <li>共通の分析から<strong>別々の案を比べる</strong> → <code>fork_session</code>（元のセッションは残る）</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="04-decomposition.html"><small>← 前へ</small>1.6 タスク分解</a>
+    <a class="next" href="06-quiz.html"><small>次へ →</small>分野1 確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+function decide() {
+  const a = document.querySelector('input[name=w1]:checked'), b = document.querySelector('input[name=w2]:checked');
+  const box = document.getElementById('w-ans');
+  if (!a || !b) { box.className = 'ans'; box.textContent = '両方の質問に答えてください。'; return; }
+  let cls, html;
+  if (b.value === 'many') {
+    cls = 'fresh';
+    html = '<b>サマリーを入れて新しいセッションを始める。</b>履歴のツール結果の多くが古いため。' + (a.value === 'y' ? ' その新しいセッションで土台の分析をした後に、<code>fork_session</code> で案ごとに分けます。' : '');
+  } else if (a.value === 'y') {
+    cls = 'fork';
+    html = '<b><code>fork_session</code>（CLI は <code>--fork-session</code> や <code>/branch</code>）で分岐する。</b>元のセッションは残り、案ごとに独立して進められます。' + (b.value === 'few' ? ' 分岐の前に、変わったファイルを伝えて土台を更新しておきます。' : '');
+  } else {
+    cls = 'resume';
+    html = '<b>名前で再開する（<code>claude --resume &lt;名前&gt;</code>）。</b>' + (b.value === 'few' ? '再開したら、<strong>変わったファイルと変更内容を具体的に伝え</strong>、そこだけ読み直させます。' : '以前のコンテキストがそのまま使えます。');
+  }
+  box.className = 'ans ' + cls; box.innerHTML = html;
+}
+document.querySelectorAll('.wiz input').forEach(i => i.addEventListener('change', decide));
+</script>
+</body>
+</html>

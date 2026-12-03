@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>障害モードの診断 | CCDV-F 新試験 分野4</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 2.6; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--blue) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--blue); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  /* 4つの層 */
+  .layers4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+  .layers4 div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; overflow-wrap: anywhere; }
+  .layers4 b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  .layers4 code { white-space: normal; overflow-wrap: anywhere; }
+  .layers4 .l1 { border-top: 4px solid var(--violet); } .layers4 .l2 { border-top: 4px solid var(--amber); }
+  .layers4 .l3 { border-top: 4px solid var(--blue); } .layers4 .l4 { border-top: 4px solid var(--green); }
+  @media (max-width: 760px) { .layers4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* 診断ツリー */
+  .tree { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+  .tree .path { font-size: 12.5px; color: var(--ink-3); margin-bottom: 8px; min-height: 1.4em; }
+  .tree .ask { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  .tree .ans { display: grid; gap: 8px; }
+  .tree .ans button { text-align: left; font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .tree .ans button:hover { border-color: var(--blue); }
+  .tree .leaf { border-radius: 12px; padding: 12px 16px; background: var(--green-soft); font-size: 14.5px; }
+  .tree .leaf b.k { color: var(--green); display: block; margin-bottom: 4px; }
+  .tree .back { margin-top: 12px; font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+
+  /* トレース */
+  .trace { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .span { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; align-items: center; font-size: 13px; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+  .span:hover { background: var(--surface-2); }
+  .span.sel { background: var(--blue-soft); }
+  .span .nm { font-family: var(--mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .span .bar { position: relative; height: 14px; }
+  .span .bar i { position: absolute; top: 0; height: 14px; border-radius: 4px; }
+  .detail { margin-top: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); padding: 10px 14px; font-size: 13.5px; min-height: 3em; }
+  .guess { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .guess button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .guess button.ok { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .guess button.ng { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+  @media (max-width: 640px) { .span { grid-template-columns: 1fr; } }
+  /* 新試験版で追加した部品 */
+  .layers4 > div { min-width: 0; overflow-wrap: anywhere; }
+  .modes6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 14px 0; }
+  .modes6 .card { padding: 14px 16px; }
+  .modes6 .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .modes6 .card dl { margin: 0; font-size: 13.5px; display: grid; grid-template-columns: 62px 1fr; gap: 4px 8px; }
+  .modes6 .card dt { color: var(--ink-3); font-weight: 700; }
+  .modes6 .card dd { margin: 0; }
+  .fm { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .fm .obs { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; margin: 8px 0 10px; line-height: 1.7; }
+  .fm .opts5 { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fm .opts5 button { font: inherit; font-size: 13.5px; padding: 7px 13px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .fm .opts5 button.ok { border-color: var(--green); background: var(--green-soft); }
+  .fm .opts5 button.ng { border-color: var(--red); background: var(--red-soft); }
+  .fm .ffb2 { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .fm .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+  .fm .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野4</a> / 障害モードの診断</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-eval.html">評価の設計</a>
+  <a class="active" href="02-diagnosis.html">障害モードの診断</a>
+  <div class="toc">
+    <a href="#modes">6つの障害モード</a>
+    <a href="#fmlab">障害モードを当てる練習</a>
+    <a href="#types">症状が起きる層</a>
+    <a href="#trace">トレース分析</a>
+    <a href="#tracelab">トレースを読む練習</a>
+    <a href="#isolate">統合レイヤーかモデルか</a>
+    <a href="#recover">復旧戦略を選ぶ</a>
+    <a href="#tree">診断ツリー</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 4-2 ・ 分野4（10%）</div>
+  <h1>障害モードの診断</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイド（v1.1）の定義</span>
+    <p>トレースの抜粋または再現結果を分析し、ハルシネーション、拒否、行動不足、コンテキストの喪失、フォーマットのドリフト、一貫性のない出力などの障害モードを特定すること。その原因が統合レイヤーにあるのかモデルの出力にあるのかを切り分け、症状ではなく原因に対処する回復策を選択すること。</p>
+    <p class="muted" style="margin-bottom:0">英語: Failure-Mode Diagnosis ／ 旧 v1.0 の分野4「デバッグとエラー処理」（2.6%）のうち、トレース分析と「統合レイヤーかモデル出力か」の切り分けが続く部分。<span class="tag-up">重み増</span> <strong>障害モードの型</strong>（6つ）と「<strong>症状ではなく原因に</strong>対処する」が明記された。<span class="tag-moved">移動</span> API のエラーの種類と再試行は<a href="../domain2/04-resilience.html">分野2 2-4</a>へ移った。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>トレースや再現結果から、<strong>どの障害モードか</strong>を名前で当てる。</li>
+      <li>原因が<strong>統合レイヤー</strong>（アプリが送ったもの・受け取った後の処理）か<strong>モデルの出力</strong>かを、生のリクエストと応答で切り分ける。</li>
+      <li>症状を隠す対策（再試行を増やす、モデルを大きくする、「正確に」と書く）ではなく、<strong>原因に効く回復策</strong>を選ぶ。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 旧版ノート（2026-11-16）の内容を引き継ぎ、障害モードの型を補いました。</p>
+
+  <h2 id="modes"><span class="num">01</span>6つの障害モード <span class="tag-up">重み増</span></h2>
+  <p>改訂版ガイドが例として挙げる6つです。どれも「<strong>見えている症状</strong>」と「<strong>疑う層</strong>」と「<strong>原因に効く手</strong>」をセットで覚えます（公式ドキュメントの各ページをもとにした整理）。</p>
+  <div class="modes6">
+    <div class="card" style="border-top:4px solid var(--red)"><h3>ハルシネーション</h3><dl>
+      <dt>症状</dt><dd>根拠のない事実・数字・引用を自信たっぷりに書く</dd>
+      <dt>層</dt><dd>まず統合: 必要な文書やツール結果が<strong>本当に入力に入っていたか</strong>。入っていたのに作ったならモデル側</dd>
+      <dt>原因に</dt><dd>「分からない」と言ってよいと伝える、先に引用を抜き出させる、出典を付けさせ裏付けのない主張は消させる、提供した文書だけを使わせる</dd></dl></div>
+    <div class="card" style="border-top:4px solid var(--violet)"><h3>拒否</h3><dl>
+      <dt>症状</dt><dd><code>stop_reason: "refusal"</code>（HTTP 200）。または正当な依頼に「できません」</dd>
+      <dt>層</dt><dd>統合: 拒否を HTTP エラーのように再試行していないか。モデル: どんな入力で起きるか</dd>
+      <dt>原因に</dt><dd><code>stop_details</code> を確認。正当な依頼なら文脈を補う、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>のモデルで再試行。構造化出力で推論の書き出しを求めると拒否されうるので短い説明にする</dd></dl></div>
+    <div class="card" style="border-top:4px solid var(--amber)"><h3>行動不足（under-acting） <span class="tag-new">NEW</span></h3><dl>
+      <dt>症状</dt><dd>実行を頼んだのに提案だけで終わる、ツールを呼ばずに推測で答える、途中で止まる</dd>
+      <dt>層</dt><dd>統合: 権限で<strong>ツールが拒否</strong>されていないか（<code>-p</code> は承認する人がいない）、ターン数の上限。モデル: 指示があいまい</dd>
+      <dt>原因に</dt><dd>「提案」ではなく「変更して」と明示（既定で実行させる指示）、ツールの説明に「いつ使うか」、必要なツールを事前承認</dd></dl></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><h3>コンテキストの喪失</h3><dl>
+      <dt>症状</dt><dd>前に伝えた制約や事実を忘れる、聞き返す</dd>
+      <dt>層</dt><dd>統合: アプリが履歴を切り詰めた、サブエージェントに渡していない、コンパクションで要約された</dd>
+      <dt>原因に</dt><dd>恒久のルールは CLAUDE.md やシステムプロンプトへ、履歴の管理（コンパクション）、委任のプロンプトに必要な情報を書く、メモリ</dd></dl></div>
+    <div class="card" style="border-top:4px solid var(--green)"><h3>フォーマットのドリフト</h3><dl>
+      <dt>症状</dt><dd>長く使ううちに出力の形が崩れる、JSON のパースに失敗する</dd>
+      <dt>層</dt><dd>統合: <code>max_tokens</code> で切れていないか（<code>stop_reason</code>）。モデル: 形を保証していない</dd>
+      <dt>原因に</dt><dd>構造化出力（JSON outputs・strict tool use）、例で形を示す、受け取る側で検証して防御的にパース</dd></dl></div>
+    <div class="card" style="border-top:4px solid var(--ink-3)"><h3>一貫性のない出力</h3><dl>
+      <dt>症状</dt><dd>同じ入力なのに、答えや分類が呼び出しごとに変わる</dd>
+      <dt>層</dt><dd>多くはモデルの非決定性。統合: 毎回違う文脈（検索結果の順番など）を送っていないか</dd>
+      <dt>原因に</dt><dd>出力形式の厳密な指定、例、構造化出力、検索で同じ根拠を渡す。評価は pass^k で。temperature は現行のモデルでは使えず、0 でも完全には決定的にならない</dd></dl></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（default_to_action）・ <a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a>（Tool calls denied in claude -p）・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency">Increase output consistency</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>（2026-11-18 確認）。「行動不足」は改訂版ガイドの用語で、公式ドキュメントでは「提案だけで実装しない」「ツールの呼び出し不足（undertriggering）」として説明されています。</p>
+
+  <h2 id="fmlab"><span class="num">02</span>🔍 障害モードを当てる（練習）</h2>
+  <p>観察された記録（架空・簡略化）を読んで、障害モードを選んでください。答えると、疑う層と原因に効く手が出ます。</p>
+  <div class="fm" id="fm-demo">
+    <div id="fm-desc"></div>
+    <div class="obs" id="fm-obs"></div>
+    <div class="opts5" id="fm-opts"></div>
+    <div class="ffb2" id="fm-fb"></div>
+    <div class="nav"><span id="fm-prog"></span><button id="fm-next">次へ ▶</button></div>
+  </div>
+
+<h2 id="types"><span class="num">03</span>エラーの種類を特定する</h2>
+  <p>Claude アプリの「おかしい」は、起きる<strong>層</strong>で4つに分けると整理しやすくなります（この4分類は学習用の整理で、公式の用語ではありません）。</p>
+  <div class="layers4">
+    <div class="l1"><b>① HTTP のエラー</b>API がリクエストを受け付けない・処理できない。<code>400</code>・<code>401</code>・<code>429</code>・<code>500</code>・<code>529</code> など。</div>
+    <div class="l2"><b>② 正常な応答だが未完了</b>HTTP 200 でも <code>stop_reason</code> が <code>max_tokens</code>・<code>refusal</code>・<code>pause_turn</code>・<code>model_context_window_exceeded</code>。</div>
+    <div class="l3"><b>③ ツール・統合の失敗</b>ツールの実行エラー、<code>tool_result</code> の返し方の誤り、パースの失敗、SDK・CLI のプロセスのエラー。</div>
+    <div class="l4"><b>④ モデル出力の品質</b>違うツールを選ぶ、存在しない引数を作る、事実と違う内容（ハルシネーション）、指示に従わない。</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>手がかり</th><th>どの層か</th><th>例</th></tr>
+    <tr><td>HTTP ステータスと <code>error.type</code></td><td>①</td><td><code>rate_limit_error</code>（429）、<code>overloaded_error</code>（529）、<code>invalid_request_error</code>（400）、<code>timeout_error</code>（504）</td></tr>
+    <tr><td><code>stop_reason</code></td><td>②</td><td><code>max_tokens</code> で JSON が途中で切れている</td></tr>
+    <tr><td>API のエラーメッセージ</td><td>③</td><td><code>tool_use ids were found without tool_result blocks immediately after</code>（<code>tool_result</code> が足りない・先頭にない）</td></tr>
+    <tr><td>Agent SDK の結果の <code>subtype</code></td><td>②③</td><td><code>error_max_turns</code>、<code>error_max_budget_usd</code>、<code>error_during_execution</code>、<code>error_max_structured_output_retries</code></td></tr>
+    <tr><td>ツールの選び方・引数</td><td>④</td><td>ツール A を呼んでほしいのに B を呼ぶ → 説明の曖昧さ</td></tr>
+  </table></div>
+  <ul>
+    <li>API のエラーは常に JSON で、<code>type</code> と <code>message</code> を持つ。すべての応答に <strong><code>request-id</code></strong> ヘッダー（エラーの本文では <code>request_id</code>）があり、<strong>ログに残しておくとサポートへの問い合わせに使える</strong>。Python / TypeScript の SDK では <code>_request_id</code>。</li>
+    <li>HTTP のエラーの一覧と再試行の判断フローは<a href="../domain2/04-resilience.html#errors">分野2: エラーの種類と再試行</a>、<code>stop_reason</code> の7種類は<a href="../domain2/01-api.html#stop">分野2: stop_reason</a>にまとめています。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use">Troubleshooting tool use</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a>（Handle the result）</p>
+
+<h2 id="trace"><span class="num">04</span>トレース分析</h2>
+  <p class="muted">スパン・トレースという言葉に慣れていなければ、先に <a href="../../../ccdv-p/domain3/01-telemetry.html#what-span">コラム「スパンとは」</a>（CCDV-P 3-1）を読むと分かりやすくなります。</p>
+  <p><strong>トレース（transcript・trajectory とも）</strong>は、1回の実行の完全な記録です。出力、ツール呼び出し、推論、途中の結果が入ります。エージェントは実行のたびに判断が変わる（非決定的）ため、「なぜ失敗したか」は最終結果だけでは分かりません。</p>
+  <ul>
+    <li>公式の Research システムでは、ユーザーの「当たり前の情報が見つからない」という報告の原因（悪い検索語？悪い情報源？ツールの失敗？）が、<strong>本番の完全なトレース</strong>を入れて初めて分かった。会話の中身を見ずに、判断のパターンや連携の構造を監視してプライバシーを守った。</li>
+    <li>評価の記事は<strong>「トランスクリプトを読め」</strong>と繰り返す。失敗したとき、エージェントが本当に間違えたのか、<strong>採点（grader）が正しい解を不合格にした</strong>のかは、トランスクリプトを読まないと分からない。</li>
+  </ul>
+  <h3>トレースを取る方法</h3>
+  <div class="table-wrap"><table>
+    <tr><th>対象</th><th>方法</th></tr>
+    <tr><td>Agent SDK / Claude Code</td><td><strong>OpenTelemetry</strong>で<span class="term" tabindex="0" data-tip="時系列で集める数値の指標（リクエスト数、エラー率、レイテンシなど）">メトリクス</span>・ログイベント・トレースを送る（<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>＋エクスポーター。トレースはベータで <code>CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1</code>）。スパンは <code>claude_code.interaction</code>（1ターン）の下に <code>llm_request</code>（モデル・<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>・トークン）と <code>tool</code>。サブエージェントのスパンは親の <code>tool</code> の下に入れ子になる</td></tr>
+    <tr><td>同上（中身まで見る）</td><td>既定ではプロンプトやツールの中身は送らない。必要なら <code>OTEL_LOG_USER_PROMPTS</code>・<code>OTEL_LOG_TOOL_DETAILS</code>・<code>OTEL_LOG_TOOL_CONTENT</code>・<code>OTEL_LOG_RAW_API_BODIES</code> で明示的に有効にする（機密データに注意）</td></tr>
+    <tr><td>Claude Code の対話</td><td><code>--debug</code>（カテゴリで絞れる）、<code>/debug</code>、<code>/doctor</code>・<code>claude doctor</code>（インストールと設定の診断）</td></tr>
+    <tr><td>Claude API</td><td><code>request-id</code> を記録。Claude API・Managed Agents 向けの OpenTelemetry もある（ベータ）</td></tr>
+    <tr><td>Managed Agents</td><td>セッションのイベント履歴を取得して確認できる（サーバー側に保存）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/observability">Observability with OpenTelemetry</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry for the Claude API</a> ・ <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a> ・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">Multi-agent research system</a> ・ <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a></p>
+
+<h2 id="tracelab"><span class="num">05</span>🔍 トレースを読む練習</h2>
+  <p>「顧客の注文状況を答えるエージェントが、ときどき『注文が見つかりません』と答える」という報告がありました。下は失敗した1回のトレース（学習用に作った架空の例）です。スパンをクリックして中身を見て、<strong>原因の層</strong>を当ててください。</p>
+  <div class="trace">
+    <div id="spans"></div>
+    <div class="detail" id="sdetail">スパンをクリックすると、記録された中身が出ます。</div>
+    <div class="guess" id="guess"></div>
+    <div class="detail" id="gfb" style="display:none"></div>
+  </div>
+
+<h2 id="isolate"><span class="num">06</span>統合レイヤーかモデルか</h2>
+  <p>切り分けの基本は、<strong>アプリが送ったリクエストと、API から返った生の応答を見る</strong>ことです。そこを境に、前（アプリ側）か後ろ（モデル側）かが分かります（この手順は一般的なデバッグの考え方を整理したもの <span class="pill">一般知識</span>）。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--amber)"><span class="pill amber">統合レイヤーが原因</span><p style="margin:8px 0 4px;font-size:14px"><strong>生の応答は正しいのに</strong>、画面やシステムでは間違っている。</p><ul style="font-size:13.5px;margin:0"><li>ストリーミングの組み立て・パースの誤り</li><li><code>stop_reason</code> を見ずに途中の出力を使った</li><li><code>tool_result</code> を返していない・順番が違う</li><li>ツールが古い・空のデータを返した、タイムアウト</li><li>テンプレートで変数が入っていない、システムプロンプトが送られていない</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">モデル出力が原因</span><p style="margin:8px 0 4px;font-size:14px"><strong>正しい入力を送っているのに</strong>、生の応答そのものが期待と違う。</p><ul style="font-size:13.5px;margin:0"><li>説明が曖昧で違うツールを選ぶ → 説明を「いつ使うか」で書き分ける</li><li>存在しない引数 → <code>strict: true</code>、<code>input_examples</code></li><li>根拠のない内容 → 「分からない」と言ってよいと伝える、引用させる</li><li>形式がぶれる → 例、structured outputs</li></ul></div>
+  </div>
+  <ol>
+    <li><strong>再現する</strong>: 同じリクエスト（system・messages・tools・パラメータ）を、アプリを通さず API に直接送る。</li>
+    <li><strong>入力を確かめる</strong>: 期待した文脈（ツールの結果、取得した文書）が本当に入っているか。入っていなければ統合レイヤー。</li>
+    <li><strong>生の出力を確かめる</strong>: 応答の中身と <code>stop_reason</code>。正しければ、その後の処理（統合レイヤー）を疑う。</li>
+    <li><strong>モデル側なら</strong>: プロンプト・ツールの説明・例を直し、<strong>評価セットで</strong>直ったか、ほかが壊れていないかを確かめる。非決定的なので<strong>1回の成功で判断しない</strong>。</li>
+  </ol>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「たまに JSON のパースに失敗する」→ まず <code>stop_reason</code> を確認（<code>max_tokens</code> で切れていないか）。モデルを替える前に、統合レイヤーの扱いを疑う。</li>
+      <li>「エラーが返ってくる」→ 4xx か 5xx・429 かで、<strong>直す</strong>か<strong>待って再試行</strong>かが決まる。</li>
+      <li>「エージェントが期待と違う動きをする」→ 最終結果ではなく<strong>トレース</strong>（どのツールを、どんな引数で、何が返ったか）を見る。</li>
+      <li>「プロンプトを直したら直った」は1回の試行では言えない。<strong>複数回・評価セット</strong>で確かめる。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use">Troubleshooting tool use</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（request-id）</p>
+
+<h2 id="recover"><span class="num">07</span>復旧戦略を選ぶ</h2>
+  <div class="table-wrap"><table>
+    <tr><th>状況</th><th>戦略</th><th>やってはいけないこと</th></tr>
+    <tr><td>429・500・529（一時的）</td><td><code>retry-after</code> に従い、<strong>指数<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>＋ゆらぎ</strong>（<span class="term" tabindex="0" data-tip="再試行の待ち時間にわざと入れる、ばらばらの揺らぎ。多くのクライアントが同じ瞬間に再試行して集中するのを防ぐ">ジッター</span>。待ち時間にランダムな幅を足して、一斉の再送を避ける）で再試行。SDK は既定で自動再試行する</td><td>すぐに連打する（悪化する）</td></tr>
+    <tr><td>400・401・403・413（リクエストの問題）</td><td><strong>リクエストを直す</strong>（形式・キー・権限・サイズ）</td><td>同じものを再試行する（何度でも失敗する）</td></tr>
+    <tr><td>429 でも月の支出上限に達した</td><td>上限を見直す（待っても回復しない）</td><td>再試行を続ける</td></tr>
+    <tr><td><code>max_tokens</code> で切れた</td><td><code>max_tokens</code> を上げる、または続きを生成させる。使う前に必ず <code>stop_reason</code> を確認</td><td>途中で切れた JSON をそのままパースする</td></tr>
+    <tr><td><code>refusal</code></td><td><code>stop_details</code> を確認し、必要ならフォールバックのモデルで再試行</td><td>同じ入力で何度も送る</td></tr>
+    <tr><td>ツールの実行が失敗した</td><td>エラーの内容を <code>tool_result</code> に入れ <strong><code>is_error: true</code></strong> で返し、Claude に別の手を考えさせる</td><td>エラーを握りつぶして空の結果を返す、ループごと落とす</td></tr>
+    <tr><td>長時間のエージェントが途中で失敗</td><td><strong>失敗した地点から再開</strong>できるようにする（チェックポイント、セッションの再開）。再試行のロジックなど決定論的な安全策と組み合わせる</td><td>毎回最初からやり直す（高く、ユーザーも困る）</td></tr>
+    <tr><td>エージェントが止まらない・使いすぎる</td><td><code>max_turns</code>・<code>max_budget_usd</code> などの上限、停止条件</td><td>上限なしで本番に出す</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ モデルの賢さも復旧に使える</span>
+    <p>Anthropic の Research システムでは、ツールが失敗していることをエージェントに伝えて<strong>自分で適応させる</strong>と驚くほどうまくいった、とされています。リトライや定期的なチェックポイントのような<strong>決定論的な安全策</strong>と組み合わせるのがポイントです。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a>（is_error）・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>（Production reliability）</p>
+
+<h2 id="tree"><span class="num">08</span>🧭 診断ツリー</h2>
+  <p>症状を選んで質問に答えていくと、疑うべき原因と対策にたどり着きます（学習用の簡略版）。</p>
+  <div class="tree">
+    <div class="path" id="tpath"></div>
+    <div id="tbody"></div>
+  </div>
+
+
+  <nav class="pager">
+    <a href="01-eval.html"><small>← 前へ</small>評価の設計</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- トレースの練習（架空の例） ----
+const SP = [
+  { n: 'claude_code.interaction', d: 0, s: 0, w: 100, c: 'var(--violet)', t: '1ターン全体。ユーザーの入力「注文 A-1029 の状況は？」' },
+  { n: 'llm_request #1', d: 1, s: 2, w: 18, c: 'var(--blue)', t: 'モデル: Sonnet。出力: <code>get_order({"order_id": "A-1029"})</code> を呼ぶ。stop_reason: tool_use。注文番号は入力どおり正しい。' },
+  { n: 'tool: get_order', d: 1, s: 22, w: 56, c: 'var(--amber)', t: '実行時間 30.0 秒。社内 API がタイムアウト。<b>アプリのツール実装は例外を握りつぶし、<code>{"orders": []}</code>（空の結果）を is_error なしで返した。</b>' },
+  { n: 'llm_request #2', d: 1, s: 80, w: 16, c: 'var(--blue)', t: '入力のツール結果は空の配列。出力: 「注文が見つかりませんでした」。stop_reason: end_turn。<b>与えられた結果に対しては妥当な答え。</b>' },
+];
+const spans = document.getElementById('spans');
+spans.innerHTML = SP.map((p, i) => `<div class="span" data-i="${i}"><span class="nm" style="padding-left:${p.d * 16}px">${p.n}</span><span class="bar"><i style="left:${p.s}%;width:${p.w}%;background:${p.c}"></i></span></div>`).join('');
+spans.querySelectorAll('.span').forEach(el => el.onclick = () => {
+  spans.querySelectorAll('.span').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+  document.getElementById('sdetail').innerHTML = SP[+el.dataset.i].t;
+});
+const G = [
+  ['モデルが注文番号を読み違えた', false, 'llm_request #1 を見ると、注文番号は入力どおり正しく渡しています。'],
+  ['モデルのハルシネーション', false, 'llm_request #2 は、空の結果に対して妥当な答えを返しています。モデルは与えられた情報どおりに動いています。'],
+  ['統合レイヤー（ツールの実装がエラーを空の結果にすり替えた）', true, '正解です。原因は tool スパンです。タイムアウトを空の結果として返したため、モデルは「見つからない」と答えるしかありませんでした。エラーは is_error: true で内容とともに返し、再試行やユーザーへの案内ができるようにします。モデルを替えても直りません。'],
+  ['API のレート制限（429）', false, 'llm_request はどちらも正常に終わっています。HTTP のエラーは記録されていません。'],
+];
+const guess = document.getElementById('guess'), gfb = document.getElementById('gfb');
+guess.innerHTML = '<span class="muted" style="width:100%">原因はどれ？</span>' + G.map((g, i) => `<button data-i="${i}">${g[0]}</button>`).join('');
+guess.querySelectorAll('button').forEach(b => b.onclick = () => {
+  const g = G[+b.dataset.i];
+  guess.querySelectorAll('button').forEach(x => x.classList.remove('ok', 'ng'));
+  b.classList.add(g[1] ? 'ok' : 'ng');
+  gfb.style.display = 'block'; gfb.innerHTML = (g[1] ? '<b style="color:var(--green)">✓ </b>' : '<b style="color:var(--red)">✕ </b>') + g[2];
+});
+
+// ---- 診断ツリー ----
+const T = {
+  start: { q: 'どんな症状ですか？', a: [['HTTP のエラーが返ってくる', 'http'], ['応答は返るが、内容が途中で切れている・使えない', 'cut'], ['エージェントが期待と違うツールを使う・違う動きをする', 'agent'], ['画面の表示が、API の応答と違うように見える', 'ui']] },
+  http: { q: 'ステータスコードは？', a: [['400 / 401 / 403 / 413', 'L_4xx'], ['429', 'q429'], ['500 / 529 / 504', 'L_5xx']] },
+  q429: { q: 'retry-after ヘッダーは付いていますか？', a: [['付いている', 'L_429'], ['付いていない（支出上限の可能性）', 'L_cap']] },
+  cut: { q: 'stop_reason は？', a: [['max_tokens', 'L_max'], ['refusal', 'L_ref'], ['pause_turn', 'L_pause'], ['end_turn なのに JSON が壊れている', 'L_json']] },
+  agent: { q: 'トレースを見ると、ツールに渡した結果は正しいですか？', a: [['ツールの結果が空・エラー・古い', 'L_tool'], ['結果は正しいのに、選ぶツールや引数がおかしい', 'L_desc'], ['ツールを延々と呼び続けて止まらない', 'L_loop']] },
+  ui: { q: '生の応答（request-id で特定）と画面を比べると？', a: [['生の応答は正しい', 'L_int'], ['生の応答そのものが間違っている', 'L_model']] },
+  L_4xx: { k: 'リクエストの問題', r: 'リクエストを直します（形式・API キー・権限・サイズ）。何度再試行しても同じ結果です。エラーの <code>message</code> と <code>request_id</code> を確認しましょう。' },
+  L_429: { k: 'レート制限', r: '<code>retry-after</code> に従い、指数バックオフ＋ゆらぎで再試行。続くなら同時に送る数を抑える、キャッシュを使う、急がないならバッチに。' },
+  L_cap: { k: '支出の上限', r: '待っても回復しません。Console で上限やティアを見直します。' },
+  L_5xx: { k: 'サーバー側の一時的な問題', r: '指数バックオフで再試行（SDK は既定で自動再試行）。続く場合は request-id を添えて問い合わせ。' },
+  L_max: { k: '出力の上限で切れた', r: '<code>max_tokens</code> を上げる、または続きを生成させる。途中の出力を完成品として扱わない。' },
+  L_ref: { k: '拒否', r: '<code>stop_details</code> を確認。入力が正当なら、フォールバックのモデルで再試行する設計に。' },
+  L_pause: { k: 'サーバーツールのループが上限', r: '応答をそのまま会話に含めて送り返し、続きを処理させます。' },
+  L_json: { k: '出力の形式がぶれる', r: 'structured outputs や strict なツールで形式を保証し、受け取る側でも防御的にパースします。' },
+  L_tool: { k: '統合レイヤー（ツール）', r: 'ツールの実装・外部 API を直します。失敗は <code>is_error: true</code> と内容で返し、Claude が適応できるようにします。' },
+  L_desc: { k: 'モデル出力（ツールの選び方）', r: 'ツールの説明を「何をするか」だけでなく「いつ使うか」で書き分ける。名前の重複を確認。引数の誤りには <code>strict: true</code> や <code>input_examples</code>。直したら評価で確かめる。' },
+  L_loop: { k: '停止条件の不足', r: '<code>max_turns</code>・予算の上限を設定。ツールの結果が進み具合を示しているか（同じ失敗を返していないか）も確認します。' },
+  L_int: { k: '統合レイヤー', r: 'ストリーミングの組み立て・パース・表示の処理を疑います。モデルやプロンプトを変えても直りません。' },
+  L_model: { k: 'モデル出力', r: '送った入力（文脈・ツールの結果）が正しいことを確かめたうえで、プロンプト・例・ツールの説明を改善し、評価セットで確かめます。' },
+};
+let hist = ['start'];
+function draw() {
+  const id = hist[hist.length - 1], n = T[id];
+  document.getElementById('tpath').textContent = hist.length > 1 ? '経路: ' + hist.map(h => T[h].q ? T[h].q.replace('？', '') : T[h].k).join(' → ') : '';
+  const body = document.getElementById('tbody');
+  if (n.q) body.innerHTML = `<p class="ask">${n.q}</p><div class="ans">${n.a.map(([t, to]) => `<button data-to="${to}">${t}</button>`).join('')}</div>`;
+  else body.innerHTML = `<div class="leaf"><b class="k">疑うべき原因: ${n.k}</b>${n.r}</div>`;
+  if (hist.length > 1) body.innerHTML += '<button class="back" id="tback">← ひとつ戻る</button> <button class="back" id="treset">最初から</button>';
+  body.querySelectorAll('.ans button').forEach(b => b.onclick = () => { hist.push(b.dataset.to); draw(); });
+  const bk = document.getElementById('tback'); if (bk) bk.onclick = () => { hist.pop(); draw(); };
+  const rs = document.getElementById('treset'); if (rs) rs.onclick = () => { hist = ['start']; draw(); };
+}
+draw();
+// ---- 障害モードを当てる（自作） ----
+const FMODES = ['ハルシネーション', '拒否', '行動不足', 'コンテキストの喪失', 'フォーマットのドリフト', '一貫性のない出力'];
+const FMC = [
+  { d: '社内規程の質問に答えるボット。利用者から「規程にない手当の金額を答えた」と報告。', obs: 'retrieval: 0 件ヒット（検索インデックスの更新が失敗していた）\nmessages[user]: 出張手当の上限は？\nassistant: 「出張手当の上限は1日 8,000 円です。」 stop_reason: end_turn',
+    a: 0, e: '<b>ハルシネーション</b>。ただし原因は統合レイヤーです。検索が 0 件で、モデルには根拠が渡っていませんでした。インデックスの更新を直し、根拠がないときは「規程に記載がない」と答えるよう指示します（「正確に答えて」と書くだけでは直りません）。' },
+  { d: 'CI で動くコーディングエージェントに「失敗しているテストを直して」と頼んだが、修正案の説明だけを返して終わった。', obs: '$ claude -p "失敗しているテストを直して"\nassistant: tool_use Edit(src/auth.ts) → 拒否（承認が必要。-p では確認できない）\nassistant: 「次のように修正すると直ります: ...」\nresult: success',
+    a: 2, e: '<b>行動不足</b>。原因は統合レイヤー（権限）です。-p には承認する人がいないので、Edit が拒否されました。<code>--allowedTools</code> で必要なツールを事前承認するか、適切な権限モードを選びます。' },
+  { d: '請求データを JSON で返す処理。月末の長い明細のときだけパースに失敗する。', obs: 'output: {"items": [{"sku": "A-1", "amount": 1200}, {"sku": "A-2", "amou\nstop_reason: max_tokens',
+    a: 4, e: '<b>フォーマットのドリフト</b>（形が崩れる）。原因は統合レイヤーです。max_tokens で途中で切れていました。stop_reason を確認し、上限を上げるか分割します。構造化出力でも、上限切れは検出が必要です。' },
+  { d: '同じ問い合わせ文を3回送ると、「請求」「技術」「請求」と分類が揺れる。', obs: 'run1: {"category": "billing"}\nrun2: {"category": "technical"}\nrun3: {"category": "billing"}\n（入力・システムプロンプトは同一。境界があいまいなカテゴリの定義）',
+    a: 5, e: '<b>一貫性のない出力</b>。入力は同じなので、モデル側の非決定性とカテゴリ定義のあいまいさが原因です。定義をはっきりさせ、境界のケースの例を示し、構造化出力で選択肢を固定します。評価は複数回の試行（pass^k）で確かめます。' },
+  { d: '1日がかりのセッションで、朝に伝えた「API のバージョンは v2 を使う」を午後に無視して v1 で実装した。', obs: '[09:10] user: 新しいコードは必ず API v2 を使って\n…（数百回のツール呼び出し）\n[14:02] system: compact_boundary\n[16:30] assistant: Edit(client.ts) — import { v1 } from "./api"',
+    a: 3, e: '<b>コンテキストの喪失</b>。自動コンパクションで序盤の指示が要約に残りませんでした。ずっと守らせる決まりは CLAUDE.md へ置きます。' },
+  { d: '医療情報の要約機能。正当な依頼なのに、ときどき応答が空に近い。', obs: 'HTTP 200\nstop_reason: refusal\nstop_details: {...}\n（アプリは 200 なので本文をそのまま表示していた）',
+    a: 1, e: '<b>拒否</b>。HTTP 200 でも stop_reason が refusal です。stop_details を確認し、正当な依頼なら文脈を補うか、フォールバックのモデルで処理する設計にします。アプリは stop_reason を見て表示を分けます。' },
+];
+let mi = 0, mdone = false, mscore = 0;
+function fmShow() {
+  const k = FMC[mi]; mdone = false;
+  document.getElementById('fm-desc').innerHTML = `<b>ケース ${mi + 1}：</b>${k.d}`;
+  document.getElementById('fm-obs').textContent = k.obs;
+  const box = document.getElementById('fm-opts');
+  box.innerHTML = FMODES.map((m, j) => `<button data-j="${j}">${m}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (mdone) return; mdone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) mscore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('fm-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('fm-prog').textContent = `${mi + 1} / ${FMC.length} ・ 正解 ${mscore}`;
+  });
+  document.getElementById('fm-fb').innerHTML = '';
+  document.getElementById('fm-prog').textContent = `${mi + 1} / ${FMC.length} ・ 正解 ${mscore}`;
+  document.getElementById('fm-next').textContent = mi === FMC.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('fm-next').onclick = () => { if (mi === FMC.length - 1) { mi = 0; mscore = 0; } else mi++; fmShow(); };
+fmShow();
+</script>
+</body>
+</html>

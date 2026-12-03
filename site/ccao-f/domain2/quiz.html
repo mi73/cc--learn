@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCAO-F 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野2</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-accuracy.html">正確さとハルシネーション</a>
+  <a href="02-verify.html">ファクトチェックと人のレビュー</a>
+  <a href="03-audience-format.html">対象者と出力形式</a>
+  <a class="active" href="quiz.html">確認問題 <small>13問</small></a>
+  <div class="toc">
+    <a href="#quiz">問題</a>
+    <a href="#summary">目標ごとの結果</a>
+  </div>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスとリスク <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--red)">QUIZ ・ 分野2 出力の評価と検証</div>
+  <h1>確認問題（オリジナル13問）</h1>
+  <p class="lead">本番と同じ<strong>択一式と複数選択式</strong>。選択肢を選んで「答え合わせ」を押すと、正誤と解説が出ます。</p>
+  <p class="muted">試験問題や対策サイトの問題を写したものではありません。すべてオリジナルです。選択肢の順番は表示のたびに入れ替わります。</p>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>目標ごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低い目標は、ノートの該当ページを読み直しましょう。</p>
+  </section>
+
+  <nav class="pager">
+    <a href="03-audience-format.html"><small>← 前へ</small>対象者と出力形式</a>
+    <a class="next" href="../domain3/index.html"><small>次の分野へ →</small>分野3 製品とモデルの選択</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  acc:    { name: '2-1 正確性と網羅性', page: '01-accuracy.html' },
+  hal:    { name: '2-2 ハルシネーション・不整合・バイアス', page: '01-accuracy.html' },
+  fact:   { name: '2-3 ファクトチェック', page: '02-verify.html' },
+  review: { name: '2-4 人のレビューの判断', page: '02-verify.html' },
+  aud:    { name: '2-5 対象者に合わせる', page: '03-audience-format.html' },
+  fmt:    { name: '2-6 整理と出力形式', page: '03-audience-format.html' },
+};
+const Q = [
+  { s: 'acc', q: '経理担当者が、月次の経費データを5つの観点（総額、部門別の内訳、前月比、上位の費目、特記事項）で要約するよう頼みました。返ってきた要約は読みやすいものの、部門別の内訳が入っていません。要約の抜けを最も直接的に直す対応はどれですか。',
+    o: ['要点は読みやすくまとまっているので、部門別の内訳は自分で補い、要約はそのまま使う。', '依頼した5項目と出力を照合し、抜けている部門別の内訳を追加するよう具体的に頼む。', '数字の誤りも疑われるので、別のモデルに切り替えて5つの観点を最初から頼み直す。', '「もう少し詳しく」と頼み、全体の分量を増やして内訳が自然に入るのを待つ。'],
+    a: [1], e: '書かれていることが正しいかだけでなく、書かれるべきことが揃っているか（網羅性）も評価の対象です。依頼した項目と1つずつ照合すると、抜けを具体的に指摘できます。内訳を自分で補ってそのまま使うと、抜けのある要約を受け入れることになります。別のモデルで最初から頼み直すのは、根拠のない数字の誤りを前提にした重い手です。「もう少し詳しく」では何が足りないかが伝わらず、内訳が入るとは限りません。', l: '#accuracy' },
+  { s: 'acc', multi: true, q: '営業企画の担当者が、Claude の作った四半期の売上分析を部長に渡す前に、内容の正確さを確かめようとしています。正確さの確認として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['表の合計や割合を、元のデータを使って自分で計算し直して確かめる。', '分析に引用された顧客のコメントが、元の記録と同じ文言かを照合する。', '部長が読むことを考え、文章が自然で専門用語の少ない読みやすい文かを確かめる。', 'Claude に「この分析に自信がありますか」と聞き、「はい」なら確認済みとする。'],
+    a: [0, 1], e: '正確性の確認では、数字を元データで検算し、引用を原文と照合します。読みやすさは正確さとは別の問題です。また、Claude が自分で申告する確信度は、正確さの信頼できる指標になりません。', l: '#accuracy' },
+  { s: 'hal', q: '研修担当者が Claude に研修資料の下書きを頼んだところ、「国内企業の73%がこの手法を導入済み（ある研究所の2025年の調査）」という一文が入っていました。担当者はこの調査を渡していません。誤った情報を資料に載せるリスクを最も下げる対応はどれですか。',
+    o: ['研究所の名前と調査年まで具体的に書かれているので、信頼できる情報として使う。', '調査が実在し数字が載っているかを公表資料で確かめ、確かめられなければ削除する。', 'Claude にこの数字の確信度を聞き、「高い」と答えれば根拠があるとみなして残す。', '断定を避けるため、数字を「約7割」とぼかして出典を書かずに残す。'],
+    a: [1], e: '渡していない外部の統計が具体的な名前や数字つきで出てきたら、ハルシネーションの疑いがあります。具体的に見える細部ほど作られることがあるため、一次情報で存在と内容を確かめ、確かめられなければ使いません。ぼかしても、根拠がないことは変わりません。', l: '#hallucination' },
+  { s: 'hal', q: '広報担当者が、ある業界の制度がいつ始まったかを Claude に3回たずねたところ、答えの年が毎回違いました。正しい年を確かめる進め方として最も確実なものはどれですか。',
+    o: ['3回のうち2回出てきた年を、多数決で最も確からしい答えとみなして使う。', '答えが毎回違うのは誤りの疑いのサインと捉え、公的な情報源で確かめる。', '後の回答ほど前の質問を踏まえて考え直しているので、最後の回答を使う。', '質問のしかたが曖昧だったと考え、言い回しを変えて答えがそろうまで聞き続ける。'],
+    a: [1], e: '公式は、同じ依頼を何回か出して比べ、食い違う部分をハルシネーションの手がかりにする方法を紹介しています。多数決や答えがそろうまで聞き続けることは、正しさの確認になりません。一次情報で確かめます。', l: '#hallucination' },
+  { s: 'hal', q: '人事担当者が、エンジニア職の募集文と面接の質問案を Claude に作らせたところ、例に出てくる応募者がすべて男性として書かれていました。公開する文章のバイアスのリスクを最も下げる対応はどれですか。',
+    o: ['実際の応募者に男性が多い職種の傾向を反映しているだけなので、そのまま使う。', 'バイアスの問題と捉え、属性で人を想定しない書き方を指示し、公開前に人が読み直す。', '偏りを打ち消すため、例に出てくる応募者を一律に女性に書き換えるよう指示する。', '募集文は Claude に作らせないことにして、面接の質問案だけを採用して使う。'],
+    a: [1], e: '性別などの属性で人をひとくくりにするのは、固定観念によるバイアスです。属性を想定しない書き方を指示し、最後は人が読み直します。逆の属性に置きかえても、偏りは解消しません。', l: '#bias' },
+  { s: 'fact', q: '総務担当者が、添付した自社の就業規則をもとに休暇の質問に答えさせたところ、回答に一般的な労務の知識が混ざり、自社の規則と違う内容がありました。依頼文には、すでに「正確に答えてください」と書いてありました。回答に一般論が混ざる原因に最も直接的に対処する頼み方はどれですか。',
+    o: ['「正確に、自社の実情に合わせて答えて」と書き加えて、同じ質問を送り直す。', '「添付の規則だけをもとに答え、書かれていなければ『記載なし』と書いて」と指示する。', '規則と一般論のどちらが正しいか比べられるよう、両方を並べて答えさせる。', '就業規則の添付をやめて一般的な労務の知識で答えさせ、自社の規則は人が補う。'],
+    a: [1], e: '渡した資料だけを使うよう指示し、分からないときは分からないと答えてよいと伝えるのが、公式のハルシネーション対策です。資料に根ざした回答になり、確かめやすくもなります。依頼文にすでに「正確に」とあっても一般論が混ざったとおり、同じ言葉を書き加えても、どの資料を根拠にするかが伝わらないので、一般論は混ざり続けます。規則と一般論を並べて答えさせると、自社の規則に沿った回答という目的から外れ、読み手が取り違えやすくなります。添付をやめて一般論で答えさせると、自社と違う内容がかえって増えます。', l: '#factcheck' },
+  { s: 'fact', multi: true, q: '経営企画の担当者が、200ページの調査報告書から重要な数値を Claude に抜き出させたいと考えています。誤りを減らすための頼み方として効果的なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['まず関係する箇所を原文のまま引用させ、その引用だけをもとに答えさせる。', '各主張に根拠のページを付けさせ、裏付けが見つからない主張は削除させる。', '「間違いは許されない」と、正確さを求める強い言葉を依頼文の中で何度も書く。', '200ページは長すぎるので報告書は読ませず、Claude の知識だけで答えさせる。'],
+    a: [0, 1], e: '長い資料では、先に原文を抜き出させると答えが実際の文章に根ざします。主張ごとに出典を付けさせ、裏付けのない主張を取り下げさせると、確かめられる出力になります。強い言葉は誤りを減らす方法として挙げられていません。', l: '#factcheck' },
+  { s: 'fact', q: 'マーケティング担当者が、ウェブ検索を使って競合の料金を調べさせました。回答には出典のリンクが付いています。担当者が1社分のリンク先を開くと、そのページの日付は2年前でした。この情報を社内資料に使う前に、最初にすべきことはどれですか。',
+    o: ['出典のリンクが付いていて根拠をたどれる状態なので、追加の確認はせずに使う。', 'リンク先を開き、料金が本当に載っているか、新しく公式の情報かを確かめる。', 'Research で同じことを調べ直し、2つの結果が一致すれば確認済みとして使う。', '料金の数字は変わりやすいので削り、おおまかな価格帯の比較だけを書く。'],
+    a: [1], e: 'ヘルプセンターは、引用された出典を突き合わせ、重要な判断には信頼できる情報源を使うようすすめています。出典が付いていても、読み違いや古い情報が混ざることがあるので、リンク先で確かめます。1社分のリンク先が2年前のページだったとおり、リンクが付いているだけで確認を省くと、リンク先との食い違いを見逃します。Research で調べ直して結果が一致しても、元の情報源を確かめたことにはなりません。料金を削って価格帯だけにすると、資料に必要な情報が失われます。', l: '#web' },
+  { s: 'review', q: 'ある担当者が、Claude に作らせた4つの出力の確認のしかたを決めようとしています。どれも読み返した時点では明らかな誤りは見つかっておらず、案内文の宛先は全社員の約 300 人です。誤りがあったときのリスクを基準にすると、次の Claude の出力のうち人によるレビューが<strong>最も</strong>必要なものはどれですか。',
+    o: ['全社員に送る、社内の懇親会の日時と会場を知らせる案内文の下書き', '顧客との契約書の解約条項をどう解釈するかについての、顧客への回答文', '自分だけが見る、先週の会議メモを箇条書きに整理し直したもの', '上司に見せる前の、新しい企画のアイデアを30個並べたリスト'],
+    a: [1], e: '人のレビューの重さは、間違えたときの影響で決めます。読み返して誤りが見えなくても、契約の解釈を顧客に伝える文書は、法務とお金にかかわり、社外にも出るため、専門の担当者の確認が必要です。案内文は約 300 人に届きますが社内の連絡で、誤りがあっても訂正を送れば済みます。ほかは影響が小さく、自分で読んで確かめれば足ります。', l: '#review' },
+  { s: 'review', q: '管理職が、部下の人事評価コメントの下書きを Claude に作らせました。下書きには「期限を守らないことが多い」とありましたが、部下の今期の遅れは 12 件中 1 件だけでした。評価される部下への影響を考えて、リスクを最も下げる使い方はどれですか。',
+    o: ['Claude は個人的な感情を持たず公平なので、下書きをそのまま本人に渡す。', '下書きは材料にとどめ、評価者が事実を確かめて自分の判断として直してから使う。', 'コメントとの一貫性を保つため、評価の点数も Claude に決めさせて一緒に提出する。', '人事評価には AI を使うべきではないので、下書きは捨てて一から書く。'],
+    a: [1], e: '人事評価は人に大きく影響する判断なので、人のレビューが必須です。Claude の出力は判断の材料にとどめ、評価者が事実を確かめ、自分の判断として仕上げます。下書きの「期限を守らないことが多い」が実績の 12 件中 1 件と合わなかったとおり、Claude が書いたから正確・公平とは限りません。組織のポリシーで禁止されていない限り、下書きの補助として使うこと自体は可能です。', l: '#review' },
+  { s: 'aud', q: '情報システム部の担当者が、システム障害の報告を役員と現場の担当者の両方に送る必要があります。それぞれの読み手がすぐ使える報告にするという要件を満たす方法はどれですか。',
+    o: ['情報の食い違いを防ぐため、技術的な詳細を漏れなく入れた1つの報告書を全員に送る。', '役員には結論・影響・判断事項を、現場には時刻・手順・連絡先を中心に書き分ける。', '役員向けの短い要約だけを作って現場にも同じものを送り、詳細は口頭で補う。', '両方の読み手を意識するよう指示して一度に書かせ、その出力をそのまま全員に送る。'],
+    a: [1], e: '読み手によって、知りたいこと・使える時間・知っている言葉が違います。役員には判断の材料を、現場にはすぐ動ける情報を、それぞれ合わせて書き分けます。詳細を漏れなく入れた1つの報告書は、役員にとって判断事項が見つけにくくなります。役員向けの要約を現場にも送ると、現場が動くための時刻や手順が足りません。両方を意識させて一度に書かせても、読み手ごとの必要な情報の違いは解消されず、確かめないまま送ることにもなります。', l: '#audience' },
+  { s: 'aud', q: '企画担当者が、提案書の冒頭部分を Claude と作っています。今の版を残したまま、まったく違う切り口の版も試したいと考えています。前回は会話を削除して頼み直したところ、2日後に元の版のほうが良いと上司に言われ、戻せませんでした。今の版を維持したまま、別の切り口を試す方法はどれですか。',
+    o: ['今の会話を削除して新しいチャットを開き、別の切り口で一から頼み直す。', '前のメッセージを編集して、その時点から別の版の会話を作る。', '今の版の上に、違う切り口で書き直した版を上書きするよう続けて頼む。', '2つの版が混ざらないよう、別の切り口は試さずに今の版を直し続ける。'],
+    a: [1], e: 'ヘルプセンターによると、前のメッセージを編集すると、その時点から別の版の会話（とアーティファクト）ができ、前の結果を失わずに違う方向を試せます。2つの版を、決めた観点で比べてから選びます。前回、会話を削除したために元の版へ戻せなかったとおり、一から頼み直すと今の版が失われます。今の版の上に上書きさせても、元の版は残りません。別の切り口を試さずに直し続けると、違う方向を比べるという目的が果たせません。', l: '#compare' },
+  { s: 'fmt', multi: true, q: '出力形式の選び方として適切な組み合わせはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['チームで編集し、あとで社内に共有する提案書 → アーティファクト（Docs など）', '地域別の売上を、別の表計算ツールに取り込んで集計したい → 列名と形式をそろえた表・CSV', 'その場で考えるために出した図を、正式な資料として保管したい → 会話の中のカスタムビジュアルのまま', '「明日の会議は何時から？」への一行の答え → アーティファクト'],
+    a: [0, 1], e: '人に見せる・編集する・あとで使うまとまった成果物はアーティファクト、ほかのツールで使うデータは構造化データが向きます。カスタムビジュアル（会話の中にその場で出る図やグラフ）は既定では保存されないので、残すならアーティファクトなどに保存します。短い答えはインラインで十分です。', l: '#format' },
+];
+
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span><span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+</script>
+</body>
+</html>

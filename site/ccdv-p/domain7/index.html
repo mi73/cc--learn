@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野7 ランタイムガードレールと本番環境のセキュリティ | CCDV-P</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .hero { display: grid; grid-template-columns: 1fr 150px; gap: 24px; align-items: center; }
+  .ring { width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--teal) 0 11%, var(--surface-2) 11% 100%); }
+  .ring > div { width: 108px; height: 108px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; text-align: center; line-height: 1.3; }
+  .ring b { font-size: 26px; } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } .ring { margin: 0 auto; } }
+  .fromf { border: 2px solid var(--teal); border-radius: 16px; padding: 18px 20px; background: color-mix(in srgb, var(--teal) 5%, var(--surface)); margin: 22px 0; }
+  .fromf h2 { margin-top: 0; }
+  .fromf .row { display: grid; grid-template-columns: 1fr 30px 1.3fr; gap: 8px; align-items: center; margin: 8px 0; }
+  .fromf .f, .fromf .p { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.6; }
+  .fromf .f { background: var(--surface-2); color: var(--ink-2); } .fromf .p { background: var(--teal-soft); }
+  .fromf .ar { text-align: center; color: var(--teal); font-weight: 800; }
+  @media (max-width: 640px) { .fromf .row { grid-template-columns: 1fr; } .fromf .ar { display: none; } }
+  .map { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 16px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .tile:hover { border-color: var(--teal); color: var(--ink); }
+  .tile .no { font-size: 12px; font-weight: 800; color: var(--teal); letter-spacing: .08em; }
+  .tile h3 { margin: 4px 0 6px; } .tile p { font-size: 14px; color: var(--ink-2); margin: 0; }
+  .route { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .route a { padding: 8px 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; font-size: 14px; color: var(--ink); }
+  .route a:hover { border-color: var(--teal); } .route span { color: var(--ink-3); }
+  .pairs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .pair { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { display: block; margin-bottom: 4px; } .pair p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / 分野7 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野7</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#fromf">CCDV-F からの発展</a>
+    <a href="#skills">3つのスキル</a>
+    <a href="#route">学習の順番</a>
+    <a href="#core">要点</a>
+  </div>
+  <a href="01-guardrails.html">ランタイムガードレールシステム</a>
+  <a href="02-threats.html">脅威対策と敵対的テスト</a>
+  <a href="03-identity.html">ID・シークレット・監査</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:#0f766e">CCDV-P ・ DOMAIN 7</div>
+      <h1>ランタイムガードレールと本番環境のセキュリティ</h1>
+      <p class="lead">敵対的な入力を読む、ツールを使うエージェントを<strong>本番で守り続ける</strong>分野。層を重ね、取り消せない操作はモデルの外で止め、ID と監査で「誰が何をしたか」を追えるようにします。採点対象60問のうち<strong>約7問</strong>です。</p>
+      <p class="muted">作成日 2026-11-18 ／ 出典: CCDV-P 試験ガイド v1.0（2026-11 発効、5章 分野7）、公式ドキュメント（2026-11-18 確認）</p>
+    </div>
+    <div class="ring" aria-label="配点 11%"><div><span><b>11%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <div class="callout">
+    <span class="label">試験ガイドの定義（分野7）</span>
+    <ul>
+      <li><strong>ランタイムガードレールシステム</strong>: リスクプロファイルに照らした多層的なガードレールの評価。入出力のフィルタ、<span class="term" tabindex="0" data-tip="PII: 個人を特定できる情報（氏名・住所・電話番号・メールアドレスなど）">PII</span> のリダクション、フックによるポリシーの適用、破壊的なアクションの防止、サンドボックス、承認ゲート、拒否の処理と安全のための<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>、取り消せない操作の決定論的な強制、偽陽性と偽陰性のチューニング。</li>
+      <li><strong>エージェント型システムの脅威対策と敵対的テスト</strong>: プロンプトインジェクション、ツールとメモリのポイズニング、データ流出の経路、安全でない自律性、プライベートデータ・信頼できない入力・外部との通信の組み合わせ。<span class="term" tabindex="0" data-tip="OWASP: Web アプリのセキュリティに取り組む非営利の団体。よくある脆弱性の一覧（Top 10）で知られる">OWASP</span> Top 10 for LLM、<span class="term" tabindex="0" data-tip="NIST: 米国国立標準技術研究所。AI RMF（AI リスクマネジメントフレームワーク）などの指針を出している">NIST</span> AI RMF と生成 AI プロファイルに基づく多層防御、<span class="term" tabindex="0" data-tip="攻撃者の立場でわざと弱点を突き、守りが効くかを試すこと（レッドチーミング）">レッドチーム</span>演習、安全な MCP 構成。</li>
+      <li><strong>大規模環境での ID、<span class="term" tabindex="0" data-tip="API キー・パスワード・トークンなど、外に漏れてはいけない認証の情報">シークレット</span>、監査</strong>: エージェントの ID、静的な API キーに代わる<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span> ID フェデレーション、認証情報とシークレットの管理、最小権限のツール権限、セキュリティに関わるアクションの監査ログ。</li>
+    </ul>
+  </div>
+
+  <section class="fromf" id="fromf">
+    <h2><span class="num">FROM F</span>CCDV-F からの発展</h2>
+    <p style="margin-top:0">CCDV-F の分野7は「1つのエージェントを正しく作る」範囲でした。CCDV-P では、それを<strong>本番で、大規模に、攻撃される前提で運用する</strong>側に回ります。基礎は CCDV-F のノートで確認し、ここでは重ねて詳しく書きません。</p>
+    <div class="row"><div class="f">F: 直接型・間接型のインジェクション、tool_result への分離<br><a href="../../ccdv-f/2026-12/domain7/01-injection.html">CCDV-F 7-1</a></div><div class="ar">→</div><div class="p">P: <strong>攻撃対象領域の棚卸し</strong>（メモリ・ツール定義・リポジトリのスキル）、流出の出口、<strong>高リスクな組み合わせ</strong>、OWASP・NIST に沿った<strong>レッドチーム演習</strong>（<a href="02-threats.html">7-2</a>）</div></div>
+    <div class="row"><div class="f">F: 確率的な層と決定的な層、deny ルール、PreToolUse フック<br><a href="../../ccdv-f/2026-12/domain7/02-guardrails.html">CCDV-F 7-2</a></div><div class="ar">→</div><div class="p">P: <strong>リスクプロファイルに合わせた層の選択</strong>、Managed Agents の権限ポリシー（<code>auto</code> は人の確認ではない）、サンドボックスの境界、<strong>拒否とフォールバック</strong>、<strong>偽陽性と偽陰性</strong>の調整（<a href="01-guardrails.html">7-1</a>）</div></div>
+    <div class="row"><div class="f">F: キーの種類、サーバー側の<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>、<span class="term" tabindex="0" data-tip="鍵やパスワードを、定期的に新しいものに入れ替えること">ローテーション</span><br><a href="../../ccdv-f/2026-12/domain7/03-keys.html">CCDV-F 7-3</a></div><div class="ar">→</div><div class="p">P: <strong>ワークロード ID フェデレーション</strong>で静的な鍵をなくす、サービスアカウントとエージェントの ID、vault とシークレットマネージャー、<strong>監査ログ</strong>（<a href="03-identity.html">7-3</a>）</div></div>
+    <div class="row"><div class="f">参考: CCAR-P のガードレールの配置・<span class="term" tabindex="0" data-tip="HITL（Human-in-the-loop）: 処理の途中に、人の確認や判断を入れる設計">HITL</span><br><a href="../../ccar-p/2026-12/domain5/01-guardrails.html">CCAR-P 5-1</a>・<a href="../../ccar-p/2026-12/domain5/04-hitl.html">5-4</a></div><div class="ar">→</div><div class="p">P: アーキテクトの「どこに置くか」に対し、開発者として<strong>設定値・イベント・運用手順</strong>まで落とし込む</div></div>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>3つのスキル</h2>
+  <p class="muted">試験ガイドはスキルごとの配点を公開していません。</p>
+  <div class="map">
+    <a class="tile" href="01-guardrails.html"><div class="no">SKILL 7-1</div><h3>ランタイムガードレールシステム</h3><p>層の強さの違い、リスクに合わせた選択、取り消せない操作の強制、サンドボックス、拒否とフォールバック、しきい値の調整（試せる部品つき）。</p></a>
+    <a class="tile" href="02-threats.html"><div class="no">SKILL 7-2</div><h3>脅威対策と敵対的テスト</h3><p>攻撃対象領域、流出の出口、高リスクな組み合わせ（切り替えて試せる）、安全でない自律性、OWASP・NIST、レッドチーム、MCP。</p></a>
+    <a class="tile" href="03-identity.html"><div class="no">SKILL 7-3</div><h3>ID・シークレット・監査</h3><p>サービスアカウント、WIF の仕組みと移行手順、トークンの寿命、vault、最小権限、監査ログの取り方。</p></a>
+  </div>
+
+  <h2 id="route"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <a href="02-threats.html">① 脅威を知る</a><span>→</span>
+    <a href="01-guardrails.html">② 層で守る</a><span>→</span>
+    <a href="03-identity.html">③ ID と監査</a><span>→</span>
+    <a href="quiz.html">確認問題 12問</a>
+  </div>
+  <p>①で「どこから攻められ、どこから漏れるか」を洗い出し、②で「どの層で止めるか」を選び、③で「誰の権限で動き、何が記録されるか」を固めます。ページ番号はガイドの順ですが、学ぶ順は脅威から入るのがおすすめです。</p>
+
+  <h2 id="core"><span class="num">CORE</span>要点</h2>
+  <div class="pairs">
+    <div class="pair"><b>① モデルの振る舞いは統制ではない</b><p>プロンプトの注意書きは確率的。取り消せない操作は権限・フック・承認でモデルの外で止める。</p></div>
+    <div class="pair"><b>② 3つがそろったら断つ</b><p>プライベートデータ・信頼できない入力・外部との通信。どれかを外すか、出口に許可リストか承認。</p></div>
+    <div class="pair"><b>③ <code>auto</code> は人ではない</b><p>人が見るべき操作は <code>always_ask</code>。お金を動かすツールは必ず人の承認。</p></div>
+    <div class="pair"><b>④ 層は互いの代わりにならない</b><p>ネットワークを絞っても、許可したホストで鍵は使える。鍵の権限は発行元で絞る。</p></div>
+    <div class="pair"><b>⑤ 拒否は 200 で来る</b><p><code>stop_reason: "refusal"</code>。途中の出力は捨て、文脈を戻すかフォールバック。同じ要求の再送はしない。</p></div>
+    <div class="pair"><b>⑥ 止めすぎも失敗</b><p>偽陽性と偽陰性は操作の重さで調整。攻撃のセットと正常なセットの両方で測る。</p></div>
+    <div class="pair"><b>⑦ 静的な鍵をなくす</b><p><span class="term" tabindex="0" data-tip="WIF（Workload Identity Federation）: 静的な API キーの代わりに、自社の IdP が発行する短命の OIDC トークンで Claude API に認証する仕組み">WIF</span> で IdP の <span class="term" tabindex="0" data-tip="JWT（JSON Web Token）: 署名付きのトークン。誰が発行し、誰に、いつまで有効かといった情報を持つ">JWT</span> を短命のトークンに。API キーが残ると優先順位で勝つので外してから消す。</p></div>
+    <div class="pair"><b>⑧ 監査は判断まで残す</b><p>誰の ID で、何を、許可・保留・拒否のどれで。秘密は残さず、履歴は消す前に自分の保管先へ。</p></div>
+  </div>
+  <p class="src">出典: CCDV-P 試験ガイド v1.0 5章 分野7 ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/workload-identity-federation">Workload Identity Federation</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a></p>
+
+  <nav class="pager">
+    <a href="../domain6/index.html"><small>← 分野6</small>コストとレイテンシ</a>
+    <a class="next" href="02-threats.html"><small>まずはここから →</small>脅威対策と敵対的テスト</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

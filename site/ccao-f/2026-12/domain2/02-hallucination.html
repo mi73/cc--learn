@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ハルシネーションの検出と検証 | CCAO-F 新試験 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .why3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .why3 div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+  .why3 b { display: block; font-size: 15px; }
+  @media (max-width: 700px) { .why3 { grid-template-columns: 1fr; } }
+
+  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .kind { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; border-left: 5px solid var(--c); }
+  .kind h4 { margin: 0 0 4px; font-size: 15.5px; color: var(--c); }
+  .kind ul { margin: 4px 0 0; font-size: 13.5px; }
+  @media (max-width: 640px) { .kinds { grid-template-columns: 1fr; } }
+
+  .flags { display: grid; gap: 6px; margin: 12px 0; }
+  .flags div { display: grid; grid-template-columns: 28px 1fr; gap: 8px; background: var(--red-soft); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; }
+  .flags div::before { content: "🚩"; }
+
+  .indep { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .indep > div { border-radius: 14px; padding: 14px 16px; }
+  .indep .no { background: var(--red-soft); } .indep .yes { background: var(--green-soft); }
+  .indep h4 { margin: 0 0 6px; font-size: 15px; }
+  .indep ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .indep { grid-template-columns: 1fr; } }
+
+  .methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .methods div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+  .methods b { display: block; font-size: 15.5px; color: var(--blue); }
+  @media (max-width: 700px) { .methods { grid-template-columns: 1fr; } }
+
+  .steps4 { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+  .steps4 div { flex: 1; min-width: 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+  .steps4 b { display: block; color: var(--accent); font-size: 14.5px; }
+
+  details.fold summary .pill { margin-left: 6px; }
+  .say { font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野2</a> / ハルシネーションの検出と検証</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-evaluate.html">出力の評価と目的への適合性</a>
+  <a class="active" href="02-hallucination.html">ハルシネーションの検出と検証</a>
+  <div class="toc">
+    <a href="#why">なぜ間違えるのか</a>
+    <a href="#kinds">根拠のない内容の4つの型</a>
+    <a href="#flags">疑うべきサイン</a>
+    <a href="#verify">検証の3つの手法</a>
+    <a href="#independent">独立した裏付け</a>
+    <a href="#web">検索の出典を確かめる</a>
+    <a href="#reduce">頼み方で減らす</a>
+  </div>
+  <a href="03-review-depth.html">レビューの深さとエスカレーション</a>
+  <a href="04-adapt-format.html">出力の調整と形式の選択</a>
+  <a href="quiz.html">確認問題 <small>13問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow">分野2 ・ スキル2（20%）</div>
+  <h1>ハルシネーションの検出と検証</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>出力に根拠のない内容が含まれていないかを分析し、出力を使用する前に、情報源の確認、引用のレビュー、独立した裏付けなどの検証手法を適用すること。根拠のない内容には、捏造された引用、自信をもって示された架空の具体的情報、不整合、バイアスが含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野2 ハルシネーションの検出と検証</p>
+  </div>
+  <p class="muted">確認日 2026-11-18</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>具体的な数字・調査会社名・人名つきの発言・条文番号を見て、<strong>捏造の疑い</strong>に気づけるか。</li>
+      <li>使う前の検証として、<strong>元の情報源と照らす</strong>方法を選べるか。</li>
+      <li>「Claude に確認させる」「確信度を聞く」が<strong>独立した確認にならない</strong>と分かっているか。</li>
+      <li>確かめられない主張だけを削るか印を付け、<strong>確かめられた内容は生かす</strong>判断ができるか。</li>
+    </ul>
+  </div>
+
+  <h2 id="why"><span class="num">01</span>なぜ間違えるのか</h2>
+  <p>公式ドキュメントは、最も高度なモデルでも、事実と違う内容や、与えた資料と食い違う内容を生成することがあるとし、これを<strong>ハルシネーション</strong>と呼んでいます。ヘルプセンターも、Claude は<strong>正しく見えるが大きく間違っている</strong>ことを書くことがあると説明しています。</p>
+  <div class="why3">
+    <div><b>もっともらしい続きを作る</b>言語モデルは次に来る言葉を予測して文章を作る。もっともらしいことと正しいことは別。</div>
+    <div><b>知らないことがある</b>知識の時点より新しい出来事や、社内だけの情報は知らない。</div>
+    <div><b>すき間を埋める</b>依頼があいまい、資料が足りないと、推測で埋めることがある。</div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://support.claude.com/en/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on">Claude is providing incorrect or misleading responses</a></p>
+
+  <h2 id="kinds"><span class="num">02</span>根拠のない内容の4つの型</h2>
+  <p>改訂版ガイドは4つの型を名指ししています。前の2つは、旧版の「ハルシネーション」を具体的にした書き方です。</p>
+  <div class="kinds">
+    <div class="kind" style="--c:var(--red)"><h4>捏造された引用</h4><ul><li>存在しない論文・記事・URL・条文番号</li><li>実在する資料に、書かれていない内容を「引用」</li><li>実在の人物の、言っていない発言</li></ul></div>
+    <div class="kind" style="--c:var(--accent)"><h4>自信をもって示された架空の具体的情報</h4><ul><li>「市場シェア23.4%（○○調査）」のような細かい数字</li><li>日付・金額・件数・社名がそろっていて、それらしく見える</li><li>断定的な言い方で、迷いがない</li></ul></div>
+    <div class="kind" style="--c:var(--violet)"><h4>不整合</h4><ul><li>出力の中で: 本文と表の数字が違う、合計が合わない</li><li>資料と: 元のファイルと内容が違う</li><li>実行ごとに: 同じ質問で答えが変わる</li></ul></div>
+    <div class="kind" style="--c:var(--blue)"><h4>バイアス</h4><ul><li>一方の立場だけを取り上げる</li><li>性別・年齢・国籍などの固定観念</li><li>一部の声を「多くの人が」と書く</li></ul></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 具体的で自信があるほど、確かめる</span>
+    <p>ガイドのサンプル問題の解説は、名前を挙げた引用付きの具体的な数字や、発言者を特定した発言は、<strong>捏造された詳細が現れやすいパターン</strong>だとしています。具体的であることは、正しさの証拠ではありません。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1 分野2 ・「7. サンプル問題」サンプル1の解説（考え方のみ） ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a>（同じ依頼を何回か出して食い違いを見る）。例はこのノートで作成。</p>
+
+  <h2 id="flags"><span class="num">03</span>疑うべきサイン</h2>
+  <div class="flags">
+    <div>自分が渡していない外部の調査・統計・出典が出てきた</div>
+    <div>小数点まである数字や、具体的な社名・年がそろっている</div>
+    <div>人名つきの「発言」や、条文番号・ページ番号の引用がある</div>
+    <div>URL が示されている（開いたら存在しないことがある）</div>
+    <div>同じ質問をすると、回ごとに答えが変わる</div>
+    <div>本文・表・まとめで、数字や名前が食い違う</div>
+    <div>知識の時点より新しい出来事を、検索なしに語っている</div>
+  </div>
+  <p class="muted">サインの一覧は上の出典をもとに、このノートの作成者がまとめたものです。</p>
+
+  <h2 id="verify"><span class="num">04</span>検証の3つの手法</h2>
+  <div class="methods">
+    <div><b>情報源の確認</b>主張のもとになった資料・データ・公式サイトを開き、その内容が本当に書かれているか、新しいかを見る。</div>
+    <div><b>引用のレビュー</b>引用や数字を原文と照らす。言い換えすぎ・読み違い・文脈の切り取りがないかを見る。</div>
+    <div><b>独立した裏付け</b>Claude の出力とは別の、信頼できる情報源で同じ事実を確かめる。</div>
+  </div>
+  <h3>ファクトチェックの手順</h3>
+  <div class="steps4">
+    <div><b>① 洗い出す</b>数字・日付・固有名詞・引用・「〜と定められている」</div>
+    <div><b>② 重要度で並べる</b>間違えたときの影響が大きい主張から</div>
+    <div><b>③ 一次情報と照合</b>元の資料、公式の発表、法令の原文など</div>
+    <div><b>④ 直す・消す・印を付ける</b>確かめられない主張は削るか「未確認」と明記</div>
+  </div>
+  <p><strong>一次情報</strong>とは、その情報を最初に出した元の資料（法令の原文、企業の公式発表、統計の公表ページなど）です。まとめ記事や Claude の要約は二次情報です。</p>
+  <p class="src">出典: 試験ガイド v1.1 分野2（3つの手法の名前） ・ <a href="https://support.claude.com/en/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on">Claude is providing incorrect or misleading responses</a>（Claude を唯一の情報源にしない、重要な助言は慎重に確かめる）。手順はこのノートの作成者による整理。</p>
+
+  <h2 id="independent"><span class="num">05</span>独立した裏付けとは</h2>
+  <p>改訂版のガイドで特に強調されているのが<strong>独立性</strong>です。同じ Claude に確かめさせても、もとの誤りと同じ仕組みで答えが出るので、独立した確認になりません。</p>
+  <div class="indep">
+    <div class="no"><h4>✕ 独立した確認にならない</h4><ul><li>Claude に「この数字は正しいですか」と聞く</li><li>Claude に「自信はどのくらい？」と聞く</li><li>Claude に「検証済み」と注記させる</li><li>引用が付いているので正しいとみなす</li></ul></div>
+    <div class="yes"><h4>✓ 独立した確認になる</h4><ul><li>アップロードした元の PDF を開いて照らす</li><li>公式サイトや公表資料で同じ数字を探す</li><li>元データを自分で（またはコード実行で）計算し直す</li><li>その分野に詳しい人に確かめてもらう</li></ul></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 全部消すのも誤り</span>
+    <p>誤りが怖いからと、数字や引用を<strong>すべて削る</strong>と、裏付けのある内容まで失われます。ガイドのサンプル問題の解説も、確認済みと未確認を区別せずに削ることは価値を損なう、という考え方を示しています。確かめられないものだけを削るか、印を付けます。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1 分野2 ・「7. サンプル問題」サンプル1の解説（考え方のみ）。表の例はこのノートで作成。</p>
+
+  <h2 id="web"><span class="num">06</span>検索の出典を確かめる</h2>
+  <p>ウェブ検索や Research を使うと、回答に出典の引用とリンクが付きます。ヘルプセンターは、そのうえで<strong>引用された出典を確かめる</strong>ようすすめています。元のサイトには、Claude のまとめに入っていない大事な文脈があることがあります。</p>
+  <div class="table-wrap"><table>
+    <tr><th>確かめること</th><th>理由</th></tr>
+    <tr><td>リンク先に、その主張が本当に書かれているか</td><td>読み違い・要約のしすぎがありうる</td></tr>
+    <tr><td>情報源は信頼できるか（公式・公的か）</td><td>個人のブログや古い記事が混ざることがある</td></tr>
+    <tr><td>情報は新しいか（日付）</td><td>料金・制度・法令は変わる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on">Claude is providing incorrect or misleading responses</a>（When working with web search results） ・ <a href="https://support.claude.com/en/articles/10684626-enable-and-use-web-search">Enable and use web search</a></p>
+
+  <h2 id="reduce"><span class="num">07</span>頼み方で減らす</h2>
+  <p>公式の「Reduce hallucinations」の手法を、チャットでの頼み方に置きかえました。クリックで開きます。どれも<strong>減らす</strong>手法で、ゼロにはなりません。重要な情報は最後に人が確かめます。</p>
+  <details class="fold"><summary>「分からない」と言ってよいと伝える<span class="pill green">基本</span></summary><div><p>不確かなことを認めてよいと許可すると、誤った情報が減るとされています。</p><div class="say">「資料から判断できない点は、推測せずに『判断できない』と書いてください。」</div></div></details>
+  <details class="fold"><summary>先に原文を抜き出させる<span class="pill green">基本</span></summary><div><p>長い資料では、まず関係する箇所を原文のまま抜き出させ、それをもとに答えさせます。答えが実際の文章に根ざします。</p><div class="say">「まず、質問に関係する箇所を原文のまま引用してください。見つからなければ『該当なし』と書いてください。」</div></div></details>
+  <details class="fold"><summary>主張ごとに出典を付けさせる<span class="pill green">基本</span></summary><div><p>主張ごとに出典を示させると、あとで確かめられる出力になります。裏付けが見つからない主張は取り下げさせます。</p><div class="say">「各文のあとに根拠の資料名とページを付け、裏付けが見つからない文は削除してください。」</div></div></details>
+  <details class="fold"><summary>渡した資料だけを使わせる<span class="pill blue">応用</span></summary><div><p>一般的な知識を使わず、渡した資料の情報だけを使うよう指示します。社内規程の質問などに向きます。</p></div></details>
+  <details class="fold"><summary>何回か出させて比べる<span class="pill blue">応用</span></summary><div><p>同じ依頼を何回か出し、結果を比べます。回ごとに食い違う部分は、ハルシネーションの疑いがあります。多数決で決めるのではなく、一次情報で確かめます。</p></div></details>
+  <details class="fold"><summary>思考の過程を見る<span class="pill blue">応用</span></summary><div><p>思考（Thinking）が有効なとき、回答の上の「Thinking」を開くと考えた過程の要約が見られます。まちがった前提がないかを見ます。</p></div></details>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings</a>（View Claude's thought process）。例文はこのノートで作成。</p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>出典のリンクや調査会社名が付いているから正しい、と考えて開かない。</li>
+      <li>Claude に「この内容は正しいですか」と聞き、「はい」なら確認済みとする。</li>
+      <li>数字をぼかして（「約7割」など）書けば、根拠がなくても問題ないと考える。</li>
+      <li>文章をよりフォーマルに書き直せば、信頼できる資料になると考える。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="01-evaluate.html"><small>← 前へ</small>出力の評価と目的への適合性</a>
+    <a class="next" href="03-review-depth.html"><small>次へ →</small>レビューの深さとエスカレーション</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設計とワークフローへの統合 | CCAO-F 分野4</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .pilot { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+  .pilot div { text-align: center; padding: 12px 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.55; }
+  .pilot div b { display: block; font-size: 14.5px; color: var(--green); }
+  @media (max-width: 720px) { .pilot { grid-template-columns: 1fr 1fr; } }
+
+  .blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .blk { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; border-left: 5px solid var(--c); }
+  .blk h3 { margin: 0 0 2px; font-size: 16px; }
+  .blk .q { font-size: 12.5px; color: var(--c); font-weight: 700; }
+  .blk p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+
+  .ba { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; }
+  .ba .sw { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ba .sw button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .ba .sw button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  .lane { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lane .st { flex: 1; min-width: 110px; padding: 10px 10px; border-radius: 10px; font-size: 13px; line-height: 1.5; text-align: center; border: 1px solid var(--line); background: var(--surface-2); }
+  .lane .st.ai { background: var(--blue-soft); border-color: transparent; }
+  .lane .st.hu { background: var(--amber-soft); border-color: transparent; }
+  .lane .st b { display: block; font-size: 13.5px; }
+  .lane .ar { color: var(--ink-3); font-weight: 800; }
+  .ba .note { margin-top: 10px; font-size: 14px; }
+  .legend2 { display: flex; gap: 12px; font-size: 12.5px; color: var(--ink-3); margin-top: 8px; flex-wrap: wrap; }
+  .legend2 i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .modes .card h3 { margin: 4px 0; font-size: 16px; }
+  .modes .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 640px) { .modes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野4</a> / 設計とワークフローへの統合</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-requirements-research.html">要件分析と調査・計画</a>
+  <a class="active" href="02-design-integrate.html">設計とワークフローへの統合</a>
+  <div class="toc">
+    <a href="#design">設計・開発・反復改善</a>
+    <a href="#blocks">組み立てに使う部品</a>
+    <a href="#integrate">強化するか、再設計するか</a>
+    <a href="#human">人の確認点を設計する</a>
+    <a href="#escalate">エスカレーションの判断</a>
+  </div>
+  <a href="03-stakeholders.html">価値と限界を伝える</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスとリスク <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">目標 4-3 ・ 4-4 ・ 分野4（16%）</div>
+  <h1>ソリューションの設計とワークフローへの統合</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <ul>
+      <li>ソリューションの設計、開発、反復的な改善を支援するために Claude を使用する。</li>
+      <li>既存のワークフローに Claude を統合し、ワークフローを強化または再設計する。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-16</p>
+
+  <h2 id="design"><span class="num">01</span>設計・開発・反復改善を支援する</h2>
+  <p>ここでいう「ソリューション」は、業務の困りごとを解決する<strong>仕組み</strong>のことです。テンプレート、チェックリスト、プロジェクトの設定、小さな道具（アーティファクト）、定期的なレポートなどが含まれます。</p>
+  <div class="pilot">
+    <div><b>① たたき台</b>Claude と案を作る（手順書・テンプレート・試作）</div>
+    <div><b>② 小さく試す</b>一部の人・一部の業務で</div>
+    <div><b>③ 測る</b>時間・品質・差し戻しの数</div>
+    <div><b>④ 直す</b>うまくいかない点を指示や手順に反映</div>
+    <div><b>⑤ 広げる</b>手順を標準にして共有</div>
+  </div>
+  <ul>
+    <li><strong>試作</strong>: アーティファクトでは、ダッシュボードや小さな対話型の道具も作れる。画面を見せながら関係者と話せる。</li>
+    <li><strong>反復</strong>: 前のメッセージを編集すれば、前の版を残したまま別の案を試せる（<a href="../domain1/02-decompose.html#branch">分野1</a>）。</li>
+    <li><strong>標準化</strong>: うまくいった頼み方は、プロジェクトの指示やスキルにまとめて、<strong>誰が使っても同じ品質</strong>にする。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them">What are artifacts and how do I use them?</a> ・ <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are skills?</a>（試行の5段階はこのノートの作成者による整理）</p>
+
+  <h2 id="blocks"><span class="num">02</span>組み立てに使う部品</h2>
+  <div class="blocks">
+    <div class="blk" style="--c:var(--green)"><span class="q">いつも同じ背景を使いたい</span><h3>📁 プロジェクト</h3><p>資料と指示をまとめた作業場所。<strong>静的な背景知識</strong>を、プロジェクト内の会話でいつも使う。</p></div>
+    <div class="blk" style="--c:var(--violet)"><span class="q">決まった手順をくり返させたい</span><h3>🧩 スキル</h3><p>指示・スクリプト・資料をまとめたフォルダ。<strong>関係する作業のときだけ読み込まれ</strong>、どこでも使える。簡単なものは Markdown の指示だけで作れ、コードはいらない。Team・Enterprise ではオーナーが組織全体に配れる。</p></div>
+    <div class="blk" style="--c:var(--blue)"><span class="q">ほかのサービスのデータを使いたい</span><h3>🔌 コネクタ</h3><p>Google Drive・Gmail・Slack などにつなぎ、データを読んだり操作したりする。<strong>その人の権限を引き継ぐ</strong>ので、本人が見られないものは見られない。</p></div>
+    <div class="blk" style="--c:var(--accent)"><span class="q">手順の多い仕事を任せたい</span><h3>🤝 Cowork</h3><p>成果を伝えると、計画を立てて複数の手順を進め、完成したファイルを返す。<strong>クラウドで動き、離れていても続く</strong>。デスクトップではローカルのファイルも扱える。</p></div>
+    <div class="blk" style="--c:var(--amber)"><span class="q">決まった時間に自動で</span><h3>⏰ 定期タスク</h3><p>一度説明すれば、決めた間隔でくり返し実行（毎朝の要約、毎週のレポートなど）。<strong>クラウドで動き、パソコンが閉じていても</strong>実行される。</p></div>
+    <div class="blk" style="--c:var(--ink-3)"><span class="q">全部の会話に適用したい</span><h3>⚙️ Claude への指示（個人設定）</h3><p>すべての会話に適用される好み。スキルは作業ごと、個人設定は全体、と使い分ける。</p></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ スキルとコネクタは組み合わせる</span>
+    <p>ヘルプセンターは、<strong>コネクタ（MCP）は道具とデータへのアクセス</strong>を与え、<strong>スキルはその道具の使い方（手順の知識）</strong>を教える、と説明しています。たとえば「Drive から先週の資料を読み（コネクタ）、社内の書式で報告書にする（スキル）」。</p>
+  </div>
+  <ul>
+    <li>Team・Enterprise でコネクタを使うには、まず<strong>オーナーが組織で有効</strong>にし、そのうえで<strong>各メンバーが自分で認証</strong>する。</li>
+    <li>コネクタをつなぐことは、Claude に<strong>そのサービスのデータへのアクセスと、場合によっては変更を許可する</strong>こと。信頼でき、必要なサービスだけをつなぐ。</li>
+    <li>スキル・コネクタ・プロジェクトの細かい設定は<a href="../domain5/index.html">分野5</a>で扱う。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are skills?</a>（Skills vs. projects / MCP / custom instructions） ・ <a href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use connectors to extend Claude's capabilities</a> ・ <a href="https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork">Get started with Claude Cowork</a> ・ <a href="https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork">Schedule recurring tasks in Claude Cowork</a> ・ <a href="https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude">Claude Cowork and chat are one Claude</a></p>
+
+  <h2 id="integrate"><span class="num">03</span>強化するか、再設計するか</h2>
+  <p>既存の業務への組み込み方は、大きく2つあります。ボタンで切り替えて、「週次の顧客の声レポート」の例を比べましょう。</p>
+  <div class="ba">
+    <div class="sw" id="sw">
+      <button class="on" data-v="before">今の流れ</button><button data-v="aug">強化（一部の手順を支援）</button><button data-v="re">再設計（流れを組み直す）</button>
+    </div>
+    <div id="lanes"></div>
+    <div class="legend2"><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>人の手作業</span><span><i style="background:var(--blue-soft)"></i>Claude が担当</span><span><i style="background:var(--amber-soft)"></i>人の確認・判断</span></div>
+    <div class="note" id="banote"></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>強化（augment）</th><th>再設計（redesign）</th></tr>
+    <tr><td>何をするか</td><td>今の流れはそのまま、時間のかかる手順を Claude で支援</td><td>Claude を前提に、手順の順番や担当を組み直す</td></tr>
+    <tr><td>向く場面</td><td>まず効果を確かめたい、変化を小さくしたい</td><td>強化で効果が見え、流れ自体にむだがある</td></tr>
+    <tr><td>注意</td><td>効果は手順の範囲にとどまる</td><td>関係者の合意、新しい確認点の設計、試行が必要</td></tr>
+  </table></div>
+  <p class="muted">「強化」と「再設計」の対比は、試験ガイドの目標の言葉をもとにこのノートで整理したものです。業務の例は架空です。</p>
+
+  <h2 id="human"><span class="num">04</span>人の確認点を設計する</h2>
+  <p>Claude が自分で手順を進める仕組み（Cowork、定期タスク、コネクタでの操作）では、<strong>どこで人が確認するか</strong>を設計に入れます。</p>
+  <div class="modes">
+    <div class="card"><span class="pill green">Auto</span><h3>自動で進める</h3><p>各手順で止まらずに進み、操作の前に自動の安全チェックが走る（Pro・Max・Ultra・Team の既定）。</p></div>
+    <div class="card"><span class="pill amber">Manual</span><h3>操作ごとに確認する</h3><p>操作の前に Claude が許可を求め、一つずつ選ぶ（Enterprise の既定）。</p></div>
+  </div>
+  <ul>
+    <li>ヘルプセンターは、<strong>メッセージの送信や重要なファイルの変更など、結果が重い作業では近くで見守り、Claude のしたことを確認する</strong>ようすすめている。作業中に止めたり方向を変えたりもできる。</li>
+    <li>既定では、Claude は<strong>ファイルを完全に削除する前に確認</strong>する。</li>
+    <li>定期タスクの結果は、ほかのタスクと同じように<strong>届いたら確かめる</strong>。社外に出すものは、送る前に人が読む。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude">Claude Cowork and chat are one Claude – Choose how much Claude checks with you</a> ・ <a href="https://support.claude.com/en/articles/13364135-use-claude-cowork-safely">Use Claude Cowork safely</a> ・ <a href="https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork">Schedule recurring tasks</a></p>
+
+  <h2 id="escalate"><span class="num">05</span>エスカレーションの判断</h2>
+  <p>試験ガイドは、アソシエイトが<strong>限界を認識し、より複雑または技術的な実装をエスカレーションする</strong>ことを資格の目的に含めています。エンタープライズ規模の AI の設計や統合、API を使った開発は、Claude Architect や Claude Developer の資格の範囲です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>自分で進めてよい（アソシエイトの範囲）</th><th>専門家に回す</th></tr>
+    <tr><td>プロジェクト・アーティファクト・既存のコネクタ・スキル・Cowork・定期タスクを使って、自分やチームの業務を改善する</td><td>社内システムとの独自の連携、API を使った開発、全社規模のエージェントの設計 → <strong>アーキテクト・デベロッパー</strong></td></tr>
+    <tr><td>組織が許可したコネクタを使う</td><td>新しいコネクタの導入、権限やネットワークの設定 → <strong>管理者</strong></td></tr>
+    <tr><td>出力を自分で確かめ、ふだんの業務に使う</td><td>法務・規制・個人情報の判断 → <strong>専門の担当者・ポリシーの担当</strong></td></tr>
+  </table></div>
+  <p class="src">出典: 試験ガイド v1.0「1. この認定資格について」「3. 対象者」 ・ <a href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use connectors</a>（組織での有効化はオーナー）</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>毎週同じ手順で同じ形のレポートを作る → <strong>スキル（手順）＋コネクタ（データ）＋定期タスク（自動実行）</strong>の組み合わせを考える。</li>
+      <li>いつも同じ背景知識を使う → <strong>プロジェクト</strong>。特定の作業だけに使う手順 → <strong>スキル</strong>。</li>
+      <li>メール送信など結果が重い操作を任せる → <strong>人が確認する点</strong>を決める（操作ごとの確認、送信前のレビュー）。</li>
+      <li>社内システムとの独自の自動連携が必要 → 自分で作り込まず<strong>アーキテクト・デベロッパーにエスカレーション</strong>。</li>
+      <li>新しい使い方を全社に → <strong>小さく試して測ってから</strong>広げる。</li>
+    </ul>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>効果を測らないまま、全部の流れを一度に作り変える。</li>
+      <li>コネクタをつなげば、本人が権限を持たないデータも見られると考える。</li>
+      <li>自動化した処理を、結果を確かめずに社外へ流す。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="01-requirements-research.html"><small>← 前へ</small>要件分析と調査・計画</a>
+    <a class="next" href="03-stakeholders.html"><small>次へ →</small>価値と限界を伝える</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const FLOWS = {
+    before: { s: [['', '問い合わせを集める', '3つの窓口から手で集める'], ['', '分類する', '1件ずつ読んで分ける'], ['', '要約を書く', '傾向をまとめる'], ['hu', '確認して配布', '']],
+      n: '毎週およそ半日。分類と要約に時間がかかり、担当者によって分け方がばらつく。' },
+    aug: { s: [['', '問い合わせを集める', '今までどおり'], ['ai', '分類する', 'Claude が分類（スキルで分類の基準を統一）'], ['ai', '要約の下書き', 'Claude が下書き'], ['hu', '確認・修正して配布', '人が確かめる']],
+      n: '流れは同じまま、時間のかかる2つの手順を支援。分類の基準をスキルにまとめると、誰がやっても同じになる。まずここで効果を測る。' },
+    re: { s: [['ai', '毎週月曜に自動実行', '定期タスクがコネクタで3つの窓口から集める'], ['ai', '分類と要約', 'スキルの基準で分類し、レポートの下書き'], ['hu', '担当者が確認', '数字と引用を元の記録で確かめる'], ['hu', '判断と配布', '気になる傾向は会議の議題に']],
+      n: '集める作業そのものをなくし、人は確認と判断に集中する。流れが変わるので、関係者の合意と、確認の手順の設計が必要。' },
+  };
+  function drawFlow(k) {
+    const f = FLOWS[k];
+    document.getElementById('lanes').innerHTML = '<div class="lane">' + f.s.map(([c, t, d], i) => `${i ? '<span class="ar">→</span>' : ''}<div class="st ${c}"><b>${t}</b>${d}</div>`).join('') + '</div>';
+    document.getElementById('banote').textContent = f.n;
+  }
+  document.querySelectorAll('#sw button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', x === b));
+    drawFlow(b.dataset.v);
+  }));
+  drawFlow('before');
+</script>
+</body>
+</html>

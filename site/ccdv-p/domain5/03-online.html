@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オンラインでの品質測定 | CCDV-P 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .box .f { display: grid; grid-template-columns: 240px 1fr 90px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .box .f output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  @media (max-width: 640px) { .box .f { grid-template-columns: 1fr 90px; } .box .f input { grid-column: 1 / -1; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12.5px; color: var(--ink-2); }
+  .msg { border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-top: 8px; background: var(--surface-2); }
+  .loop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0; font-size: 13.5px; }
+  .loop span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .loop .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+  .loop .hot { border-color: #0f766e; background: color-mix(in srgb, #0f766e 10%, var(--surface)); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tabs button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .tabs button.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; font-size: 14.5px; }
+  .panel h3 { margin: 0 0 6px; font-size: 16px; }
+  .panel ul { margin: 4px 0 8px; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野5</a> / オンラインでの品質測定</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-eval-system.html">評価システムの設計</a>
+  <a href="02-judge.html">LLM-as-judge のエンジニアリング</a>
+  <a class="active" href="03-online.html">オンラインでの品質測定</a>
+  <div class="toc">
+    <a href="#why">オフラインとオンラインの役割</a>
+    <a href="#sampling">ライブトラフィックのサンプリング</a>
+    <a href="#ab">A/B テスト</a>
+    <a href="#feedback">フィードバックのループ</a>
+    <a href="#metrics">タスクの種類に合った指標</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 5-3 ・ 分野5（12%）</div>
+  <h1>オンラインでの品質測定</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>オンライン評価の手法を用いて、本番環境のライブトラフィックで品質を分析する。ライブトラフィックのサンプリング、<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/Bテスト</span>、フィードバックループ、タスクの種類（抽出、生成、エージェント型、検索に根拠を置くもの）に合った指標の選択を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Online Quality Measurement</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>オフラインの評価で見えない問題（分布のずれ、想定外の使われ方）を、<strong>本番のトラフィックのサンプル</strong>で拾う。まれだが重要な層は<strong>多めに</strong>取る。</li>
+      <li>A/B テストは<strong>割り当ての単位</strong>（利用者・会話）を固定し、必要な件数を先に見積もり、途中で何度ものぞいて止めない。品質の指標と並べて<strong>コスト・レイテンシ・安全</strong>の指標も守る。</li>
+      <li>明示的なフィードバック（低評価）は<strong>まばらで偏る</strong>。それだけで品質を判断しない。フィードバックを<strong>評価のケースに戻す</strong>ループを作る。</li>
+      <li>抽出・生成・エージェント型・検索に根拠を置くもので、<strong>測るべき指標が違う</strong>。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（How evals fit with other methods）、<a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">A statistical approach to model evaluations</a>、<a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a></p>
+  <div class="callout tip">
+    <span class="label">✓ 関連するノート</span>
+    <p>2つの構成をオフラインで比べる実験計画（ノイズの幅、ケースあたりの試行回数、<span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span> → A/B の段階）は <a href="../../ccar-p/2026-12/domain4/03-experiment.html">CCAR-P 分野4「構成を比較するための実験計画」</a>。品質の<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>を検知するダッシュボードとアラートは <a href="../domain3/index.html">分野3</a>。</p>
+  </div>
+
+  <h2 id="why"><span class="num">01</span>オフラインとオンラインの役割</h2>
+  <p>Anthropic の記事は、自動の評価だけでは全体像が分からず、<strong>本番のモニタリング・ユーザーのフィードバック・A/B テスト・トランスクリプトの読み込み・体系的な人の評価</strong>を組み合わせるべきだとしています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>方法</th><th>強み</th><th>弱み</th><th>使う段階</th></tr>
+    <tr><td>自動の評価（オフライン）</td><td>速い、再現できる、利用者に影響しない</td><td>実際の使われ方とずれると偽りの安心</td><td>リリース前・CI/CD</td></tr>
+    <tr><td>本番のモニタリング</td><td>実際の振る舞い、合成の評価が見逃す問題</td><td>後手（問題が利用者に届いてから分かる）、採点の正解がない</td><td>リリース後（分布のずれ、想定外の失敗）</td></tr>
+    <tr><td>A/B テスト</td><td>実際の成果（完了率・継続）を測れる、交絡を抑える</td><td>有意になるまで数日〜数週間、十分なトラフィックが要る</td><td>大きな変更の検証</td></tr>
+    <tr><td>ユーザーのフィードバック</td><td>想定外の問題を実例つきで拾える</td><td>まばら、自己選択、重い問題に偏る、理由が書かれない</td><td>継続的に<span class="term" tabindex="0" data-tip="起きた問題の重大度と影響の範囲を見て、対応の優先順位を決めること">トリアージ</span></td></tr>
+    <tr><td>トランスクリプトの読み込み</td><td>微妙な品質の問題、失敗の型の直感</td><td>規模が広がらない、読む人で差が出る</td><td>毎週サンプルを読む</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（An overview of approaches for understanding AI agent performance）の表を要約</p>
+
+  <h2 id="sampling"><span class="num">02</span>ライブトラフィックのサンプリング</h2>
+  <p>本番の全件を judge や人で採点するのは高すぎます。<strong>何を、どれだけ取るか</strong>を設計します <span class="pill">一般知識</span>。</p>
+  <div class="grid">
+    <div class="card"><span class="pill green">一様</span><h3 style="margin:8px 0 4px">ランダムに一定割合</h3><p style="font-size:14px;margin:0">全体の品質の推定に使う。偏りがないので、時系列で比べられる。</p></div>
+    <div class="card"><span class="pill amber">層別</span><h3 style="margin:8px 0 4px">まれな層を多めに</h3><p style="font-size:14px;margin:0">高リスクの機能、少数の言語、重要な顧客など。一様だと件数が足りず変化が見えない。集計では重みを戻す。</p></div>
+    <div class="card"><span class="pill red">きっかけ</span><h3 style="margin:8px 0 4px">信号のあった会話を全部</h3><p style="font-size:14px;margin:0">低評価、エラー、ガードレールの発動、人への引き継ぎ。原因の調査用で、全体の推定には混ぜない。</p></div>
+  </div>
+  <ul>
+    <li>採点は急がないので、サンプルを <strong>Batch API</strong> で judge に流すと、全トークンが 50% 引きになります（多くは1時間以内、最大 24 時間）。公式も評価の実行をバッチの使いどころに挙げています。</li>
+    <li>本番のデータを評価に使うときは、保持期間・個人情報の扱いを組織の方針に合わせます（ガードレールとデータの扱いは <a href="../domain7/index.html">分野7</a>）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait）。サンプリングの3種類は<span class="pill">一般知識</span></p>
+  <p>1日のトラフィックとサンプリングの率から、採点の件数と費用、まれな層が何件取れるかを見積もります。</p>
+  <div class="box" id="samp-demo">
+    <div class="f"><span>1日のリクエスト数</span><input type="range" id="sp-t" min="10000" max="2000000" step="10000" value="400000"><output id="sp-to"></output></div>
+    <div class="f"><span>一様サンプリングの率</span><input type="range" id="sp-r" min="0.1" max="5" step="0.1" value="0.5"><output id="sp-ro"></output></div>
+    <div class="f"><span>まれな層の割合（全体のうち）</span><input type="range" id="sp-s" min="0.1" max="10" step="0.1" value="1"><output id="sp-so"></output></div>
+    <div class="f"><span>まれな層の追加サンプリング率</span><input type="range" id="sp-o" min="0" max="20" step="1" value="5"><output id="sp-oo"></output></div>
+    <div class="f"><span>judge 1件の費用（バッチ前、セント）</span><input type="range" id="sp-c" min="0.1" max="5" step="0.1" value="0.8"><output id="sp-co"></output></div>
+    <div class="stats">
+      <div><b id="sp-n"></b><span>1日に採点する件数</span></div>
+      <div><b id="sp-rare"></b><span>うち、まれな層の件数</span></div>
+      <div><b id="sp-cost"></b><span>1日の費用（Batch API で半額）</span></div>
+      <div><b id="sp-days"></b><span>まれな層で 400 件集まるまでの日数</span></div>
+    </div>
+    <div class="msg" id="sp-msg"></div>
+  </div>
+
+  <h2 id="ab"><span class="num">03</span>A/B テスト</h2>
+  <p>プロンプトやモデルの変更を、実際の利用者の成果で比べます。オフラインで勝った構成を、シャドー運用のあとに A/B にかけるのが一般的な順番です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設計の要素</th><th>決めること</th></tr>
+    <tr><td><strong>割り当ての単位</strong></td><td>利用者または会話で固定する。リクエストごとに振ると、同じ会話の中でモデルが変わり、体験が混ざる。プロンプトキャッシュも外れる（キャッシュはモデルごと）</td></tr>
+    <tr><td><strong>主要な指標</strong></td><td>事前に1つ決める（タスクの完了率、解決率など）。後から良く見える指標を選ばない</td></tr>
+    <tr><td><strong>守る指標（ガードレール指標）</strong></td><td>コスト（タスクあたり）、レイテンシ（<span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>）、安全の違反、エスカレーション率。主要な指標が良くても、これが悪化したら採用しない</td></tr>
+    <tr><td><strong>必要な件数と期間</strong></td><td>検出したい差（最小の効果）から先に見積もる。曜日の偏りを避けるため、少なくとも1週間を単位にする</td></tr>
+    <tr><td><strong>のぞき見</strong></td><td>結果を何度も見て、差が出た時点で止めると偽陽性が増える。期間を決めてから見る（または逐次検定の方法を使う）</td></tr>
+  </table></div>
+  <p class="muted">設計の要素は<span class="pill">一般知識</span>（実験計画の実務）。A/B が数日〜数週間かかり十分なトラフィックが要ることは Anthropic の記事、キャッシュがモデルごとであることは公式の <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（<code>model_changed</code>: ルーター・A/B テスト・<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>が別のモデルを選んだ）にあります。</p>
+  <p>比率の差を検出するのに必要な件数を見積もります（有意水準 5%・検出力 80% の正規近似。<span class="pill">一般知識</span>）。</p>
+  <div class="box" id="ab-demo">
+    <div class="f"><span>今の完了率</span><input type="range" id="ab-p" min="5" max="95" value="70"><output id="ab-po"></output></div>
+    <div class="f"><span>検出したい差（ポイント）</span><input type="range" id="ab-d" min="0.5" max="10" step="0.5" value="2"><output id="ab-do"></output></div>
+    <div class="f"><span>実験に回せる1日の会話数</span><input type="range" id="ab-t" min="500" max="100000" step="500" value="6000"><output id="ab-to"></output></div>
+    <div class="stats">
+      <div><b id="ab-n"></b><span>1群あたりの必要件数</span></div>
+      <div><b id="ab-days"></b><span>必要な日数（2群に半分ずつ）</span></div>
+    </div>
+    <div class="msg" id="ab-msg"></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（A/B testing の長所と短所） ・ <a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">A statistical approach to model evaluations</a>（Recommendation #5: Use power analysis） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Measure on your own workload: シャドーの後に切り替える）</p>
+
+  <h2 id="feedback"><span class="num">04</span>フィードバックのループ</h2>
+  <p>フィードバックは、集めるだけでは品質を上げません。<strong>評価のケースに戻して</strong>、同じ失敗を CI で止められるようにします。</p>
+  <div class="loop">
+    <span>明示の信号<br><small>低評価・不具合の報告</small></span><span class="a">＋</span>
+    <span>暗黙の信号<br><small>再生成・手での修正・離脱・人への引き継ぎ</small></span><span class="a">→</span>
+    <span>トリアージ<br><small>型に分ける</small></span><span class="a">→</span>
+    <span class="hot">正解を付けて<br><span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>スイートへ</span><span class="a">→</span>
+    <span>修正</span><span class="a">→</span>
+    <span>CI のゲートで確認</span><span class="a">→</span>
+    <span>本番で同じ信号が減ったか</span>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ フィードバックの偏り</span>
+    <ul>
+      <li>Anthropic の記事: 明示的なフィードバックは<strong>まばらで自己選択</strong>、<strong>重い問題に偏り</strong>、利用者は失敗の理由をほとんど説明しない。主に利用者に見つけてもらう運用は、利用者に悪影響が出る。</li>
+      <li>「低評価の率が下がった」だけで改善と結論しない。表示の仕方や利用者の層が変わっても動く。<strong>サンプルを採点した品質</strong>と並べて見る。</li>
+      <li>フィードバックで集めたケースだけで<span class="term" tabindex="0" data-tip="正解を人が確かめて固定した評価用のデータセット。変更のたびに同じセットで比べる">ゴールデンセット</span>を作ると、重い失敗に偏ったセットになる。分布を写すケースは一様サンプルから取る <span class="pill">一般知識</span>。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（User feedback の長所と短所 ／ Collect tasks: 不具合の報告やサポートの問い合わせをテストケースにする）。暗黙の信号の例は<span class="pill">一般知識</span></p>
+
+  <h2 id="metrics"><span class="num">05</span>タスクの種類に合った指標</h2>
+  <p>ガイドは4つの種類を挙げています。種類を選ぶと、オフラインとオンラインの指標と、よくある誤りが出ます。</p>
+  <div class="tabs" id="mt-tabs">
+    <button data-k="ext" class="on">抽出</button><button data-k="gen">生成</button><button data-k="agent">エージェント型</button><button data-k="rag">検索に根拠を置く</button>
+  </div>
+  <div class="panel" id="mt-panel"></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Develop tests</a>（Example evals: 完全一致・コサイン類似度・<span class="term" tabindex="0" data-tip="ROUGE: 生成した文章と参照の文章で、語の重なりを測る指標（ROUGE-L は最も長く一致する並びで測る）">ROUGE-L</span>・LLM の尺度） ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Evaluating coding / conversational / research agents、pass@k と pass^k） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Compare models on cost per completed task）。オンラインの暗黙の信号は<span class="pill">一般知識</span></p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>要約の品質を、抽出と同じ<strong>完全一致</strong>で測る → 正しい言い換えを落とす。</li>
+      <li>エージェントを<strong>最終の答えだけ</strong>で測る → 危ない手順やコストの増加が見えない。</li>
+      <li>RAG の回答の低評価を見て、すぐ<strong>プロンプトを直す</strong> → 検索の再現率が原因なら直らない。検索と生成を分けて測る。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-judge.html"><small>← 前へ</small>LLM-as-judge のエンジニアリング</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+// ---- サンプリングの見積もり ----
+(function () {
+  const $ = id => document.getElementById(id);
+  function run() {
+    const t = +$('sp-t').value, r = +$('sp-r').value / 100, s = +$('sp-s').value / 100, o = +$('sp-o').value / 100, c = +$('sp-c').value / 100;
+    $('sp-to').textContent = fmt(t); $('sp-ro').textContent = (r * 100).toFixed(1) + '%'; $('sp-so').textContent = (s * 100).toFixed(1) + '%';
+    $('sp-oo').textContent = (o * 100).toFixed(0) + '%'; $('sp-co').textContent = (c * 100).toFixed(1) + '¢';
+    const uni = t * r, rareUni = t * s * r, rareExtra = t * s * Math.max(o - r, 0) * (o > r ? 1 : 0);
+    const rare = rareUni + rareExtra, n = uni + rareExtra, cost = n * c * 0.5;
+    $('sp-n').textContent = fmt(n); $('sp-rare').textContent = fmt(rare); $('sp-cost').textContent = '$' + cost.toFixed(0);
+    const days = rare > 0 ? 400 / rare : Infinity;
+    $('sp-days').textContent = isFinite(days) ? (days < 1 ? '1日未満' : days.toFixed(1) + '日') : '—';
+    const onlyUniDays = rareUni > 0 ? 400 / rareUni : Infinity;
+    $('sp-msg').innerHTML = o > r
+      ? 'まれな層を多めに取ると、一様だけの場合（約 ' + (isFinite(onlyUniDays) ? onlyUniDays.toFixed(1) + ' 日' : '—') + '）より早く件数がそろいます。全体の品質を集計するときは、多めに取った分の<b>重みを戻します</b>（そのまま混ぜると、まれな層の品質が全体に強く出すぎます）。'
+      : '追加のサンプリング率が一様の率以下なので、まれな層は一様サンプルの分しか取れません。変化を見たい層の件数が足りるかを確かめます。';
+  }
+  ['sp-t', 'sp-r', 'sp-s', 'sp-o', 'sp-c'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- A/B テストの必要件数（正規近似） ----
+(function () {
+  const $ = id => document.getElementById(id);
+  function run() {
+    const p1 = +$('ab-p').value / 100, d = +$('ab-d').value / 100, t = +$('ab-t').value;
+    $('ab-po').textContent = Math.round(p1 * 100) + '%'; $('ab-do').textContent = (d * 100).toFixed(1) + 'pt'; $('ab-to').textContent = fmt(t);
+    const p2 = Math.min(p1 + d, 0.999), pb = (p1 + p2) / 2, za = 1.96, zb = 0.8416;
+    const n = Math.pow(za * Math.sqrt(2 * pb * (1 - pb)) + zb * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2) / Math.pow(p2 - p1, 2);
+    const days = n / (t / 2);
+    $('ab-n').textContent = fmt(n); $('ab-days').textContent = days < 1 ? '1日未満' : days.toFixed(1) + '日';
+    $('ab-msg').innerHTML = days > 28
+      ? '1か月を超えます。検出したい差を見直す、オフラインの評価で候補を絞ってから A/B にかける、トラフィックの多い機能で測る、などを考えます。'
+      : (days < 7 ? '件数は1週間かからずにそろいますが、曜日による利用の違いを避けるため、<b>少なくとも1週間</b>は流してから判断します。' : '期間を先に決めて流し、途中で差が出ても止めません。');
+  }
+  ['ab-p', 'ab-d', 'ab-t'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- タスクの種類と指標 ----
+(function () {
+  const M = {
+    ext: { h: '抽出（請求書の項目、問い合わせの分類、エンティティ）', off: ['項目ごとの完全一致・適合率・再現率・F1（クラスが偏るなら正解率より F1）', 'スキーマに合うか（structured outputs やバリデーターでコード採点）'], on: ['下流のバリデーターで弾かれた率、人が手で直した項目の率', '「該当なし」を返した率の急な変化（入力の分布のずれのサイン）'], trap: '1件の文書の全項目を1つの合否にまとめると、どの項目が弱いか分からない。項目ごとに数える。' },
+    gen: { h: '生成（要約、返信の下書き、文章の作成）', off: ['参照との比較（ROUGE-L、埋め込みの類似度）と、ルーブリックによる LLM の採点（人のラベルで較正）', '口調・禁止事項など観点ごとの二値のチェック'], on: ['利用者が送る前にどれだけ書き直したか（編集の量）、再生成の率', 'サンプルを judge で採点した品質の推移、ペアの好みを集める仕組み'], trap: '完全一致で採点して、正しい言い換えを不合格にする。' },
+    agent: { h: 'エージェント型（ツールを使って複数の手順で仕事をする）', off: ['結果の検査によるタスクの完了率（テストが通る、チケットが閉じる）。安定が要るなら pass^k', 'ツールの使い方の動作チェック（禁止された操作をしない、引数が正しい）、ターン数'], on: ['完了したタスクあたりのコスト、人への引き継ぎ率、ツールのエラー率', 'トランスクリプトのサンプルを毎週読む'], trap: '最終の答えだけで採点して、危ない手順や大幅なコスト増を見逃す。決まった手順の順番を厳しく採点するのも脆い（公式は「経路より成果物を採点」）。' },
+    rag: { h: '検索に根拠を置く（社内文書の質問応答、調査）', off: ['検索の適合率@k・再現率@k（関係する文書のラベルつき）', 'グラウンディング（主張が取得した文書で支えられる率）、カバレッジ、引用の正しさ'], on: ['引用のない主張の率、「分からない」と答えた率の変化', '索引の更新後の検索ヒットの変化、古い文書を引いた率'], trap: '回答の品質だけを見てプロンプトを直す。必要な文書が取れていない（再現率が低い）なら、生成をいくら直しても正しく答えられない。' }
+  };
+  const tabs = document.querySelectorAll('#mt-tabs button'), panel = document.getElementById('mt-panel');
+  function show(k) {
+    const m = M[k];
+    panel.innerHTML = '<h3>' + m.h + '</h3><b>オフライン（ゴールデンセット）</b><ul>' + m.off.map(x => '<li>' + x + '</li>').join('') + '</ul><b>オンライン（本番）</b><ul>' + m.on.map(x => '<li>' + x + '</li>').join('') + '</ul><p style="margin:0"><span class="pill red">落とし穴</span> ' + m.trap + '</p>';
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  }
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.k)));
+  show('ext');
+})();
+</script>
+</body>
+</html>

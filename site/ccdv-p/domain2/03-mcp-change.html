@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本番環境の MCP と変更管理 | CCDV-P 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .spec td:first-child { font-weight: 600; }
+  .chg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .chg .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .chg .card ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  @media (max-width: 700px) { .chg { grid-template-columns: 1fr; } }
+  .ro { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .ro .scn { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ro .scn button, .ro .act button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; color: var(--ink); }
+  .ro .scn button.on { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  .ro .desc { font-size: 14.5px; margin: 0 0 10px; }
+  .ro .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .ro .stg { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; font-size: 13px; color: var(--ink-3); }
+  .ro .stg b { display: block; font-size: 17px; }
+  .ro .stg.cur { border-color: var(--p-teal); color: var(--ink); background: var(--p-teal-soft); }
+  .ro .stg.done { border-color: var(--green); color: var(--green); }
+  .ro .stg.back { border-color: var(--red); color: var(--red); }
+  .ro table { font-size: 13.5px; margin-bottom: 10px; }
+  .ro .act { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ro .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .gw { display: grid; grid-template-columns: 1fr auto 1.4fr auto 1fr; gap: 8px; align-items: center; margin: 14px 0; font-size: 13px; }
+  .gw .bx { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface); }
+  .gw .bx.g { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  .gw .bx ul { margin: 4px 0 0; padding-left: 1.1em; }
+  .gw .ar { color: var(--ink-3); }
+  @media (max-width: 760px) { .gw { grid-template-columns: 1fr; } .gw .ar { display: none; } .ro .stages { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野2</a> / 本番環境の MCP と変更管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-reliability.html">Claude サービスの信頼性エンジニアリング</a>
+  <a href="02-throughput.html">スケールとスループットの管理</a>
+  <a class="active" href="03-mcp-change.html">本番環境の MCP と変更管理</a>
+  <div class="toc">
+    <a href="#remote">リモート MCP のデプロイと認証</a>
+    <a href="#spec">2026-07-28 版で運用が変わる点</a>
+    <a href="#toolver">ツールとスキーマの版</a>
+    <a href="#model">モデルの版の移行</a>
+    <a href="#rollout">段階的なロールアウトとロールバック</a>
+    <a href="#gateway">構成の一貫性とゲートウェイ</a>
+  </div>
+  <a href="04-retrieval.html">大規模な検索と知識グラウンディング</a>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 2-3 ・ 分野2（20%）</div>
+  <h1>本番環境の MCP と変更管理</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>MCP サーバーのデプロイ、モデルバージョンの移行、プロンプトの更新に、本番環境での MCP 運用と変更管理の手法を適用する。リモート MCP のデプロイと認証、ツールとスキーマのバージョン管理、動作の破壊的変更に対する移行テスト、プラットフォーム固有の構成の一貫性と<span class="term" tabindex="0" data-tip="複数のサービスへの入り口をまとめる中継点。認証・利用量の管理・振り分けを一か所で行う">ゲートウェイ</span>／ルーティングのアーキテクチャ、プロンプトのバージョン管理、<span class="term" tabindex="0" data-tip="変更を取り消して、前の正常に動いていた版に戻すこと">ロールバック</span>を伴う段階的ロールアウトを含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Production MCP and change management ／ MCP の仕組み・トランスポート・認証の基礎は <a href="../../ccdv-f/2026-12/domain8/02-mcp.html">CCDV-F 8-2</a>、モデルの固定とプロンプトの版の基礎は <a href="../../ccdv-f/2026-12/domain2/03-config.html">CCDV-F 2-3</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>MCP サーバーのツールが変わったとき、<strong>会話の途中で Claude が受け取るものが変わらない</strong>ようにする方法。</li>
+      <li>モデル・プロンプト・SDK の更新で起きる<strong>振る舞いの破壊的変更</strong>を、本番の前に見つける移行テスト。</li>
+      <li>一度に切り替えず、<strong>一部から広げ、指標が悪ければすぐ戻す</strong>手順と、戻せる前提（版の固定）。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>、<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP 2026-07-28 Key Changes</a>、<a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>、<a href="https://platform.claude.com/docs/en/api/migration-2026-10-21">Migrating to API version 2026-10-21</a>、<a href="https://platform.claude.com/docs/en/managed-agents/sessions">Managed Agents sessions</a></p>
+
+  <h2 id="remote"><span class="num">01</span>リモート MCP のデプロイと認証</h2>
+  <div class="table-wrap"><table>
+    <tr><th>つなぎ方</th><th>要点</th></tr>
+    <tr><td>Messages API の MCP コネクター（ベータ）</td><td>リクエストごとに <code>mcp_servers</code> と対応する <code>mcp_toolset</code> を渡す。サーバーは<strong>HTTP で公開</strong>されている必要がある（Streamable HTTP と SSE。ローカルの stdio は直接つなげない）。<span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span> のトークンは <code>authorization_token</code>。ヘッダーは <code>mcp-client-2026-09-15</code>（または <code>2025-11-20</code>）。古い <code>mcp-client-2025-04-04</code> は非推奨</td></tr>
+    <tr><td>公開できない内部のサーバー</td><td>MCP トンネルで、公開せずにつなぐ</td></tr>
+    <tr><td>Managed Agents</td><td>MCP はエージェントの定義ごとに宣言し、認証情報は Vault でセッションに渡す。認証情報の <code>mcp_server_url</code> と定義の URL が一致しないと認証に失敗する（ホストの大文字小文字・既定のポート・末尾のスラッシュは正規化されるが、パスやサブドメインの違いは一致しない）。MCP のツールの権限の既定は <code>always_ask</code></td></tr>
+  </table></div>
+  <ul>
+    <li><code>mcp_toolset</code> では、全ツールを有効にする・許可リスト（既定を <code>enabled: false</code> にして必要なものだけ有効）・拒否リストを選べる。<strong>本番は許可リスト</strong>が基本（サーバーに増えたツールが自動で使われない）。</li>
+    <li>認証の詳細（OAuth 2.1、トークンのパススルーの禁止）は <a href="../../ccdv-f/2026-12/domain8/02-mcp.html#auth">CCDV-F 8-2</a>、秘密情報の管理は<a href="../domain7/index.html">分野7</a>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>（Limitations ／ MCP server configuration ／ Allowlist ／ Denylist）・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/overview">MCP tunnels</a>・ <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Connect agents to MCP servers）・ <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>（2026-11-18 確認）</p>
+
+  <h2 id="spec"><span class="num">02</span>MCP 2026-07-28 版で運用が変わる点</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../domain1/02-durable.html#what-stateless">コラム「ステートレスと状態の置き場所」</a>（CCDV-P 1-2）を読むと分かりやすくなります。</p>
+  <p>試験ガイド v1.0 はトランスポートや仕様の版の細部に触れていません。版で変わらない考え方を押さえたうえで、現行の仕様で<strong>運用に効く</strong>変更を併記します。</p>
+  <div class="table-wrap spec"><table>
+    <tr><th>変更（2026-07-28）</th><th>2025-11-25 版まで</th><th>運用への影響</th></tr>
+    <tr><td>ステートレス化</td><td><code>initialize</code> の握手とプロトコルのセッション（<code>Mcp-Session-Id</code>）</td><td>リクエストごとに版と機能を <code>_meta</code> で送る。<strong>スティッキーセッション無しで負荷分散</strong>しやすい。呼び出しをまたぐ状態は、サーバーが発行するハンドルを引数で渡す</td></tr>
+    <tr><td><code>server/discover</code> が必須</td><td>握手の中で版を交渉</td><td>対応する版と機能を事前に確かめられる。古いサーバーとの互換の確認にも使う</td></tr>
+    <tr><td>ストリームの再開を廃止</td><td>SSE のイベント ID で再配信</td><td>途中で切れた要求は失われ、クライアントが<strong>新しい要求として出し直す</strong>。副作用のあるツールは<span class="term" tabindex="0" data-tip="同じ操作を何回くり返しても、1回だけ行ったのと同じ結果になる性質。再試行しても二重に処理されない">冪等</span>にしておく</td></tr>
+    <tr><td><code>Mcp-Method</code>・<code>Mcp-Name</code> ヘッダーが必須</td><td>本文を読まないと何の呼び出しか分からない</td><td><strong>ゲートウェイがヘッダーでルーティング・制限</strong>できる</td></tr>
+    <tr><td><code>tools/list</code> を決まった順で返す（SHOULD）、一覧に <code>ttlMs</code>・<code>cacheScope</code></td><td>順序や鮮度の扱いが決まっていない</td><td>クライアント側のキャッシュと、<strong>プロンプトキャッシュの命中率</strong>が上がる</td></tr>
+    <tr><td>tasks は公式の拡張へ</td><td>実験的な機能としてコアに</td><td>長い処理は拡張の対応を確かめる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP Specification 2026-07-28: Key Changes</a>（Major changes 1〜9 ／ Minor changes 3〜5）（2026-11-18 確認）</p>
+
+  <h2 id="toolver"><span class="num">03</span>ツールとスキーマの版</h2>
+  <p>MCP サーバーは<strong>いつでもツールを変えられます</strong>。会話の途中で一覧が変わると、Claude の振る舞いもプロンプトキャッシュも変わります（ツールの定義の変更はキャッシュ全体を無効にする）。</p>
+  <div class="chg">
+    <div class="card"><h3>Claude 側で一覧を固定する（ベータ）</h3>
+      <ul>
+        <li><code>mcp-client-2026-09-15</code> では、API がサーバーに一覧を聞いた応答の先頭に <code>mcp_tool_listing</code> ブロックが付く。返すと、後のリクエストは記録した一覧を使う</li>
+        <li>ブロックの <code>tools</code> を <code>mcp_toolset</code> の <code>tools</code> に写すと、<strong>API はサーバーに一覧を聞かなくなる</strong></li>
+        <li><code>content[0]</code> を読むコードは、このブロックを飛ばすよう直す</li>
+      </ul></div>
+    <div class="card"><h3>サーバー側の変更の作法（一般知識）</h3>
+      <ul>
+        <li>引数の追加（省略可能）や新しいツールの追加は互換を保つ</li>
+        <li>引数の削除・型の変更・意味の変更は<strong>破壊的</strong>。新しい名前のツールとして出し、古いものは移行期間の後に外す</li>
+        <li>ツールの説明文の変更も、モデルの使い方を変える<strong>振る舞いの変更</strong>として評価する</li>
+      </ul></div>
+  </div>
+  <p><strong>移行テスト</strong>: 新しいスキーマ・新しい説明で、本番のトレースから作った評価セットを流し、ツールの選択・引数・結果の正しさを比べます（評価のゲートは<a href="../domain5/index.html">分野5</a>）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>（Pin an MCP server's tool list）・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（What invalidates the cache）（2026-11-18 確認）。互換の作法は一般知識です。</p>
+
+  <h2 id="model"><span class="num">04</span>モデルの版の移行</h2>
+  <ul>
+    <li>モデルは Legacy → Deprecated（後継と退役日）→ Retired と進み、公開モデルの退役は少なくとも<strong>60日前</strong>に通知される。退役日を過ぎたリクエストは失敗する。</li>
+    <li>移行の前に、新しいモデルで<strong>評価セット・振る舞いのチェック</strong>を流す（出力の長さ、拒否の率、ツールの使い方、形式）。モデルごとの移行ガイドで、使えなくなったパラメーターを確かめる。</li>
+    <li><strong>API の版も変わる</strong>: <code>2026-10-21</code> では <code>temperature</code>・<code>top_p</code>・<code>top_k</code> を送ると、既定値でも 400。SDK は<strong>メジャー版がリリースされた時点の API の版</strong>を使うので、SDK を上げるだけで API の版が変わり、古いパラメーターを送るコードが壊れる。</li>
+  </ul>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 依存関係の自動更新で SDK のメジャー版が上がる</span>
+    <p>依存関係の更新ボットが SDK のメジャー版を上げ、それが本番に出た直後から全リクエストが 400 に。原因は API の版の変更。<strong>SDK のメジャー版の更新もモデルの変更と同じ変更管理</strong>（評価と段階的なロールアウト）に通します。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>・ <a href="https://platform.claude.com/docs/en/api/migration-2026-10-21">Migrating to API version 2026-10-21</a>（Switch to 2026-10-21 ／ Sampling parameters are removed）（2026-11-18 確認）</p>
+
+  <h2 id="rollout"><span class="num">05</span>段階的なロールアウトとロールバック</h2>
+  <p>プロンプト・モデル・ツールの変更は、<strong>版を付けて固定</strong>し、一部のトラフィックから広げます。戻す先が固定されていなければ、ロールバックできません。</p>
+  <ul>
+    <li><strong>Managed Agents</strong>: エージェントは版を持ち、セッションを特定の版に固定できる。新しい版を一部の新しいセッションにだけ使い、問題があれば前の版を指定して戻す。構成の上書きで、版を作らずに1つのセッションで試すこともできる。</li>
+    <li><strong>Messages API</strong>: プロンプトをリポジトリで版管理し、モデル ID は日付付きのスナップショットで固定。ゲートウェイや機能フラグで割合を制御する（一般知識）。</li>
+    <li>広げる条件・戻す条件（例: 評価の合格率、拒否の率、エラーの率、タスクあたりのコスト）を<strong>事前に</strong>決める。</li>
+  </ul>
+  <div class="ro" id="rollout-demo">
+    <div class="scn" id="ro-scn"></div>
+    <p class="desc" id="ro-desc"></p>
+    <div class="stages" id="ro-stages"></div>
+    <div class="table-wrap" id="ro-table"></div>
+    <div class="act"><button id="ro-up">▲ 次の段階へ広げる</button><button id="ro-back">↩ 前の版に戻す</button><button id="ro-reset">↺ やり直す</button></div>
+    <div class="fb" id="ro-fb"></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/sessions">Sessions</a>（版の固定、Override agent configuration for a session）（2026-11-18 確認）。ロールアウトの部品の数字は架空です。</p>
+
+  <h2 id="gateway"><span class="num">06</span>プラットフォームの構成の一貫性とゲートウェイ</h2>
+  <p>Claude API と複数のクラウドを併用すると、<strong>モデル ID・使える機能・上限・認証</strong>がプラットフォームごとに違います（<a href="01-reliability.html#platform">2-1</a>）。設定が各チームに散らばると、ある経路だけ古いモデルや無効なパラメーターのまま、という不一致が起きます。中央のゲートウェイにまとめるのが一般的な形です（一般知識）。</p>
+  <div class="gw">
+    <div class="bx">アプリ・エージェント<br><small>論理名で呼ぶ（例: <code>summarizer-v3</code>）</small></div>
+    <div class="ar">→</div>
+    <div class="bx g"><b>ゲートウェイ</b><ul><li>論理名 → プラットフォームごとのモデル ID</li><li><span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>ごとの<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>・優先度</li><li>機能の差の吸収・拒否（未対応の機能）</li><li>割合のルーティング（<span class="term" tabindex="0" data-tip="新しい版を一部の利用者や流量だけに先に出し、問題がないと確かめてから全体に広げる出し方（カナリアリリース）">カナリア</span>）</li><li>計装・コストの付け替え</li></ul></div>
+    <div class="ar">→</div>
+    <div class="bx">Claude API ／ Bedrock ／ Google Cloud ／ Foundry</div>
+  </div>
+  <ul>
+    <li>上限の値は Rate Limits API で起動時と定期的に読み、<strong>ハードコードしない</strong>（公式の用途の例）。</li>
+    <li>ゲートウェイの設定もコードとして版管理し、モデルの対応表の変更を他の変更と同じく評価とロールアウトに通す。</li>
+    <li>Claude Code を組織で使う場合のゲートウェイのルーティングは<a href="../domain8/index.html">分野8</a>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/rate-limits-api">Rate Limits API</a>（Keep gateways and proxies in sync）・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Claude in Amazon Bedrock</a>（2026-11-18 確認）。ゲートウェイの構成は一般知識に基づく自作の図です。</p>
+
+  <nav class="pager">
+    <a href="02-throughput.html"><small>← 前へ</small>スケールとスループットの管理</a>
+    <a class="next" href="04-retrieval.html"><small>次へ →</small>大規模な検索と知識グラウンディング</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 段階的なロールアウト（数字は架空） ----
+(() => {
+  const PCT = ['1%', '10%', '50%', '100%'];
+  const SC = [
+    { n: 'プロンプト v8', d: '要約のプロンプトを v7 → v8 に。事前の評価では合格率が 91% → 93%。広げる条件: 合格率が v7 以上、エラー率 0.5% 未満。',
+      m: [[93, 0.2, 0.6], [92, 0.3, 0.7], [93, 0.3, 0.6], [93, 0.2, 0.6]], bad: -1 },
+    { n: 'モデルの移行', d: '新しいモデルへ。事前の評価は合格。広げる条件: 合格率 90% 以上、拒否の率 1% 未満。',
+      m: [[94, 0.2, 0.4], [92, 0.3, 2.9], [91, 0.3, 3.4], [90, 0.4, 3.6]], bad: 1 },
+    { n: 'MCP ツールの新スキーマ', d: '検索ツールの引数を変更（新しい名前のツールとして公開）。広げる条件: エラー率 0.5% 未満。',
+      m: [[92, 0.3, 0.5], [91, 4.8, 0.5], [88, 5.1, 0.5], [85, 5.3, 0.5]], bad: 1 },
+  ];
+  let s = 0, st = 0, ended = false;
+  const base = [91, 0.3, 0.5];
+  function render(msg) {
+    const k = SC[s];
+    document.getElementById('ro-scn').innerHTML = SC.map((x, i) => `<button class="${i === s ? 'on' : ''}" data-i="${i}">${x.n}</button>`).join('');
+    document.querySelectorAll('#ro-scn button').forEach(b => b.onclick = () => { s = +b.dataset.i; st = 0; ended = false; render(''); });
+    document.getElementById('ro-desc').textContent = k.d;
+    document.getElementById('ro-stages').innerHTML = PCT.map((p, i) => `<div class="stg ${ended === 'back' && i === st ? 'back' : i < st || (ended === 'done' && i === st) ? 'done' : i === st ? 'cur' : ''}"><b>${p}</b>${i === st ? (ended === 'back' ? '戻した' : '現在') : i < st ? '通過' : '未'}</div>`).join('');
+    const m = k.m[st];
+    document.getElementById('ro-table').innerHTML = `<table><tr><th>指標（${PCT[st]} のトラフィック）</th><th>旧版</th><th>新版</th></tr><tr><td>評価の合格率</td><td>${base[0]}%</td><td>${m[0]}%</td></tr><tr><td>エラー率</td><td>${base[1]}%</td><td>${m[1]}%</td></tr><tr><td>拒否の率</td><td>${base[2]}%</td><td>${m[2]}%</td></tr></table>`;
+    document.getElementById('ro-up').disabled = !!ended; document.getElementById('ro-back').disabled = !!ended;
+    document.getElementById('ro-fb').textContent = msg || '';
+  }
+  document.getElementById('ro-up').onclick = () => {
+    const k = SC[s];
+    if (k.bad >= 0 && st >= k.bad) { ended = 'back'; render(`✕ ${PCT[st]} で条件を満たしていないのに広げようとしました。悪化はさらに多くの利用者に広がります。この段階で戻すのが正解です。`); return; }
+    if (st === 3) { ended = 'done'; render('✓ 全量に展開しました。旧版は、すぐ戻せるように一定期間残しておきます。'); return; }
+    st++; render(st === 3 ? '全量の段階です。指標が保たれていれば完了します。' : '');
+    if (k.bad === st) document.getElementById('ro-fb').textContent = '⚠ 指標を見てください。';
+  };
+  document.getElementById('ro-back').onclick = () => {
+    const k = SC[s];
+    ended = 'back';
+    render(k.bad >= 0 && st >= k.bad ? `✓ ${PCT[st]} の段階で条件を外れたのを見つけて戻しました。影響は一部の利用者にとどまります。原因を調べ、評価セットにこのケースを足します。` : '△ 条件は満たしていたので、戻す必要はありませんでした。事前に決めた条件で判断します。');
+  };
+  document.getElementById('ro-reset').onclick = () => { st = 0; ended = false; render(''); };
+  render('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データの機密性・規制・プライバシー | CCAO-F 分野6</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* 判断フロー */
+  .flow { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .flow .trail { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; font-size: 12.5px; }
+  .flow .trail span { background: var(--surface-2); border-radius: 99px; padding: 2px 10px; color: var(--ink-2); }
+  .flow .qq { font-size: 16px; font-weight: 700; margin: 4px 0 12px; }
+  .flow .ans { display: flex; flex-wrap: wrap; gap: 8px; }
+  .flow .ans button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 99px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .flow .ans button:hover { border-color: var(--green); }
+  .flow .end { border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .flow .end.go { background: var(--green-soft); } .flow .end.stop { background: var(--red-soft); } .flow .end.wait { background: var(--amber-soft); }
+  .flow .restart { font: inherit; font-size: 13px; margin-top: 10px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+
+  /* 匿名化の前後 */
+  .anon { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin: 14px 0; }
+  .anon .t { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px; }
+  .anon .t div { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); }
+  .anon .t div:first-child { border-top: 0; background: var(--surface-2); font-weight: 700; color: var(--ink-2); }
+  .anon .t span { padding: 6px 10px; }
+  .anon .t .pii { background: var(--red-soft); color: var(--red); }
+  .anon .t .safe { background: var(--green-soft); color: var(--green); }
+  .anon .arrow { text-align: center; font-size: 22px; color: var(--green); }
+  @media (max-width: 700px) { .anon { grid-template-columns: 1fr; } .anon .arrow { transform: rotate(90deg); } }
+
+  .split td:first-child { white-space: nowrap; font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野6</a> / データとプライバシー</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-use-cases.html">適切・不適切なユースケース</a>
+  <a class="active" href="02-data-privacy.html">データとプライバシー</a>
+  <div class="toc">
+    <a href="#before">入れる前に考える</a>
+    <a href="#flow">判断フロー</a>
+    <a href="#anon">匿名化と最小化</a>
+    <a href="#plans">個人向けと法人向け</a>
+    <a href="#retention">保存期間と削除</a>
+    <a href="#features">機能ごとの注意</a>
+    <a href="#regulated">規制対象のデータ</a>
+  </div>
+  <a href="03-org-policy.html">組織のポリシーとガバナンス</a>
+  <a href="04-ethics.html">倫理的な影響</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">目標 6-2 ・ 分野6 ガバナンス、リスク、責任ある利用</div>
+  <h1>データの機密性、規制、プライバシーに関する考慮事項を適用する</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>データの機密性、規制、プライバシーに関する考慮事項を適用する。</p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>個人情報や機密を含むデータを、<strong>そのまま入れる・削ってから入れる・入れない</strong>のどれにするか</li>
+      <li>「Claude に保持しないよう指示する」のような<strong>見せかけの対策</strong>を見抜けるか</li>
+      <li>個人向けプランと法人向けプランで、<strong>学習への利用と保存</strong>がどう違うか</li>
+      <li>医療情報など<strong>規制対象のデータ</strong>には、契約（BAA など）と承認された環境が必要だと分かるか</li>
+    </ul>
+  </div>
+
+  <h2 id="before"><span class="num">01</span>入れる前に考える</h2>
+  <p>データの問題は、<strong>入力したあとでは取り返しにくい</strong>ものです。だから判断は「入れる前」に行います。試験ガイドのサンプル3（顧客名と口座番号を含む表）でも、正しい行動は<strong>ポリシーに従い、アップロードの前に個人を特定できる情報を削除または匿名化する</strong>ことでした。</p>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">✕ 管理策にならないこと</h3><ul style="margin:0;font-size:14px">
+      <li>「社内向けだから」とそのまま入れる</li>
+      <li>入れたあとで「覚えないで」「保持しないで」と<strong>Claude に頼む</strong></li>
+      <li>「あとで会話を削除すればよい」と考える</li>
+    </ul></div>
+    <div class="card"><h3 style="margin-top:0">✓ 管理策になること</h3><ul style="margin:0;font-size:14px">
+      <li>必要な列・項目だけに<strong>絞る</strong>（最小化）</li>
+      <li>名前や番号を<strong>削除・置き換え</strong>る（匿名化・仮名化）</li>
+      <li>組織が<strong>承認したプラン・環境</strong>を使う</li>
+      <li>迷ったら情報セキュリティや法務に<strong>確認</strong>する</li>
+    </ul></div>
+  </div>
+  <p>公式も、モデル改善に協力する場合の保護策を説明したうえで、次のような<strong>非常にセンシティブな情報</strong>は慎重に扱うようすすめています：金融情報（社会保障番号、クレジットカード番号、口座情報）、健康記録や医療情報、パスワードやログイン情報、機密の業務文書や個人の文書。</p>
+  <p class="src">出典: 試験ガイド v1.0（CCAO-F）8章 サンプル3と解説 ・ <a href="https://support.claude.com/en/articles/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-claude-who-can-view-my-conversations">I would like to input sensitive data into my chats with Claude…</a></p>
+
+  <h2 id="flow"><span class="num">02</span>判断フロー：このデータ、入れてよい？</h2>
+  <p>質問に答えて進んでください（フローはノート作成者が公式の考え方をもとに作ったもので、実務では自分の組織のポリシーが優先します）。</p>
+  <div class="flow" id="flow-demo"></div>
+
+  <h2 id="anon"><span class="num">03</span>匿名化と最小化の例</h2>
+  <p>「どの地域・どの商品で解約が多いか」を知りたいだけなら、名前や口座番号は分析に必要ありません。</p>
+  <div class="anon">
+    <div class="t">
+      <div><span>顧客名</span><span>口座番号</span><span>解約理由</span></div>
+      <div><span class="pii">山田 花子</span><span class="pii">1234-567890</span><span>料金が高い</span></div>
+      <div><span class="pii">佐藤 一郎</span><span class="pii">9876-543210</span><span>使い方が難しい</span></div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="t">
+      <div><span>顧客ID</span><span>地域</span><span>解約理由</span></div>
+      <div><span class="safe">C-001</span><span>関東</span><span>料金が高い</span></div>
+      <div><span class="safe">C-002</span><span>関西</span><span>使い方が難しい</span></div>
+    </div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ コツ</span>
+    <p>自由記述の欄にも、名前や電話番号が紛れ込んでいることがあります。列を消すだけでなく、本文の中もざっと確認しましょう。ID と実名の対応表は、Claude には渡さず手元に残します（一般的なデータ保護の知識）。</p>
+  </div>
+
+  <h2 id="plans"><span class="num">04</span>個人向けプランと法人向けプランの違い</h2>
+  <p>同じ claude.ai でも、<strong>個人向け（Free / Pro / Max / Ultra）</strong>と<strong>法人向け（Team / Enterprise、API など）</strong>で、データの扱いを決める規約が違います。</p>
+  <div class="table-wrap"><table class="split">
+    <tr><th></th><th>個人向け（Free / Pro / Max / Ultra）</th><th>法人向け（Team / Enterprise など）</th></tr>
+    <tr><td>学習への利用</td><td>本人が<strong>モデルの改善への協力を許可した場合</strong>に使われる。設定（Privacy）でいつでも変更できる。安全確認で検出された会話は、許可がなくても安全対策の改善に使われうる</td><td><strong>既定では学習に使わない</strong>。ただし、評価ボタン（👍👎）でフィードバックを送った場合などは使われうる</td></tr>
+    <tr><td>データを管理する人</td><td>本人</td><td>組織の <strong>Primary Owner</strong>。会話やファイルを含むデータのエクスポートを求められる。Anthropic は<strong>データ処理者（processor）</strong>として扱い、個人向けの規約は適用されない</td></tr>
+    <tr><td>決まりの根拠</td><td>個人向けの利用規約とプライバシーポリシー</td><td>Anthropic と組織の<strong>契約</strong>＋組織の社内ルール</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「会社のデータを、自分の個人アカウント（Pro）で処理する」。個人向けの規約が適用され、組織の管理（保存期間、エクスポート、監査）も届きません。業務データは<strong>組織が承認したアカウント</strong>で扱います。</p>
+  </div>
+  <p class="src">出典: <a href="https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training">Is my data used for model training?（個人向け）</a> ・ <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training">Is my data used for model training?（法人向け）</a> ・ <a href="https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings">How do I change my model improvement privacy settings?</a> ・ <a href="https://support.claude.com/en/articles/9265372-who-owns-and-manages-the-data-of-my-team">Who owns and manages the data of my team?</a></p>
+
+  <h2 id="retention"><span class="num">05</span>保存期間と削除</h2>
+  <div class="table-wrap"><table>
+    <tr><th>場面</th><th>扱い（2026-11-16 時点の公式の記載）</th></tr>
+    <tr><td>会話を削除した</td><td>チャット履歴から<strong>すぐに消え</strong>、裏側のシステムからは<strong>30日以内</strong>に削除（個人向け・法人向けとも）</td></tr>
+    <tr><td>個人向けで学習への協力を許可</td><td>識別情報を外した形で、学習用に<strong>最大5年</strong>保存されうる</td></tr>
+    <tr><td>Usage Policy 違反として検出</td><td>入出力は<strong>最大2年</strong>、安全性の判定スコアは<strong>最大7年</strong></td></tr>
+    <tr><td>フィードバック（👍👎）を送った</td><td>関連する会話全体を<strong>5年</strong>保存</td></tr>
+    <tr><td>Enterprise の保存期間の設定</td><td>オーナーが組織全体の保存期間を設定できる（<strong>最短30日</strong>）。設定しなければ<strong>無期限</strong>。期限を過ぎたデータは完全に削除され、戻せない</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data">How long do you store my data?（個人向け）</a> ・ <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">How long do you store my organization's data?（法人向け）</a> ・ <a href="https://support.claude.com/en/articles/10440198-configure-custom-data-retention-controls-for-enterprise-plans">Configure custom data retention controls for Enterprise plans</a></p>
+
+  <h2 id="features"><span class="num">06</span>機能ごとの注意</h2>
+  <div class="table-wrap"><table>
+    <tr><th>機能</th><th>知っておくこと</th></tr>
+    <tr><td><strong>シークレットチャット</strong></td><td>履歴とメモリに残らず、学習にも使われない。ただし<strong>30日間（または組織の保持設定に従って）保管</strong>され、Team / Enterprise ではオーナーのデータエクスポートや Compliance API（組織の監査のために、操作の記録や会話・ファイルを管理者がプログラムで取り出したり削除したりする API。Enterprise などで使える）の対象になる。「誰にも見られない」機能ではない</td></tr>
+    <tr><td><strong>メモリ</strong></td><td>健康・宗教・政治などは既定では保存しない。政府の ID 番号、金融口座番号などは頼んでも保存しない。会話を削除してもメモリは残るので、個別に消す</td></tr>
+    <tr><td><strong>コネクタ</strong></td><td>見えるのは本人の権限の範囲だけ。Gmail・Drive・カレンダーのコネクタのデータは学習に使わない（個人向けで学習を許可している場合、会話にコピーした内容は別）。接続先のサービスは<strong>自身の規約と基盤</strong>で処理する</td></tr>
+    <tr><td><strong>プロジェクトのタグ</strong>（Enterprise）</td><td>タグの名前と値は<strong>組織の全員に見える</strong>ので、機密を書かない</td></tr>
+    <tr><td><strong>スキルの録画</strong>（Cowork）</td><td>画面と声がすべて記録される。パスワードや機密を表示しない</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12260368-use-incognito-chats">Use incognito chats</a> ・ <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory</a> ・ <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors">Use Google Workspace connectors</a> ・ <a href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use connectors</a> ・ <a href="https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects">How can I create and manage projects?</a> ・ <a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills">How to create custom skills</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/compliance-api">Compliance API</a>（2026-12-03 確認）</p>
+
+  <h2 id="regulated"><span class="num">07</span>規制対象のデータ（医療・法律など）</h2>
+  <ul>
+    <li><strong>医療情報（米国の <span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> の対象となる <span class="term" tabindex="0" data-tip="PHI（Protected Health Information）: HIPAA で保護される、個人を特定できる健康・医療の情報">PHI</span>）</strong>：Enterprise プランの <strong>HIPAA 対応版</strong>があり、<strong>BAA（事業提携契約）</strong>を結ぶ。ただし有効にしても<strong>すべての機能が BAA の対象になるわけではない</strong>（対象・対象外・無効の3区分）。PHI は<strong>対象の機能でだけ</strong>扱う。</li>
+    <li><strong>法律業務</strong>：公式の解説は、法人向けの規約（DPA と学習に使わない約束）を前提とし、案件の機密度によってはデータを保持しない契約（<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>）や自社クラウド内での利用を検討し、<strong>弁護士が関与して一次資料で確認する</strong>ことをすすめている（同記事は法律の助言ではないと明記）。</li>
+    <li>日本の個人情報保護法など、<strong>地域の法律</strong>の要件は組織の法務が判断する（このノートでは扱わない＝一般知識）。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 判断のポイント</span>
+    <p>「病院の事務担当が、患者の診療記録を要約したい。組織は通常の Team プランを使っている」→ 規制対象のデータを、BAA などの契約や承認のない環境で扱ってはいけません。<strong>組織のコンプライアンス担当に確認</strong>し、承認された環境と方法（対象の機能、匿名化など）が決まるまでは入力しません。</p>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/13296973-hipaa-ready-enterprise-plans">HIPAA-ready Enterprise plans</a> ・ <a href="https://support.claude.com/en/articles/15707726-using-claude-for-legal-work-privilege-confidentiality-and-how-to-think-about-configuration">Using Claude for legal work</a></p>
+
+  <nav class="pager">
+    <a href="01-use-cases.html"><small>← 前へ</small>適切・不適切なユースケース</a>
+    <a class="next" href="03-org-policy.html"><small>次へ →</small>組織のポリシーとガバナンス</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const NODES = {
+  start: { q: '入れようとしているデータに、個人を特定できる情報・機密情報・規制対象のデータ（医療、金融など）は含まれますか？', a: [['含まれない', 'policy0'], ['含まれる', 'policy'], ['わからない', 'unsure']] },
+  unsure: { end: 'wait', t: '<strong>まず中身を確かめる。</strong>列名だけでなく、自由記述の欄も確認します。分類に迷うときは、組織のデータ分類のルールや情報セキュリティ担当に確認しましょう。' },
+  policy0: { q: '組織が承認したアカウント（業務用の Team / Enterprise など）を使っていますか？', a: [['はい', 'go0'], ['いいえ（個人アカウントなど）', 'acct']] },
+  go0: { end: 'go', t: '<strong>進めてよい。</strong>ただし出力は人が確認し、組織のルール（社外秘の扱いなど）に従って使います。' },
+  acct: { end: 'stop', t: '<strong>業務用のアカウントに切り替える。</strong>業務データを個人アカウントで扱うと、個人向けの規約が適用され、組織の管理も届きません。' },
+  policy: { q: '組織のポリシーは、そのデータを Claude に入れることを認めていますか？', a: [['認めている（承認された環境・契約がある）', 'need'], ['制限している', 'anon'], ['わからない', 'ask']] },
+  ask: { end: 'wait', t: '<strong>入れる前に確認する。</strong>ポリシーを読み、情報セキュリティ・法務・コンプライアンス担当に相談します。自分の判断で抜け道を作りません。' },
+  need: { q: '作業に、その個人情報や機密そのものが本当に必要ですか？', a: [['必要ない（傾向や要約が知りたい）', 'anon2'], ['必要', 'go1']] },
+  go1: { end: 'go', t: '<strong>承認された環境で、必要な範囲だけ入れる。</strong>規制対象のデータは、契約の対象になっている機能だけで扱います（例：HIPAA 対応版で BAA の対象の機能）。' },
+  anon: { q: '個人を特定できる情報を削除・匿名化すれば、作業の目的は果たせますか？', a: [['果たせる', 'anon2'], ['果たせない', 'stop']] },
+  anon2: { end: 'go', t: '<strong>削除・匿名化してから入れる。</strong>名前や番号を外し、必要な項目だけにします（試験ガイドのサンプル3の考え方）。作業そのものをやめる必要はありません。' },
+  stop: { end: 'stop', t: '<strong>入れない。</strong>ポリシーで制限されたデータを、匿名化もできないまま入れてはいけません。担当部署に相談し、承認された別の方法を探します。「Claude に保持しないよう頼む」は対策になりません。' },
+};
+const flow = document.getElementById('flow-demo');
+let trail = [];
+function go(id) {
+  const n = NODES[id];
+  let h = trail.length ? `<div class="trail">${trail.map(t => `<span>${t}</span>`).join('')}</div>` : '';
+  if (n.end) {
+    h += `<div class="end ${n.end}">${n.t}</div><button class="restart">最初から</button>`;
+  } else {
+    h += `<div class="qq">${n.q}</div><div class="ans">${n.a.map(([label, to]) => `<button data-to="${to}" data-l="${label}">${label}</button>`).join('')}</div>`;
+  }
+  flow.innerHTML = h;
+  flow.querySelectorAll('.ans button').forEach(b => b.addEventListener('click', () => { trail.push(b.dataset.l); go(b.dataset.to); }));
+  const r = flow.querySelector('.restart'); if (r) r.addEventListener('click', () => { trail = []; go('start'); });
+}
+go('start');
+</script>
+</body>
+</html>

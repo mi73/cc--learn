@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>精度・レイテンシと監視 | CCAR-P 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .bal { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .bal .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .bal label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; cursor: pointer; padding: 3px 0; }
+  .gauges { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .gauges > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
+  .gauges b { font-size: 15px; }
+  .gauges .tr { height: 10px; border-radius: 99px; background: var(--surface); overflow: hidden; margin-top: 6px; }
+  .gauges .tr i { display: block; height: 100%; transition: width .25s; }
+  .bal .why { font-size: 13.5px; margin-top: 10px; color: var(--ink-2); }
+  @media (max-width: 700px) { .bal .opts, .gauges { grid-template-columns: 1fr; } }
+
+  .trace { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 14px 0; font-size: 12.5px; overflow-x: auto; }
+  .trace .row { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: center; margin: 4px 0; min-width: 560px; }
+  .trace .bar { height: 16px; border-radius: 4px; position: relative; }
+  .trace .lab { white-space: nowrap; }
+  .trace .lab small { color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野3</a> / 精度・レイテンシと監視</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tools.html">ツールの構成と肥大化</a>
+  <a href="02-auth.html">認証と認可</a>
+  <a href="03-protocols.html">統合方式とディスカバリー</a>
+  <a href="04-rag.html">RAG の設計</a>
+  <a class="active" href="05-tradeoffs.html">精度・レイテンシと監視</a>
+  <div class="toc">
+    <a href="#latency">精度とレイテンシのレバー</a>
+    <a href="#balance">構成を組んでみる</a>
+    <a href="#rationale">決定の根拠の示し方</a>
+    <a href="#observe">大規模環境の監視の課題</a>
+    <a href="#otel">OpenTelemetry で追う</a>
+    <a href="#watch">何を見るか</a>
+  </div>
+  <a href="06-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ 目標 3・4</div>
+  <h1>精度とレイテンシのトレードオフ、大規模環境の監視</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <ul>
+      <li>精度と<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>を評価し、構成に関する決定の根拠を示す</li>
+      <li><span class="term" tabindex="0" data-tip="ログ・メトリクス・トレースから、システムの中で何が起きているかを外から分かるようにすること（可観測性）">オブザーバビリティ</span>の課題を分析し、大規模環境でのモニタリング戦略を選択する</li>
+    </ul>
+  </div>
+
+  <h2 id="latency"><span class="num">01</span>精度とレイテンシのレバー</h2>
+  <p>公式のレイテンシのガイドは、<strong>まず制約なしでうまく動くプロンプトを作り、その後でレイテンシを下げる</strong>ようすすめています。早すぎる最適化は、最高の性能がどこにあるかを見えなくするからです。測る指標は、全体の時間と、<strong>最初のトークンまでの時間（<span class="term" tabindex="0" data-tip="TTFT（Time To First Token）: リクエストを送ってから、最初の文字が返ってくるまでの時間">TTFT</span>）</strong>です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>レバー</th><th>精度</th><th>レイテンシ</th><th>メモ</th></tr>
+    <tr><td>小さいモデル／低い effort</td><td>↓ のことがある</td><td>↓（速い）</td><td>公式: 速さが大事なら Haiku 5.5、主な調整は effort</td></tr>
+    <tr><td>出力を短く（形式の指定、max_tokens）</td><td>→</td><td>↓</td><td>出力の長さは時間に直結</td></tr>
+    <tr><td>ストリーミング</td><td>→</td><td>TTFT ↓（体感が速い）</td><td>全体の時間は変わらない</td></tr>
+    <tr><td>プロンプトキャッシング</td><td>→</td><td>TTFT ↓</td><td>長い共通の前置きがあるとき（<a href="../domain2/04-reuse.html#prefix">分野2</a>）</td></tr>
+    <tr><td>fast mode（対応モデル）</td><td>→</td><td>出力の速さ ↑（最大 2.5 倍）</td><td>料金は 2 倍。切り替えるとキャッシュを外す</td></tr>
+    <tr><td>プロンプトチェーン・検証の段階</td><td>↑</td><td>↑（遅い）</td><td>段階ごとに呼び出しが増える</td></tr>
+    <tr><td>RAG の再ランク・渡す<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>を増やす</td><td>↑</td><td>↑</td><td>再ランクは渡す量を減らすので生成側は軽くなる</td></tr>
+    <tr><td>エージェントによる検索・マルチエージェント</td><td>↑（網羅性）</td><td>↑↑</td><td>並列でも全体は長くなりがち</td></tr>
+    <tr><td>Tool Search</td><td>↑（選択の正確さ）</td><td>探す1ターン分 ↑</td><td>コンテキストは大きく減る</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency">Reduce latency</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（fast mode） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">Manage tool context</a> ・ <a href="https://www.anthropic.com/news/contextual-retrieval">Contextual Retrieval</a> ・ <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a>。矢印の向きはこのノートの整理（傾向で、常にそうなるとは限らない）</p>
+
+  <h2 id="balance"><span class="num">02</span>構成を組んでみる</h2>
+  <p>社内の規程 Q&amp;A（チャット、<span class="term" tabindex="0" data-tip="SLA（サービスレベル合意）: 顧客と結ぶサービス品質の約束。守れないと返金などの取り決めがある">SLA</span> は <span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span> で 5 秒。p95＝依頼の 95% がこの時間内に終わる値で、20回に1回はこれより遅い。<a href="../../ccdv-p/domain6/02-latency.html#what-latency">コラム「レイテンシの指標」</a>）を想定し、構成の要素を選んでください。精度・レイテンシ・コストの<strong>相対的な傾向</strong>が動きます（説明用の作例で、実測値ではありません）。</p>
+  <div class="bal" id="bal">
+    <div class="opts">
+      <label><input type="checkbox" data-a="2" data-l="3" data-c="3" data-n="大きいモデル"> 上位のモデル（Opus 5.5）にする</label>
+      <label><input type="checkbox" data-a="0" data-l="-2" data-c="0" data-n="ストリーミング" data-ttft="1"> ストリーミングで表示する</label>
+      <label><input type="checkbox" data-a="0" data-l="-1" data-c="-2" data-n="キャッシュ"> 規程の共通部分をキャッシュする</label>
+      <label><input type="checkbox" data-a="2" data-l="1" data-c="1" data-n="再ランク"> 検索結果を再ランクする</label>
+      <label><input type="checkbox" data-a="1" data-l="3" data-c="2" data-n="検証の段階"> 回答を別の呼び出しで検証する</label>
+      <label><input type="checkbox" data-a="-1" data-l="-2" data-c="-1" data-n="短い出力"> 回答を3文以内にする</label>
+    </div>
+    <div class="gauges">
+      <div><b>精度</b><div class="tr"><i id="g-a"></i></div></div>
+      <div><b>体感のレイテンシ</b><div class="tr"><i id="g-l"></i></div></div>
+      <div><b>コスト</b><div class="tr"><i id="g-c"></i></div></div>
+    </div>
+    <div class="why" id="bwhy" aria-live="polite"></div>
+  </div>
+
+  <h2 id="rationale"><span class="num">03</span>構成の決定の根拠を示す <span class="pill">一般知識</span></h2>
+  <p>アーキテクトは「なぜこの構成か」を、関係者が検証できる形で残します。根拠は<strong>好みではなく測定</strong>にします。</p>
+  <ol>
+    <li><strong>要件の数字</strong>: 精度の下限（例: 評価セットで 90% 以上）と、レイテンシの上限（p95 で 5 秒、TTFT 1 秒）を先に決める（<a href="../domain1/01-business.html#criteria">分野1: 成功基準</a>）。</li>
+    <li><strong>候補を同じ評価セットで測る</strong>: 精度・p50/p95 のレイテンシ・1件あたりのコストを並べる（<a href="../domain4/index.html">分野4</a>）。</li>
+    <li><strong>条件を満たす中で一番単純・安価</strong>なものを選ぶ。満たさない要件があれば、どちらを緩めるかを関係者と合意する。</li>
+    <li><strong>決定の記録（ADR など）</strong>に、選ばなかった案と理由、見直す条件（モデルの更新、件数の増加）を書く。</li>
+  </ol>
+  <p class="muted">ADR（Architecture Decision Record）は一般的な実務の慣習です。文書化の進め方は<a href="../domain6/index.html">分野6</a>の範囲です。</p>
+
+  <h2 id="observe"><span class="num">04</span>大規模環境の監視の課題 <span class="pill">一般知識</span></h2>
+  <div class="table-wrap"><table>
+    <tr><th>課題</th><th>なぜ難しいか</th><th>打ち手</th></tr>
+    <tr><td>非決定的な出力</td><td>同じ入力でも出力が変わり、エラーにならない「質の低下」がある</td><td>本番のトレースから評価データを作り、定期的に採点する</td></tr>
+    <tr><td>多段の処理</td><td>エージェントは1つの依頼で何十回もモデルとツールを呼ぶ。どこで遅く・失敗したか分からない</td><td><strong>トレースとスパン</strong>で、1つの依頼を段階ごとに追う</td></tr>
+    <tr><td>コストの帰属</td><td>どの機能・顧客・エージェントがお金を使っているか見えない</td><td>スパンのトークン数を属性で集計。請求の正は使用量とコストの API</td></tr>
+    <tr><td>機密データ</td><td>プロンプトと応答に個人情報が入る。監視基盤にも残る</td><td>メタデータだけ送る設定を基本に、本文の取得は必要な範囲と保存期間で</td></tr>
+    <tr><td>量</td><td>全件の本文を保存すると高く遅い</td><td>サンプリング、本文の上限、重複の除去</td></tr>
+  </table></div>
+
+  <h2 id="otel"><span class="num">05</span>OpenTelemetry で追う（ベータ）</h2>
+  <p>Claude API と SDK は、Messages API のリクエスト、ツールの使用、Managed Agents のセッションを <strong>OpenTelemetry（OTel）</strong>でトレースでき、すでに使っている監視基盤で見られます。<strong>トレース</strong>は1つのリクエストの全記録、<strong>スパン</strong>はその中の1段階（モデルの呼び出し、ツールの使用など）で、属性は GenAI のセマンティック規約に沿います。</p>
+  <div class="trace" aria-label="トレースの例（作例）">
+    <div class="row"><span class="lab">依頼 1件 <small>（トレース）</small></span><div class="bar" style="background:var(--surface-2);width:100%"></div></div>
+    <div class="row"><span class="lab">├ モデル呼び出し①</span><div class="bar" style="background:var(--accent);margin-left:0;width:18%"></div></div>
+    <div class="row"><span class="lab">├ ツール: 規程検索 <small>MCP</small></span><div class="bar" style="background:var(--violet);margin-left:18%;width:46%"></div></div>
+    <div class="row"><span class="lab">├ モデル呼び出し②</span><div class="bar" style="background:var(--accent);margin-left:64%;width:30%"></div></div>
+    <div class="row"><span class="lab">└ 出力の検証</span><div class="bar" style="background:var(--green);margin-left:94%;width:6%"></div></div>
+  </div>
+  <p class="muted">作例: この依頼では、遅さの主因は<strong>モデルではなく検索ツール</strong>だと一目で分かります。</p>
+  <ul>
+    <li><strong>SDK のトレース</strong>と <strong>API のトレース</strong>（Console で送り先を追加）があり、両方を設定すると1つのトレースで見られる。</li>
+    <li><strong>内容のモード</strong>: 既定は <strong>メタデータだけ</strong>（ID・時間・状態・トークン数、エージェントやツールの名前など）。<strong>全文</strong>にするとプロンプトと応答も入り、失敗や遅さの理由を読んだり、<strong>本番のトレースから評価を作ったり</strong>できる。全文は監視基盤側のアクセス権と保存期間で保管されるので、組織の要件に合うか確かめる。</li>
+    <li><span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> などのデータの制約がある組織では、API の送り先は内容のモードにかかわらず<strong>メタデータだけ</strong>を送る。<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span> でも全文は使える（API は送り先に届けるまでメモリにだけ持つ）。</li>
+    <li>スパンの配送は<strong><span class="term" tabindex="0" data-tip="できる限りは行うが、確実さは保証しないこと（失われたり重複したりすることがある）">ベストエフォート</span></strong>で、失われることも重複することもある（トレース ID とスパン ID で1回と数える）。<strong>使用量の完全な記録ではない</strong>ので、請求の照合は使用量とコストの API で行う。</li>
+    <li><code>gen_ai.usage.input_tokens</code> はキャッシュの読み書きを含むので、キャッシュの属性を足さない。</li>
+    <li>Managed Agents は Console のセッションビューアーで、スレッドごとのタイムライン・ツールの呼び出し回数と失敗・コストを見られる。</li>
+    <li>MCP の 2026-07-28 版は、<code>_meta</code> でのトレース文脈（<code>traceparent</code> など）の受け渡しの決まりを定めた。MCP サーバーをまたいでも1つのトレースにつなげやすい。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry</a>（Content modes ／ 注意書き） ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Session observability</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP 2026-07-28 Key Changes</a>（2026-11-16 取得）</p>
+
+  <h2 id="watch"><span class="num">06</span>何を見るか（ダッシュボードの例） <span class="pill">一般知識</span></h2>
+  <div class="table-wrap"><table>
+    <tr><th>分類</th><th>指標</th><th>警報の例</th></tr>
+    <tr><td>速さ</td><td>p50・p95・<span class="term" tabindex="0" data-tip="p99: すべてのリクエストを速い順に並べたとき、99% 目の値。ほぼ最悪の場合の遅さを表す">p99</span> のレイテンシ、TTFT、段階ごとの時間</td><td>p95 が SLA の 8 割を超えた</td></tr>
+    <tr><td>信頼性</td><td>エラー率（429・5xx・400）、stop_reason の分布（<code>max_tokens</code>・<code>refusal</code>）、ツールの失敗率</td><td>max_tokens で切れた割合が急増</td></tr>
+    <tr><td>コスト</td><td>1件あたりのトークン・コスト、キャッシュのヒット率、機能・顧客別の内訳</td><td>キャッシュのヒット率が急落（前置きが変わった兆候）</td></tr>
+    <tr><td>品質</td><td>定期採点の点数、利用者の評価、エスカレーション率、引用の有無</td><td>採点の点数が前週より下がった</td></tr>
+    <tr><td>RAG</td><td>検索の 0 件率、上位のスコア、文書の版、索引の更新時刻</td><td>索引の更新が止まっている</td></tr>
+  </table></div>
+  <p>評価指標の詳しい設計と、ログからの問題の診断は<a href="../domain4/index.html">分野4</a>で扱います。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>精度を上げる構成（チェーン・検証・再ランク・上位モデル）は<strong>レイテンシとの引き換え</strong>。SLA と評価の数字で根拠を示す。</li>
+      <li>「最初の文字が遅い」→ <strong>ストリーミングとキャッシュ</strong>。全体の時間を縮めたい → <strong>モデル・effort・出力の長さ</strong>。</li>
+      <li>多段のエージェントのどこが遅いか分からない → <strong>トレースとスパン</strong>（OpenTelemetry）で段階ごとに見る。</li>
+      <li>監視に本文を入れるか → 既定はメタデータだけ。全文は<strong>目的・保存場所・規制</strong>で判断。請求の正は<strong>使用量とコストの API</strong>。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="04-rag.html"><small>← 前へ</small>RAG の設計</a>
+    <a class="next" href="06-quiz.html"><small>次へ →</small>確認問題（14問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const boxes = document.querySelectorAll('#bal input');
+function bal() {
+  let a = 5, l = 5, c = 5, ttft = false; const on = [];
+  boxes.forEach(b => { if (b.checked) { a += +b.dataset.a; l += +b.dataset.l; c += +b.dataset.c; on.push(b.dataset.n); if (b.dataset.ttft) ttft = true; } });
+  const clamp = v => Math.max(1, Math.min(12, v));
+  a = clamp(a); l = clamp(l); c = clamp(c);
+  const set = (id, v, good) => { const el = document.getElementById(id); el.style.width = (v / 12 * 100) + '%'; el.style.background = good ? 'var(--green)' : (v > 8 ? 'var(--red)' : v > 5 ? 'var(--amber)' : 'var(--green)'); };
+  set('g-a', a, true); set('g-l', l, false); set('g-c', c, false);
+  const msg = [];
+  if (!on.length) msg.push('基準の構成。ここから、評価の数字を見て要素を足し引きします。');
+  if (l > 8) msg.push('レイテンシが SLA を超えそうです。ストリーミング・キャッシュ・短い出力で取り戻せるか、検証の段階は本当に要るかを検討。');
+  if (a >= 9 && l <= 6) msg.push('精度とレイテンシのバランスが良い組み合わせです。評価で実際に確かめましょう。');
+  if (on.includes('短い出力') && a < 5) msg.push('短くしすぎて必要な情報が落ちていないか、評価で確認。');
+  if (ttft) msg.push('ストリーミングは体感（TTFT）を縮めますが、全体の時間は変わりません。');
+  document.getElementById('bwhy').textContent = msg.join(' ');
+}
+boxes.forEach(b => b.addEventListener('change', bal));
+bal();
+</script>
+</body>
+</html>

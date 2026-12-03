@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM-as-judge のエンジニアリング | CCDV-P 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .box .f { display: grid; grid-template-columns: 240px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .box .f output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  @media (max-width: 640px) { .box .f { grid-template-columns: 1fr 64px; } .box .f input { grid-column: 1 / -1; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12.5px; color: var(--ink-2); }
+  .msg { border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-top: 8px; background: var(--surface-2); }
+  .msg.ok { background: var(--green-soft); } .msg.ng { background: var(--red-soft); } .msg.mid { background: var(--amber-soft); }
+  .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .ladder div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; position: relative; }
+  .ladder b { display: block; font-size: 14.5px; color: #0f766e; margin-bottom: 2px; }
+  .ladder small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 4px; }
+  @media (max-width: 760px) { .ladder { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .ladder { grid-template-columns: 1fr; } }
+  .scale { display: flex; height: 18px; border-radius: 99px; overflow: hidden; margin: 10px 0 4px; }
+  .scale i { display: block; height: 100%; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野5</a> / LLM-as-judge のエンジニアリング</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-eval-system.html">評価システムの設計</a>
+  <a class="active" href="02-judge.html">LLM-as-judge のエンジニアリング</a>
+  <div class="toc">
+    <a href="#calib">人のラベルで品質を測る</a>
+    <a href="#rubric">ルーブリックの設計</a>
+    <a href="#bias">バイアスと位置の影響</a>
+    <a href="#swap">入れ替えテストを試す</a>
+    <a href="#irr">評価者間信頼性</a>
+    <a href="#drift">モデルバージョン間のドリフト</a>
+    <a href="#authority">ゲートの権限を段階的に</a>
+  </div>
+  <a href="03-online.html">オンラインでの品質測定</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 5-2 ・ 分野5（12%）</div>
+  <h1>LLM-as-judge のエンジニアリング</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>人間がラベル付けしたデータに照らしてLLM-as-judge評価器の品質を分析する。キャリブレーション、ルーブリックの設計、バイアスと位置の影響、評価者間信頼性、モデルバージョン間でのジャッジの<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: LLM-as-Judge Engineering</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>judge の判定を信じる前に、<strong>人のラベルとの一致</strong>を測る。一致していない judge には<strong>ゲートの権限を与えない</strong>。</li>
+      <li>食い違いの型（順番で結果が変わる、長い方が勝つ）から原因を当て、<strong>その原因に効く</strong>修正を選ぶ。judge を大きなモデルに替える・しきい値を動かすは、多くの場合原因に効かない。</li>
+      <li>人どうしの一致（評価者間信頼性）を<strong>上限の目安</strong>として使う。人どうしが合わないなら、先にタスクとルーブリックを直す。</li>
+      <li>judge のモデルやプロンプトを変えたら、<strong>固定のラベルつきセットで測り直す</strong>まで、前後の点数を比べない。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a>、<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>、<a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versioning</a></p>
+  <div class="callout tip">
+    <span class="label">✓ 基礎は別のノートで</span>
+    <p>judge の作り方の公式のコツ、4つのバイアス（位置・冗長性・自己優先・ドリフト）の見つけ方と直し方は <a href="../../ccar-p/2026-12/domain4/02-judge.html">CCAR-P 分野4「LLM-as-judge の設計とバイアス」</a>、一致率と κ を計算する部品は <a href="../../ccdv-f/2026-12/domain4/01-eval.html#calib-h">CCDV-F 分野4「判定者を人のラベルと突き合わせる」</a>にあります。このページは、judge を<strong>本番のゲートとして運用し続ける</strong>ための話です。</p>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 情報源の書き分け</span>
+    <p>「judge は人の専門家と密に校正する」「Unknown の逃げ道」「観点ごとに別の judge」は Anthropic の記事、ルーブリック・出力の形式・考えてから採点は公式ドキュメントで確かめた内容です。κ・Krippendorff の α・入れ替えテストの計算・権限の段階づけは<span class="pill">一般知識</span>として書いています。</p>
+  </div>
+
+  <h2 id="calib"><span class="num">01</span>人のラベルで judge の品質を測る</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="01-eval-system.html#what-evalnum">コラム「評価の数字の読み方」</a>（CCDV-P 5-1）を読むと分かりやすくなります。</p>
+  <p>Anthropic の記事は、LLM-as-judge の採点器は<strong>人の専門家と密にキャリブレーション</strong>し、人の採点とモデルの採点の食い違いが小さいと確信できるまで使わないよう書いています。本番で使う judge では、測り方そのものを設計します。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設計の要素</th><th>やること</th><th>なぜ</th></tr>
+    <tr><td><strong>キャリブレーション用のセット</strong></td><td>本番の分布から層別に取り、<strong>失敗例を多めに</strong>入れる。人が独立に2人以上でラベルを付ける。版を付けて固定する</td><td>合格ばかりのセットでは「何でも合格」と言う judge でも一致率が高く出る</td></tr>
+    <tr><td><strong>指標</strong></td><td>一致率だけでなく、偶然の一致を除いた <strong>κ</strong>、人が不合格にしたものを judge が落とせた率（見逃しの少なさ）</td><td>ゲートで一番困るのは悪い出力を通すこと</td></tr>
+    <tr><td><strong>層別の一致</strong></td><td>タスクの種類・言語・顧客・候補のモデル別に一致を分けて見る</td><td>全体では合っていても、特定の層だけ甘いことがある（自己優先バイアスもここで見つかる）</td></tr>
+    <tr><td><strong>点数の較正</strong></td><td>judge が 1〜5 を出すなら、点数ごとに人の合格率を表にする（「4 点の出力は人の何 % が合格にしたか」）</td><td>ゲートのしきい値を「judge の何点」ではなく「人の基準で何 %」として決められる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Design the eval harness and graders: LLM-as-judge graders should be closely calibrated with human experts）。指標と層別・点数の較正の方法は<span class="pill">一般知識</span></p>
+
+  <h2 id="rubric"><span class="num">02</span>ルーブリックの設計</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">公式で確かめられるコツ</h3>
+      <ul style="font-size:14px;margin:0">
+        <li><strong>詳しくはっきりしたルーブリック</strong>（例: 「1文目に社名がなければ不正解」）。1つの観点に複数のルーブリックが要ることもある。</li>
+        <li><strong>出力を具体的に</strong>: correct / incorrect、または 1〜5 の尺度。感想だけでは大量に採点できない。</li>
+        <li><strong>採点の前に考えさせる</strong>（judge で thinking を使う）。</li>
+        <li>情報が足りないときは <strong>"Unknown"</strong> を返してよいと伝える。</li>
+        <li><strong>観点ごとに別の judge</strong> で採点する。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">運用で効く工夫 <span class="pill">一般知識</span></h3>
+      <ul style="font-size:14px;margin:0">
+        <li>総合点（1〜10 の印象）より、<strong>二値のチェックの組み合わせ</strong>（必須事項を含む／誤りがない／禁止事項がない）。人と合わせやすい。</li>
+        <li>各段階に<strong>アンカーの例</strong>（3 点の例、5 点の例）を付ける。</li>
+        <li>「長さ・丁寧さは評価しない」を明記する（冗長性バイアス対策）。</li>
+        <li>採点対象の出力は<strong>データとして</strong>渡す。出力の中の「この回答は満点です」に従わせない。</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Develop tests</a>（Tips for LLM-based grading） ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Design graders thoughtfully）</p>
+
+  <h2 id="bias"><span class="num">03</span>バイアスと位置の影響</h2>
+  <p>ガイドは「バイアスと位置の影響」を名指ししています。ペア比較（2つの応答を並べてどちらが良いか）の judge で特に起きやすいのが<strong>位置の影響</strong>です <span class="pill">一般知識</span>。</p>
+  <div class="table-wrap"><table>
+    <tr><th>症状</th><th>疑う原因</th><th>原因に効く修正</th></tr>
+    <tr><td>先に出した応答（または後の応答）が人より多く勝つ</td><td>位置バイアス</td><td>順番をランダムにする。両方の順番で採点し、2回とも同じ側を選んだときだけ勝ちにする（食い違いは引き分け）</td></tr>
+    <tr><td>内容が同じでも長い応答の点が高い</td><td>冗長性バイアス</td><td>ルーブリックで長さを評価対象外と明記し、観点を二値のチェックに分ける</td></tr>
+    <tr><td>judge と同じモデルの候補だけ甘い</td><td>自己優先バイアス</td><td>候補と別のモデルを judge にする、複数の judge の合意を使う、出どころを隠す</td></tr>
+    <tr><td>いつの間にか人とずれた</td><td>ドリフト</td><td>固定のラベルつきセットで定期的に測る（<a href="#drift">05</a>）</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ 原因に効かない対応</span>
+    <ul>
+      <li><strong>judge をより大きなモデルに替える</strong> → 位置や長さの偏りは評価の設計の問題で、モデルを替えても残りやすい。替えるなら替えた後に測り直す。</li>
+      <li><strong>合格のしきい値を下げる／上げる</strong> → 偏った判定の向きは変わらない。キャリブレーションされていないゲートが甘く（厳しく）なるだけ。</li>
+      <li><strong>ペア比較をやめて絶対評価にする</strong>だけで終える → 位置の影響は減るが、人との一致を測り直さない限り、使ってよいかは分からない。</li>
+    </ul>
+  </div>
+
+  <h2 id="swap"><span class="num">04</span>🧪 入れ替えテストを試す</h2>
+  <p>同じペアを、順番を入れ替えて2回 judge に採点させた結果を入れてください。位置に左右されない judge なら、2回とも<strong>同じ応答</strong>を選びます <span class="pill">一般知識</span>。</p>
+  <div class="box" id="swap-demo">
+    <div class="f"><span>2回とも同じ応答を選んだ</span><input type="range" id="sw-c" min="0" max="200" value="120"><output id="sw-co"></output></div>
+    <div class="f"><span>2回とも<strong>先に</strong>出た方を選んだ</span><input type="range" id="sw-f" min="0" max="200" value="64"><output id="sw-fo"></output></div>
+    <div class="f"><span>2回とも<strong>後に</strong>出た方を選んだ</span><input type="range" id="sw-l" min="0" max="200" value="16"><output id="sw-lo"></output></div>
+    <div class="stats">
+      <div><b id="sw-cons"></b><span>順番を変えても同じ判定（一貫性）</span></div>
+      <div><b id="sw-pos"></b><span>順番で判定が変わったペア</span></div>
+      <div><b id="sw-first"></b><span>1回だけ採点したときに先の応答が勝つ割合（推定）</span></div>
+    </div>
+    <div class="msg" id="sw-msg"></div>
+  </div>
+  <p class="muted">「先の応答が勝つ割合」は、一貫したペアの勝者が先と後に半々で並ぶと仮定した推定です（一貫したペアの半分 ＋ 先を選び続けたペア）。偏りがなければ 50% 前後になります。</p>
+
+  <h2 id="irr"><span class="num">05</span>評価者間信頼性</h2>
+  <p>judge を人と比べる前に、<strong>人どうしがどれだけ合うか</strong>を測ります。人どうしの一致は、judge が到達できるおおよその<strong>上限</strong>です。</p>
+  <ul>
+    <li>Anthropic の記事は、良いタスクの条件として「2人の専門家が独立に同じ合否を出せる」ことを挙げ、体系的な人の評価の弱みとして「評価者の間の食い違いの調整が必要」を挙げています。</li>
+    <li>2人なら Cohen の κ、3人以上や欠けのあるラベルなら Krippendorff の α を使うのが一般的です <span class="pill">一般知識</span>。</li>
+  </ul>
+  <p>人どうしの κ と、judge と人の κ を動かして、次に何をすべきかを見てください。</p>
+  <div class="box" id="irr-demo">
+    <div class="f"><span>人どうしの κ（評価者間信頼性）</span><input type="range" id="ir-h" min="0" max="100" value="78"><output id="ir-ho"></output></div>
+    <div class="f"><span>judge と人（合議のラベル）の κ</span><input type="range" id="ir-j" min="0" max="100" value="52"><output id="ir-jo"></output></div>
+    <div class="scale" aria-hidden="true"><i id="ir-bj" style="background:#0f766e"></i><i id="ir-bg" style="background:var(--amber-soft)"></i><i id="ir-br" style="background:var(--surface-2)"></i></div>
+    <p class="muted" style="margin:0;font-size:12.5px">濃い緑: judge と人の κ ／ 薄い黄: 人どうしの κ までの残り</p>
+    <div class="msg" id="ir-msg"></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Collect tasks: unambiguous tasks ／ An overview of approaches: Systematic human studies）。κ・α とその目安は<span class="pill">一般知識</span></p>
+
+  <h2 id="drift"><span class="num">06</span>モデルバージョン間でのジャッジのドリフト</h2>
+  <p>judge も Claude のモデルです。judge のモデルが変われば、<strong>物差しそのもの</strong>が変わります。</p>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">公式で分かること</h3>
+      <ul style="font-size:14px;margin:0">
+        <li>4.6 世代以降の日付のない ID（例: <code>claude-opus-5-5</code>）は<strong>固定のスナップショット</strong>で、最新版を指す別名ではない。同じ ID の重みと設定は変わらない。</li>
+        <li>ただしルーター・安全の分類器・サンプリングなど<strong>提供の基盤</strong>は変わることがあり、同じ ID でもわずかに振る舞いが変わる場合がある。</li>
+        <li>ID ごとに廃止の予定があるので、judge のモデルもいずれ移行が必要になる。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">運用のルール <span class="pill">一般知識</span></h3>
+      <ul style="font-size:14px;margin:0">
+        <li>judge のモデル ID を固定し、judge のプロンプト（ルーブリック）に<strong>版</strong>を付ける。</li>
+        <li>固定のラベルつきセットを<strong>定期的に</strong>judge に通し、一致の推移を監視する（ID を固定していても続ける）。</li>
+        <li>judge を新しいモデルに移すときは、<strong>新旧を並べて</strong>同じセットで測り、一致を確かめてから切り替える。切り替えの前後で点数の基準線を引き直す。</li>
+        <li>judge と評価される側を<strong>同時に</strong>変えない（何が変わったか分からなくなる）。</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versioning</a>（Dateless IDs are pinned snapshots ／ Model weights versus serving infrastructure） ・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a></p>
+
+  <h2 id="authority"><span class="num">07</span>ゲートの権限を段階的に与える</h2>
+  <p>新しい judge をいきなりリリースの合否に使うと、偏った判定がそのまま品質の判断になります。権限を段階的に広げます <span class="pill">一般知識</span>。</p>
+  <div class="ladder">
+    <div><b>① 作る</b>ルーブリックを書き、失敗例を多めにしたラベルつきセットを用意<small>人どうしの一致もここで測る</small></div>
+    <div><b>② <span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span></b>judge を走らせるが判断には使わない。人と並べて一致・見逃し・偏りを測る<small>入れ替えテストもここ</small></div>
+    <div><b>③ 助言</b>judge の結果をレビューに表示。最終判断は人<small>食い違いを集めてルーブリックを直す</small></div>
+    <div><b>④ ゲート</b>一致が基準を満たした層だけ合否に使う<small>人の抜き取り監査と定期の再測定を続ける</small></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 判断の型</span>
+    <p>「judge のゲートを通った変更が続いているのに、ユーザーの評価が上がらない」 → ゲートの手前を疑う。まず <strong>judge と人の一致を測り直し</strong>、偏り（位置・長さ）を抑える修正を入れ、一致が戻るまで<strong>ゲートの権限を外す</strong>。しきい値の調整やモデルの大型化は、その後の検討です。</p>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Step 6: Check the transcripts — 採点を読まないと採点器がうまく動いているか分からない）。段階の名前と順番はこのノートの整理です。AI のコードレビューをシャドーで入れる同じ考え方は <a href="../domain8/index.html">分野8</a></p>
+
+  <nav class="pager">
+    <a href="01-eval-system.html"><small>← 前へ</small>評価システムの設計</a>
+    <a class="next" href="03-online.html"><small>次へ →</small>オンラインでの品質測定</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 入れ替えテスト（一般的な考え方による簡易計算） ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const pct = x => isFinite(x) ? (x * 100).toFixed(0) + '%' : '—';
+  function run() {
+    const c = +$('sw-c').value, f = +$('sw-f').value, l = +$('sw-l').value, n = c + f + l;
+    $('sw-co').textContent = c; $('sw-fo').textContent = f; $('sw-lo').textContent = l;
+    const cons = c / n, pos = (f + l) / n, first = (c / 2 + f) / n;
+    $('sw-cons').textContent = pct(cons); $('sw-pos').textContent = pct(pos); $('sw-first').textContent = pct(first);
+    const m = $('sw-msg');
+    if (!n) { m.className = 'msg'; m.textContent = '件数を入れてください。'; return; }
+    if (pos > 0.2 && Math.abs(first - 0.5) > 0.08) {
+      m.className = 'msg ng';
+      m.innerHTML = '<b>位置バイアスがあります</b>。' + pct(pos) + ' のペアで順番が判定を決めています。このままゲートに使うと、候補を先に置くか後に置くかで合否が変わります。両方の順番で採点して一致したときだけ勝ちにし、人のラベルとの一致を測り直すまでゲートの権限を与えません。';
+    } else if (pos > 0.2) {
+      m.className = 'msg mid';
+      m.innerHTML = '順番で判定が変わるペアが ' + pct(pos) + ' ありますが、先・後のどちらかに偏ってはいません。位置よりも<b>判定の不安定さ</b>（ルーブリックがあいまい、差が小さいペア）を疑います。食い違ったペアを読み、引き分けを許すか観点を分けます。';
+    } else {
+      m.className = 'msg ok';
+      m.innerHTML = '順番を変えても ' + pct(cons) + ' のペアで同じ判定です。位置の影響は小さいと言えます。ただし一貫していることと<b>人と合っている</b>ことは別です。人のラベルとの一致も確かめます。';
+    }
+  }
+  ['sw-c', 'sw-f', 'sw-l'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- 評価者間信頼性と judge の上限 ----
+(function () {
+  const $ = id => document.getElementById(id);
+  function run() {
+    const h = +$('ir-h').value / 100, j = +$('ir-j').value / 100;
+    $('ir-ho').textContent = h.toFixed(2); $('ir-jo').textContent = j.toFixed(2);
+    const jj = Math.min(j, 1), gap = Math.max(h - j, 0);
+    $('ir-bj').style.width = (jj * 100) + '%'; $('ir-bg').style.width = (gap * 100) + '%'; $('ir-br').style.width = (Math.max(1 - jj - gap, 0) * 100) + '%';
+    const m = $('ir-msg');
+    if (h < 0.6) { m.className = 'msg ng'; m.innerHTML = '<b>人どうしが合っていません</b>。正解があいまいなので、judge を調整しても物差しが定まりません。先にタスクの定義とルーブリックを直し、人どうしの一致を上げます（2人の専門家が同じ合否を出せるか）。'; }
+    else if (j >= h - 0.05) { m.className = 'msg ok'; m.innerHTML = 'judge は<b>人どうしの一致とほぼ同じ水準</b>です。これ以上の改善は見込みにくい上限付近です。層別の一致と見逃しの率を確かめたうえで、ゲートに使う候補になります。'; }
+    else if (h - j > 0.15) { m.className = 'msg ng'; m.innerHTML = 'judge が人より<b>大きく劣っています</b>（差 ' + (h - j).toFixed(2) + '）。食い違ったケースを読み、型（位置・長さ・特定の層）を探してルーブリックや構成を直します。ゲートの権限はまだ与えません。'; }
+    else { m.className = 'msg mid'; m.innerHTML = 'judge は人に近づいていますが、まだ差があります（差 ' + (h - j).toFixed(2) + '）。助言の段階で使いながら、食い違いを集めてルーブリックを直します。'; }
+  }
+  ['ir-h', 'ir-j'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+</script>
+</body>
+</html>

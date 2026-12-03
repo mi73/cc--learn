@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ソフトウェアエンジニアリングの基礎 | CCDV-F 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .headers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .hdr { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .hdr code { font-weight: 700; }
+  .hdr p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+
+  .codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 16px 0; }
+  .code-card { border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); }
+  .code-card .n { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .code-card code { font-size: 12px; background: none; border: 0; padding: 0; color: var(--ink-3); }
+  .code-card p { margin: 6px 0 0; font-size: 13.5px; }
+  .code-card.retry { border-color: var(--green); }
+  .code-card.retry .n { color: var(--green); }
+  .code-card.fix .n { color: var(--red); }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .legend .g::before { background: var(--green); } .legend .r::before { background: var(--red); }
+
+  .flow { display: grid; gap: 0; margin: 18px 0; max-width: 640px; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .node.q { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+  .node.ok { border-color: var(--green); background: var(--green-soft); }
+  .node.ng { border-color: var(--red); background: var(--red-soft); }
+  .down { text-align: center; color: var(--ink-3); line-height: 1.2; padding: 4px 0; font-size: 13px; }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .bucket { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: center; margin: 16px 0; }
+  .bucket .tank { height: 140px; border: 3px solid var(--ink-3); border-top: 0; border-radius: 0 0 16px 16px; position: relative; overflow: hidden; }
+  .bucket .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(var(--blue), color-mix(in srgb, var(--blue) 70%, #fff)); animation: fill 4s ease-in-out infinite alternate; }
+  .bucket .tank::after { content: "↓ 連続的に回復"; position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-3); }
+  @keyframes fill { from { height: 30%; } to { height: 80%; } }
+  .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .meter { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .meter b { display: block; font-size: 20px; color: var(--blue); }
+  .meter span { font-size: 12.5px; color: var(--ink-2); }
+  @media (max-width: 640px) { .bucket { grid-template-columns: 1fr; } .bucket .tank { width: 120px; margin: 0 auto; } }
+
+  .mult { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; margin: 10px 0; }
+  .mult .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; text-align: center; }
+  .mult .box b { display: block; font-size: 22px; color: var(--accent); }
+  .mult .box span { font-size: 12px; color: var(--ink-3); }
+
+  .refactor { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .refactor .card h3 { margin: 0 0 6px; }
+  @media (max-width: 640px) { .refactor { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野2</a> / ソフトウェアエンジニアリングの基礎</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-requirements.html">要件とライフサイクル <small>6.2%</small></a>
+  <a href="02-api.html">Claude API の仕組み <small>6.8%</small></a>
+  <a class="active" href="03-swe.html">ソフトウェアエンジニアリング <small>7.4%</small></a>
+  <div class="toc">
+    <a href="#rest">REST API と HTTP</a>
+    <a href="#errors">エラーと再試行</a>
+    <a href="#rate">レート制限</a>
+    <a href="#sdk">SDK</a>
+    <a href="#json">JSON と非同期</a>
+    <a href="#sdlc">バージョン管理と SDLC</a>
+    <a href="#review">レビューとリファクタリング</a>
+  </div>
+  <a href="04-design.html">アプリケーションの設計 <small>8.6%</small></a>
+  <a href="05-config.html">構成管理 <small>4.1%</small></a>
+  <a href="06-quiz.html">確認問題 <small>16問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow">SKILL 2-4 ・ 配点 7.4%</div>
+  <h1>ソフトウェアエンジニアリングの基礎</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>REST API、JSON、非同期プログラミング、バージョン管理、<span class="term" tabindex="0" data-tip="SDLC（ソフトウェア開発ライフサイクル）: 要件・設計・実装・テスト・リリース・運用という開発の一連の流れ">SDLC</span> への統合、コードレビュー、小規模および大規模なリファクタリング。</p>
+  </div>
+  <p>一般的な知識が中心ですが、<strong>Claude の API を使うときにどう当てはまるか</strong>の形で問われると考えられます。</p>
+
+  <h2 id="rest"><span class="num">01</span>REST API と HTTP</h2>
+  <p>Claude API は <code>https://api.anthropic.com</code> の REST API です。リクエストには次のヘッダーを付けます。</p>
+  <div class="headers">
+    <div class="hdr"><code>Authorization: Bearer …</code><p>現行の基本の認証方式。<code>x-api-key</code> も古い方式として使える。</p></div>
+    <div class="hdr"><code>anthropic-version</code><p><strong>必須。</strong>現行の最新は <code>2026-10-21</code>。同じバージョン内では既存のパラメータは変わらない。</p></div>
+    <div class="hdr"><code>content-type: application/json</code><p><strong>必須。</strong></p></div>
+    <div class="hdr"><code>anthropic-beta</code><p>ベータ機能を有効にする。複数あるときはカンマ区切り。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/overview">API overview</a> ・ <a href="https://platform.claude.com/docs/en/api/versioning">Versioning</a> ・ <a href="https://platform.claude.com/docs/en/api/beta-headers">Beta headers</a></p>
+
+  <h2 id="errors"><span class="num">02</span>エラーの種類と再試行</h2>
+  <div class="legend"><span class="g">再試行してよい</span><span class="r">直さないと何度送っても失敗</span></div>
+  <div class="codes">
+    <div class="code-card fix"><div class="n">400</div><code>invalid_request_error</code><p>リクエストを直す</p></div>
+    <div class="code-card fix"><div class="n">401</div><code>authentication_error</code><p>キーを確認する</p></div>
+    <div class="code-card fix"><div class="n">403</div><code>permission_error</code><p>権限を確認する</p></div>
+    <div class="code-card fix"><div class="n">413</div><code>request_too_large</code><p>サイズを小さくする</p></div>
+    <div class="code-card retry"><div class="n">429</div><code>rate_limit_error</code><p><code>retry-after</code> を待って再試行</p></div>
+    <div class="code-card retry"><div class="n">500</div><code>api_error</code><p>指数バックオフで再試行</p></div>
+    <div class="code-card retry"><div class="n">529</div><code>overloaded_error</code><p>指数バックオフで再試行</p></div>
+  </div>
+  <ul>
+    <li>すべてのレスポンスに <code>request-id</code> ヘッダーが付く → <strong>ログに残して</strong>サポートへの問い合わせに使う。</li>
+    <li>注意: 429 でも、<strong>月の支出上限に達した場合</strong>は <code>retry-after</code> が付かず、待っても回復しない。</li>
+  </ul>
+  <h3>エラーが返ってきたときの判断フロー</h3>
+  <div class="flow">
+    <div class="node q">HTTP エラーが返ってきた</div>
+    <div class="down">↓</div>
+    <div class="branch">
+      <div>
+        <div class="node">4xx（429 以外）</div><div class="down">↓</div>
+        <div class="node ng"><strong>リクエストを直す。</strong>再試行しても同じ結果。</div>
+      </div>
+      <div>
+        <div class="node">429 ／ 500 ／ 529</div><div class="down">↓</div>
+        <div class="node ok"><strong><code>retry-after</code> に従い、指数バックオフ（＋ゆらぎ）で再試行。</strong>ゆらぎ（<span class="term" tabindex="0" data-tip="再試行の待ち時間にわざと入れる、ばらばらの揺らぎ。多くのクライアントが同じ瞬間に再試行して集中するのを防ぐ">ジッター</span>）＝待ち時間にランダムな幅を足し、多くのクライアントが同じ瞬間に再送しないようにすること。すぐに連打すると悪化する。</div>
+      </div>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a></p>
+
+  <h2 id="rate"><span class="num">03</span>レート制限</h2>
+  <div class="bucket">
+    <div class="tank" aria-hidden="true"><i></i></div>
+    <div>
+      <p style="margin-top:0">「<strong>トークンバケット</strong>」方式。決まった時刻にリセットされるのではなく、<strong>少しずつ連続的に回復</strong>します。測る単位は3つです。</p>
+      <div class="meters">
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="RPM（Requests Per Minute）: 1分あたりのリクエスト数のレート制限">RPM</span></b><span>リクエスト／分</span></div>
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span></b><span>入力トークン／分</span></div>
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span></b><span>出力トークン／分</span></div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><strong>キャッシュから読んだトークン（<code>cache_read_input_tokens</code>）は ITPM に数えない</strong> → キャッシュを使うと、実質的に処理できる量が増える。</li>
+    <li>OTPM は実際に生成した量で数える。<code>max_tokens</code> の値は関係ない。</li>
+    <li>急に使用量を増やすと、上限内でも 429 になることがある。</li>
+    <li>残りは <code>anthropic-ratelimit-requests-remaining</code> などのヘッダーで分かる。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>大量処理で 429 が多発する → 急がないなら<strong>バッチに切り替える</strong>／<strong>キャッシュを使う</strong>／同時に送る数を抑える／ティアを上げる。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a></p>
+
+  <h2 id="sdk"><span class="num">04</span>SDK（REST API をラップしたもの）</h2>
+  <div class="grid">
+    <div class="card"><b>自動で再試行</b><p style="margin:4px 0 0;font-size:14px">既定<strong>2回</strong>。接続エラー、408、409、429、500以上が対象。Python は <code>max_retries</code>、TS は <code>maxRetries</code>。</p></div>
+    <div class="card"><b>タイムアウト</b><p style="margin:4px 0 0;font-size:14px">既定 <strong>10分</strong>。</p></div>
+    <div class="card"><b>非同期クライアント</b><p style="margin:4px 0 0;font-size:14px">Python は <code>AsyncAnthropic</code>。</p></div>
+    <div class="card"><b>例外の種類</b><p style="margin:4px 0 0;font-size:14px"><code>RateLimitError</code>、<code>BadRequestError</code> などに分かれている。</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 再試行の二重がけ</span>
+    <p>SDK が既に再試行しているのに、外側でも再試行のループを書くと、回数が<strong>掛け算</strong>で増えます。</p>
+    <div class="mult">
+      <div class="box"><b>3回</b><span>SDK（1回＋再試行2回）</span></div> × <div class="box"><b>5回</b><span>自前のループ</span></div> = <div class="box"><b>最大15回</b><span>1つの呼び出しで</span></div>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python">Python SDK</a> ・ <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript">TypeScript SDK</a></p>
+
+  <h2 id="json"><span class="num">05</span>JSON と非同期プログラミング</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">🧾 JSON</h3>
+      <ul style="margin:0">
+        <li>モデルが返す JSON は<strong>防御的にパース</strong>する（例外処理・スキーマで検証・失敗時の動き）。</li>
+        <li>形を<strong>保証</strong>したいなら structured outputs や strict tool use。</li>
+        <li>ストリーミングのツール入力は<strong>断片</strong>なので、ブロックの最後でまとめてパース。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">⏱ 非同期 <span class="pill">一般知識</span></h3>
+      <ul style="margin:0">
+        <li>async/await で並行に処理すると待ち時間が減る。</li>
+        <li>ただし<strong>同時に送る数はレート制限内に</strong>（セマフォなどで上限）。</li>
+        <li>並行に送っても<strong>単価は変わらない</strong>。安くするなら Batches API。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="sdlc"><span class="num">06</span>バージョン管理と SDLC への統合</h2>
+  <ul>
+    <li>プロンプト、CLAUDE.md、settings.json、ツール定義も、<strong>コードと同じように Git で管理してレビュー</strong>する（<a href="05-config.html">構成管理</a>）。</li>
+    <li>Claude Code は CI/CD に組み込める（ヘッドレスモードの <code>claude -p</code>、GitHub Actions）。</li>
+    <li><strong>API キーはコードに書かない。</strong>環境変数や<span class="term" tabindex="0" data-tip="API キー・パスワード・トークンなど、外に漏れてはいけない認証の情報">シークレット</span>管理を使う（分野7と重なる）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/headless">Headless</a> ・ <a href="https://code.claude.com/docs/en/github-actions">GitHub Actions</a></p>
+
+  <h2 id="review"><span class="num">07</span>コードレビューとリファクタリング</h2>
+  <div class="refactor">
+    <div class="card"><span class="pill green">小さな変更</span><h3>1ファイル・1関数の中</h3><p>そのまま直接実行してよい。</p></div>
+    <div class="card"><span class="pill amber">大きな変更</span><h3>多くのファイル・移行作業</h3><p><strong>先に計画</strong>（Claude Code のプランモード）。小さく分け、テストで確かめながら進める。</p></div>
+  </div>
+  <ul>
+    <li>Claude が書いたコードも<strong>人がレビューしてテストする</strong>。自信のある出力をうのみにしない。</li>
+    <li>同じ指摘を2回しても直らないときは、<code>/clear</code> で文脈をリセットし、学んだことを入れたプロンプトで始め直す（公式の推奨）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/best-practices">Claude Code best practices</a></p>
+
+  <nav class="pager">
+    <a href="02-api.html"><small>← 前へ</small>Claude API の仕組み</a>
+    <a class="next" href="04-design.html"><small>次へ →</small>アプリケーションの設計</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

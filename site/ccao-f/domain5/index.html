@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野5 設定とナレッジ管理 | CCAO-F 学習ノート</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow); border-top: 6px solid var(--green);
+  }
+  .ring { --p: 12; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--green); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--green); color: var(--ink); }
+  .tile .no { font-size: 13px; font-weight: 800; color: var(--green); }
+  .tile h3 { margin: 4px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  /* 4つの「置き場所」の図 */
+  .layers { display: grid; gap: 8px; margin: 16px 0; }
+  .layer { display: grid; grid-template-columns: 170px 1fr 150px; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .layer b { color: var(--green); }
+  .layer p { margin: 0; font-size: 14px; }
+  .layer span { font-size: 12.5px; color: var(--ink-3); text-align: right; }
+  @media (max-width: 640px) { .layer { grid-template-columns: 1fr; gap: 2px; } .layer span { text-align: left; } }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 8px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 8px; background: var(--green-soft); color: var(--green); font-weight: 800; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / 分野5 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野5</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#objectives">ガイドの目標</a>
+    <a href="#map">4つの置き場所</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">要点のまとめ</a>
+  </div>
+  <a href="01-projects.html">プロジェクトの設定</a>
+  <a href="02-knowledge-connectors.html">ナレッジとコネクタ</a>
+  <a href="03-instructions.html">指示の書き方</a>
+  <a href="04-maintain.html">維持と更新</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスと責任ある利用 <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--green)">CCAO-F ・ DOMAIN 5</div>
+      <h1>設定とナレッジ管理</h1>
+      <p class="lead">60問のうち<strong>約7問</strong>。Claude に「毎回同じ説明をしなくて済む」ようにする力が問われます。プロジェクト、ナレッジ、コネクタ、指示、メモリを<strong>どこに何を置くか</strong>、そして<strong>古くなったらどう直すか</strong>です。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野5）＋ ヘルプセンター（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 12%"><div><span><b>12%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2 id="objectives"><span class="num">GUIDE</span>試験ガイドの目標</h2>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（分野5：設定とナレッジ管理 12%）</span>
+    <ul>
+      <li>指示とナレッジソースを使って Claude のプロジェクトを設定する</li>
+      <li>アップロードしたナレッジとコネクタ（Google Drive、Gmail など）を管理する</li>
+      <li>効果的なシステムレベルの指示を作成する</li>
+      <li>Claude の設定、ナレッジソース、指示に情報を反映し、維持、更新する</li>
+    </ul>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0（CCAO-F）6章「分野別の詳細な目標」。7章の準備でも「指示とナレッジソースを使ってプロジェクトを設定し…」と、実際に作ることがすすめられている</p>
+
+  <div class="map">
+    <a class="tile" href="01-projects.html">
+      <div class="no">目標 5-1</div><h3>プロジェクトの設定</h3>
+      <p>プロジェクトとは何か、指示とナレッジの役割、共有と権限、RAG による容量の拡大</p>
+      <div class="kw"><span class="pill">project knowledge</span><span class="pill">project instructions</span><span class="pill">RAG</span></div>
+    </a>
+    <a class="tile" href="02-knowledge-connectors.html">
+      <div class="no">目標 5-2</div><h3>ナレッジとコネクタの管理</h3>
+      <p>アップロードできるファイルと上限、コネクタの仕組みと権限、Google Workspace、ツールの読み込み方</p>
+      <div class="kw"><span class="pill">コネクタ</span><span class="pill">Google Drive</span><span class="pill">Gmail</span><span class="pill">tool access</span></div>
+    </a>
+    <a class="tile" href="03-instructions.html">
+      <div class="no">目標 5-3</div><h3>システムレベルの指示の書き方</h3>
+      <p>アカウント・プロジェクト・組織の3つの指示とスキルの使い分け、良い指示の条件、書き換えの練習</p>
+      <div class="kw"><span class="pill">organization instructions</span><span class="pill">skills</span><span class="pill green">書き換え練習つき</span></div>
+    </a>
+    <a class="tile" href="04-maintain.html">
+      <div class="no">目標 5-4</div><h3>設定・ナレッジ・指示の維持と更新</h3>
+      <p>古い資料の差し替え、Drive の同期、メモリの確認と修正、定期見直しのチェックリスト</p>
+      <div class="kw"><span class="pill">memory</span><span class="pill">同期</span><span class="pill">棚卸し</span></div>
+    </a>
+  </div>
+
+  <h2 id="map"><span class="num">MAP</span>4つの「置き場所」を区別する</h2>
+  <p>この分野の問題の多くは「その情報や指示は<strong>どこに置くのが正しいか</strong>」です。届く範囲（スコープ）で整理しましょう。</p>
+  <div class="layers">
+    <div class="layer"><b>組織の指示</b><p>組織の全員・すべての会話。オーナーが設定。個人の指示とぶつかったら<strong>組織が優先</strong>。</p><span>Team / Enterprise</span></div>
+    <div class="layer"><b>アカウントの指示・メモリ</b><p>その人のすべての会話。好みや役割。メモリは会話から自動で育つ。</p><span>個人</span></div>
+    <div class="layer"><b>プロジェクトの指示・ナレッジ</b><p>そのプロジェクトの中のチャットだけ。業務ごとの前提・資料・役割。</p><span>業務ごと</span></div>
+    <div class="layer"><b>スキル</b><p>必要な場面でだけ読み込まれる「手順書」。ブランド規定、定型の報告書づくりなど。</p><span>タスクごと</span></div>
+    <div class="layer"><b>コネクタ</b><p>外の道具（Drive、Gmail、Slack など）とつなぐ。<strong>できること</strong>を増やす。</p><span>外部サービス</span></div>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/14546867-set-organization-instructions">Set organization instructions</a> ・ <a href="https://support.claude.com/en/articles/10185728-understanding-claude-s-personalization-features">Understanding Claude's personalization features</a> ・ <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are skills?</a></p>
+
+  <h2 id="order"><span class="num">ORDER</span>おすすめの学習の順番</h2>
+  <ol class="steps">
+    <li><div><a href="01-projects.html">プロジェクトの設定</a>：まず「プロジェクト＝指示＋ナレッジ＋チャット履歴の入れ物」をつかむ。</div></li>
+    <li><div><a href="02-knowledge-connectors.html">ナレッジとコネクタ</a>：資料を「アップロードする」か「コネクタでつなぐ」かを選べるようにする。</div></li>
+    <li><div><a href="03-instructions.html">指示の書き方</a>：指示を置く層を選び、具体的に書く練習をする。</div></li>
+    <li><div><a href="04-maintain.html">維持と更新</a>：一度作った設定が古くならないように直す。</div></li>
+    <li><div><a href="quiz.html">確認問題（11問）</a>で仕上げ。</div></li>
+  </ol>
+  <div class="callout tip">
+    <span class="label">✓ いちばんの近道</span>
+    <p>自分の業務で、実際にプロジェクトを1つ作ってみてください。「指示を書く → 資料を入れる → 2〜3回チャットする → 指示を直す」を一周すると、この分野の判断はほぼ体で覚えられます。</p>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>要点のまとめ</h2>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">① 繰り返す説明はプロジェクトへ</h3><p style="margin:0;font-size:14.5px">同じ背景や資料を毎回貼っているなら、プロジェクトの指示とナレッジに移す。<strong>プロジェクト内のチャット同士は、ナレッジに入れない限り文脈を共有しない</strong>。</p></div>
+    <div class="card"><h3 style="margin-top:0">② 動く情報はコネクタで</h3><p style="margin:0;font-size:14.5px">頻繁に更新される文書は、コピーを上げるより Google Drive などから<strong>つなぐ</strong>ほうが最新を保てる。コネクタは<strong>本人の権限の範囲</strong>でしか見えない。</p></div>
+    <div class="card"><h3 style="margin-top:0">③ 指示は具体的に・短く</h3><p style="margin:0;font-size:14.5px">「丁寧に」ではなく「敬語、300字以内、箇条書き」。指示どうしが矛盾しないように。安全上の決まりは指示では外せない。</p></div>
+    <div class="card"><h3 style="margin-top:0">④ 作ったら終わりにしない</h3><p style="margin:0;font-size:14.5px">古い資料は削除・差し替え、メモリは定期的に確認・修正、指示は変更後に新しいチャットで試す。</p></div>
+  </div>
+
+  <div class="callout warn">
+    <span class="label">⚠ 読むときの注意</span>
+    <p>画面の名前（Settings &gt; Your Claude、Customize &gt; Connectors など）や数値（ファイルの上限、無料プランのプロジェクト数など）は、ヘルプセンターで頻繁に更新されています。このノートは 2026-11-16 時点の記事にもとづきます。また「新しいバージョンのプロジェクト（ベータ）」が順次展開中で、画面や動きが変わる可能性があります。試験では細かい数値より<mark>使い分けの判断</mark>が問われると考えましょう。</p>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/9517075-what-are-projects">What are projects?</a></p>
+
+  <nav class="pager">
+    <a href="../domain4/index.html"><small>← 分野4</small>ワークフロー統合とソリューション設計</a>
+    <a class="next" href="01-projects.html"><small>まずはここから →</small>プロジェクトの設定</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

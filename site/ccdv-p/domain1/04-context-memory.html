@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンテキストとメモリのアーキテクチャ | CCDV-P 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .pol td:first-child { font-weight: 600; }
+  .csim { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .csim .ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; margin-bottom: 12px; }
+  .csim .ctl label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .csim .chart { position: relative; height: 200px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--ink-3); border-left: 1px solid var(--ink-3); padding-left: 2px; }
+  .csim .chart i { flex: 1; display: block; background: var(--p-teal); border-radius: 2px 2px 0 0; min-width: 3px; }
+  .csim .chart i.ev { background: var(--amber); }
+  .csim .chart i.over { background: var(--red); }
+  .csim .limit { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--red); font-size: 11px; color: var(--red); }
+  .csim .limit span { position: absolute; right: 4px; top: -16px; background: var(--surface); padding: 0 4px; }
+  .csim .xl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
+  .csim .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .csim .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; font-size: 12.5px; color: var(--ink-2); }
+  .csim .stat b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .csim .verdict { margin-top: 10px; font-size: 14px; }
+  .csim .lg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+  .csim .lg span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  @media (max-width: 640px) { .csim .stats { grid-template-columns: 1fr 1fr; } }
+
+  .cache-strip { display: grid; grid-template-columns: 1fr 1.3fr 2.2fr 1fr; gap: 3px; margin: 10px 0 4px; font-size: 12.5px; text-align: center; }
+  .cache-strip div { padding: 8px 4px; border-radius: 6px; color: #fff; }
+  .cache-strip .t { background: #6a4fa3; } .cache-strip .s { background: #3b6ea8; } .cache-strip .m { background: #0f766e; } .cache-strip .n { background: #a86b12; }
+  .cmp3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .cmp3 .card h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .cmp3 .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 760px) { .cmp3 { grid-template-columns: 1fr; } }
+  .flow { display: grid; gap: 6px; margin: 14px 0; }
+  .flow .r { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 8px; align-items: center; font-size: 14px; }
+  .flow .r .q { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .flow .r .ar { color: var(--ink-3); text-align: center; }
+  .flow .r .ans { background: var(--p-teal-soft); border: 1px solid var(--p-teal); border-radius: 10px; padding: 8px 12px; }
+  @media (max-width: 640px) { .flow .r { grid-template-columns: 1fr; } .flow .r .ar { display: none; } :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / コンテキストとメモリのアーキテクチャ</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <a class="active" href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <div class="toc">
+    <a href="#options">方針の選択肢</a>
+    <a href="#editing">コンテキスト編集</a>
+    <a href="#compaction">圧縮</a>
+    <a href="#sim">文脈の増え方を比べる</a>
+    <a href="#midconv">キャッシュを壊さずに指示を変える</a>
+    <a href="#tools">大規模なツールカタログ</a>
+    <a href="#memory">永続メモリ</a>
+    <a href="#choose">症状から方針を選ぶ</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 1-4 ・ 分野1（17%）</div>
+  <h1>コンテキストとメモリのアーキテクチャ</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>コンテキストの上限やコストの上限に近づいている長時間稼働のエージェントについて、コンテキストポリシーの選択肢を評価する。コンテキスト圧縮とコンテキスト編集、永続メモリ、会話の途中でキャッシュを損なわずに指示を変更する方法、大規模なツールカタログをコンテキストウィンドウの外に置くツール使用の手法を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Context and memory architecture ／ 肥大化と<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>の見分け方、4つの管理手法の基礎は <a href="../../ccdv-f/2026-12/domain6/01-context.html">CCDV-F 6-1</a>、キャッシュの置き方は <a href="../../ccdv-f/2026-12/domain5/03-cost.html#breakpoints">CCDV-F 5-3</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>何が文脈を埋めているか（古いツールの結果か、会話全体か、ツールの定義か）を見て、<strong>合う手法</strong>を選ぶ。</li>
+      <li>その手法が<strong>プロンプトキャッシュにどう効くか</strong>。消す・まとめるとキャッシュが崩れる。崩す価値があるだけ減らす。</li>
+      <li>途中で指示やツールを変えたいとき、<strong>上流（tools・system）を書き換えない</strong>方法を選ぶ。</li>
+      <li>セッションをまたいで覚えるメモリを、<strong>汚染（ポイズニング）</strong>から守る。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Context editing</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/compaction">Compaction</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages">Mid-conversation system messages</a>、<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a>、<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a>、<a href="https://platform.claude.com/docs/en/managed-agents/memory">Managed Agents memory</a></p>
+
+  <h2 id="options"><span class="num">01</span>方針の選択肢</h2>
+  <div class="table-wrap pol"><table>
+    <tr><th>手法</th><th>減らすもの</th><th>キャッシュへの影響</th><th>向く場面</th></tr>
+    <tr><td>ツールの結果の消去（コンテキスト編集）</td><td>古いツールの結果（ファイルの中身、検索結果）</td><td>消した位置から先のキャッシュが無効に</td><td>ツールを大量に使うエージェント</td></tr>
+    <tr><td>思考のブロックの消去（コンテキスト編集）</td><td>前のターンの thinking</td><td>残せばキャッシュは保たれ、消すとその位置で無効に</td><td>思考が長く、続きの推論にあまり要らない</td></tr>
+    <tr><td>圧縮（compaction）</td><td>古いターン全体を、サーバーで書いた要約に置き換える</td><td>要約より前のキャッシュは使えなくなる</td><td>会話・作業そのものが長い</td></tr>
+    <tr><td>永続メモリ</td><td>文脈に残す必要がない知識を外に出す</td><td>必要なときに読むだけ</td><td>セッションをまたいで覚える</td></tr>
+    <tr><td>途中の system メッセージ</td><td>（減らすのではなく）指示を後から足す</td><td><strong>前のキャッシュはそのまま</strong></td><td>途中で方針やツールが変わる</td></tr>
+    <tr><td>ツール検索（遅延読み込み）</td><td>使わないツールの定義</td><td>遅延したツールはプレフィックスに入らない</td><td>ツールが数十〜数千</td></tr>
+  </table></div>
+
+  <h2 id="editing"><span class="num">02</span>コンテキスト編集（ベータ）</h2>
+  <p>サーバー側で、プロンプトが Claude に届く前に履歴から特定の内容を消します（ベータヘッダー <code>context-management-2025-06-27</code>）。</p>
+  <div class="grid two">
+    <div class="card"><b>ツールの結果の消去 <code>clear_tool_uses_20250919</code></b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li><code>trigger</code>: 既定は入力 100,000 トークンを超えたら</li>
+        <li><code>keep</code>: 既定は最近の3組を残す（古い順に消す）</li>
+        <li><code>clear_at_least</code>: 1回で最低これだけ消せないなら適用しない → <strong>キャッシュを崩す価値</strong>があるときだけ</li>
+        <li><code>exclude_tools</code>: 決して消さないツール</li>
+        <li><code>clear_tool_inputs</code>: 既定 false（呼び出しの引数は残す）</li>
+      </ul></div>
+    <div class="card"><b>思考のブロックの消去 <code>clear_thinking_20251015</code></b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li><code>keep</code>: 思考を残す最近のターン数。戦略を入れて <code>keep</code> を省くと、どのモデルでも最近の1ターン</li>
+        <li>指定しないときの既定はモデルによって違う → 複数のモデルで動かすなら<strong>明示</strong>する</li>
+        <li>両方の戦略を使うときは、<code>edits</code> の<strong>先頭</strong>にこちらを置く</li>
+      </ul></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Context editing</a>（Server-side strategies ／ Context editing and prompt caching ／ Configuration options）（2026-11-18 確認）</p>
+
+  <h2 id="compaction"><span class="num">03</span>圧縮（compaction、ベータ）</h2>
+  <p>古いターンを、Claude がサーバーで書いた<strong>要約</strong>に置き換えます。自前の要約コードは要りません。公式は<strong>使えるところでは「必要なときに圧縮」を使う</strong>よう勧めています。</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>必要なときに圧縮（on demand）</th><th>しきい値で圧縮（threshold）</th></tr>
+    <tr><td>いつ</td><td>アプリがリクエストを送って決める</td><td>入力トークンがしきい値に達したら API が行う（既定 150,000、最小 50,000）</td></tr>
+    <tr><td>最近のターンをそのまま残す</td><td>できる</td><td>圧縮の後で一時停止（<code>pause_after_compaction</code>）して対応</td></tr>
+    <tr><td>背景で走らせる</td><td>できる（待たずに作業を続け、届いたら差し替える）</td><td>できない（リクエストの中で走る）</td></tr>
+    <tr><td>指定</td><td>ベータヘッダー <code>compact-2026-09-04</code> とトップレベルの <code>compaction</code></td><td>ベータヘッダー <code>compact-2026-01-12</code> と <code>context_management.edits</code> の <code>compact_20260112</code></td></tr>
+  </table></div>
+  <ul>
+    <li>既定の要約で後のターンに要る情報が落ちるなら、<strong>要約のプロンプトを自分で書ける</strong>。</li>
+    <li>Managed Agents のハーネスは、キャッシュと圧縮を組み込みで行う。Claude Code は自動の圧縮（auto-compact）を持つ。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/compaction">Compaction overview</a>（Choose how to compact ／ On-demand compaction options）・ <a href="https://platform.claude.com/docs/en/build-with-claude/compaction-threshold">Compaction at a token threshold</a>・ <a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a>（2026-11-18 確認）</p>
+
+  <h2 id="sim"><span class="num">04</span>🧪 文脈の増え方を比べる</h2>
+  <p>1ターンに会話 1,500 トークンとツールの結果 8,000 トークンが増えるエージェントを、60ターン動かします（自作の簡略モデル。上限は仮に 200,000 トークン）。方針を切り替えて、文脈の大きさと<strong>キャッシュが崩れる回数</strong>を比べてください。</p>
+  <div class="csim" id="ctx-demo">
+    <div class="ctl">
+      <label><input type="checkbox" id="cs-clear"> ツールの結果の消去（trigger 100k、keep 3）</label>
+      <label><input type="checkbox" id="cs-least"> clear_at_least 40k を付ける</label>
+      <label><input type="checkbox" id="cs-comp"> 圧縮（150k で要約 6k に）</label>
+    </div>
+    <div class="chart" id="cs-chart"></div>
+    <div class="xl"><span>ターン1</span><span>ターン30</span><span>ターン60</span></div>
+    <div class="lg"><span style="--c:#0f766e">文脈の大きさ</span><span style="--c:var(--amber)">消去・圧縮が起きたターン</span><span style="--c:var(--red)">上限を超えた</span></div>
+    <div class="stats">
+      <div class="stat"><b id="cs-max">-</b>最大の文脈</div>
+      <div class="stat"><b id="cs-over">-</b>上限を超えたターン</div>
+      <div class="stat"><b id="cs-inv">-</b>キャッシュが崩れた回数</div>
+      <div class="stat"><b id="cs-avg">-</b>平均の文脈</div>
+    </div>
+    <div class="verdict" id="cs-verdict"></div>
+  </div>
+
+  <h2 id="midconv"><span class="num">05</span>会話の途中で、キャッシュを壊さずに指示を変える</h2>
+  <p>キャッシュは <strong>tools → system → messages</strong> の順のプレフィックスです。<strong>ある段を変えると、その段とそれより後ろがすべて無効</strong>になります。</p>
+  <div class="cache-strip"><div class="t">tools</div><div class="s">system</div><div class="m">messages（ここまでキャッシュ）</div><div class="n">新しい分</div></div>
+  <div class="cmp3">
+    <div class="card" style="border-top:4px solid var(--red)"><h3>✕ トップレベルの system を書き換える</h3><p>system と messages のキャッシュが無効に。長い会話ほど、次のリクエストで書き込みのコストを払い直す。</p></div>
+    <div class="card" style="border-top:4px solid var(--red)"><h3>✕ tools の配列を書き換える</h3><p>ツールの定義の変更は<strong>キャッシュ全体</strong>を無効にする。</p></div>
+    <div class="card" style="border-top:4px solid var(--green)"><h3>○ 途中に system メッセージを足す</h3><p><code>messages</code> の、指示が効き始める位置に <code>{"role": "system"}</code> を追加。前のプレフィックスは同じなのでキャッシュが効き、指示は<strong>user の文ではなく system の指示</strong>として扱われる。</p></div>
+  </div>
+  <ul>
+    <li><strong>対応モデル</strong>: Claude Fable 5.2／5.1／5、Mythos 5.2／5.1／5、Opus 5.5／5、Opus 4.8、Sonnet 5.5、Haiku 5.5（<strong>Sonnet 5 では使えない</strong>のでトップレベルの system を使う）。</li>
+    <li><strong>Managed Agents</strong>: <code>system.message</code> イベントを送る。そのターンと以降に効く。エージェント自身の <code>system</code> はセッション中に変えられない。</li>
+    <li><strong>ツールを途中で変える</strong>（ベータ）: system メッセージの中の <code>tool_addition</code>・<code>tool_removal</code> ブロックで、<code>tools</code> を書き換えずに追加・撤回する。最初から分かっているツールは <code>tools</code> に <code>defer_loading: true</code> で宣言しておき、後から参照で出す。ヘッダーはプラットフォームによって <code>inline-tools-2026-09-15</code> か <code>mid-conversation-tool-changes-2026-07-01</code>。</li>
+    <li><strong>そのターンだけの指示</strong>（<code>clear_at</code>）もベータで用意されている。</li>
+  </ul>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 指示を user メッセージに混ぜる</span>
+    <p>キャッシュは保てますが、指示が<strong>利用者の発言</strong>として扱われます。信頼の境界があいまいになり、利用者の入力に紛れた偽の「指示」と区別しにくくなります。対応モデルなら途中の system メッセージを使います。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages">Mid-conversation system messages and tool changes</a>・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（What invalidates the cache）（2026-11-18 確認）</p>
+
+  <h2 id="tools"><span class="num">06</span>大規模なツールカタログをウィンドウの外に置く</h2>
+  <p>ツールの定義を全部最初に読み込むと、2つの問題が起きます。公式の例では、GitHub・Slack・Sentry・Grafana・Splunk の MCP を並べるだけで<strong>約55,000トークン</strong>。そして、使えるツールが<strong>30〜50個を超えると、正しいツールを選ぶ精度が落ちます</strong>。</p>
+  <div class="grid two">
+    <div class="card"><b>ツール検索ツール</b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li>定義はすべて <code>tools</code> で送り、必要時に読むものに <code>defer_loading: true</code></li>
+        <li>Claude がカタログ（名前・説明・引数）を検索し、必要な3〜5個だけを読む。定義のトークンは通常 85% 以上減る</li>
+        <li>正規表現版と <span class="term" tabindex="0" data-tip="BM25: 検索語の一致の度合いで文書を順位づける、キーワード検索の代表的な方式">BM25</span> 版（<code>tool_search_tool_regex_20251119</code>・<code>tool_search_tool_bm25_20251119</code>）。自前の検索も作れる</li>
+        <li>遅延したツールは system のプレフィックスに入らず、見つかったときに会話の中で展開される</li>
+        <li>ツール検索ツール自体は遅延させない</li>
+      </ul></div>
+    <div class="card"><b>MCP のツールにも</b>
+      <ul style="font-size:14px;margin:6px 0 0">
+        <li>MCP コネクターの <code>mcp_toolset</code> の <code>default_config</code> で <code>defer_loading: true</code> にできる</li>
+        <li>Amazon Bedrock では、サーバー側のツール検索は InvokeModel でだけ使える（Converse では不可）</li>
+        <li>途中でツールを足すなら、前節の <code>tool_addition</code> と組み合わせる</li>
+      </ul></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a>・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>（Tool configuration options）（2026-11-18 確認）</p>
+
+  <h2 id="memory"><span class="num">07</span>永続メモリ</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>メモリツール（Messages API）</th><th>メモリストア（Managed Agents）</th></tr>
+    <tr><td>どこに保存</td><td><strong>あなたのアプリ</strong>（クライアント側。Claude はファイル操作を頼むだけ）</td><td>ワークスペース単位のストア。セッションのサンドボックスの <code>/mnt/memory/</code> に載る</td></tr>
+    <tr><td>指定</td><td><code>{"type": "memory_20250818", "name": "memory"}</code>。<code>/memories</code> の外へのパスは拒否する（パストラバーサル対策）</td><td>セッションの作成時に <code>resources</code> で付ける（後から変更不可）。1セッション8個まで</td></tr>
+    <tr><td>アクセス</td><td>ハンドラーの実装次第</td><td><code>read_write</code>（既定）か <code>read_only</code>。ファイルシステムの段で強制</td></tr>
+    <tr><td>監査</td><td>自分で記録する</td><td>変更ごとに<strong>不変の版</strong>が残る。過去の版の確認・復元・<strong>機密の消し込み（redact）</strong></td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ メモリの汚染（ポイズニング）</span>
+    <p>公式の注意: 信頼できない入力（利用者のプロンプト、取得した Web、第三者のツールの出力）を処理するエージェントが <code>read_write</code> のストアを持つと、プロンプトインジェクションで悪い内容が書き込まれ、<strong>後のセッションがそれを信頼できる記憶として読みます</strong>。共有の参考資料は <code>read_only</code> のストアにし、セッションごとの書き込み用ストアと分けます。脅威の詳細は<a href="../domain7/index.html">分野7</a>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a>（How it works ／ Getting started）・ <a href="https://platform.claude.com/docs/en/managed-agents/memory">Using agent memory</a>（Overview ／ Attach a memory store to a session ／ Audit memory changes）（2026-11-18 確認）</p>
+
+  <h2 id="choose"><span class="num">08</span>症状から方針を選ぶ</h2>
+  <div class="flow">
+    <div class="r"><div class="q">文脈の大半が、もう使わない古いツールの結果</div><div class="ar">→</div><div class="ans">ツールの結果の消去（<code>clear_at_least</code> で崩す価値を確保、重要なツールは <code>exclude_tools</code>）</div></div>
+    <div class="r"><div class="q">作業そのものが長く、前半の決定事項は残したい</div><div class="ar">→</div><div class="ans">圧縮（必要なら要約のプロンプトを自作、最近のターンはそのまま残す）</div></div>
+    <div class="r"><div class="q">次のセッションでも覚えていてほしい</div><div class="ar">→</div><div class="ans">永続メモリ（共有分は read_only、版で監査）</div></div>
+    <div class="r"><div class="q">ツールの定義だけで数万トークン、選び間違いも増えた</div><div class="ar">→</div><div class="ans">ツール検索と <code>defer_loading</code></div></div>
+    <div class="r"><div class="q">途中から方針を変えたいが、長い会話のキャッシュを失いたくない</div><div class="ar">→</div><div class="ans">途中の system メッセージ（ツールなら tool_addition／tool_removal）</div></div>
+    <div class="r"><div class="q">1つの文脈に収まらない独立した調査が多い</div><div class="ar">→</div><div class="ans">サブエージェントに分けて、要約だけ受け取る（<a href="01-orchestration.html#boundary">1-1</a>）</div></div>
+  </div>
+
+  <nav class="pager">
+    <a href="03-architecture.html"><small>← 前へ</small>大規模環境でのアーキテクチャの選択</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 文脈の増え方（自作の簡略モデル） ----
+(() => {
+  const LIMIT = 200000, TURNS = 60, TALK = 1500, TOOL = 8000, BASE = 12000;
+  function run() {
+    const clear = document.getElementById('cs-clear').checked, least = document.getElementById('cs-least').checked, comp = document.getElementById('cs-comp').checked;
+    let talk = BASE, tools = []; // tools: 各ターンのツール結果の大きさ（消したら 0）
+    const sizes = [], events = []; let inv = 0, over = 0;
+    for (let t = 1; t <= TURNS; t++) {
+      talk += TALK; tools.push(TOOL);
+      let size = talk + tools.reduce((a, b) => a + b, 0), ev = false;
+      if (clear && size > 100000) {
+        const keep = 3; let can = 0;
+        for (let i = 0; i < tools.length - keep; i++) can += tools[i];
+        if (can > 0 && (!least || can >= 40000)) { for (let i = 0; i < tools.length - keep; i++) tools[i] = 0; ev = true; inv++; }
+      }
+      size = talk + tools.reduce((a, b) => a + b, 0);
+      if (comp && size > 150000) { talk = BASE + 6000; tools = []; size = talk; ev = true; inv++; }
+      if (size > LIMIT) over++;
+      sizes.push(size); events.push(ev);
+    }
+    const max = Math.max(...sizes, LIMIT), chart = document.getElementById('cs-chart');
+    chart.innerHTML = sizes.map((s, i) => `<i class="${s > LIMIT ? 'over' : events[i] ? 'ev' : ''}" style="height:${Math.min(s, max) / max * 100}%" title="ターン${i + 1}: ${s.toLocaleString()} tokens"></i>`).join('') +
+      `<div class="limit" style="bottom:${LIMIT / max * 100}%"><span>上限 200k（仮）</span></div>`;
+    document.getElementById('cs-max').textContent = Math.round(Math.max(...sizes) / 1000) + 'k';
+    document.getElementById('cs-over').textContent = over;
+    document.getElementById('cs-inv').textContent = inv;
+    document.getElementById('cs-avg').textContent = Math.round(sizes.reduce((a, b) => a + b, 0) / TURNS / 1000) + 'k';
+    let v;
+    if (!clear && !comp) v = '✕ 何もしないと、およそ20ターンで上限を超えます。品質も、文脈が長くなるほど落ちます。';
+    else if (clear && !least && !comp) v = '△ 上限は守れましたが、しきい値を超えてからは毎ターン少しずつ消すので、毎回キャッシュが崩れます。clear_at_least で、まとめて消すようにしましょう。';
+    else if (clear && least && !comp) v = '✓ まとめて消すので、キャッシュが崩れる回数が減りました。会話の部分は増え続けるので、もっと長い作業では圧縮も要ります。';
+    else if (!clear && comp) v = '✓ 圧縮で上限は守れます。ただし要約で細部は失われます。古いツールの結果が主な原因なら、まず消去で減らすほうが情報を保てます。';
+    else v = '✓ 消去で頻繁な膨張を抑え、それでも伸びる会話を圧縮で畳む組み合わせです。キャッシュが崩れる回数と、要約で失う情報の両方を見て調整します。';
+    document.getElementById('cs-verdict').textContent = v;
+  }
+  document.querySelectorAll('#ctx-demo input').forEach(el => el.addEventListener('change', run));
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG の設計 | CCAR-P 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .pipe { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 16px 0 8px; }
+  .pipe .grp { flex: 1; min-width: 260px; border-radius: 14px; padding: 10px; border: 1.5px dashed var(--line); }
+  .pipe .grp > small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ink-3); margin: 0 0 6px 2px; }
+  .pipe .steps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pst { font: inherit; flex: 1; min-width: 82px; cursor: pointer; text-align: center; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 6px; font-size: 13px; line-height: 1.4; }
+  .pst .i { display: block; font-size: 18px; }
+  .pst.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .pview { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 8px 0 0; font-size: 14px; min-height: 120px; }
+  .pview h3 { margin: 0 0 6px; font-size: 16px; }
+  .pview ul { margin: 4px 0 0; }
+
+  .chunker { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .chunker .ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chunker .ctl button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .chunker .ctl button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .doc { display: grid; gap: 6px; }
+  .chk { border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.6; border-left: 5px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
+  .chk .ctx { display: block; font-size: 12px; color: var(--violet); font-weight: 700; margin-bottom: 2px; }
+  .chunker .verdict { margin-top: 10px; font-size: 14px; border-radius: 10px; padding: 10px 14px; background: var(--surface-2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野3</a> / RAG の設計</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tools.html">ツールの構成と肥大化</a>
+  <a href="02-auth.html">認証と認可</a>
+  <a href="03-protocols.html">統合方式とディスカバリー</a>
+  <a class="active" href="04-rag.html">RAG の設計</a>
+  <div class="toc">
+    <a href="#first">まず RAG が要るか</a>
+    <a href="#pipeline">パイプラインの全体</a>
+    <a href="#chunk">チャンキング</a>
+    <a href="#index">インデックスと Contextual Retrieval</a>
+    <a href="#search">データとクエリに合う検索</a>
+    <a href="#rerank">再ランクと渡す数</a>
+    <a href="#cite">引用と根拠</a>
+    <a href="#fresh">更新と運用</a>
+  </div>
+  <a href="05-tradeoffs.html">精度・レイテンシと監視</a>
+  <a href="06-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ 目標 5・6</div>
+  <h1>RAG パイプラインの設計と検索戦略</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <ul>
+      <li>適切なチャンキング戦略とインデックス作成戦略を備えた RAG パイプラインを設計する</li>
+      <li>データの形状とクエリパターンに合った検索戦略を適用する</li>
+    </ul>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 情報源について</span>
+    <p>Anthropic の公式ドキュメントにあるのは、<strong>Contextual Retrieval の記事・埋め込みのガイド・search results・citations</strong>までです。<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>の切り方の種類、メタデータでの絞り込み、データの形ごとの検索方式の選び方などは、<strong>一般的な設計知識</strong>として書いています（各所に <span class="pill">一般知識</span> と明記）。</p>
+  </div>
+
+  <h2 id="first"><span class="num">01</span>まず、RAG が要るかを確かめる</h2>
+  <p>Anthropic の記事は「一番単純な解が一番良いこともある」とし、<strong>知識ベースが 20 万トークン（約 500 ページ）より小さいなら、全部をプロンプトに入れればよく、RAG は要らない</strong>としています。プロンプトキャッシングを使えば、この方式は速く安くなります（記事では「<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>は 2 倍以上速く、コストは最大 90% 減」）。</p>
+  <div class="callout tip">
+    <span class="label">✓ RAG にする理由</span>
+    <p>知識ベースが大きすぎる、頻繁に更新される、利用者ごとに見てよい文書が違う（アクセス制御）、根拠の文書を示したい。これらに当たらないなら、<strong>全文＋キャッシュ</strong>を先に検討します。</p>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（A note on simply using a longer prompt）。RAG にする理由の整理は一般知識</p>
+
+  <h2 id="pipeline"><span class="num">02</span>パイプラインの全体（押すと設計の判断が出ます）</h2>
+  <div class="pipe" id="pipe">
+    <div class="grp"><small>インデックスを作る（事前・更新のたび）</small><div class="steps">
+      <button class="pst on" data-k="ingest"><span class="i">📄</span>取り込み</button>
+      <button class="pst" data-k="chunk"><span class="i">✂️</span>分割</button>
+      <button class="pst" data-k="enrich"><span class="i">🏷️</span>文脈づけ</button>
+      <button class="pst" data-k="index"><span class="i">🗂️</span>索引</button>
+    </div></div>
+    <div class="grp"><small>答える（リクエストのたび）</small><div class="steps">
+      <button class="pst" data-k="query"><span class="i">❓</span>クエリ</button>
+      <button class="pst" data-k="retrieve"><span class="i">🔎</span>検索</button>
+      <button class="pst" data-k="rerank"><span class="i">🥇</span>再ランク</button>
+      <button class="pst" data-k="gen"><span class="i">✍️</span>生成と引用</button>
+    </div></div>
+  </div>
+  <div class="pview" id="pview" aria-live="polite"></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（標準の RAG の手順、Contextual Retrieval、Reranking） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a>。段階の分け方と各段の判断の一部は一般知識</p>
+
+  <h2 id="chunk"><span class="num">03</span>チャンキング（文書の切り方） <span class="pill">一般知識</span></h2>
+  <p>記事は、標準の RAG では文書を「<strong>たいてい数百トークン以下</strong>」のチャンクに分けるとし、<strong>チャンクの大きさ・境目・重なり</strong>が検索の性能に影響すると注意しています。代表的な切り方は次のとおりです（このノートの整理）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>切り方</th><th>中身</th><th>向くデータ</th><th>弱点</th></tr>
+    <tr><td><strong>固定長</strong>（＋重なり）</td><td>決まったトークン数で切り、前後を少し重ねる</td><td>構造のない長い文章。まず試す基準</td><td>文や表の途中で切れる</td></tr>
+    <tr><td><strong>構造に沿う</strong></td><td>見出し・条・段落・ページなど、文書の構造で切る</td><td>規程・契約・マニュアル・FAQ</td><td>節の長さがばらつく</td></tr>
+    <tr><td><strong>意味で区切る</strong></td><td>話題が変わる所で切る（埋め込みの類似度などで判定）</td><td>話題が移り変わる議事録・記事</td><td>作るのに計算がかかる</td></tr>
+    <tr><td><strong>親子（小さく探して大きく渡す）</strong></td><td>小さなチャンクで検索し、生成には親の節ごと渡す</td><td>答えに前後の文脈が要る文書</td><td>渡すトークンが増える</td></tr>
+    <tr><td><strong>単位ごと</strong></td><td>1行・1件・1関数を1チャンクにする</td><td>表の行、チケット、コード</td><td>単体では文脈が足りない</td></tr>
+  </table></div>
+  <p>試してみましょう。同じ社内規程を、切り方を変えて分割します。質問は「<strong>海外出張の日当の上限は？</strong>」です。</p>
+  <div class="chunker" id="chunker">
+    <div class="ctl"><button data-m="fixed" class="on">固定長</button><button data-m="struct">構造に沿う</button><button data-m="ctx">構造に沿う＋文脈づけ</button></div>
+    <div class="doc" id="cdoc"></div>
+    <div class="verdict" id="cverdict" aria-live="polite"></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（Chunk boundaries）。切り方の種類と実験は一般知識による作例</p>
+
+  <h2 id="index"><span class="num">04</span>インデックスと Contextual Retrieval</h2>
+  <p>標準の RAG は、チャンクを<strong>埋め込み（意味の近さ）</strong>と <strong>BM25（語の完全一致）</strong>の両方で索引にし、両方の結果を合わせて上位を渡します。ただし、チャンクに分けると<strong>文脈が壊れる</strong>ことがあります。「売上は前四半期比 3% 増えた」というチャンクは、どの会社のいつの話かが分かりません。</p>
+  <p><strong>Contextual Retrieval</strong> は、各チャンクの前に、文書全体から見たそのチャンクの説明（たいてい <strong>50〜100 トークン</strong>）を Claude に書かせて付け足してから、埋め込みと BM25 の索引を作ります（Contextual Embeddings と Contextual BM25）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>手法（記事の測定、上位 20 チャンクで検索に失敗した割合の減少）</th><th>減少</th></tr>
+    <tr><td>Contextual Embeddings</td><td><strong>35%</strong></td></tr>
+    <tr><td>Contextual Embeddings ＋ Contextual BM25</td><td><strong>49%</strong></td></tr>
+    <tr><td>上記 ＋ 再ランク</td><td><strong>67%</strong></td></tr>
+  </table></div>
+  <ul>
+    <li>文脈づけの費用は、プロンプトキャッシングで文書を1回だけキャッシュすれば抑えられる（記事の試算で、文書 100 万トークンあたり 1 回 1.02 ドル。当時のモデルと料金での値）。</li>
+    <li>Anthropic は<strong>自社の埋め込みモデルを提供していない</strong>。公式のガイドは Voyage AI を例に挙げ、データの規模と分野への特化、推論の速さ、カスタマイズで選ぶようすすめる。分野特化（金融・法務・コード）や、文書全体の文脈を持つ埋め込み（contextualized）のモデルもある。</li>
+    <li>索引を作った埋め込みモデルと、クエリを埋め込むモデルは<strong>同じでなければならない</strong>（モデルを変えたら索引を作り直す） <span class="pill">一般知識</span>。</li>
+    <li>アクセス制御や鮮度のための<strong>メタデータ</strong>（部署、公開範囲、改定日、版）をチャンクに付け、検索のときに絞り込む <span class="pill">一般知識</span>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>（2026-11-16 取得）</p>
+
+  <h2 id="search"><span class="num">05</span>データの形とクエリに合う検索 <span class="pill">一般知識</span></h2>
+  <p>試験ガイドは「データの形状とクエリパターンに合った検索戦略」を求めています。次の表は一般的な対応づけです（BM25 と埋め込みの組み合わせの効果だけは Anthropic の記事にもとづく）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>データの形・クエリ</th><th>合う検索</th><th>理由</th></tr>
+    <tr><td>型番・条番号・エラーコードなど<strong>固有の文字列</strong>で探す</td><td><strong>BM25（キーワード）</strong>、または両方の組み合わせ</td><td>埋め込みは意味が近い別物を拾いがち。完全一致が要る</td></tr>
+    <tr><td>言い換えの多い<strong>自然文の質問</strong></td><td><strong>埋め込み（ベクトル）</strong></td><td>語が一致しなくても意味で見つかる</td></tr>
+    <tr><td>両方が混ざる（一般的な社内ナレッジ）</td><td><strong>ハイブリッド（BM25 ＋ 埋め込み）＋再ランク</strong></td><td>記事でも組み合わせで失敗が減った</td></tr>
+    <tr><td><strong>表・データベース</strong>の数値（「先月の東日本の売上」）</td><td>ベクトル検索ではなく、<strong>SQL や API を呼ぶツール</strong></td><td>集計や絞り込みは検索ではなく問い合わせ</td></tr>
+    <tr><td><strong>新しさ・権限</strong>が大事（最新の規程、自部署の文書だけ）</td><td><strong>メタデータで絞り込んでから</strong>検索</td><td>古い版や見てはいけない文書を除く</td></tr>
+    <tr><td>複数の文書をたどる<strong>多段の質問</strong></td><td><strong>エージェントによる検索</strong>（検索を繰り返す）</td><td>1回の検索では答えの材料がそろわない</td></tr>
+    <tr><td><strong>コード</strong>・多言語・画像入りの文書</td><td>コード用・多言語・マルチモーダルの埋め込み</td><td>汎用モデルより分野に合ったモデルが強い</td></tr>
+  </table></div>
+
+  <h2 id="rerank"><span class="num">06</span>再ランクと、渡すチャンクの数</h2>
+  <p>大きな知識ベースでは最初の検索で何百ものチャンクが返ります。<strong>再ランク</strong>は、クエリとの関連の強さで並べ直し、本当に関係する上位だけを渡す絞り込みです。記事の手順は「上位 150 を取る → 再ランクのモデルで点を付ける → 上位 20 を渡す」でした。渡す数を 5・10・20 で比べると 20 が一番良かったが、多すぎると気が散るので<strong>自分のユースケースで評価して決める</strong>よう書かれています。再ランクは精度を上げる代わりに、<strong>1段階分のレイテンシとコスト</strong>が増えます（<a href="05-tradeoffs.html#latency">05 精度とレイテンシ</a>）。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（Number of chunks ／ Further boosting performance with Reranking）</p>
+
+  <h2 id="cite"><span class="num">07</span>引用と根拠</h2>
+  <ul>
+    <li><strong>search_result ブロック</strong>: 自社の検索結果を、出典（<code>source</code>）とタイトル（<code>title</code>）付きで渡すと、Claude はウェブ検索の結果と同じように<strong>引用付きで</strong>答える。ツールの結果として返すか、利用者のメッセージに直接入れる（Managed Agents ではツールの結果だけ）。</li>
+    <li><strong>Citations</strong>: 渡した文書のうち、各主張を支える<strong>正確な箇所</strong>を返す。利用者が答えを確かめられる。</li>
+    <li>記事は、生成のときに<strong>文脈づけの部分とチャンク本体を区別して渡す</strong>と良くなる可能性に触れている。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a> ・ <a href="https://www.anthropic.com/news/contextual-retrieval">Contextual Retrieval</a></p>
+
+  <h2 id="fresh"><span class="num">08</span>更新と運用</h2>
+  <p>試験ガイドのサンプル問題の解説は、モデルとレイテンシが変わらないまま<strong>文書の更新後に自信満々の誤答</strong>が出たら、<strong>検索がモデルに質の低い文脈を渡している</strong>（索引の作り直しの失敗、埋め込みの不一致など）ことを示す、としています。</p>
+  <ul>
+    <li>文書の追加・改定・削除を索引に反映する仕組み（差分の取り込み、古い版の削除、失敗の検知）を作る <span class="pill">一般知識</span></li>
+    <li><strong>検索だけの評価</strong>（正解の文書が上位 k 件に入る割合＝recall@k。記事も 1 − recall@20 で測定）と、<strong>回答の評価</strong>を分けて持つ。どちらが悪いかで直す場所が変わる（<a href="../domain4/03-diagnose.html">分野4: 問題の診断</a>）</li>
+    <li>検索したチャンク・スコア・文書の版をログに残し、誤答の原因を追えるようにする（<a href="05-tradeoffs.html#observe">05 監視</a>）</li>
+  </ul>
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAR-P_exam-guide_ja.pdf">試験ガイド v1.0</a> 8章（サンプル3の解説） ・ <a href="https://www.anthropic.com/news/contextual-retrieval">Contextual Retrieval</a>（評価の指標）</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>知識ベースが小さい（〜20 万トークン）→ <strong>RAG にせず全文＋キャッシュ</strong>。</li>
+      <li>チャンクが文脈を失って検索を外す → <strong>構造に沿った分割</strong>や <strong>Contextual Retrieval</strong>。固有の語で外す → <strong>BM25 を組み合わせる</strong>。</li>
+      <li>数値の集計の質問 → ベクトル検索ではなく <strong>SQL などのツール</strong>。権限や版が大事 → <strong>メタデータで絞る</strong>。</li>
+      <li>文書の更新後に誤答 → まず<strong>索引と検索</strong>（作り直しの失敗、埋め込みモデルの不一致、古いチャンク）を調べる。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="03-protocols.html"><small>← 前へ</small>統合方式とディスカバリー</a>
+    <a class="next" href="05-tradeoffs.html"><small>次へ →</small>精度・レイテンシと監視</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const PS = {
+  ingest: { t: '📄 取り込み', l: ['どの文書を入れるか（版・公開範囲・持ち主）を決める', 'PDF・スキャン・表は、テキストにする方法で精度が変わる', '文書ごとにメタデータ（部署・改定日・権限）を付ける'] },
+  chunk: { t: '✂️ 分割（チャンキング）', l: ['たいてい数百トークン以下（記事）', '大きさ・境目・重なりで検索の性能が変わる（記事）', '規程や契約は構造（条・見出し）に沿って切ると文脈が残りやすい（一般知識）'] },
+  enrich: { t: '🏷️ 文脈づけ（Contextual Retrieval）', l: ['各チャンクの前に、文書全体から見た説明（50〜100 トークン）を Claude に書かせて足す', '文書をキャッシュして費用を抑える', '分野の用語集を入れた独自のプロンプトでさらに良くなりうる（記事）'] },
+  index: { t: '🗂️ 索引（インデックス）', l: ['埋め込み（意味）と BM25（語の一致）の両方を作る', '埋め込みモデルは用途で選ぶ（Anthropic は自社の埋め込みモデルを持たない。公式は Voyage AI を例示）', '埋め込みモデルを変えたら索引を作り直す（一般知識）'] },
+  query: { t: '❓ クエリ', l: ['利用者の質問をそのまま使うか、検索向けに書き直すか（一般知識）', '権限・期間などの条件をメタデータの絞り込みに変える（一般知識）', 'エージェントなら自分で検索クエリを作れる'] },
+  retrieve: { t: '🔎 検索', l: ['BM25 と埋め込みの結果を合わせる（ハイブリッド）', 'データの形とクエリで方式を選ぶ（05 の表）', '最初は多めに取る（記事では上位 150）'] },
+  rerank: { t: '🥇 再ランク', l: ['関連の強さで並べ直し、上位だけ渡す（記事では上位 20）', '精度が上がり、渡す量が減るのでコストと生成の遅延も下がる。再ランク自体の遅延は増える', 'Voyage AI などの再ランクのモデルを使う'] },
+  gen: { t: '✍️ 生成と引用', l: ['search_result ブロックや citations で出典付きの答えにする', '根拠がなければ「分からない」と答えさせる（分野4: ハルシネーション）', '検索したチャンクと版をログに残す'] },
+};
+const pv = document.getElementById('pview');
+function showP(k) {
+  const p = PS[k];
+  pv.innerHTML = `<h3>${p.t}</h3><ul>${p.l.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  document.querySelectorAll('.pst').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+document.querySelectorAll('.pst').forEach(b => b.addEventListener('click', () => showP(b.dataset.k)));
+showP('ingest');
+
+const C = {
+  fixed: { c: [
+    ['var(--blue)', '', '第5章 出張旅費 第12条（国内出張）日当は1日3,000円とする。宿泊費は実費とし上限を1泊'],
+    ['var(--amber)', '', '12,000円とする。第13条（海外出張）日当は地域区分に応じて別表2による。'],
+    ['var(--green)', '', '別表2 地域区分 A地域 8,000円 B地域 6,000円 C地域 5,000円'],
+  ], v: '✕ 「海外出張の日当」の答えが3つのチャンクに分かれました。「別表2」のチャンクには「海外出張」という語も「日当」という語もなく、検索で拾われにくくなります。' },
+  struct: { c: [
+    ['var(--blue)', '', '第12条（国内出張）日当は1日3,000円とする。宿泊費は実費とし上限を1泊12,000円とする。'],
+    ['var(--amber)', '', '第13条（海外出張）日当は地域区分に応じて別表2による。'],
+    ['var(--green)', '', '別表2 地域区分 A地域 8,000円 B地域 6,000円 C地域 5,000円'],
+  ], v: '△ 条ごとに切れたので第13条は見つかりますが、金額は「別表2」のチャンクにあり、そのチャンクには「海外出張」「日当」の語がありません。親子の分割（第13条と別表2をまとめて渡す）か、文脈づけが必要です。' },
+  ctx: { c: [
+    ['var(--blue)', '旅費規程 第5章のうち、国内出張の日当と宿泊費の条文。', '第12条（国内出張）日当は1日3,000円とする。宿泊費は実費とし上限を1泊12,000円とする。'],
+    ['var(--amber)', '旅費規程 第5章のうち、海外出張の日当の決め方（金額は別表2）。', '第13条（海外出張）日当は地域区分に応じて別表2による。'],
+    ['var(--green)', '旅費規程 別表2。第13条の海外出張の日当の、地域区分ごとの金額表。', '別表2 地域区分 A地域 8,000円 B地域 6,000円 C地域 5,000円'],
+  ], v: '✓ 文脈づけ（Contextual Retrieval の考え方）で、別表2のチャンクにも「海外出張の日当」という説明が付きました。埋め込みでも BM25 でも見つかりやすくなります。' },
+};
+function showC(m) {
+  document.getElementById('cdoc').innerHTML = C[m].c.map(([col, ctx, txt]) => `<div class="chk" style="--c:${col}">${ctx ? `<span class="ctx">文脈: ${ctx}</span>` : ''}${txt}</div>`).join('');
+  document.getElementById('cverdict').textContent = C[m].v;
+  document.querySelectorAll('#chunker .ctl button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+}
+document.querySelectorAll('#chunker .ctl button').forEach(b => b.addEventListener('click', () => showC(b.dataset.m)));
+showC('fixed');
+</script>
+</body>
+</html>

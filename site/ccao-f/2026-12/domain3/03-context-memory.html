@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンテキストとメモリの管理 | CCAO-F 新試験 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .desk { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .desk .meter { height: 22px; border-radius: 8px; background: var(--surface-2); overflow: hidden; display: flex; }
+  .desk .meter i { display: block; height: 100%; transition: width .3s; }
+  .desk .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .desk .btns button { font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  .desk .btns button:hover { border-color: var(--blue); }
+  .desk .msg { font-size: 14px; margin-top: 8px; color: var(--ink-2); min-height: 24px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 4px; }
+
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .four div { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; }
+  .four b { display: block; font-size: 15.5px; color: var(--c); }
+  .four ul { margin: 6px 0 0; padding-left: 1.2em; }
+  @media (max-width: 800px) { .four { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px) { .four { grid-template-columns: 1fr; } }
+
+  .care { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .care div { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; font-size: 13px; line-height: 1.55; }
+  .care b { display: block; font-size: 15px; margin: 4px 0; }
+  .care .ic { font-size: 22px; }
+  @media (max-width: 700px) { .care { grid-template-columns: 1fr 1fr; } }
+
+  .symp { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .symp select { font: inherit; font-size: 14.5px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+  .symp .ans { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; min-height: 52px; }
+  .symp .ans b { color: var(--blue); font-size: 16px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野3</a> / コンテキストとメモリの管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-capabilities.html">機能の選択</a>
+  <a href="02-model-effort.html">モデルとエフォートの選択</a>
+  <a class="active" href="03-context-memory.html">コンテキストとメモリの管理</a>
+  <div class="toc">
+    <a href="#context">コンテキストとは</a>
+    <a href="#four">4つの選択肢</a>
+    <a href="#memory">メモリのしくみ</a>
+    <a href="#quality">メモリの品質を保つ</a>
+    <a href="#incognito">シークレットチャットとメモリのオフ</a>
+    <a href="#symptom">演習: 症状から選ぶ</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow">分野3 ・ スキル3（15%）</div>
+  <h1>コンテキストとメモリの管理</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>長時間の作業や複数セッションにわたる作業にコンテキストとメモリの管理を適用すること。これには、やり直す、要約する、Project に保存する、メモリに頼るといった判断のタイミング、およびレビュー、編集、削除、シークレットチャットを通じたメモリの品質維持が含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野3 コンテキストとメモリの管理</p>
+  </div>
+  <p class="muted">確認日 2026-11-18</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>長い会話で品質が落ちた／話題が変わる → <strong>やり直す</strong>か<strong>要約して引き継ぐ</strong>か。</li>
+      <li>何度も使う資料・決定事項 → <strong>Project に保存</strong>。自分の役割や好み → <strong>メモリに頼る</strong>。</li>
+      <li>メモリに古い情報や別の案件の情報が混ざった → <strong>確認・編集・削除</strong>する。</li>
+      <li>記録にもメモリにも残したくない一時的な相談 → <strong>シークレットチャット</strong>（その限界も知っている）。</li>
+    </ul>
+  </div>
+
+  <h2 id="context"><span class="num">01</span>コンテキストとは</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="02-model-effort.html#what-token">コラム「トークンとコンテキストウィンドウ」</a>（CCAO-F 3-2）を読むと分かりやすくなります。</p>
+  <p>コンテキストウィンドウは、Claude が一度に読める量の上限です。いわば<strong>作業机の広さ</strong>。会話のやり取り、添付ファイル、ツールやコネクタの情報が、すべてこの机に載ります。大きさはモデルや製品で違いますが、<strong>数字を覚える必要はありません</strong>。ボタンで、机が埋まっていく様子を見てみましょう。</p>
+  <div class="desk" id="desk-demo">
+    <div class="meter"><i id="m-chat" style="background:var(--blue);width:8%"></i><i id="m-file" style="background:var(--amber);width:0"></i><i id="m-tool" style="background:var(--violet);width:0"></i></div>
+    <div class="legend"><span style="--c:var(--blue)">会話</span><span style="--c:var(--amber)">ファイル</span><span style="--c:var(--violet)">ツール・コネクタ</span></div>
+    <div class="btns"><button data-a="chat">会話を続ける（＋）</button><button data-a="file">長い PDF を添付（＋）</button><button data-a="tool">コネクタをたくさんオン（＋）</button><button data-a="sum">要約して新しい会話へ</button><button data-a="proj">資料を Project に移す</button></div>
+    <div class="msg" id="desk-msg">図は考え方を示す模式図で、実際の量とは関係ありません。</div>
+  </div>
+  <ul>
+    <li>有料プランでコード実行が有効なら、会話が上限に近づくと、Claude が前のほうを<strong>自動で要約</strong>して場所を空け、多くの場合は会話を続けられます。ただし、このような長い会話は使用量を多く消費します。</li>
+    <li>ツールやコネクタはトークンを多く使うので、オンにする数を必要なものに絞ります。Project の資料は、必要な部分だけを検索して読み込む方式（RAG）に切り替わることがあります。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 「続けられる」と「品質が保てる」は別</span>
+    <p>自動で要約されても、話題がいくつも混ざった長い会話では、古い指示や途中の誤りに引きずられることがあります。区切りの良いところで、要点をまとめて新しい会話を始めるほうが良い場合があります（この判断はこのノートの補足）。</p>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans">How large is the context window on paid Claude plans?</a>（Automatic context management / Maximize your context window） ・ <a href="https://support.claude.com/en/articles/9797557-usage-limit-best-practices">Usage limit best practices</a></p>
+
+  <h2 id="four"><span class="num">02</span>4つの選択肢</h2>
+  <p>改訂版ガイドは、判断の選択肢として<strong>やり直す・要約する・Project に保存する・メモリに頼る</strong>の4つを挙げています。</p>
+  <div class="four">
+    <div style="--c:var(--red)"><b>やり直す</b>新しい会話を始める。<ul><li>まったく別の話題に移る</li><li>古い指示や誤りに引きずられて直らない</li><li>最初の頼み方が悪かった</li></ul></div>
+    <div style="--c:var(--amber)"><b>要約する</b>要点をまとめて引き継ぐ。<ul><li>同じ仕事を続けたいが会話が長い</li><li>決定事項・未解決の論点・次の作業だけ持ち越す</li></ul></div>
+    <div style="--c:var(--blue)"><b>Project に保存する</b>会話の外に、資料と決まりを残す。<ul><li>何度も使う資料・ルール</li><li>チームで共有する前提</li><li>確定した途中の成果物</li></ul></div>
+    <div style="--c:var(--violet)"><b>メモリに頼る</b>会話をまたいで自動で覚えさせる。<ul><li>自分の役割・好み・進行中の仕事</li><li>毎回説明したくない個人の前提</li></ul></div>
+  </div>
+  <p>要約の頼み方の例: 「ここまでの<strong>決定事項・未解決の論点・次の作業</strong>を箇条書きで要約して」→ 新しい会話の最初に貼る。</p>
+  <div class="callout tip">
+    <span class="label">✓ メモリと Project は役割が違う</span>
+    <p>メモリは Claude が会話から<strong>自動で</strong>覚える、個人の文脈です。何が保存されるかを自分で細かく決めるものではありません。<strong>大事な資料や決定事項は、Project に明示的に残す</strong>ほうが確実で、チームとも共有できます（分野5）。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1 分野3 ・ <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory to build on previous context</a> ・ <a href="https://support.claude.com/en/articles/9517075-what-are-projects">What are projects?</a>。使いどころの整理はこのノートで作成。</p>
+
+  <h2 id="memory"><span class="num">03</span>メモリのしくみ</h2>
+  <ul>
+    <li>メモリは、会話の中で<strong>トピックごと</strong>に保存されます（会話が終わってからまとめるのではない）。「これを覚えて」と頼んで保存することもできます。</li>
+    <li>覚えるのは、役割・仕事の文脈・関わる人・好みや仕事の進め方・進行中の仕事など。</li>
+    <li><strong>Project ごとに専用のメモリ</strong>があり、Project の中では、そのメモリと Project の外のメモリを使い、<strong>ほかの Project のメモリは使いません</strong>。完全に分けたいなら、Project の設定で「アカウントのメモリを使う」をオフにします。</li>
+    <li>健康・宗教・政治などのセンシティブな話題は、既定では保存しません。政府の ID 番号・犯罪歴・金融口座の番号・在留資格は、頼んでも保存されません。</li>
+    <li>Team・Enterprise では、メモリを使えるかを組織のオーナーが管理します。</li>
+    <li>過去のチャットの検索（有料プラン）もあり、Project の中の検索はその Project の中だけです。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory to build on previous context</a></p>
+
+  <h2 id="quality"><span class="num">04</span>メモリの品質を保つ <span class="tag-new">NEW</span></h2>
+  <section class="is-new" style="padding:4px 14px 8px">
+  <p>改訂版ガイドは、<strong>レビュー・編集・削除・シークレットチャット</strong>によるメモリの品質維持を明記しました。メモリは便利ですが、古い情報や別の案件の情報が残ると、出力の質を下げます。</p>
+  <div class="care">
+    <div><span class="ic">👀</span><b>レビュー</b>設定（Your Claude）の「Manage」で、覚えているトピックを一覧で見る</div>
+    <div><span class="ic">✏️</span><b>編集</b>トピックを開いて直す。直した内容はそれ以後のすべての会話に効く</div>
+    <div><span class="ic">🗑</span><b>削除</b>トピックごとに消す。会話の中で「忘れて」と頼むこともできる</div>
+    <div><span class="ic">👻</span><b>シークレットチャット</b>そもそもメモリに残さない会話にする（次の節）</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>操作</th><th>何が起きるか</th><th>使う場面</th></tr>
+    <tr><td><strong>一時停止（Pause）</strong></td><td>今のメモリは残すが、使わず、新しく作らない</td><td>しばらくメモリなしで作業したい</td></tr>
+    <tr><td><strong>リセット（Reset）</strong></td><td>Project のメモリも含めて、<strong>すべて完全に削除</strong>。元に戻せない</td><td>一から作り直したい</td></tr>
+    <tr><td><strong>会話を削除</strong></td><td>その会話から作られたメモリは<strong>消えない</strong>。メモリは個別に消す必要がある</td><td>（注意点として覚える）</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある誤解</span>
+    <ul>
+      <li>「会話を削除すれば、そこから覚えた内容も消える」→ 消えません。メモリのトピックを個別に削除します。</li>
+      <li>「メモリが別の顧客の用語を出すのはモデルの性能の問題」→ メモリの蓄積を疑い、確認して削除します。Project のメモリを分ける設定も見直します。</li>
+    </ul>
+  </div>
+  </section>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory to build on previous context</a>（View and manage your memory / Turn memory on or off / Data retention and privacy）</p>
+
+  <h2 id="incognito"><span class="num">05</span>シークレットチャットとメモリのオフ <span class="tag-new">NEW</span></h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>👻 シークレットチャット</th><th>🚫 この会話だけメモリをオフ</th></tr>
+    <tr><td>始め方</td><td>Project の外で新しいチャットを始めるとき、右上のおばけのアイコン</td><td>最初のメッセージを送る前に「＋」メニューで Memory をオフ</td></tr>
+    <tr><td>チャットの履歴</td><td><strong>残らない</strong>（閉じると開き直せない）</td><td>残る</td></tr>
+    <tr><td>メモリを使う・作る</td><td>使わない・作らない</td><td>使わない・作らない</td></tr>
+    <tr><td>過去のチャットの検索</td><td>対象にならない</td><td>ほかの会話から検索できる</td></tr>
+    <tr><td>Project の中</td><td><strong>使えない</strong></td><td>使える（Project のメモリも使わない）</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ シークレットチャットの限界</span>
+    <ul>
+      <li>履歴には残りませんが、安全のため一定期間（既定では30日、組織の保持設定でそれ以上）<strong>保持されます</strong>。</li>
+      <li>Team・Enterprise では、組織のデータのエクスポートや保持ポリシーの対象になります。</li>
+      <li>シークレットチャットは<strong>保持とメモリ</strong>を制御するもので、<strong>Claude に開示する中身は変わりません</strong>。機密データを匿名化せずに入れてよい、という意味ではありません（分野6）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12260368-use-incognito-chats">Use incognito chats</a> ・ <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Chat search and memory</a>（Turn off memory for a single chat） ・ 試験ガイド v1.1「7. サンプル問題」サンプル3の解説（シークレットチャットは保持とメモリを制御するが、開示される内容は変わらない、という考え方のみ）</p>
+
+  <h2 id="symptom"><span class="num">06</span>演習: 症状から選ぶ</h2>
+  <div class="symp">
+    <select id="symp-demo">
+      <option value="">— 困っていることを選んでください —</option>
+      <option value="0">長い会話の後半で、最初に決めたルールが守られなくなってきた</option>
+      <option value="1">毎回、同じ会社の説明と資料を最初に貼り付けている</option>
+      <option value="2">会話の話題が、企画の話から経費精算の話に変わる</option>
+      <option value="3">A社の Project の下書きに、ときどきB社の案件の用語が出てくる</option>
+      <option value="4">転職の相談を Claude にしたいが、履歴にもメモリにも残したくない</option>
+      <option value="5">異動したのに、Claude が前の部署の役割を前提に答える</option>
+      <option value="6">同じ仕事を続けたいが、会話がとても長くなった</option>
+    </select>
+    <div class="ans" id="symp-ans">選ぶと、おすすめの対処が出ます。</div>
+  </div>
+  <p class="muted">対処の組み合わせは、上の公式情報をもとにこのノートで作成した目安です。</p>
+
+  <nav class="pager">
+    <a href="02-model-effort.html"><small>← 前へ</small>モデルとエフォートの選択</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（10問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const D = { chat: 8, file: 0, tool: 0 };
+  const draw = (msg) => {
+    const tot = D.chat + D.file + D.tool;
+    ['chat', 'file', 'tool'].forEach(k => document.getElementById('m-' + k).style.width = D[k] + '%');
+    document.getElementById('desk-msg').textContent = msg + (tot >= 90 ? '（机がほぼいっぱい。自動の要約が働くか、新しい会話が必要です）' : '');
+  };
+  document.querySelectorAll('#desk-demo button').forEach(b => b.addEventListener('click', () => {
+    const a = b.dataset.a, room = () => 100 - D.chat - D.file - D.tool;
+    if (a === 'chat') { D.chat += Math.min(12, room()); draw('会話が長くなると、机が少しずつ埋まります。'); }
+    if (a === 'file') { D.file += Math.min(25, room()); draw('長いファイルは全文が載り、大きく場所を取ります。'); }
+    if (a === 'tool') { D.tool += Math.min(15, room()); draw('ツールやコネクタの情報も場所を取ります。使わないものはオフに。'); }
+    if (a === 'sum') { D.chat = 6; draw('要点だけを持ち越すと、会話の分が小さくなります。'); }
+    if (a === 'proj') { D.file = Math.round(D.file / 3); draw('Project の資料は、必要な部分だけ読み込まれることがあります（模式図）。'); }
+  }));
+  const A = [
+    ['要約して新しい会話へ', '長い会話は古い指示に引きずられやすくなります。決定事項・守るルール・次の作業を要約させ、新しい会話の最初に貼ります。'],
+    ['Project に保存する', '何度も使う説明と資料は、Project の指示とナレッジに置きます。毎回貼る手間が減り、資料はキャッシュされて使用量も節約できます。'],
+    ['やり直す（新しい会話）', '話題が変わったら、新しい会話を始めます。関係のない文脈が残らず、あとで探しやすくもなります。'],
+    ['メモリを確認・削除し、Project のメモリを分ける', '別の案件の用語は、メモリの蓄積のサインです。メモリのトピックを確認して該当するものを削除し、Project の設定で「アカウントのメモリを使う」をオフにすることも検討します。'],
+    ['シークレットチャット', '履歴にもメモリにも残らない会話になります。ただし一定期間は保持され、Team・Enterprise では組織のポリシーの対象になります。'],
+    ['メモリを編集する', '設定のメモリ一覧で、役割のトピックを新しい部署に直します。直した内容はそれ以後のすべての会話に効きます。会話の中で「部署が変わったので覚え直して」と頼むこともできます。'],
+    ['要約して引き継ぐ', '同じ仕事なら、決定事項・未解決の論点・次の作業を要約させて、新しい会話に引き継ぎます。何度も使う資料は Project に移します。'],
+  ];
+  document.getElementById('symp-demo').addEventListener('change', e => {
+    const v = e.target.value;
+    document.getElementById('symp-ans').innerHTML = v === '' ? '選ぶと、おすすめの対処が出ます。' : 'おすすめ: <b>' + A[+v][0] + '</b><br>' + A[+v][1];
+  });
+</script>
+</body>
+</html>

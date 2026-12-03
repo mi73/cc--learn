@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大規模環境でのアーキテクチャの選択 | CCDV-P 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 14px 0; }
+  .metric { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .metric b { display: block; font-size: 14.5px; color: var(--p-teal); margin-bottom: 2px; }
+  .dir { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .dir .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .dir .card ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  @media (max-width: 700px) { .dir { grid-template-columns: 1fr; } }
+  .hyb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 13.5px; }
+  .hyb span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+  .hyb span.ag { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  .hyb .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+
+  .dash { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .dash .sc { font-size: 15px; margin: 0 0 8px; }
+  .dash table { font-size: 13.5px; margin: 0 0 10px; }
+  .dash .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dash .acts button { font: inherit; font-size: 13.5px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .dash .acts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .dash .acts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .dash .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .dash .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .dash .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  .harness td:first-child { font-weight: 600; white-space: nowrap; }
+  @media (max-width: 640px) { .dash .acts { grid-template-columns: 1fr; } :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .harness td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / 大規模環境でのアーキテクチャの選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a class="active" href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <div class="toc">
+    <a href="#signals">本番のデータで何を見るか</a>
+    <a href="#migrate">移行の2つの方向</a>
+    <a href="#dash">ダッシュボードで判断する練習</a>
+    <a href="#harness">ハーネスの標準を選ぶ</a>
+    <a href="#reuse">フレームワークと再利用パターン</a>
+  </div>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 1-3 ・ 分野1（17%）</div>
+  <h1>大規模環境でのアーキテクチャの選択</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>本番環境のコスト、信頼性、品質のデータを評価して、稼働中のシステムをワークフロー型パターンとエージェント型パターンの間で移行させるべきかを判断し、チームが採用すべきエージェントハーネス、フレームワーク、再利用可能なパターンの標準を選択する。</p>
+    <p class="muted" style="margin-bottom:0">英語: Architecture selection at scale ／ ワークフローとエージェントの定義・選び方の基礎は <a href="../../ccdv-f/2026-12/domain1/01-architecture.html#judge">CCDV-F 1-1</a>、セルフホストとマネージドの選び方の基礎は <a href="../../ccdv-f/2026-12/domain1/01-architecture.html#runtime">CCDV-F 1-1</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>Foundations は「新しく作るならどちらか」。Professional は<strong>すでに動いているシステム</strong>を、<strong>本番のデータ</strong>を根拠に<strong>移すかどうか</strong>。</li>
+      <li>数字のどれが判断の根拠になり、どれがならないか（例: 平均だけ見て、失敗のロングテールを見落とす）。</li>
+      <li>チームの標準として、どのハーネス（Messages API の自前ループ・Agent SDK・Managed Agents など）を選ぶか。要件（データの保持・運用の負担・プラットフォーム）で絞る。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>、<a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a>、<a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an environment</a></p>
+
+  <h2 id="signals"><span class="num">01</span>本番のデータで何を見るか</h2>
+  <p>移行の判断に使う指標の整理です（<strong>一般知識</strong>。測り方は<a href="../domain3/index.html">分野3</a>と<a href="../domain5/index.html">分野5</a>）。どれも<strong>タスクの種類ごと</strong>に分けて見ます。全体の平均は、少数の難しいタスクの失敗を隠します。</p>
+  <div class="metrics">
+    <div class="metric"><b>タスクの成功率</b>最後まで正しく終わった割合。人に回した割合も</div>
+    <div class="metric"><b>タスクあたりのコスト</b>トークンとツール呼び出しの合計。分布の裾（<span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>）も</div>
+    <div class="metric"><b><span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span></b>p50 と p95。エージェントは手数が読めず裾が伸びやすい</div>
+    <div class="metric"><b>品質</b>評価セットと本番のサンプルの採点</div>
+    <div class="metric"><b>経路の多様さ</b>トレースのツール呼び出しの並びが何通りあるか</div>
+    <div class="metric"><b>失敗の分布</b>どの入力のタイプで、どの段階で落ちるか</div>
+  </div>
+  <p class="src">出典: 指標の整理は一般知識に基づく自作です。トレースとコストの計測は CCDV-P 試験ガイド v1.0 の分野3・分野6 の範囲。</p>
+
+  <h2 id="migrate"><span class="num">02</span>移行の2つの方向</h2>
+  <p>Anthropic は「できるだけ単純な方法から始め、<strong>必要なときだけ</strong>複雑にする」と勧めています。エージェントは、遅延とコストと引き換えにタスクの性能を上げる選択です。本番のデータは、その引き換えが見合っているかを教えてくれます。</p>
+  <div class="dir">
+    <div class="card" style="border-top:4px solid var(--blue)"><h3>エージェント型 → ワークフロー型</h3>
+      <ul>
+        <li>トレースを見ると、<strong>ほとんどのタスクが同じ手順</strong>をたどっている</li>
+        <li>量が多く、<strong>コストと遅延の予測しやすさ</strong>が重要になった</li>
+        <li>監査で、毎回同じ手順を踏んだことを示す必要がある</li>
+        <li>→ よく通る経路をコードで決め、例外だけエージェントに回す</li>
+      </ul></div>
+    <div class="card" style="border-top:4px solid var(--p-teal)"><h3>ワークフロー型 → エージェント型</h3>
+      <ul>
+        <li>決めた経路に合わない<strong>ロングテールの入力</strong>で失敗が集中している</li>
+        <li>分岐を人が足し続け、保守が追いつかない</li>
+        <li>手順の数が事前に決められない仕事（調査、複数ファイルの修正）が増えた</li>
+        <li>→ その部分だけエージェントにし、評価で改善を確かめる</li>
+      </ul></div>
+  </div>
+  <p>多くの場合の答えは<strong>混ぜる</strong>ことです。</p>
+  <div class="hyb"><span>入力</span><span class="a">→</span><span>分類（ルーティング）</span><span class="a">→</span><span>定型 85%: 決まった手順</span><span class="a">／</span><span class="ag">例外 15%: エージェント</span><span class="a">→</span><span>検証</span></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li><strong>平均のコストだけで</strong>エージェントをやめる → 難しい入力の成功率が落ち、人の手間で取り返すことになる。</li>
+      <li><strong>移行を評価なしで一度に切り替える</strong> → <span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span>で並行に動かすか、一部のトラフィックで比べてから広げる（<a href="../domain2/03-mcp-change.html#rollout">2-3 段階的なロールアウト</a>、オンラインでの比較は<a href="../domain5/index.html">分野5</a>）。</li>
+      <li><strong>失敗の原因を確かめずに</strong>構成を変える → 実はツールの説明やデータの問題だった（診断は<a href="../domain4/index.html">分野4</a>）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（When (and when not) to use agents）（2026-11-18 確認）。移行の条件の整理は記事の考え方に基づく自作です。</p>
+
+  <h2 id="dash"><span class="num">03</span>📊 ダッシュボードで判断する（練習）</h2>
+  <p>本番の数字を見て、最も筋のよい次の一手を選んでください（数字はすべて架空）。</p>
+  <div class="dash" id="dash-demo">
+    <p class="sc" id="ds-sc"></p>
+    <div class="table-wrap" id="ds-table"></div>
+    <div class="acts" id="ds-acts"></div>
+    <div class="fb" id="ds-fb"></div>
+    <div class="nav"><span id="ds-prog"></span><button id="ds-next">次へ ▶</button></div>
+  </div>
+
+  <h2 id="harness"><span class="num">04</span>ハーネスの標準を選ぶ</h2>
+  <p>チームで1つ（か少数）の標準を決めると、計装・評価・ガードレールを共通にできます。まず<strong>外せない要件</strong>で絞ります。</p>
+  <div class="table-wrap harness"><table>
+    <tr><th>ハーネス</th><th>ループとツールを動かすのは</th><th>向くもの</th><th>確かめる制約</th></tr>
+    <tr><td>Messages API の自前ループ</td><td>自分のコード</td><td>細かい制御。決まったワークフロー。どのプラットフォームでも同じ形</td><td>再試行・状態・計装を自分で作る</td></tr>
+    <tr><td>Claude Agent SDK</td><td>自分のプロセス（Claude Code と同じループ）</td><td>ファイル・コマンドを扱うエージェント。フック・サブエージェント・セッション・チェックポイントが揃う</td><td>実行環境とサンドボックスは自分で用意。セッションの記録はローカル（共有には SessionStore）</td></tr>
+    <tr><td>Claude Managed Agents（クラウド環境）</td><td>Anthropic のハーネスとサンドボックス</td><td><strong>長時間・非同期</strong>の仕事。キャッシュ・圧縮・マルチエージェント・予算が組み込み</td><td>ベータ。<strong><span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span> の対象外</strong>（セッションは削除するまで残る）。使えるのは Claude API・Claude Platform on AWS・Google Cloud（Anthropic 運用）</td></tr>
+    <tr><td>Managed Agents（セルフホストのサンドボックス）</td><td>モデルの判断は Anthropic、ツールの実行は自分のワーカー</td><td>ネットワークの外に出せないデータ。内部のサービスを使うツール</td><td>ワーカーの運用と堅牢化は自分。ツールの<strong>結果</strong>はサービスに届く</td></tr>
+    <tr><td>Claude Code（ヘッドレス）</td><td>Claude Code の CLI</td><td>CI でのコーディング作業</td><td>コーディング以外の本番サービスには Agent SDK のほうが合う（分野8）</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ プラットフォームで使える機能が違う</span>
+    <p>たとえば Amazon Bedrock（Messages API の <code>bedrock-mantle</code>）では、Managed Agents・MCP コネクター・Message Batches・Files API・サーバー側のツールが使えません。「全社でクラウドのプラットフォーム経由に統一する」と決めると、使えないハーネスが出ます。詳しくは<a href="../domain2/01-reliability.html#platform">分野2 2-1</a>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a>（Messages API と Managed Agents の比較、データの扱い）・ <a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an environment</a>（Compare the options ／ When to choose a self-hosted sandbox）・ <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Agent SDK: Work with sessions</a>・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Claude in Amazon Bedrock</a>（Features not supported）（2026-11-18 確認）</p>
+
+  <h2 id="reuse"><span class="num">05</span>フレームワークと再利用パターンの標準</h2>
+  <p>Anthropic の記事は、うまくいった実装の多くは<strong>複雑なフレームワークを使っていなかった</strong>とし、フレームワークを使うなら<strong>中のコードを理解する</strong>こと、本番に進むにつれて<strong>抽象の層を減らす</strong>ことをためらわないよう勧めています。抽象が厚いと、実際のプロンプトと応答が見えにくくなり、デバッグが難しくなるためです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>再利用する単位</th><th>共有の仕組み</th><th>標準にするときの決まりごと（例）</th></tr>
+    <tr><td>手順と知識</td><td>Skills</td><td>レビューを通したものだけを配る。版を付ける</td></tr>
+    <tr><td>専門のエージェント</td><td>事前定義のエージェント（版で固定）</td><td>親から参照する版を明示し、更新は評価を通してから</td></tr>
+    <tr><td>外部のシステムへの接続</td><td>共有の MCP サーバー</td><td>許可リスト、ツールの版の管理（<a href="../domain2/03-mcp-change.html">2-3</a>）</td></tr>
+    <tr><td>ポリシーの強制</td><td>フック、権限ポリシー</td><td>プロンプトの指示ではなく決定論的に強制する（分野7）</td></tr>
+    <tr><td>プロンプト</td><td>リポジトリでのバージョン管理</td><td>変更は評価のゲートと段階的なロールアウトで（2-3）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（When and how to use frameworks）（2026-11-18 確認）。表の決まりごとは自作の例です。</p>
+
+  <nav class="pager">
+    <a href="02-durable.html"><small>← 前へ</small>耐久性のある実行と状態管理</a>
+    <a class="next" href="04-context-memory.html"><small>次へ →</small>コンテキストとメモリのアーキテクチャ</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- ダッシュボードで判断する（数字は架空） ----
+const DS = [
+  { sc: '問い合わせの分類と返信の下書きを、エージェントで処理している（月120万件）。トレースを集計した結果:',
+    rows: [['指標', '値'], ['最も多いツールの並び（検索→分類→下書き）の割合', '93%'], ['タスクの成功率', '96%'], ['タスクあたりのコスト（p50 / p95）', '$0.021 / $0.19'], ['p95 レイテンシ', '41 秒']],
+    o: ['よく通る3段の手順をワークフローにし、外れた7%だけエージェントに回す。並行に動かして比べてから切り替える', '成功率が高いので何も変えない', 'p95 が長いので、全件をより大きなモデルのエージェントに替える', 'マルチエージェントにして並列化し、p95 を縮める'], a: 0,
+    e: '93% が同じ経路なら、その部分はコードで決めたほうが安く、遅延も読めます。例外だけエージェントに残すのが筋です。切り替えは比較してから。' },
+  { sc: '請求書の処理を、決まった5段のワークフローで動かしている。失敗の内訳:',
+    rows: [['入力のタイプ', '件数の割合', '成功率'], ['定型の請求書', '88%', '99%'], ['複数通貨・分割払い', '7%', '61%'], ['手書きのスキャン', '5%', '48%']],
+    o: ['全体の成功率は95%以上なので放置する', '分岐を人が足し続ける', '失敗の多い2つのタイプだけ、ルーティングしてエージェント型の処理に回し、評価で成功率の改善を確かめる', '全件をエージェント型に置き換える'], a: 2,
+    e: 'ロングテールの入力で失敗が集中しています。全件を替えると定型の安さを失います。問題のタイプだけ移し、評価で確かめます。' },
+  { sc: '社内の調査エージェントを、マルチエージェント（リード＋並列ワーカー）にした。1か月の比較:',
+    rows: [['指標', '単一エージェント', 'マルチエージェント'], ['評価の得点', '0.71', '0.74'], ['タスクあたりのトークン', '1.0 倍', '3.8 倍'], ['利用者の満足度', '変化なし', '変化なし']],
+    o: ['得点が上がったので全社に広げる', '改善が小さくコストが大きいので、価値の高い難しい質問だけマルチエージェントに回すか、単一に戻す', 'ワーカーの数を増やして得点をさらに上げる', 'リードのモデルだけ小さくしてコストを下げる'], a: 1,
+    e: 'マルチエージェントはトークンを大きく使います。改善がコストに見合う仕事に限るのが筋です。評価の得点だけでなく、利用者側の指標も見ます。' },
+  { sc: '新しいチームが Managed Agents の採用を検討している。要件:',
+    rows: [['要件', '内容'], ['データ保持', '契約でゼロデータ保持（ZDR）が必須'], ['処理時間', '1件30分以上かかる非同期の作業'], ['プラットフォーム', 'Claude API を直接使える']],
+    o: ['Managed Agents のクラウド環境で、セッションを毎回すぐ削除すれば ZDR を満たす', 'ZDR が外せないなら、クラウドの Managed Agents は使えない。ZDR の対象になる API の機能で組む自前のループか、セルフホストの Managed Agents で、長時間の実行の仕組みを用意する', 'Bedrock 経由にすれば Managed Agents も ZDR になる', '長時間の作業なので、Messages API で max_tokens を最大にして1回で処理する'], a: 1,
+    e: 'Managed Agents は（セルフホストの形態を除き）ZDR の対象外です。外せない要件で先に絞ります。Bedrock では Managed Agents 自体が使えません。ZDR の対象になる機能は、機能ごとのページの「Data handling」で確かめます。' },
+];
+let di = 0, ddone = false, dscore = 0;
+function dsShow() {
+  const k = DS[di]; ddone = false;
+  document.getElementById('ds-sc').textContent = k.sc;
+  document.getElementById('ds-table').innerHTML = '<table>' + k.rows.map((r, i) => '<tr>' + r.map(c => i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+  const box = document.getElementById('ds-acts');
+  box.innerHTML = k.o.map((o, j) => `<button data-j="${j}">${o}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (ddone) return; ddone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) dscore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('ds-fb').textContent = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('ds-prog').textContent = `${di + 1} / ${DS.length} ・ 正解 ${dscore}`;
+  });
+  document.getElementById('ds-fb').textContent = '';
+  document.getElementById('ds-prog').textContent = `${di + 1} / ${DS.length} ・ 正解 ${dscore}`;
+  document.getElementById('ds-next').textContent = di === DS.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('ds-next').onclick = () => { if (di === DS.length - 1) { di = 0; dscore = 0; } else di++; dsShow(); };
+dsShow();
+</script>
+</body>
+</html>

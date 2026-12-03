@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>統合のレジリエンス | CCDV-F 新試験 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .headers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .hdr { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .hdr code { font-weight: 700; }
+  .hdr p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+
+  .codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 16px 0; }
+  .code-card { border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); }
+  .code-card .n { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .code-card code { font-size: 12px; background: none; border: 0; padding: 0; color: var(--ink-3); }
+  .code-card p { margin: 6px 0 0; font-size: 13.5px; }
+  .code-card.retry { border-color: var(--green); }
+  .code-card.retry .n { color: var(--green); }
+  .code-card.fix .n { color: var(--red); }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .legend .g::before { background: var(--green); } .legend .r::before { background: var(--red); }
+
+  .flow { display: grid; gap: 0; margin: 18px 0; max-width: 640px; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .node.q { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+  .node.ok { border-color: var(--green); background: var(--green-soft); }
+  .node.ng { border-color: var(--red); background: var(--red-soft); }
+  .down { text-align: center; color: var(--ink-3); line-height: 1.2; padding: 4px 0; font-size: 13px; }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .bucket { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: center; margin: 16px 0; }
+  .bucket .tank { height: 140px; border: 3px solid var(--ink-3); border-top: 0; border-radius: 0 0 16px 16px; position: relative; overflow: hidden; }
+  .bucket .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(var(--blue), color-mix(in srgb, var(--blue) 70%, #fff)); animation: fill 4s ease-in-out infinite alternate; }
+  .bucket .tank::after { content: "↓ 連続的に回復"; position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-3); }
+  @keyframes fill { from { height: 30%; } to { height: 80%; } }
+  .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .meter { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .meter b { display: block; font-size: 20px; color: var(--blue); }
+  .meter span { font-size: 12.5px; color: var(--ink-2); }
+  @media (max-width: 640px) { .bucket { grid-template-columns: 1fr; } .bucket .tank { width: 120px; margin: 0 auto; } }
+
+  .mult { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; margin: 10px 0; }
+  .mult .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; text-align: center; }
+  .mult .box b { display: block; font-size: 22px; color: var(--accent); }
+  .mult .box span { font-size: 12px; color: var(--ink-3); }
+
+  .refactor { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .refactor .card h3 { margin: 0 0 6px; }
+  @media (max-width: 640px) { .refactor { grid-template-columns: 1fr; } }
+  /* 新試験版で追加した部品 */
+  .errs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 14px 0; }
+  .err { border-radius: 12px; padding: 10px 12px; font-size: 13px; border: 1px solid var(--line); background: var(--surface); }
+  .err b { display: block; font-size: 15px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .err code { font-size: 12px; }
+  .err.fix { border-left: 5px solid var(--red); }
+  .err.wait { border-left: 5px solid var(--amber); }
+  .err.alt { border-left: 5px solid var(--violet); }
+  .legend2 { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .legend2 span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  .elab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .elab pre { margin: 6px 0 10px; font-size: 12.5px; }
+  .elab .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .elab .acts button { font: inherit; font-size: 13.5px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .elab .acts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .elab .acts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .elab .efb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .elab .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .elab .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  @media (max-width: 640px) { .elab .acts { grid-template-columns: 1fr; } }
+
+  .ssim { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .ssim .opts3 { display: grid; gap: 6px; margin-bottom: 12px; font-size: 14px; }
+  .ssim .opts3 label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .ssim .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ssim .evs { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; line-height: 1.75; max-height: 330px; overflow: auto; }
+  .ssim .evs .hit { background: var(--amber-soft); }
+  .ssim .evs .stop { background: var(--red-soft); }
+  .ssim .screen { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-size: 14px; min-height: 120px; }
+  .ssim .screen .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-top: 8px; }
+  .ssim .screen .badge.ok { background: var(--green-soft); color: var(--green); }
+  .ssim .screen .badge.ng { background: var(--red-soft); color: var(--red); }
+  .ssim .screen .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .ssim .sv { font-size: 14px; margin-top: 10px; }
+  .ssim h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 700px) { .ssim .cols { grid-template-columns: 1fr; } }
+
+  .ftab td:first-child { white-space: nowrap; }
+  .fsort { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .fsort .file { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .fsort .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fsort .choices button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; color: var(--ink); }
+  .fsort .choices button.ok { border-color: var(--green); background: var(--green-soft); }
+  .fsort .choices button.ng { border-color: var(--red); background: var(--red-soft); }
+  .fsort .ffb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .fsort .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+  .fsort .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野2</a> / 統合のレジリエンス</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-api.html">Messages API の仕組み</a>
+  <a href="02-boundary.html">境界とサーフェス</a>
+  <a href="03-config.html">設定と SDLC</a>
+  <a class="active" href="04-resilience.html">統合のレジリエンス</a>
+  <div class="toc">
+    <a href="#errors">エラークラスを見分ける</a>
+    <a href="#retry">再試行とフォールバック</a>
+    <a href="#errlab">エラー出力から直す練習</a>
+    <a href="#stream-terminal">ストリーミングの終端イベント</a>
+    <a href="#files">Files API での取り込み</a>
+    <a href="#sdk">SDK の自動再試行</a>
+    <a href="#rate">レート制限</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 2-4 ・ 分野2（20%）</div>
+  <h1>統合のレジリエンス <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">改訂版ガイド（v1.1）の定義</span>
+    <p>障害が発生しているか性能が低下している統合コードとそのエラー出力を分析して欠陥を見つけ、ドキュメントに記載された API エラーのセマンティクスに沿った修正を選択すること。欠陥には、ストリーミングイベントと終端イベントのセマンティクスの誤った処理、Anthropic のエラークラス（レート制限、過負荷、無効なリクエスト、タイムアウト）を区別しない再試行とフォールバックのロジック、Files API を介した複数形式の取り込みの不備が含まれます。</p>
+    <p class="muted" style="margin-bottom:0">英語: Integration Resilience ／ <span class="tag-moved">移動</span> エラーの種類の特定と復旧策の選択は、旧 v1.0 の分野4「デバッグとエラー処理」（と旧 2-4 の一般論）から。<span class="tag-new">NEW</span> ストリーミングの終端イベント、エラークラスを区別した再試行とフォールバック、Files API での複数形式の取り込みは、旧 v1.0 には無かった具体的な範囲です（<a href="../../../revision-2026-12.html#ccdv-f-map">新旧比較ページ</a>の整理と同じ）。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>エラー出力（ステータス・<code>error.type</code>・ヘッダー）から<strong>エラークラス</strong>を見分け、<strong>直す・待って再試行・別の手段</strong>のどれが正しいかを選ぶ。</li>
+      <li>ストリーミングのハンドラーが<strong>どのイベントで終わりと判断しているか</strong>、<code>stop_reason</code> をどこで読んでいるかを見て、欠陥を当てる。</li>
+      <li>PDF・画像・テキスト・表計算などを、Files API と<strong>正しいコンテンツブロック</strong>で渡しているかを確かめる。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/files">Files API</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a></p>
+
+  <h2 id="errors"><span class="num">01</span>エラークラスを見分ける <span class="tag-moved">移動</span></h2>
+  <p>API のエラーは常に JSON で、<code>error.type</code> と <code>message</code>、そして <code>request_id</code> を持ちます。<strong>ステータスより <code>error.type</code></strong> を見ると確実です（例: <code>timeout_error</code> は 504 のほか 500 で返ることもある）。</p>
+  <div class="legend2"><span style="--c:var(--red)">リクエストを直す（再試行しても同じ）</span><span style="--c:var(--amber)">待って再試行（指数<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>）</span><span style="--c:var(--violet)">手段を変える</span></div>
+  <div class="errs">
+    <div class="err fix"><b>400</b><code>invalid_request_error</code><br>形式・内容の誤り。<strong>自分で決めた支出上限</strong>に達したときも 400</div>
+    <div class="err fix"><b>401</b><code>authentication_error</code><br>キーの不備（期限切れ・失効）。ブラウザからの直接呼び出しが組織の設定で拒否されたときも 401</div>
+    <div class="err fix"><b>403 / 404</b><code>permission_error</code> / <code>not_found_error</code><br>権限、パスや ID</div>
+    <div class="err fix"><b>413</b><code>request_too_large</code><br>Messages は 128 MB、Batch は 256 MB、Files は 500 MB まで</div>
+    <div class="err wait"><b>429</b><code>rate_limit_error</code><br><code>retry-after</code> に従う。<strong>ティアの月の上限</strong>なら <code>retry-after</code> が無く、待っても回復しない</div>
+    <div class="err wait"><b>500</b><code>api_error</code><br>内部の想定外のエラー。指数バックオフで再試行し、続くなら request ID を添えて問い合わせ</div>
+    <div class="err wait"><b>529</b><code>overloaded_error</code><br>全体が混み合っている。指数バックオフで再試行</div>
+    <div class="err alt"><b>504</b><code>timeout_error</code><br>処理中にタイムアウト。長いリクエストは<strong>ストリーミングかバッチ</strong>に替える</div>
+  </div>
+  <ul>
+    <li>すべての応答に <code>request-id</code> ヘッダーが付く（SDK では <code>_request_id</code>）。ログに残す。</li>
+    <li>409 <code>conflict_error</code> は、状態の衝突を解消してから再試行する。</li>
+    <li>ストリーミングでは、200 が返った<strong>後で</strong>エラーが起きることがある。そのときは HTTP ステータスではなく、ストリームの中の <code>error</code> イベントとして届く（<a href="#stream-terminal">後述</a>）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Claude API errors</a>（HTTP errors ／ Request size limits ／ Error shapes ／ Request ID ／ Long requests）（2026-11-18 確認）</p>
+
+  <h2 id="retry"><span class="num">02</span>エラークラスを区別した再試行とフォールバック <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p>改訂版ガイドが欠陥として挙げるのは「エラークラスを<strong>区別しない</strong>再試行とフォールバック」です。全部を同じように再試行すると、直らないエラーを繰り返し、混雑を悪化させ、本当の原因を隠します。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--red)">
+      <span class="pill red">✕ 区別しない（欠陥）</span>
+<pre><code>for i in range(5):
+    try:
+        return client.messages.create(**req)
+    except Exception:           # 何でも同じ扱い
+        time.sleep(1)           # 固定の待ち時間
+return call_backup_model(req)   # 何でも別モデルへ</code></pre>
+      <p style="font-size:13.5px;margin:6px 0 0">400 を5回送り直す。429 を1秒ごとに連打する。SDK の自動再試行（既定2回）と掛け算になり、1回の呼び出しが最大15回に。</p>
+    </div>
+    <div class="card" style="border-top:4px solid var(--green)">
+      <span class="pill green">○ 区別する</span>
+<pre><code>try:
+    return client.messages.create(**req)   # SDK が 429/5xx/接続エラーを
+                                           # 指数バックオフで再試行（retry-after を尊重）
+except anthropic.BadRequestError as e:     # 400: 直すまで失敗する
+    log_and_fix(e)                         # 再試行しない
+except anthropic.RateLimitError as e:      # 429: retry-after が無ければ上限の可能性
+    queue_for_later_or_alert(e)
+except anthropic.InternalServerError as e: # 5xx・529 が続く: 一時的な障害
+    degrade_gracefully(e)                  # 利用者に伝える／後で処理</code></pre>
+      <p style="font-size:13.5px;margin:6px 0 0">例外の種類ごとに扱いを分ける。再試行の回数は SDK の <code>max_retries</code> で1か所にまとめる。</p>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>状況</th><th>正しい扱い</th><th>やってはいけないこと</th></tr>
+    <tr><td>レート制限（429、<code>retry-after</code> あり）</td><td><code>retry-after</code> を待つ。同時に送る数を抑える。急がない大量処理はバッチへ</td><td>固定の短い間隔で連打する</td></tr>
+    <tr><td>月の上限（429、<code>retry-after</code> なし）／自分で決めた支出上限（400）</td><td>上限を見直す。待っても回復しない</td><td>再試行を続ける</td></tr>
+    <tr><td>過負荷（529）・内部エラー（500）</td><td>指数バックオフ＋ゆらぎ（<span class="term" tabindex="0" data-tip="再試行の待ち時間にわざと入れる、ばらばらの揺らぎ。多くのクライアントが同じ瞬間に再試行して集中するのを防ぐ">ジッター</span>。待ち時間にランダムな幅を足し、一斉の再送を避ける）で再試行。続くなら劣化モード（Claude を呼ばずに、機能を絞った応答や「一時停止中」の案内に切り替える状態。<a href="../../../ccdv-p/domain2/01-reliability.html#degrade">CCDV-P 2-1</a>）で利用者に伝える</td><td>すぐに大量に再送する</td></tr>
+    <tr><td>無効なリクエスト（400）</td><td>リクエストを直す（パラメータ、モデルが対応しない指定など）</td><td>同じものを再送する、別のモデルへ投げ直して隠す</td></tr>
+    <tr><td>タイムアウト（<code>timeout_error</code>）</td><td>長い生成はストリーミングかバッチにする。大きな <code>max_tokens</code> を非ストリーミングで送らない</td><td>同じ長いリクエストを非ストリーミングで繰り返す</td></tr>
+    <tr><td>拒否（<code>stop_reason: "refusal"</code>、HTTP 200）</td><td>エラーではない。<code>stop_details</code> を見て、必要ならフォールバックのモデルで再試行（サーバー側のフォールバックはベータ）</td><td>HTTP エラーとして再試行のループに入れる</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ フォールバックの公式の仕組み</span>
+    <p>拒否されたリクエストを別のモデルで処理し直す「フォールバック」には、API の中で行う<strong>サーバー側のフォールバック</strong>（ベータ。<code>fallbacks</code> パラメータとベータヘッダー）と、SDK のミドルウェアで行う<strong>クライアント側のフォールバック</strong>があります。対象は<strong>拒否</strong>で、400 や 429 を別モデルで隠すためのものではありません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（SDK の自動再試行は既定2回、retry-after を尊重）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Server-side fallback ／ Client-side fallback）・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Stop reasons versus errors）。コード例は考え方を示す自作の擬似コードです（SDK の例外名は Python SDK の型）。</p>
+  </div>
+
+  <h2 id="errlab"><span class="num">03</span>🔧 エラー出力から直し方を選ぶ（練習）</h2>
+  <div class="elab" id="err-demo">
+    <div id="el-case"></div>
+    <div class="acts" id="el-acts"></div>
+    <div class="efb" id="el-fb"></div>
+    <div class="nav"><span id="el-prog"></span><button id="el-next">次へ ▶</button></div>
+  </div>
+
+  <h2 id="stream-terminal"><span class="num">04</span>ストリーミングの終端イベントのセマンティクス <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p>イベントの並びは <a href="01-api.html#stream">2-1</a> で見ました。ここでは「<strong>どこで終わりと判断するか</strong>」「<strong>なぜ止まったかをどこで読むか</strong>」を、壊れたハンドラーで確かめます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>イベント</th><th>意味</th><th>よくある誤り</th></tr>
+    <tr><td><code>content_block_stop</code></td><td><strong>1つのブロック</strong>の終わり（応答には複数のブロックがありうる）</td><td>最初の <code>content_block_stop</code> を応答の終わりにする → 2つ目以降のブロックが消える</td></tr>
+    <tr><td><code>message_delta</code></td><td><code>stop_reason</code> と累計の <code>usage</code></td><td>読まない → <code>max_tokens</code> で切れた応答を完成として表示</td></tr>
+    <tr><td><code>message_stop</code></td><td><strong>応答全体の終わり</strong>（終端イベント）</td><td>待たずに処理を終える</td></tr>
+    <tr><td><code>error</code></td><td>途中のエラー（例 <code>overloaded_error</code>）。HTTP は 200 のまま</td><td>見落として、途中までの文を完成として扱う</td></tr>
+    <tr><td><code>ping</code>・未知のイベント</td><td>接続の維持、将来の追加</td><td>知らないイベントで例外を投げて落ちる</td></tr>
+  </table></div>
+  <p>ハンドラーの作りを切り替えて、同じストリーム（テキストのブロックが2つあり、最後に出力の上限で止まる）がどう表示されるかを見てください（学習用の簡略版）。</p>
+  <div class="ssim" id="stream-demo">
+    <div class="opts3">
+      <label><input type="radio" name="end" value="block" checked> 終わりの判定: 最初の <code>content_block_stop</code></label>
+      <label><input type="radio" name="end" value="message"> 終わりの判定: <code>message_stop</code></label>
+      <label><input type="checkbox" id="sr"> <code>message_delta</code> の <code>stop_reason</code> を読む</label>
+      <label><input type="checkbox" id="er"> 途中の <code>error</code> イベントを扱う（ストリームに過負荷のエラーが混ざる場合を試す）</label>
+      <label><input type="checkbox" id="inj"> このストリームに <code>event: error</code> を混ぜる</label>
+    </div>
+    <div class="cols">
+      <div><h4>届いたイベント（黄＝ハンドラーが処理を止めた位置）</h4><div class="evs" id="s-evs"></div></div>
+      <div><h4>利用者の画面</h4><div class="screen" id="s-screen"></div></div>
+    </div>
+    <div class="sv" id="s-verdict"></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 途中で切れたストリームを再開する</span>
+    <p>ネットワークの問題などで途中で切れたら、受け取った分を保存して続きを頼みます。<strong>Claude 4.6 以降</strong>は、途中の応答を assistant に置く（prefill）のではなく、<strong>user メッセージ</strong>に「前の応答はここで途切れた。続きから書いて」と入れます。ツール使用や思考のブロックは途中から再開できないので、最後のテキストのブロックから再開します。SDK のメッセージの組み立て機能を使うのが基本です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming</a>（Event types ／ Error events ／ Other events ／ Error recovery）・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Streaming considerations）（2026-11-18 確認）。再生の部品は自作の簡略版です。</p>
+  </div>
+
+  <h2 id="files"><span class="num">05</span>Files API を介した複数形式の取り込み <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p>Files API は「一度アップロードして、<code>file_id</code> で何度も使う」仕組みです（現在はベータヘッダー不要。古い <code>files-api-2025-04-14</code> を送っても動く）。<strong>ファイルの種類ごとに、使うコンテンツブロックが決まっています</strong>。ここを誤るのが「取り込みの不備」の典型です。</p>
+  <div class="table-wrap ftab"><table>
+    <tr><th>ファイル</th><th>MIME タイプ</th><th>コンテンツブロック</th><th>メモ</th></tr>
+    <tr><td>PDF</td><td><code>application/pdf</code></td><td><code>document</code></td><td>各ページを画像とテキストの両方で読む。出典の引用（citations）も付けられる</td></tr>
+    <tr><td>プレーンテキスト</td><td><code>text/plain</code></td><td><code>document</code></td><td>.csv・.md のようなテキストは、<code>text/plain</code> を明示してアップロードするか、本文に直接入れる</td></tr>
+    <tr><td>画像</td><td><code>image/jpeg</code>・<code>png</code>・<code>gif</code>・<code>webp</code></td><td><code>image</code></td><td>画像を <code>document</code> ブロックに入れると 400（ファイルの種類とブロックが合わない）</td></tr>
+    <tr><td>.docx・.xlsx など</td><td>—</td><td>（<code>document</code> では非対応）</td><td>テキストに変換して本文に入れる。データとして分析したいなら、コード実行ツールに <code>container_upload</code> で渡す</td></tr>
+    <tr><td>データセットなど</td><td>いろいろ</td><td><code>container_upload</code></td><td>コード実行ツールの中で読む（分析・可視化）</td></tr>
+  </table></div>
+  <div class="grid two">
+    <div class="callout trap" style="margin:0"><span class="label">✕ 取り込みの不備の例</span>
+      <ul>
+        <li>拡張子を見ずに、すべて <code>document</code> ブロックで送る → 画像や .docx で 400。</li>
+        <li>コンテキストウィンドウより大きいテキストファイルをそのまま送る → 400。</li>
+        <li><code>expires_at</code> を過ぎたファイルを参照 → 推論の前に失敗する。</li>
+        <li>利用者から受け取った <code>file_id</code> をそのまま使う → 同じワークスペースの他人のファイルも参照できてしまう。</li>
+      </ul>
+    </div>
+    <div class="callout tip" style="margin:0"><span class="label">✓ 制限と性質</span>
+      <ul>
+        <li>1ファイル 500 MB、組織全体で 1 TB。超えると 413・400。</li>
+        <li>アップロードしたファイルはダウンロードできない（できるのはスキルやコード実行が作ったファイル）。</li>
+        <li>ファイルは変更・改名できない。中身を変えるなら新しくアップロードする。</li>
+        <li>ファイルは<strong>ワークスペース単位</strong>。<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>の分離はワークスペースで。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="fsort" id="files-demo">
+    <div class="file" id="f-file"></div>
+    <div class="choices" id="f-choices"></div>
+    <div class="ffb" id="f-fb"></div>
+    <div class="nav"><span id="f-prog"></span><button id="f-next">次のファイル ▶</button></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/files">Files API</a>（File types and content blocks ／ Working with other file formats ／ File storage and limits ／ Error handling ／ Migrate from files-api-2025-04-14）（2026-11-18 確認）</p>
+  </div>
+
+<h2 id="sdk"><span class="num">06</span>SDK（REST API をラップしたもの）</h2>
+  <div class="grid">
+    <div class="card"><b>自動で再試行</b><p style="margin:4px 0 0;font-size:14px">既定<strong>2回</strong>。接続エラー、408、409、429、500以上が対象。Python は <code>max_retries</code>、TS は <code>maxRetries</code>。</p></div>
+    <div class="card"><b>タイムアウト</b><p style="margin:4px 0 0;font-size:14px">既定 <strong>10分</strong>。</p></div>
+    <div class="card"><b>非同期クライアント</b><p style="margin:4px 0 0;font-size:14px">Python は <code>AsyncAnthropic</code>。</p></div>
+    <div class="card"><b>例外の種類</b><p style="margin:4px 0 0;font-size:14px"><code>RateLimitError</code>、<code>BadRequestError</code> などに分かれている。</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 再試行の二重がけ</span>
+    <p>SDK が既に再試行しているのに、外側でも再試行のループを書くと、回数が<strong>掛け算</strong>で増えます。</p>
+    <div class="mult">
+      <div class="box"><b>3回</b><span>SDK（1回＋再試行2回）</span></div> × <div class="box"><b>5回</b><span>自前のループ</span></div> = <div class="box"><b>最大15回</b><span>1つの呼び出しで</span></div>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python">Python SDK</a> ・ <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript">TypeScript SDK</a></p>
+
+<h2 id="rate"><span class="num">07</span>レート制限</h2>
+  <div class="bucket">
+    <div class="tank" aria-hidden="true"><i></i></div>
+    <div>
+      <p style="margin-top:0">「<strong>トークンバケット</strong>」方式。決まった時刻にリセットされるのではなく、<strong>少しずつ連続的に回復</strong>します。測る単位は3つです。</p>
+      <div class="meters">
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="RPM（Requests Per Minute）: 1分あたりのリクエスト数のレート制限">RPM</span></b><span>リクエスト／分</span></div>
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span></b><span>入力トークン／分</span></div>
+        <div class="meter"><b><span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span></b><span>出力トークン／分</span></div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><strong>キャッシュから読んだトークン（<code>cache_read_input_tokens</code>）は ITPM に数えない</strong> → キャッシュを使うと、実質的に処理できる量が増える。</li>
+    <li>OTPM は実際に生成した量で数える。<code>max_tokens</code> の値は関係ない。</li>
+    <li>急に使用量を増やすと、上限内でも 429 になることがある。</li>
+    <li>残りは <code>anthropic-ratelimit-requests-remaining</code> などのヘッダーで分かる。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>大量処理で 429 が多発する → 急がないなら<strong>バッチに切り替える</strong>／<strong>キャッシュを使う</strong>／同時に送る数を抑える／ティアを上げる。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a></p>
+
+
+  <nav class="pager">
+    <a href="03-config.html"><small>← 前へ</small>設定と SDLC</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- エラー出力から直し方を選ぶ（自作） ----
+const EL = [
+  { out: 'HTTP 400\n{"type":"error","error":{"type":"invalid_request_error","message":"thinking.type.disabled is not supported for this model"}}', ctx: 'モデルを新しくした直後から、全リクエストで発生。アプリは5回まで再試行している。',
+    o: ['再試行の回数を10回に増やす', 'リクエストからそのパラメータを外す（モデルが対応しない指定を直す）', '別のモデルにフォールバックして隠す', 'バッチに切り替える'], a: 1, e: '400 はリクエストの問題で、何度送っても同じです。新しいモデルで使えなくなった指定を直します。' },
+  { out: 'HTTP 429\n{"type":"error","error":{"type":"rate_limit_error",...}}\nretry-after: 12', ctx: '夜間の一括処理で、200 件を同時に送ったときに多発。アプリは1秒待って全件を再送している。',
+    o: ['retry-after に従って待ち、同時に送る数を抑える。急がないなら Batches API へ', '1秒ではなく0.1秒で再送する', 'max_tokens を減らせば 429 は起きない', 'API キーを作り直す'], a: 0, e: 'レート制限は retry-after に従い、同時実行を抑えます。急がない大量処理は 50% 引きのバッチが合います。' },
+  { out: 'HTTP 429\n{"type":"error","error":{"type":"rate_limit_error",...}}\n（retry-after ヘッダーなし）', ctx: '月末に近づいたある日から、どの時間帯でもずっと失敗する。',
+    o: ['指数バックオフで、成功するまで再試行を続ける', 'ティアの月の支出上限に達した可能性。上限やティアを見直す（待っても回復しない）', 'ストリーミングに切り替える', 'リクエストを小さく分割する'], a: 1, e: 'ティアの月の上限による 429 には retry-after が付かず、アクセスが戻るまで失敗し続けます。' },
+  { out: 'HTTP 500\n{"type":"error","error":{"type":"timeout_error",...}}', ctx: 'max_tokens を大きくした非ストリーミングの長文生成で、ときどき発生。',
+    o: ['同じリクエストを即座に3回再送する', '長い生成はストリーミング（またはバッチ）にする', 'api_error なので問い合わせるしかない', 'temperature を下げる'], a: 1, e: 'ステータスが 500 でも error.type が timeout_error です。公式は、長いリクエストや大きな max_tokens にはストリーミングかバッチを使うよう勧めています。' },
+  { out: 'HTTP 200\nevent: message_start ...\nevent: content_block_delta ...\nevent: error\ndata: {"type":"error","error":{"type":"overloaded_error"}}', ctx: '利用者から「回答が途中で終わったのに、エラー表示が出ない」という報告。',
+    o: ['HTTP が 200 なので問題はない', 'ストリームの error イベントを扱い、途中までの文を完成として表示しない。再試行か再開を案内する', 'ストリーミングをやめれば必ず直る', 'max_tokens を増やす'], a: 1, e: 'ストリーミングでは 200 の後にエラーが起きることがあり、error イベントで届きます（非ストリーミングなら 529 に当たる）。' },
+  { out: 'HTTP 400\n{"type":"error","error":{"type":"invalid_request_error","message":"... file type ... document ..."}}', ctx: '問い合わせに添付された PNG のスクリーンショットを、すべて document ブロックで渡している。',
+    o: ['画像は image ブロック（source.type: file）で渡す', 'PNG を PDF に変換すれば必ず読めるので全部 PDF にする', '再試行する', 'Files API をやめて URL で渡す'], a: 0, e: 'ファイルの種類とブロックが合わないと 400 です。画像は image ブロック、PDF とテキストは document ブロックです。' },
+];
+let ei = 0, edone = false, escore = 0;
+function elShow() {
+  const k = EL[ei]; edone = false;
+  document.getElementById('el-case').innerHTML = `<pre><code>${k.out.replace(/</g, '&lt;')}</code></pre><p style="margin:0 0 8px;font-size:14.5px">${k.ctx}</p>`;
+  const box = document.getElementById('el-acts');
+  box.innerHTML = k.o.map((o, j) => `<button data-j="${j}">${o}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (edone) return; edone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) escore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('el-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('el-prog').textContent = `${ei + 1} / ${EL.length} ・ 正解 ${escore}`;
+  });
+  document.getElementById('el-fb').innerHTML = '';
+  document.getElementById('el-prog').textContent = `${ei + 1} / ${EL.length} ・ 正解 ${escore}`;
+  document.getElementById('el-next').textContent = ei === EL.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('el-next').onclick = () => { if (ei === EL.length - 1) { ei = 0; escore = 0; } else ei++; elShow(); };
+elShow();
+
+// ---- ストリーミングのハンドラーの再生（簡略版） ----
+function streamEvents(inject) {
+  const ev = [
+    ['message_start', '{"content": [], "stop_reason": null}'],
+    ['content_block_start', 'index 0 (text)'],
+    ['content_block_delta', 'text_delta "返品は購入から30日以内に受け付けます。"'],
+    ['content_block_stop', 'index 0'],
+    ['ping', '{}'],
+    ['content_block_start', 'index 1 (text)'],
+    ['content_block_delta', 'text_delta "手続きは次の3ステップです。1. 注文履歴から"'],
+  ];
+  if (inject) ev.push(['error', '{"type":"overloaded_error"}']);
+  else {
+    ev.push(['content_block_delta', 'text_delta "対象の商品を選び、2. 理由を"']);
+    ev.push(['content_block_stop', 'index 1']);
+    ev.push(['message_delta', '{"stop_reason": "max_tokens", "usage": {...}}']);
+    ev.push(['message_stop', '{}']);
+  }
+  return ev;
+}
+function streamRun() {
+  const end = document.querySelector('#stream-demo input[name=end]:checked').value;
+  const readSR = document.getElementById('sr').checked, handleErr = document.getElementById('er').checked, inject = document.getElementById('inj').checked;
+  const ev = streamEvents(inject);
+  let text = '', stopAt = -1, stopReason = null, gotErr = false;
+  for (let i = 0; i < ev.length; i++) {
+    const [t, d] = ev[i];
+    if (t === 'content_block_delta') text += d.match(/"(.*)"/)[1];
+    if (t === 'message_delta') { const m = d.match(/"stop_reason": "(\w+)"/); if (m) stopReason = m[1]; }
+    if (t === 'error') { gotErr = true; stopAt = i; break; }
+    if (end === 'block' && t === 'content_block_stop') { stopAt = i; break; }
+    if (t === 'message_stop') { stopAt = i; break; }
+  }
+  if (stopAt < 0) stopAt = ev.length - 1;
+  document.getElementById('s-evs').innerHTML = ev.map(([t, d], i) => `<div class="${i === stopAt ? (t === 'error' ? 'stop' : 'hit') : ''}">${i + 1}. ${t} <span style="color:var(--ink-3)">${d}</span></div>`).join('');
+  let badge, verdict;
+  if (gotErr && handleErr) { badge = '<span class="badge warn">回答が途中で止まりました。再試行してください</span>'; verdict = '✓ 途中のエラーを検出し、途中までの文を完成として扱っていません。'; }
+  else if (gotErr) { badge = '<span class="badge ng">（完了として表示）</span>'; verdict = '✕ 200 の後に届いた error イベントを見落とし、途中までの文を完成として表示しています。'; }
+  else if (end === 'block') { badge = '<span class="badge ng">（完了として表示）</span>'; verdict = '✕ 最初の content_block_stop で終わりにしたため、2つ目のブロックが丸ごと消えました。終端イベントは message_stop です。'; }
+  else if (!readSR) { badge = '<span class="badge ng">（完了として表示）</span>'; verdict = '✕ 全ブロックは受け取りましたが、stop_reason を読んでいないので、出力の上限で切れた応答を完成として表示しています。'; }
+  else { badge = '<span class="badge warn">出力の上限で途中まで。続きを生成できます</span>'; verdict = '✓ message_stop まで受け取り、message_delta の stop_reason（max_tokens）を読んで、切れたことを利用者に示しています。'; }
+  document.getElementById('s-screen').innerHTML = `<div>${text}</div>${badge}`;
+  document.getElementById('s-verdict').innerHTML = verdict;
+}
+document.querySelectorAll('#stream-demo input').forEach(i => i.addEventListener('change', streamRun));
+streamRun();
+
+// ---- どのブロックで渡す？（Files API） ----
+const BL = ['document', 'image', 'container_upload', 'テキストに変換して本文へ'];
+const FS = [
+  { f: '契約書.pdf を要約させたい', a: 0, e: 'PDF は document ブロックです。citations を有効にすると出典も付けられます。' },
+  { f: '故障箇所の写真 photo.webp を見て判断させたい', a: 1, e: 'JPEG・PNG・GIF・WebP の画像は image ブロックです。' },
+  { f: '議事録.docx の内容について質問したい', a: 3, e: '.docx は document ブロックでは対応していません。テキストに変換して本文に入れます。' },
+  { f: '売上.xlsx を集計してグラフにしたい', a: 2, e: '表計算などのデータを分析したいなら、コード実行ツールに container_upload で渡します（読むだけならテキストに変換）。' },
+  { f: 'notes.md（プレーンテキスト）を参照させたい', a: 0, e: 'テキストは text/plain を明示してアップロードすれば document ブロックで使えます（本文に直接入れてもよい）。' },
+];
+let fi2 = 0, fdone2 = false, fscore2 = 0;
+function fShow() {
+  const k = FS[fi2]; fdone2 = false;
+  document.getElementById('f-file').textContent = k.f;
+  const box = document.getElementById('f-choices');
+  box.innerHTML = BL.map((b, j) => `<button data-j="${j}">${b}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (fdone2) return; fdone2 = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) fscore2++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('f-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('f-prog').textContent = `${fi2 + 1} / ${FS.length} ・ 正解 ${fscore2}`;
+  });
+  document.getElementById('f-fb').innerHTML = '';
+  document.getElementById('f-prog').textContent = `${fi2 + 1} / ${FS.length} ・ 正解 ${fscore2}`;
+  document.getElementById('f-next').textContent = fi2 === FS.length - 1 ? '最初から ↺' : '次のファイル ▶';
+}
+document.getElementById('f-next').onclick = () => { if (fi2 === FS.length - 1) { fi2 = 0; fscore2 = 0; } else fi2++; fShow(); };
+fShow();
+</script>
+</body>
+</html>

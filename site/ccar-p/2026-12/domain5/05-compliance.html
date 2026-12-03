@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンプライアンス義務に対するアーキテクチャ上の制御 | CCAR-P 新試験 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .five { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
+  .five div { border-radius: 12px; padding: 10px 12px; font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); }
+  .five b { display: block; font-size: 13.5px; margin-bottom: 2px; color: var(--accent); }
+  @media (max-width: 860px) { .five { grid-template-columns: 1fr 1fr; } }
+
+  .ob { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .ob label { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; padding: 4px 0; cursor: pointer; }
+  .ob input { margin-top: 6px; }
+  .ob .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+  .ob .grid5 div { border-radius: 10px; padding: 8px; font-size: 12px; background: var(--surface-2); min-height: 60px; }
+  .ob .grid5 div.on { background: var(--green-soft); }
+  .ob .grid5 b { display: block; font-size: 12.5px; }
+  .ob .res { margin-top: 10px; display: grid; gap: 6px; }
+  .ob .res div { border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .ob .ok { background: var(--green-soft); } .ob .ng { background: var(--red-soft); } .ob .info { background: var(--surface-2); }
+  @media (max-width: 760px) { .ob .grid5 { grid-template-columns: 1fr 1fr; } }
+  p code, li code, td code, dd code { white-space: normal; overflow-wrap: anywhere; }
+
+  /* ---- コラム: データ保持・規制の略語 ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .abbr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .abbr { grid-template-columns: 1fr; } }
+  .abbr > div { background: var(--bg); border: 1px solid var(--line); border-top: 4px solid var(--c, var(--col)); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; min-width: 0; }
+  .abbr h4 { margin: 0; font-size: 17px; }
+  .abbr h4 small { font-size: 12px; font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+  .abbr dl { margin: 6px 0 0; display: grid; grid-template-columns: 5.2em 1fr; gap: 3px 8px; }
+  .abbr dt { color: var(--ink-3); font-size: 12px; padding-top: 2px; }
+  .abbr dd { margin: 0; }
+  .mx td, .mx th { text-align: center; }
+  .mx td:first-child, .mx th:first-child { text-align: left; }
+  .mx .on { color: var(--col); font-weight: 700; }
+  .mx .sub { color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野5</a> / コンプライアンス義務の管理策</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-guardrails.html">ガードレールの配置</a>
+  <a href="02-injection.html">プロンプトインジェクションの攻撃対象領域</a>
+  <a href="03-risk.html">リスクの評価と順位付け</a>
+  <a href="04-hitl.html">human-in-the-loop のチェックポイント</a>
+  <a class="active" href="05-compliance.html">コンプライアンス義務の管理策</a>
+  <div class="toc">
+    <a href="#what-regs">コラム: データ保持・規制の略語</a>
+    <a href="#frame">義務から管理策へ</a>
+    <a href="#residency">データレジデンシーとデプロイ先</a>
+    <a href="#retention">データ保持と ZDR</a>
+    <a href="#pii">PII の検出と墨消し</a>
+    <a href="#audit">監査ログ</a>
+    <a href="#tenant">テナントの分離</a>
+    <a href="#mapper">義務から管理策を選ぶ</a>
+  </div>
+  <a href="06-bias.html">バイアスの発生源と軽減</a>
+  <a href="quiz.html">確認問題 <small>13問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">分野1 ソリューション設計</a>
+  <a href="../domain2/index.html">分野2 モデル・プロンプト</a>
+  <a href="../domain3/index.html">分野3 統合</a>
+  <a href="../domain4/index.html">分野4 評価・テスト</a>
+  <a href="../domain6/index.html">分野6 ステークホルダー</a>
+  <a href="../domain7/index.html">分野7 開発者の生産性</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">分野5 ・ スキル5</div>
+  <h1>コンプライアンス義務に対するアーキテクチャ上の制御</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（改訂版 v1.1）</span>
+    <p>記載されたコンプライアンス義務に照らして、アーキテクチャ上の制御の候補（データレジデンシーとデプロイ先サーフェス、データ保持とゼロデータリテンションの構成、<span class="term" tabindex="0" data-tip="PII: 個人を特定できる情報（氏名・住所・電話番号・メールアドレスなど）">PII</span>の検出と墨消し、監査ログ、<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>の分離）を評価し、その義務を果たしていることを示す制御の組み合わせを選択すること。</p>
+  </div>
+  <p class="muted">確認日 2026-11-18。旧 v1.0 の「規制（<span class="term" tabindex="0" data-tip="GDPR: EU の一般データ保護規則。EU の個人データの扱いに厳しい義務を課す">GDPR</span>、<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span>、FedRAMP など）へのコンプライアンスを確保する」の名称変更です。<strong>改訂版では規制の名前が消え</strong>、「記載された義務」を5種類の管理策の組み合わせで裏づける形になりました。問題文では規制名ではなく、「EU の個人データを域外で処理しない」「プロンプトを保存させない」のような<strong>義務の文</strong>が示されると考えて準備します。</p>
+  <div class="callout warn">
+    <span class="label">⚠ このページの書き分け</span>
+    <p>Claude の機能と制約は公式で確かめた内容です（2026-11-18）。義務の解釈そのものは法的な助言ではありません。PII の検出・墨消しは Claude API の組み込み機能ではなく、アプリ側の設計として <span class="pill">一般知識</span> で書いています。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>義務の文から、<strong>どの管理策が証拠になるか</strong>を選ぶ。たいてい1つでは足りず、<strong>組み合わせ</strong>になる。</li>
+      <li>管理策どうしの<strong>衝突</strong>（ZDR と状態を持つ機能、保持が必須のモデル、記録の保存と ZDR）を見抜く。</li>
+      <li>プロンプトでの指示（「個人情報を出力しない」）は義務の証拠にならない。</li>
+    </ul>
+  </div>
+
+  <section class="column" aria-labelledby="what-regs">
+  <h2 id="what-regs"><span class="num">コラム</span>データ保持・規制の略語（ZDR・HIPAA/BAA・GDPR・FedRAMP・FERPA）</h2>
+  <p>改訂版のガイドは規制の名前を出さなくなりましたが、問題文の「義務の文」の背景には、たいていここに挙げる略語のどれかがあります。略語が何を指し、どの管理策につながるかを押さえておくと、義務の文を読み違えません。<span class="pill">一般知識</span> の部分は規制や契約の一般的な説明で、<strong>法的な助言ではありません</strong>。Claude の機能は公式で確かめた内容です。</p>
+
+  <h3>まず区別: 法律・契約・提供の形</h3>
+  <ul>
+    <li><strong>HIPAA・GDPR・FERPA は法律（規制）</strong>、<strong>FedRAMP は米国政府の調達のための認可の制度</strong>、<strong>BAA は契約</strong>、<strong>ZDR は Anthropic とのデータの扱いの取り決め</strong>です<span class="pill">一般知識</span>。</li>
+    <li>「ZDR を契約した ＝ HIPAA や GDPR を満たした」ではありません。法律の義務を、契約・機能の選択・設計（このページの5つの管理策）の組み合わせで裏づけます。</li>
+  </ul>
+
+  <div class="abbr">
+    <div style="--c:var(--blue)"><h4>ZDR<small>Zero Data Retention</small></h4><dl>
+      <dt>何か</dt><dd>Anthropic との取り決め。API の応答を返した後、<strong>プロンプトと応答を保存しない</strong>。組織ごとに営業経由で有効にする。</dd>
+      <dt>現行</dt><dd>取り決めは Legacy ZDR・HIPAA readiness・EFS ZDR（ベータ）の3つ。公式の多くの「ZDR」は Legacy ZDR を指す。</dd>
+      <dt>注意</dt><dd><strong>機能ごとに対象かが違う</strong>。Batch・Files・コード実行・Managed Agents などは対象外で、使えばデータは ZDR の外に出る。</dd>
+      <dt>管理策</dt><dd>データ保持と ZDR（<a href="#retention">03</a>）</dd>
+    </dl></div>
+    <div style="--c:var(--red)"><h4>HIPAA ／ BAA<small>米国の医療情報の法律 ／ 事業提携契約</small></h4><dl>
+      <dt>何か</dt><dd>HIPAA は米国で<strong>医療情報（<span class="term" tabindex="0" data-tip="PHI（Protected Health Information）: HIPAA で保護される、個人を特定できる健康・医療の情報">PHI</span>）</strong>を守る法律。医療機関などが PHI を扱う委託先と結ぶ契約が <strong>BAA</strong>（Business Associate Agreement）<span class="pill">一般知識</span>。</dd>
+      <dt>Claude</dt><dd>API の <strong>HIPAA readiness</strong>: BAA に署名し有効にした組織で、<strong>対象の機能だけ</strong>で PHI を扱う（対象外の機能は 400）。PHI を扱うならこれを使い、ZDR を重ねる必要はない。claude.ai は HIPAA 対応の Enterprise。</dd>
+      <dt>管理策</dt><dd>データ保持（契約と対象の機能）、PII・PHI の墨消し、監査ログ</dd>
+    </dl></div>
+    <div style="--c:var(--violet)"><h4>GDPR<small>EU 一般データ保護規則</small></h4><dl>
+      <dt>何か</dt><dd>EU の<strong>個人データ</strong>の扱いを定める法律。目的の限定・<strong>データ最小化</strong>・保存期間の限定、本人の権利（アクセス・削除など）、<strong>EU 域外への移転</strong>の条件、管理者と処理者の契約（DPA）などを求める<span class="pill">一般知識</span>。</dd>
+      <dt>Claude</dt><dd>Claude API の <code>inference_geo</code> は <code>"global"</code> と <code>"us"</code> で、<strong>EU だけの指定はない</strong>。地域を限るならクラウドの地域の提供を検討し、その場合は<strong>クラウド事業者が処理者</strong>になる。</dd>
+      <dt>管理策</dt><dd>データレジデンシー（<a href="#residency">02</a>）、PII の墨消し、保持</dd>
+    </dl></div>
+    <div style="--c:var(--amber)"><h4>FedRAMP<small>米国連邦政府のクラウドの認可制度</small></h4><dl>
+      <dt>何か</dt><dd>連邦機関が使うクラウドサービスの、標準化されたセキュリティ評価と認可。影響度に応じて Low・Moderate・High の水準がある<span class="pill">一般知識</span>。</dd>
+      <dt>Claude</dt><dd>Claude for Government は <strong>FedRAMP High</strong> の認可を受けた環境で提供。API は AWS と Google Cloud で、FedRAMP High・IL6 までの認可で提供（範囲は各クラウドの資料で確かめる）。</dd>
+      <dt>管理策</dt><dd>デプロイ先の選択（<a href="#residency">02</a>）、監査ログ</dd>
+    </dl></div>
+    <div style="--c:var(--green)"><h4>FERPA ／ K-12<small>米国の教育記録の法律 ／ 幼稚園〜高校</small></h4><dl>
+      <dt>何か</dt><dd>FERPA（Family Educational Rights and Privacy Act）は米国で<strong>生徒の教育記録</strong>を守る法律。学校は、正当な教育上の利益がある「<strong>School Official</strong>」として指定した委託先には、同意なしで記録を扱わせられる。K-12 は法律ではなく<strong>幼稚園から高校まで</strong>の学校の区分<span class="pill">一般知識</span>。</dd>
+      <dt>Claude</dt><dd>米国 K-12 向けの規約で、FERPA の対象の顧客では Anthropic が <strong>School Official</strong> として生徒のデータ（Student Data）を扱い、データは<strong>学校の管理下</strong>にあるとしている。学校が指定する権限を持たないなら Student Data を処理しない、と顧客が保証する。Claude for Teachers は FERPA に沿った規約で、学区のアカウントには K-12 の規約とデータ処理の取り決めが付く。</dd>
+      <dt>管理策</dt><dd>契約（規約・DPA）、PII の墨消し（生徒の情報を必要以上に入れない）、テナント分離（学校・学区ごと）、監査ログ</dd>
+    </dl></div>
+  </div>
+
+  <h3>関連する略語</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>略語</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>PII</td><td>個人を特定できる情報（氏名、連絡先、ID 番号など）<span class="pill">一般知識</span>。検出と墨消しは<a href="#pii">04</a></td></tr>
+      <tr><td>PHI</td><td>HIPAA で守られる医療情報（診療記録など、個人と結びつくもの）<span class="pill">一般知識</span></td></tr>
+      <tr><td>DPA</td><td>データ処理契約。GDPR などで、データを預ける側（管理者）と処理する側（処理者）が結ぶ<span class="pill">一般知識</span></td></tr>
+      <tr><td>EFS</td><td>Enterprise Frontier Safeguards。対象の組織が、30日の保持が必須のモデル（Covered Models）を <strong>EFS ZDR</strong> で使えるようにする取り決め（ベータ）</td></tr>
+      <tr><td>COPPA</td><td>米国で <strong>13歳未満の子ども</strong>から個人情報を集めるときのルールを定めた法律。K-12 の低学年の利用で FERPA と並んで出てくる<span class="pill">一般知識</span></td></tr>
+      <tr><td>Student Data</td><td>Anthropic の米国 K-12 向けの規約・DPA で定義された、生徒に関するデータ。FERPA の対象なら学校の管理下にある</td></tr>
+      <tr><td>IL5 ／ IL6</td><td>米国防総省のクラウドの影響レベル（数字が大きいほど機密度の高い情報を扱える）<span class="pill">一般知識</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>略語から管理策へ</h3>
+  <p>試験では、義務の文から管理策の<strong>組み合わせ</strong>を選びます。下は、それぞれの背景で主に効く管理策の目安です（このノートの整理）。</p>
+  <div class="table-wrap"><table class="mx">
+    <thead><tr><th>背景</th><th>レジデンシー・デプロイ先</th><th>保持・ZDR</th><th>PII の墨消し</th><th>監査ログ</th><th>テナント分離</th></tr></thead>
+    <tbody>
+      <tr><td>「プロンプトを保存させない」（ZDR）</td><td class="sub">○</td><td class="on">●</td><td class="sub">○</td><td class="sub">—</td><td class="sub">—</td></tr>
+      <tr><td>「医療情報を扱う」（HIPAA・BAA）</td><td class="sub">—</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="sub">○</td></tr>
+      <tr><td>「EU の個人データを域外で処理しない」（GDPR）</td><td class="on">●</td><td class="sub">○</td><td class="on">●</td><td class="sub">○</td><td class="sub">○</td></tr>
+      <tr><td>「連邦機関の認可環境で動かす」（FedRAMP）</td><td class="on">●</td><td class="sub">—</td><td class="sub">—</td><td class="on">●</td><td class="sub">○</td></tr>
+      <tr><td>「生徒の教育記録を扱う」（FERPA・K-12）</td><td class="sub">—</td><td class="sub">○</td><td class="on">●</td><td class="sub">○</td><td class="on">●</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin-top:0">● 主に効く ／ ○ 組み合わせて使うことが多い ／ — 直接は関係しにくい。実際の義務は契約や監査の要件で変わります。</p>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>ZDR ＝ 規制を満たす仕組み</strong> → ZDR はデータの扱いの取り決めの1つ。対象外の機能を使えば保存される。</li>
+    <li><strong>BAA を結べば、どの機能でも PHI を扱える</strong> → 対象の機能だけ。対象外の機能は API が 400 で拒否する。</li>
+    <li><strong>GDPR のために <code>inference_geo</code> を EU にする</strong> → Claude API にその値はない。地域の提供と処理者の違いを含めて選ぶ。</li>
+    <li><strong>教員が個人のアカウントで生徒の成績を貼っても FERPA の範囲内</strong> → FERPA の扱いは学校が委託先を School Official に指定する前提。学校・学区が管理するアカウントと規約で扱う<span class="pill">一般知識</span>。</li>
+    <li><strong>FedRAMP High の環境に載せたので、アプリも認可された</strong> → 認可はその環境の話。アプリ側の監査ログや権限は自分で設計する<span class="pill">一般知識</span>。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（Legacy ZDR ／ HIPAA readiness ／ Model-specific data retention requirements ／ Feature eligibility）・ <a href="https://platform.claude.com/docs/en/manage-claude/data-residency">Data residency</a> ・ <a href="https://claude.com/solutions/government">Claude for Government</a>（FedRAMP High、IL6）・ <a href="https://www.anthropic.com/legal/k12-terms">Terms of Service: US K-12</a>（C.2 Family Educational Rights and Privacy Act）・ <a href="https://claude.com/solutions/teachers">Claude for Teachers</a>（Built with FERPA in mind）（2026-12-02 確認）。規制・契約の説明と、略語から管理策への対応は一般知識にもとづくこのノートの整理（法的な助言ではない）。改定前の版の規制ごとの表は <a href="../../domain5/03-compliance.html">CCAR-P 旧版 5-4</a>。</p>
+  </section>
+
+  <h2 id="frame" class="is-new"><span class="num">01</span>義務から管理策へ <span class="tag-new">NEW</span></h2>
+  <div class="five">
+    <div><b>データレジデンシーとデプロイ先</b>どこで処理・保存するか。誰が処理者か</div>
+    <div><b>データ保持と ZDR</b>どれだけ残るか。残らない機能だけを使えるか</div>
+    <div><b>PII の検出と墨消し</b>そもそも送らない・残さない</div>
+    <div><b>監査ログ</b>誰が・いつ・何をしたかの証拠</div>
+    <div><b>テナントの分離</b>顧客・業務どうしのデータと枠を混ぜない</div>
+  </div>
+  <p class="src">出典: 改訂版の試験ガイド v1.1 分野5（5つの管理策の名前）</p>
+
+  <h2 id="residency"><span class="num">02</span>データレジデンシーとデプロイ先</h2>
+  <div class="table-wrap"><table>
+    <tr><th>しくみ</th><th>中身（公式）</th><th>注意</th></tr>
+    <tr><td><code>inference_geo</code>（推論の場所）</td><td>リクエストごと、またはワークスペースの既定値。値は <code>"global"</code>（既定、どこでも処理されうる）と <code>"us"</code></td><td>Claude API で EU だけの指定はない。4.6 世代以降で <code>"us"</code> は 1.1 倍の料金</td></tr>
+    <tr><td>ワークスペースの <code>allowed_inference_geos</code></td><td>許す値を制限（外れると 400）</td><td>開発者の付け忘れを防ぐ強制の手段</td></tr>
+    <tr><td>workspace geo（保存と処理の場所）</td><td>保存データと、画像の変換・コード実行などの処理の場所</td><td>作成時に決め、後から変えられない</td></tr>
+    <tr><td>デプロイ先の選択</td><td>Amazon Bedrock・Google Cloud・Microsoft Foundry の地域の提供</td><td>Bedrock や Google Cloud（Google managed）では<strong>クラウド事業者が処理者</strong>になり、保持の条件もそちらの資料で確かめる（選択の詳細は<a href="../domain1/index.html">分野1</a>）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/data-residency">Data residency</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a></p>
+
+  <h2 id="retention" class="is-new"><span class="num">03</span>データ保持と ZDR <span class="tag-new">NEW</span></h2>
+  <ul>
+    <li><strong>ZDR</strong>: API の応答を返した後、プロンプトと応答を保存しない。営業経由で申し込み、<strong>組織ごと</strong>に有効になる。ZDR の組織はブラウザから直接 API を呼べない（<span class="term" tabindex="0" data-tip="CORS: ブラウザから別のドメインへのリクエストを許すかどうかを、サーバー側が指定する仕組み">CORS</span> を拒否）ので、自社のバックエンドから呼ぶ。</li>
+    <li><strong>ZDR の対象外</strong>（主なもの）: 状態を持つ機能（Batch API は 29 日保持、Files API、コード実行など）、Console、Managed Agents（自前ホストを除く）、30 日の保持が必須のモデル（Fable 5.x・Mythos 5.x。Anthropic が明示的に認めた場合を除く）。<strong>ZDR の組織でも対象外の機能はブロックされない</strong>ので、使えばそのデータは ZDR の外に出る。</li>
+    <li><strong>HIPAA readiness</strong>: BAA に署名し有効にした組織で、対象の機能だけを使う（対象外の機能は 400）。ZDR とは別の取り決め。</li>
+    <li>キャッシュ診断のように、内容は保存せず<strong>ハッシュだけを短期間</strong>保持する機能もある（ZDR の対象、条件つき）。機能ごとに表で確かめる。</li>
+  </ul>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「ZDR を契約したので、夜間の一括処理も Batch API で」。Batch は ZDR の対象外です。保存させたくないデータは同期の Messages API で処理します。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（Zero data retention・What ZDR does not cover・Feature eligibility・HIPAA readiness） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（Data retention）</p>
+
+  <h2 id="pii" class="is-new"><span class="num">04</span>PII の検出と墨消し <span class="tag-new">NEW</span> <span class="pill">一般知識</span></h2>
+  <ul>
+    <li><strong>送る前に</strong>: アプリ側で個人情報を検出し、判断に不要な項目は落とす・仮名に置き換える（データ最小化）。置き換えの対応表はアプリが持つ。</li>
+    <li><strong>残す前に</strong>: 自社のログ・トレース・評価データに入る前に墨消しする。OpenTelemetry のトレースで内容を送る設定にしているなら、その送り先も対象。</li>
+    <li><strong>出す前に</strong>: 出力の検査で、出してはいけない項目がないか確かめる。</li>
+    <li>Claude 側の関連機能: Claude Enterprise の <strong>Inference hooks</strong> は、推論の前に自社の AI セキュリティサーバーが会話を受け取り、拒否できる（DLP の判定などに使える）。HIPAA の組織では、PHI を構造化出力や strict ツールの <strong>JSON スキーマ</strong>（プロパティ名・enum・pattern）に書かない。</li>
+  </ul>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「システムプロンプトで『個人情報を出力しないこと』と指示したので対応済み」。指示はモデルの振る舞いで、義務の証拠になりません。送らない・残さないをアプリと設定で強制します。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/inference-hooks">Inference hooks</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（HIPAA readiness: JSON スキーマ） ・ 検出と墨消しの設計は一般知識</p>
+
+  <h2 id="audit" class="is-new"><span class="num">05</span>監査ログ <span class="tag-new">NEW</span></h2>
+  <div class="table-wrap"><table>
+    <tr><th>しくみ</th><th>分かること</th><th>向く義務</th></tr>
+    <tr><td>Compliance API（Activity Feed）</td><td>誰が・いつ・何をしたか（Activity Feed は 6 年保持）。Enterprise では会話やファイルの取得と削除も</td><td>アクセスと操作の監査、削除の要求への対応</td></tr>
+    <tr><td>OpenTelemetry のトレース</td><td>リクエスト・ツールの使用・セッションのスパンを自社の基盤へ</td><td>処理の追跡（内容を含めるなら保持の方針も）</td></tr>
+    <tr><td>アプリ側の記録</td><td>入出力のハッシュ、モデル ID、プロンプトの版、承認者、ツールの引数</td><td>判断の説明責任、<span class="term" tabindex="0" data-tip="HITL（Human-in-the-loop）: 処理の途中に、人の確認や判断を入れる設計">HITL</span> の承認の証拠</td></tr>
+    <tr><td>Usage and Cost Analytics API</td><td>使用量とコストの集計（イベント単位ではない）</td><td>費用の配賦（監査の証拠には向かない）</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ 記録と ZDR の衝突</span>
+    <p>「すべての入出力を 7 年保存」と「Anthropic 側に保存させない（ZDR）」は両立します（記録は<strong>自社側</strong>に残す）。ただし自社側の記録にも PII の墨消し・アクセス制御が必要です。どの記録をどこに残すかを先に決めます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/compliance-api">Compliance API</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（Activity Feed 6 年） ・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry</a></p>
+
+  <h2 id="tenant" class="is-new"><span class="num">06</span>テナントの分離 <span class="tag-new">NEW</span></h2>
+  <ul>
+    <li><strong>ワークスペース</strong>で業務・環境・顧客（または信頼度の違う<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>）を分ける。API キーは1つのワークスペースに限定でき、Files・Message Batches・Skills はワークスペース単位の資源。<strong>プロンプトのキャッシュもワークスペースで分離</strong>される（Claude API など）。</li>
+    <li>ワークスペースごとに<strong>支出上限・レート制限</strong>を設定でき、1つのテナントの暴走がほかを止めない。</li>
+    <li>公式は、信頼度の違うワークロードを別のワークスペースに分け、各ワークロードを1つのワークスペースに限定する（Workload Identity Federation のルール、なければそのワークスペースに限定した API キー）よう勧めている。</li>
+    <li>Managed Agents のクラウド環境では、セッションどうしはファイルシステムを共有しない。ただし<strong>同じメモリストアを付けたセッションは記憶を共有する</strong>ので、テナントごとに分ける。</li>
+    <li>自前の RAG では、検索の段階でテナントの範囲に絞る（ほかのテナントの文書をコンテキストに入れない）<span class="pill">一般知識</span>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Set limits and a way to stop の末尾） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks">Security risks and sandbox boundaries</a></p>
+
+  <h2 id="mapper"><span class="num">07</span>義務から管理策を選ぶ</h2>
+  <p>架空の顧客の義務を選ぶと、証拠になる管理策の組み合わせと、<strong>ぶつかる組み合わせ</strong>が出ます（このページの整理にもとづく学習用の目安）。</p>
+  <div class="ob" id="ob-demo">
+    <label><input type="checkbox" value="us"> 推論を米国内のインフラに限定すること</label>
+    <label><input type="checkbox" value="eu"> 個人データの処理を EU 域内に限定すること</label>
+    <label><input type="checkbox" value="noret"> 提供者側にプロンプトと応答を保存させないこと</label>
+    <label><input type="checkbox" value="pii"> 判断に不要な個人情報をモデルに送らないこと</label>
+    <label><input type="checkbox" value="audit"> 誰がいつどの操作をしたかを監査できること</label>
+    <label><input type="checkbox" value="tenant"> 顧客企業ごとにデータと利用枠を分けること（SaaS）</label>
+    <label><input type="checkbox" value="batch"> 毎晩の大量の文書を Batch API で安く処理したい（要望）</label>
+    <label><input type="checkbox" value="fable"> 最上位の Fable 5.2 を使いたい（要望）</label>
+    <div class="grid5" id="ob-grid"></div>
+    <div class="res" id="ob-res"></div>
+  </div>
+
+  <nav class="pager">
+    <a href="04-hitl.html"><small>← 前へ</small>human-in-the-loop のチェックポイント</a>
+    <a class="next" href="06-bias.html"><small>次へ →</small>バイアスの発生源と軽減</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const CT = ['データレジデンシー<br>とデプロイ先', 'データ保持と ZDR', 'PII の検出と墨消し', '監査ログ', 'テナントの分離'];
+const box = document.getElementById('ob-demo');
+function ob() {
+  const s = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  const use = [s.has('us') || s.has('eu'), s.has('noret'), s.has('pii'), s.has('audit'), s.has('tenant')];
+  document.getElementById('ob-grid').innerHTML = CT.map((c, i) => `<div class="${use[i] ? 'on' : ''}"><b>${c}</b>${use[i] ? '使う' : ''}</div>`).join('');
+  const out = [];
+  const ok = t => out.push(`<div class="ok">✓ ${t}</div>`), ng = t => out.push(`<div class="ng">✕ ${t}</div>`);
+  if (s.has('us')) ok('ワークスペースで <code>allowed_inference_geos: ["us"]</code> と既定値 <code>"us"</code>（料金 1.1 倍）。リクエストごとの指定に頼らない。');
+  if (s.has('eu')) ng('Claude API の inference_geo に EU だけの値はない。EU のリージョンを持つデプロイ先（Bedrock の EU リージョン、Google Cloud の eu マルチリージョンなど）を検討し、処理者がクラウド事業者になる点も法務と確認。');
+  if (s.has('noret')) ok('組織で ZDR を有効化（営業経由）。対象の機能だけを使い、バックエンドから呼ぶ。');
+  if (s.has('pii')) ok('アプリ側で送る前に検出・仮名化。ログとトレースにも墨消し。プロンプトの指示は証拠にならない。');
+  if (s.has('audit')) ok('Compliance API の Activity Feed と、アプリ側の操作・承認の記録。ZDR でも自社側の記録は残せる。');
+  if (s.has('tenant')) ok('顧客ごとにワークスペースと単一ワークスペースのキー。支出上限・レート制限も顧客ごと。記憶・検索の範囲も顧客ごとに分ける。');
+  if (s.has('noret') && s.has('batch')) ng('Batch API は ZDR の対象外（29 日保持）。保存させない義務があるなら同期の Messages API で処理する。');
+  if (s.has('noret') && s.has('fable')) ng('Fable 5.x は 30 日の保持が必須のモデルで、Anthropic が明示的に認めない限り ZDR では使えない。義務を満たすなら別のモデルを選ぶ。');
+  if (!out.length) out.push('<div class="info">義務や要望を選んでください。</div>');
+  document.getElementById('ob-res').innerHTML = out.join('');
+}
+box.addEventListener('change', ob);
+ob();
+</script>
+</body>
+</html>

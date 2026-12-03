@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude API の仕組み | CCDV-F 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* リクエストの解剖図 */
+  .anatomy { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; margin: 16px 0; }
+  .anatomy pre { margin: 0; }
+  .anatomy .notes { display: grid; gap: 8px; }
+  .anatomy .note { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; line-height: 1.6; }
+  .anatomy .note b { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  pre .n { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; text-align: center; line-height: 18px; margin-left: 6px; font-family: var(--font); }
+  @media (max-width: 760px) { .anatomy { grid-template-columns: 1fr; } }
+
+  /* stop_reason カード */
+  .stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 16px 0; }
+  .stop { border-radius: var(--radius); padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--c); }
+  .stop code { font-size: 13.5px; font-weight: 700; color: var(--c); background: none; border: 0; padding: 0; }
+  .stop p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
+  .stop p b { color: var(--ink); }
+
+  /* ストリーミングの流れ */
+  .stream { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 18px 0; }
+  .ev { padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.5; min-width: 120px; }
+  .ev code { font-size: 12.5px; display: block; margin-bottom: 2px; background: none; border: 0; padding: 0; font-weight: 700; }
+  .ev.msg { border-color: var(--blue); } .ev.msg code { color: var(--blue); }
+  .ev.blk { border-color: var(--green); } .ev.blk code { color: var(--green); }
+  .ev.del { border-color: var(--accent); } .ev.del code { color: var(--accent); }
+  .arrow { align-self: center; color: var(--ink-3); font-size: 18px; }
+  .loopbox { display: flex; gap: 6px; align-items: stretch; padding: 8px; border: 2px dashed var(--green); border-radius: 12px; position: relative; }
+  .loopbox::before { content: "ブロックごとに繰り返す"; position: absolute; top: -11px; left: 10px; background: var(--bg); padding: 0 6px; font-size: 11.5px; color: var(--green); font-weight: 700; }
+  @media (max-width: 640px) {
+    .loopbox { flex-direction: column; flex-basis: 100%; padding-top: 14px; }
+    .loopbox .arrow { transform: rotate(90deg); }
+  }
+
+  /* キャッシュの実験 */
+  .cache-lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .prefix { display: grid; grid-template-columns: 1.2fr 1.6fr 2.2fr; gap: 6px; margin: 14px 0 8px; }
+  .seg { border-radius: 10px; padding: 14px 12px; text-align: center; font-weight: 700; color: #fff; transition: all .25s; position: relative; }
+  .seg small { display: block; font-weight: 400; font-size: 12px; opacity: .9; }
+  .seg.tools { background: var(--violet); } .seg.system { background: var(--blue); } .seg.messages { background: var(--green); }
+  .seg.miss { background: repeating-linear-gradient(45deg, var(--red-soft), var(--red-soft) 8px, var(--surface-2) 8px, var(--surface-2) 16px); color: var(--red); }
+  .seg.miss::after { content: "無効"; position: absolute; top: 6px; right: 8px; font-size: 11px; background: var(--red); color: #fff; padding: 0 6px; border-radius: 99px; }
+  .lab-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lab-buttons button {
+    font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  }
+  .lab-buttons button:hover, .lab-buttons button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  #lab-msg { min-height: 1.8em; font-size: 14px; color: var(--ink-2); margin-top: 10px; }
+
+  /* 数字タイル */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 16px 0; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat b { display: block; font-size: 21px; line-height: 1.3; color: var(--accent); font-variant-numeric: tabular-nums; word-break: keep-all; }
+  .stat b.sm { font-size: 16px; font-family: var(--mono); }
+  .stat span { font-size: 13px; color: var(--ink-2); line-height: 1.5; display: block; margin-top: 4px; }
+
+  /* 判断フロー */
+  .decide { display: grid; gap: 10px; margin: 16px 0; }
+  .q { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 10px; align-items: center; }
+  .q .if { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; }
+  .q .to { text-align: center; color: var(--accent); font-size: 20px; }
+  .q .then { border-radius: 10px; padding: 12px 14px; font-weight: 700; font-size: 14.5px; }
+  .then.rt { background: var(--blue-soft); color: var(--blue); } .then.bt { background: var(--green-soft); color: var(--green); }
+  @media (max-width: 640px) { .q { grid-template-columns: 1fr; } .q .to { transform: rotate(90deg); } }
+
+  /* effort スケール */
+  .effort { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 14px 0 4px; }
+  .effort div { text-align: center; padding: 10px 4px; border-radius: 8px; font-family: var(--mono); font-size: 13px; color: #fff; }
+  .effort-legend { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-3); }
+
+  .yes { color: var(--green); font-weight: 700; } .no { color: var(--red); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野2</a> / Claude API の仕組み</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-requirements.html">要件とライフサイクル <small>6.2%</small></a>
+  <a class="active" href="02-api.html">Claude API の仕組み <small>6.8%</small></a>
+  <div class="toc">
+    <a href="#messages">Messages API</a>
+    <a href="#stop">stop_reason</a>
+    <a href="#stream">ストリーミング</a>
+    <a href="#vision">ビジョンと PDF</a>
+    <a href="#thinking">思考と effort</a>
+    <a href="#cache">キャッシング</a>
+    <a href="#batch">バッチ</a>
+    <a href="#choose">リアルタイム vs バッチ</a>
+    <a href="#files">Files とトークン計測</a>
+    <a href="#cloud">他社クラウド</a>
+  </div>
+  <a href="03-swe.html">ソフトウェアエンジニアリング <small>7.4%</small></a>
+  <a href="04-design.html">アプリケーションの設計 <small>8.6%</small></a>
+  <a href="05-config.html">構成管理 <small>4.1%</small></a>
+  <a href="06-quiz.html">確認問題 <small>16問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow">SKILL 2-3 ・ 配点 6.8%</div>
+  <h1>Claude API の仕組み</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>メッセージ、ツール、ストリーミング、ビジョン、思考、キャッシング、他社クラウド経由での呼び出し、Messages API のデータアクセスパターン、バッチ API、<strong>リアルタイムとバッチの使い分けの<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span></strong>。</p>
+  </div>
+  <p class="muted">すべて 2026-11-16 時点の公式ドキュメントの内容です。</p>
+
+  <!-- 1 -->
+  <h2 id="messages"><span class="num">01</span>Messages API の基本</h2>
+  <div class="anatomy">
+<pre><code>POST /v1/messages
+{
+  <span class="k">"model"</span>: <span class="s">"claude-sonnet-5-5"</span>,<span class="n">1</span>
+  <span class="k">"max_tokens"</span>: 1024,<span class="n">2</span>
+  <span class="k">"system"</span>: <span class="s">"あなたは社内ヘルプデスクの担当者です。"</span>,<span class="n">3</span>
+  <span class="k">"messages"</span>: [<span class="n">4</span>
+    {<span class="k">"role"</span>: <span class="s">"user"</span>, <span class="k">"content"</span>: <span class="s">"パスワードを忘れました"</span>},
+    {<span class="k">"role"</span>: <span class="s">"assistant"</span>, <span class="k">"content"</span>: <span class="s">"どのシステムですか？"</span>},
+    {<span class="k">"role"</span>: <span class="s">"user"</span>, <span class="k">"content"</span>: <span class="s">"経費精算です"</span>}
+  ]
+}</code></pre>
+    <div class="notes">
+      <div class="note"><b>1</b><div><strong>必須。</strong>固定のモデル ID を指定する。</div></div>
+      <div class="note"><b>2</b><div><strong>必須。</strong>生成の<em>上限</em>。それより前に止まることもある。</div></div>
+      <div class="note"><b>3</b><div>system プロンプトは<strong>トップレベルの <code>system</code></strong> に置く。<code>messages</code> の先頭には置けない。</div></div>
+      <div class="note"><b>4</b><div><strong>必須。</strong><code>user</code> と <code>assistant</code> が交互に並ぶ。API は会話を覚えていない（<mark>ステートレス</mark>）ので、<strong>毎回履歴を全部</strong>送る。</div></div>
+    </div>
+  </div>
+  <p>レスポンスの主なフィールドは <code>content</code>（ブロックの配列）、<code>stop_reason</code>、<code>usage</code>（トークン数）です。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/messages">API リファレンス Messages</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Working with messages</a></p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 新しいモデル・新しい API バージョンで使えなくなったもの</span>
+    <ul>
+      <li><code>temperature</code>・<code>top_p</code>・<code>top_k</code>: Claude 4.7 以降のモデル、または API バージョン <code>2026-10-21</code> 以降では、既定値以外を送ると <strong>400</strong>。</li>
+      <li><strong>prefill</strong>（最後を assistant にして書き出しを指定する方法）: Claude 4.6 以降は <strong>400</strong>。形を決めたいなら structured outputs を使う。</li>
+    </ul>
+    <p>試験ガイドは7月版なので、「temperature を下げる」といった古い前提の選択肢が出るかもしれません。迷ったら<strong>「その選択肢が問題の原因に直接効くか」</strong>で判断しましょう。</p>
+  </div>
+
+  <!-- 2 -->
+  <h2 id="stop"><span class="num">02</span>stop_reason（なぜ止まったか）</h2>
+  <p><code>stop_reason</code> は<strong>正常なレスポンスの一部</strong>で、HTTP エラーとは別物です。7種類あります。</p>
+  <div class="stops">
+    <div class="stop" style="--c: var(--green)"><code>end_turn</code><p>自然に終わった → <b>そのまま使う</b></p></div>
+    <div class="stop" style="--c: var(--amber)"><code>max_tokens</code><p>上限に達して<b>途中で切れた</b> → 上限を上げるか、続きを生成させる</p></div>
+    <div class="stop" style="--c: var(--ink-2)"><code>stop_sequence</code><p>指定した停止文字列が出た → どれかは <code>stop_sequence</code> で分かる</p></div>
+    <div class="stop" style="--c: var(--blue)"><code>tool_use</code><p>ツールを呼びたい → <b>実行して <code>tool_result</code> を返す</b></p></div>
+    <div class="stop" style="--c: var(--violet)"><code>pause_turn</code><p>サーバーツールのループが上限（既定10回） → <b>応答をそのまま送り返す</b>と続きを処理</p></div>
+    <div class="stop" style="--c: var(--red)"><code>refusal</code><p>安全上の理由で拒否 → <code>stop_details</code> を確認し、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>のモデルで再試行</p></div>
+    <div class="stop" style="--c: var(--amber)"><code>model_context_window_exceeded</code><p>コンテキストウィンドウが埋まった → <b>途中で切れたもの</b>として扱う</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p><code>max_tokens</code> で止まった応答を、完成したものとして扱ってしまう。JSON が途中で切れて、パースに失敗する原因になります。<strong>使う前に必ず <code>stop_reason</code> を確認</strong>しましょう。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a></p>
+
+  <!-- 3 -->
+  <h2 id="stream"><span class="num">03</span>ストリーミング</h2>
+  <p><code>"stream": true</code> を指定すると、<strong>SSE（Server-Sent Events）</strong>で少しずつ返ってきます。イベントの順序は次のとおりです。</p>
+  <div class="stream">
+    <div class="ev msg"><code>message_start</code>content は空</div>
+    <div class="arrow">→</div>
+    <div class="loopbox">
+      <div class="ev blk"><code>content_block_start</code>ブロック開始</div>
+      <div class="arrow">→</div>
+      <div class="ev del"><code>content_block_delta</code>0回以上</div>
+      <div class="arrow">→</div>
+      <div class="ev blk"><code>content_block_stop</code>ブロック終了</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="ev msg"><code>message_delta</code>stop_reason と累計 usage</div>
+    <div class="arrow">→</div>
+    <div class="ev msg"><code>message_stop</code>終わり</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>delta の種類</th><th>中身</th></tr>
+    <tr><td><code>text_delta</code></td><td>文章の断片</td></tr>
+    <tr><td><code>input_json_delta</code></td><td>ツール入力の JSON の<strong>断片</strong>。<code>content_block_stop</code> の後でまとめてパースする</td></tr>
+    <tr><td><code>thinking_delta</code> / <code>signature_delta</code></td><td>思考の断片 ／ 思考ブロックの署名</td></tr>
+  </table></div>
+  <div class="grid two">
+    <div class="callout trap" style="margin:0"><span class="label">✕ 200 でも安心できない</span><p>ストリームの途中で <code>event: error</code>（例 <code>overloaded_error</code>）が届くことがあります。非ストリーミングなら 529 にあたるものです。</p></div>
+    <div class="callout tip" style="margin:0"><span class="label">✓ 作り方のコツ</span><p>途中に <code>ping</code> が入るほか、将来イベントが増えることもあるので、<strong>知らないイベントは無視</strong>するように作ります。SDK の <code>.stream()</code> を使うと楽です。</p></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>ユーザーが待つ画面で<strong>最初の文字が出るまでの時間</strong>を短くしたい → ストリーミング</li>
+      <li>10分を超えそうな長いリクエスト → ストリーミングかバッチを使う（公式の推奨）</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming</a> ・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a></p>
+
+  <!-- 4 -->
+  <h2 id="vision"><span class="num">04</span>ビジョンと PDF</h2>
+  <div class="stats">
+    <div class="stat"><b>3通り</b><span>画像の渡し方: base64・URL・Files API の <code>file_id</code>（Bedrock と Google managed は base64 だけ）</span></div>
+    <div class="stat"><b class="sm">JPEG・PNG<br>GIF・WebP</b><span>使える画像の形式</span></div>
+    <div class="stat"><b>100 / 600枚</b><span>1リクエストの画像（コンテキスト200kのモデル ／ それ以外）</span></div>
+    <div class="stat"><b>8000px</b><span>1枚の最大辺。10 MB まで（Bedrock は 5 MB）</span></div>
+    <div class="stat"><b class="sm">⌈幅/28⌉ × ⌈高さ/28⌉</b><span>画像のトークン数の目安</span></div>
+    <div class="stat"><b>600ページ</b><span>PDF の上限（コンテキスト1M未満のモデルは100ページ）。各ページを<strong>画像とテキストの両方</strong>で読む</span></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/vision">Vision</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/pdf-support">PDF support</a></p>
+
+  <!-- 5 -->
+  <h2 id="thinking"><span class="num">05</span>思考（thinking）と effort</h2>
+  <div class="grid two">
+    <div class="card"><span class="pill green">現行</span><h3 style="margin:8px 0 4px">adaptive thinking</h3><p style="margin:0"><code>thinking: {type: "adaptive"}</code>。どれだけ考えるかをモデル自身が決める。<strong>Claude 5 以降は既定で有効</strong>。</p></div>
+    <div class="card"><span class="pill red">レガシー</span><h3 style="margin:8px 0 4px">extended thinking</h3><p style="margin:0"><code>type: "enabled"</code> と <code>budget_tokens</code>。<strong>Claude 4.7 以降は 400</strong>。</p></div>
+  </div>
+  <h3>effort（<code>output_config.effort</code>）</h3>
+  <div class="effort">
+    <div style="background:#9fb7a3">low</div><div style="background:#7ba383">medium</div><div style="background:var(--accent)">high</div><div style="background:#b0533a">xhigh</div><div style="background:#8f3f2b">max</div>
+  </div>
+  <div class="effort-legend"><span>速い・安い</span><span>じっくり・高コスト</span></div>
+  <p>思考の量だけでなく、<strong>出力全体の量</strong>に影響します。既定は多くのモデルで <code>high</code>（Opus 5.5 と Haiku 5.5 は <code>medium</code>）。</p>
+  <ul>
+    <li>返ってくるのは思考の<strong>要約</strong>。ツールを使っている間は、thinking ブロックを<strong>改変せずに送り返す</strong>（改変すると 400）。</li>
+    <li>思考のトークンも <code>max_tokens</code> に含まれ、課金される（表示を省略しても課金される）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Thinking</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a></p>
+
+  <!-- 6 -->
+  <h2 id="cache"><span class="num">06</span>プロンプトキャッシング</h2>
+  <p><code>cache_control: {"type": "ephemeral"}</code> で印を付けます。TTL は <code>"5m"</code>（既定）か <code>"1h"</code>。</p>
+  <div class="stats">
+    <div class="stat"><b>×1.25</b><span>書き込み（5分 TTL）</span></div>
+    <div class="stat"><b>×2</b><span>書き込み（1時間 TTL）</span></div>
+    <div class="stat"><b>×0.1</b><span>読み取り（Opus 5.5・Sonnet 5.5 は ×0.05）</span></div>
+    <div class="stat"><b>最大4個</b><span>ブレークポイントの数</span></div>
+  </div>
+
+  <div class="cache-lab">
+    <strong>🧪 試してみよう: どこを変えると、どこまで無効になる？</strong>
+    <p class="muted" style="margin:4px 0 0">キャッシュは前から順に一致する部分だけが効きます。ボタンを押してみてください。</p>
+    <div class="prefix">
+      <div class="seg tools" id="seg-tools">tools<small>ツール定義</small></div>
+      <div class="seg system" id="seg-system">system<small>システムプロンプト</small></div>
+      <div class="seg messages" id="seg-messages">messages<small>会話</small></div>
+    </div>
+    <div class="lab-buttons">
+      <button data-miss="tools,system,messages" data-msg="ツール定義を変えると、先頭が変わるので<strong>全部が無効</strong>になります。">ツール定義を変える</button>
+      <button data-miss="system,messages" data-msg="system を変えると、<strong>system と messages</strong> が無効になります。先頭に「現在時刻」を入れると毎回これが起きます。">system に現在時刻を入れる</button>
+      <button data-miss="messages" data-msg="<code>tool_choice</code> や画像を変えると、<strong>messages の部分</strong>が無効になります。">tool_choice・画像を変える</button>
+      <button data-miss="" data-msg="新しい user メッセージを<strong>末尾に足すだけ</strong>なら、それより前のキャッシュはそのまま使えます。">末尾にメッセージを足す</button>
+    </div>
+    <div id="lab-msg"></div>
+  </div>
+
+  <ul>
+    <li>最小のキャッシュ長はモデルによって 512〜4,096 トークン。<strong>短いとエラーにはならず、キャッシュされないだけ</strong>。</li>
+    <li>TTL はキャッシュを使うたびに延長される（無料）。バッチの割引とも重なる。</li>
+    <li><code>usage</code> の見方: <code>cache_creation_input_tokens</code>（書いた量）、<code>cache_read_input_tokens</code>（読んだ量）、<code>input_tokens</code>（最後のブレークポイントより後ろ）。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p><strong>変わらない長い部分（システムプロンプト、マニュアル、ツール定義）を前に、毎回変わる部分を後ろに</strong>置く。これでコストと<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の両方が下がります。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a></p>
+
+  <!-- 7 -->
+  <h2 id="batch"><span class="num">07</span>Message Batches API</h2>
+  <div class="stats">
+    <div class="stat"><b>50% OFF</b><span>入力・出力とも通常の半額</span></div>
+    <div class="stat"><b>24時間</b><span>以内に処理（多くは1時間以内）。過ぎると <code>expired</code></span></div>
+    <div class="stat"><b>10万件</b><span>または 256 MB の先に達したほうが1バッチの上限</span></div>
+    <div class="stat"><b>29日間</b><span>結果を取得できる期間</span></div>
+  </div>
+  <ul>
+    <li>結果の<strong>順序は保証されない</strong> → <code>custom_id</code>（1〜64文字の英数字・<code>_</code>・<code>-</code>）で対応付ける。</li>
+    <li>結果は <code>succeeded</code> / <code>errored</code> / <code>canceled</code> / <code>expired</code>。<strong>課金されるのは succeeded だけ</strong>。</li>
+    <li>ビジョン・ツール・thinking・マルチターンは<span class="yes">使える</span>。<code>stream: true</code> は<span class="no">使えない</span>。</li>
+    <li>キャッシュと併用でき、割引は重なる（ヒットは確実ではないので、1時間 TTL がおすすめ）。</li>
+    <li>使えるのは Claude API・Claude Platform on AWS・Google Cloud（Anthropic managed）。<strong>Bedrock・Google managed・Foundry では使えない</strong>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a></p>
+
+  <!-- 8 -->
+  <h2 id="choose"><span class="num">08</span>リアルタイムとバッチの使い分け</h2>
+  <div class="decide">
+    <div class="q"><div class="if">ユーザーが画面の前で待っている</div><div class="to">→</div><div class="then rt">Messages API ＋ ストリーミング</div></div>
+    <div class="q"><div class="if">数秒〜数分で結果が必要</div><div class="to">→</div><div class="then rt">Messages API</div></div>
+    <div class="q"><div class="if">急がない大量処理（夜間の一括処理・分類・評価）</div><div class="to">→</div><div class="then bt">Batches API</div></div>
+    <div class="q"><div class="if">コスト最優先で、遅れてもよい</div><div class="to">→</div><div class="then bt">Batches API</div></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある間違い</span>
+    <p>「同期で並列に投げれば早く終わるので安くなる」→ <strong>トークン単価は変わりません</strong>（試験ガイドのサンプル問題1と同じ考え方）。</p>
+  </div>
+  <p class="muted">※ この使い分けをまとめた公式ページはありません。上の事実（50%引き・24時間以内）から判断します。</p>
+
+  <!-- 9 -->
+  <h2 id="files"><span class="num">09</span>Files API とトークンの計測</h2>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">📁 Files API</h3><p>一度アップロードしたファイルを <code>file_id</code> で何度も使える。1ファイル 500 MB、組織全体で 1 TB まで。</p><p><strong>アップロードしたファイルはダウンロードできない</strong>（できるのはコード実行ツールなどが作ったファイルだけ）。</p></div>
+    <div class="card"><h3 style="margin-top:0">🔢 Token counting</h3><p><code>messages/count_tokens</code> で、送る前にトークン数を見積もる。無料だが、Messages API とは別のレート制限がある。返るのは<strong>推定値</strong>。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/files">Files</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Token counting</a></p>
+
+  <!-- 10 -->
+  <h2 id="cloud"><span class="num">10</span>他社クラウド経由での呼び出し</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Amazon Bedrock</th><th>Google Cloud</th><th>Microsoft Foundry</th></tr>
+    <tr><th>モデル ID</th><td><code>anthropic.</code> が付く<br>例 <code>anthropic.claude-opus-5-5</code></td><td>Anthropic managed は Claude API と同じ。Google managed（旧 Vertex）は URL に入れる</td><td>デプロイ名を渡す</td></tr>
+    <tr><th>認証</th><td>AWS の <span class="term" tabindex="0" data-tip="IAM（Identity and Access Management）: 誰が何にアクセスできるかを管理する仕組み（クラウドの権限の設定など）">IAM</span> ／ サービスロール</td><td>Google Cloud の認証情報</td><td>API キー または Entra ID</td></tr>
+    <tr><th>Batches API</th><td class="ng">✕</td><td>Anthropic managed <span class="yes">○</span> ／ Google managed <span class="no">✕</span></td><td class="ng">✕</td></tr>
+    <tr><th>Files API</th><td class="ng">✕</td><td>Google managed <span class="no">✕</span></td><td>Azure ホストでは <span class="no">✕</span></td></tr>
+    <tr><th>ほかに使えない例</th><td>サーバーツール、MCP connector、Skills</td><td>（Google managed で）コード実行、MCP connector</td><td>Admin API。Azure ホストでは コード実行・Skills も</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「Bedrock 上で、夜間に大量の文書を安く一括処理したい」→ <strong>Bedrock では Message Batches API が使えない</strong>。クラウドを選ぶときは、<strong>使いたい機能がそのクラウドで使えるか</strong>を最初に確認します。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Amazon Bedrock</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview">Google Cloud</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry">Microsoft Foundry</a></p>
+
+  <nav class="pager">
+    <a href="01-requirements.html"><small>← 前へ</small>要件とライフサイクル</a>
+    <a class="next" href="03-swe.html"><small>次へ →</small>ソフトウェアエンジニアリングの基礎</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+  document.querySelectorAll('.lab-buttons button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lab-buttons button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const miss = btn.dataset.miss ? btn.dataset.miss.split(',') : [];
+      ['tools', 'system', 'messages'].forEach(k =>
+        document.getElementById('seg-' + k).classList.toggle('miss', miss.includes(k)));
+      document.getElementById('lab-msg').innerHTML = btn.dataset.msg;
+    });
+  });
+</script>
+</body>
+</html>

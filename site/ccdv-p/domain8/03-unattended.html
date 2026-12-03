@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>無人実行とイベント駆動のエージェント運用 | CCDV-P 分野8</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .three > div { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--surface); font-size: 14px; }
+  .three h3 { margin: 0 0 4px; font-size: 15px; color: var(--teal); }
+  .three p { margin: 0; }
+  @media (max-width: 760px) { .three { grid-template-columns: 1fr; } }
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+  .picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .picks button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .picks button.on { background: var(--teal); color: #fff; border-color: transparent; }
+  .lab .res { background: var(--teal-soft); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .ladder { display: grid; gap: 6px; margin: 12px 0; }
+  .ladder > div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+  .ladder b { font-size: 13px; text-align: center; border-radius: 99px; padding: 2px 8px; }
+  .ladder .l1 b { background: var(--green-soft); } .ladder .l2 b { background: var(--blue-soft); } .ladder .l3 b { background: var(--amber-soft); } .ladder .l4 b { background: var(--red-soft); }
+  @media (max-width: 640px) { .ladder > div { grid-template-columns: 1fr; } .ladder b { justify-self: start; } }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野8</a> / 無人実行とイベント駆動</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野8</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-parallel.html">並列エージェントオーケストレーション</a>
+  <a href="02-review.html">検証と AI コードレビューの運用</a>
+  <a class="active" href="03-unattended.html">無人実行とイベント駆動</a>
+  <div class="toc">
+    <a href="#patterns">3つの駆動のしかた</a>
+    <a href="#goal">目標に向かって動く</a>
+    <a href="#schedule">スケジュールで動く</a>
+    <a href="#event">イベントで動く</a>
+    <a href="#trigger">仕組みを選ぶ</a>
+    <a href="#cicd">CI/CD インシデントの一次対応</a>
+    <a href="#checkpoint">チェックポイント</a>
+    <a href="#escalate">通知とエスカレーション</a>
+  </div>
+  <a href="04-org-config.html">組織全体の構成</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 8-3 ・ 分野8（10%）</div>
+  <h1>無人実行とイベント駆動のエージェント運用</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>目標またはスケジュールによって駆動されるエンジニアリングタスクに、無人運用のパターンを適用する。目標に向かって動くエージェント、スケジュールに従って動くエージェント、CI/CD インシデントの一次対応などイベント駆動の対応役として動くエージェントを含み、チェックポイント、通知、エスカレーションの設計も含む。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「終わったか」を<strong>作業したモデル自身に決めさせない</strong>。<code>/goal</code> は別の評価役が毎ターン条件を確かめる。条件は<strong>測れる形</strong>で書く</li>
+      <li>マシンを閉じても動かしたい → <strong>クラウドの scheduled tasks</strong>。ローカルのファイルが要る → Desktop。セッション中の見張り → <code>/loop</code></li>
+      <li>無人の実行は<strong>上限を決める</strong>（ターン・予算・時間）。止め方と、止まったときの知らせ方も先に決める</li>
+      <li>保留した操作は<strong>いつまでも待つ</strong>。知らせる・答える・タイムアウトで止める、のどれかを用意する</li>
+      <li>CI/CD の一次対応は<strong>読む・集める・提案する</strong>まで。本番への変更は人に上げる</li>
+    </ul>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認。ヘッドレスモード（<code>-p</code>）の基礎は <a href="../../ccdv-f/2026-12/domain3/01-operation.html#headless">CCDV-F 3-1</a> にあります。</p>
+
+  <h2 id="patterns"><span class="num">01</span>3つの駆動のしかた</h2>
+  <div class="three">
+    <div><h3>目標駆動</h3><p>終わりの条件を決め、満たすまでターンを重ねる。例: 全呼び出し箇所が新 API でコンパイルし、テストが通るまで。</p></div>
+    <div><h3>スケジュール駆動</h3><p>決まった時刻・間隔で動く。例: 毎晩の依存関係の監査、毎朝の<span class="term" tabindex="0" data-tip="起きた問題の重大度と影響の範囲を見て、対応の優先順位を決めること">トリアージ</span>。</p></div>
+    <div><h3>イベント駆動</h3><p>何かが起きたら動く。例: PR が開いた、CI が落ちた、監視のアラートが来た。</p></div>
+  </div>
+
+  <h2 id="goal"><span class="num">02</span>目標に向かって動く: <code>/goal</code></h2>
+  <ul>
+    <li><code>/goal</code> は完了の条件を設定し、<strong>毎ターンの後に別のモデルが条件を満たしたか判定</strong>します。満たしていなければ次のターンを始めます。終わるのは、条件を満たしたとき、評価役が不可能と判断したとき、人が直す必要のあるエラーのとき、<code>/goal clear</code> のとき。</li>
+    <li>評価役は<strong>自分ではコマンドを実行せず、ファイルも読みません</strong>。会話に出てきたものだけで判定するので、条件は「<code>npm test</code> が 0 で終わる」のように<strong>Claude の出力で示せる形</strong>にします。</li>
+    <li>よい条件: <strong>測れる終わりの状態が1つ</strong>、<strong>確かめ方</strong>、<strong>変えてはいけないもの</strong>（「ほかのテストファイルは変更しない」）。上限は「20 ターンで止める」のように条件に書けます（最大 4,000 文字）。</li>
+    <li><code>/goal</code> は<strong>権限モードを変えません</strong>。無人で回すなら auto モードで。Manual モードでは許可していない操作のたびに止まります。</li>
+    <li>似た仕組み: <code>/loop</code>（時間の間隔で次のターン）、Stop フック（設定ファイルに置き、スクリプトで決定的に判定できる。そのスコープの全セッションに効く）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/goal">Keep Claude working toward a goal</a>（Compare ways to keep a session running、Write an effective condition）</p>
+
+  <h2 id="schedule"><span class="num">03</span>スケジュールに従って動く</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>クラウドの scheduled tasks（旧 routines）</th><th>Desktop の scheduled tasks</th><th><code>/loop</code></th></tr>
+    <tr><td>動く場所</td><td>Anthropic のクラウド（組織のセルフホスト環境にも回せる）</td><td>自分のマシン</td><td>自分のマシン</td></tr>
+    <tr><td>マシン・セッション</td><td>どちらも不要</td><td>マシンは必要、セッションは不要</td><td>開いたセッションが必要</td></tr>
+    <tr><td>ローカルのファイル</td><td>使えない（毎回新しいクローン）</td><td>使える</td><td>使える</td></tr>
+    <tr><td>権限の確認</td><td>既定で <strong>auto モード</strong></td><td>タスクごとに設定</td><td>セッションを引き継ぐ</td></tr>
+    <tr><td>最短の間隔</td><td>1時間</td><td>1分（フォームでは1時間）</td><td>1分</td></tr>
+  </table></div>
+  <ul>
+    <li>クラウドのタスクのトリガーは、<strong>スケジュール・API（ベアラートークンで POST）・GitHub のイベント</strong>。1つのタスクに組み合わせられ、スケジュールなしでもよい。</li>
+    <li>作業は <code>claude/</code> で始まるブランチに push する（プロンプトで変えられる）。<strong>push できるブランチは GitHub のブランチ保護・ルールセットで制御</strong>する。</li>
+    <li>作成時は<strong>接続中のコネクタがすべて含まれる</strong>。不要なものは外して、ツールを最小にする。</li>
+    <li>GitHub の接続が切れると最大 72 時間はスキップし、その後タスクがオフになる。時間あたりの実行回数にも上限がある。</li>
+    <li>Team・Enterprise のオーナーは、組織全体でオフにできる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/routines">Automate work with scheduled tasks</a> ・ <a href="https://code.claude.com/docs/en/scheduled-tasks">Run prompts on a schedule</a>（Compare scheduling options） ・ <a href="https://code.claude.com/docs/en/desktop-scheduled-tasks">Desktop scheduled tasks</a></p>
+
+  <h2 id="event"><span class="num">04</span>イベント駆動の対応役として動く</h2>
+  <div class="table-wrap"><table>
+    <tr><th>仕組み</th><th>どう動くか</th><th>運用のポイント</th></tr>
+    <tr><td>Claude Code GitHub Actions</td><td><code>prompt</code> なし＝<strong>対話モード</strong>（<code>@claude</code> の言及に応える）、<code>prompt</code> あり＝<strong>自動モード</strong>（どのイベントでも、cron でも動く）</td><td>起動した人の<strong>書き込み権限</strong>と<strong>人であること</strong>を確認（ボットは <code>allowed_bots</code> に入れない限り拒否＝ループ防止）。<code>--max-turns</code> とワークフローのタイムアウト。鍵は Secrets か <span class="term" tabindex="0" data-tip="WIF（Workload Identity Federation）: 静的な API キーの代わりに、自社の IdP が発行する短命の OIDC トークンで Claude API に認証する仕組み">WIF</span></td></tr>
+    <tr><td>クラウドの scheduled tasks の GitHub・API トリガー</td><td>PR やリリースのイベント、デプロイのスクリプトからの POST で起動</td><td>auto モードで動き、繰り返しブロックされると人の答えを待つ</td></tr>
+    <tr><td>チャネル（リサーチプレビュー）</td><td>MCP サーバーが、<strong>開いているセッション</strong>に CI の結果やアラートを押し込む</td><td>イベントはセッションが開いている間だけ届く。送信者の許可リスト。組織では <code>channelsEnabled</code></td></tr>
+    <tr><td>ヘッドレス（<code>claude -p</code>）を自前の仕組みから</td><td>監視の Webhook などから呼ぶ</td><td>CI では <code>--bare</code> を推奨（他人の hooks や <code>.mcp.json</code> を読まない）。<code>--permission-mode dontAsk</code> で確認が要る操作を拒否。<code>--max-budget-usd</code></td></tr>
+    <tr><td>Managed Agents の scheduled deployment</td><td>スケジュールでセッションを起動</td><td><code>deployment_run.failed</code>・<code>deployment.paused</code> の Webhook。止めるときは deployment を一時停止</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ 落とし穴: 見知らぬリポジトリでの <code>-p</code></span>
+    <p><code>--bare</code> なしの <code>-p</code> は、信頼していないフォルダでも、プロジェクトの <code>.claude/settings.json</code> のフックを動かし、<code>.mcp.json</code> のサーバーに接続します（信頼の確認ダイアログが出ない）。フォークからの PR を処理する自動化では特に注意します。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/github-actions">Claude Code GitHub Actions</a>（Interactive and automation modes、Who can trigger runs、Manage costs） ・ <a href="https://code.claude.com/docs/en/channels">Channels</a> ・ <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a>（bare mode、Auto-approve tools） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring">Review and monitor agent sessions</a></p>
+
+  <h3 id="trigger">試してみる: 何で動かす？</h3>
+  <div class="lab" id="trigger-demo">
+    <div class="picks" id="tr-picks"></div>
+    <div class="res" id="tr-out"></div>
+  </div>
+
+  <h2 id="cicd"><span class="num">05</span>CI/CD インシデントの一次対応を設計する <span class="pill">一般知識</span></h2>
+  <p>CI が落ちた・デプロイが失敗したときに、まずエージェントが動く形です。公式の仕組み（GitHub Actions の自動モード、scheduled tasks の GitHub トリガー、チャネル）の上に、次の設計を載せます。</p>
+  <ol>
+    <li><strong>読むことから始める</strong>: ログ・差分・直近の変更を集め、原因の仮説を立てる。最初は読み取り専用のツールだけ。</li>
+    <li><strong>重複をまとめる</strong>: 同じ原因の失敗が何十件も来ても、1件の調査にまとめる（同じ失敗で何体も起動しない）。</li>
+    <li><strong>提案まで</strong>: 修正は <code>claude/</code> のブランチに PR として出す。<strong>本番への変更・<span class="term" tabindex="0" data-tip="変更を取り消して、前の正常に動いていた版に戻すこと">ロールバック</span>の実行は人が承認</strong>する。</li>
+    <li><strong>上限を決める</strong>: ターン数、予算、時間。超えたら人に上げる。</li>
+    <li><strong>結果を知らせる</strong>: 調査の要約と次の一手を、当番のチャンネルとチケットに。何もできなかったときも「できなかった」と知らせる。</li>
+  </ol>
+  <p>分野4のインシデント対応（人が指揮する）と、分野7のガードレール（強いツールを信頼できない入力から離す）と組み合わせて考えます。CI のログやテストの出力も、外部の人が書いた PR から来るなら信頼できない入力です。</p>
+  <p class="src">出典: 一般知識。土台の仕組みは <a href="https://code.claude.com/docs/en/github-actions">GitHub Actions</a> ・ <a href="https://code.claude.com/docs/en/routines">Scheduled tasks</a>。</p>
+
+  <h2 id="checkpoint"><span class="num">06</span>チェックポイントの設計</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../../ccar-p/2026-12/domain3/07-reliability.html#what-idem">コラム「冪等性」</a>（CCAR-P 3-7）を読むと分かりやすくなります。</p>
+  <ul>
+    <li><strong>git が一番のチェックポイント</strong>: 作業をブランチ（ワークツリー）にこまめにコミットさせる。途中で止まっても、そこから再開・破棄できる <span class="pill">一般知識</span>。</li>
+    <li><strong>セッションの再開</strong>: <code>-p</code> の <code>--output-format json</code> はセッションの情報と <code>total_cost_usd</code> を返す。<code>--resume</code>／<code>--continue</code> で続きから。</li>
+    <li><strong>Managed Agents</strong>: セッションの履歴はサーバーに残り、割り込みの後は次のメッセージで再開する。サンドボックスの状態は作成から 30 日。</li>
+    <li><strong>やり直しても安全に</strong>: 同じイベントで2回動いても二重に PR を作らないよう、既存のブランチや PR を確かめてから作る（<span class="term" tabindex="0" data-tip="同じ操作を何回くり返しても、1回だけ行ったのと同じ結果になる性質。再試行しても二重に処理されない">冪等</span>性） <span class="pill">一般知識</span>。</li>
+    <li><strong>途中の成果を外に出す</strong>: 長い作業は、段階ごとに要約やチェックリストをファイルや PR に残し、次の実行が読めるようにする。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a>（Get structured output、Continue conversations） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Set limits and a way to stop） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring">Review and monitor agent sessions</a>（retention）</p>
+
+  <h2 id="escalate"><span class="num">07</span>通知とエスカレーションの設計</h2>
+  <p>無人の実行で一番怖いのは、<strong>止まっていることに誰も気づかない</strong>状態です。</p>
+  <div class="ladder">
+    <div class="l1"><b>自動で続ける</b><span>許可済みの操作。auto モードの分類器が許した操作</span></div>
+    <div class="l2"><b>知らせる</b><span>終わった・予算に達した・失敗した。Managed Agents なら <code>session.status_idled</code>・<code>session.budget_reached</code>・<code>session.status_terminated</code> の Webhook</span></div>
+    <div class="l3"><b>答えを待つ</b><span>承認が要る操作。<code>stop_reason.type</code> が <code>requires_action</code> なら人の答え待ち。チャネルの permission relay で手元に転送できる</span></div>
+    <div class="l4"><b>止めて上げる</b><span>上限を超えた、同じ失敗を繰り返す、本番に触れる。割り込みで止め、当番に引き継ぐ</span></div>
+  </div>
+  <ul>
+    <li><strong>保留はいつまでも待つ</strong>（Managed Agents）。無人なら、保留に答えるクライアントか、割り込みで止める仕組みが要る。</li>
+    <li><strong>Webhook は取りこぼしうる</strong>。定期的にセッションを一覧して idle のものを確かめる。Webhook の署名を検証する。</li>
+    <li>クラウドの scheduled tasks は、ブロックが<strong>しきい値に達すると権限の確認を出して待つ</strong>。誰がいつ答えるかを決めておく。</li>
+    <li>チャネルの permission relay は、<strong>返信できる人なら誰でもツールの許可・拒否ができる</strong>。許可リストには信頼できる人だけを入れる。</li>
+    <li>エスカレーションの文面には、<strong>何をしようとして・何が起き・何を決めてほしいか</strong>を入れる <span class="pill">一般知識</span>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring">Review and monitor agent sessions</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Approve risky actions） ・ <a href="https://code.claude.com/docs/en/routines">Scheduled tasks</a>（Permission prompts during a run） ・ <a href="https://code.claude.com/docs/en/channels">Channels</a>（Security）</p>
+
+  <nav class="pager">
+    <a href="02-review.html"><small>← 前へ</small>検証と AI コードレビューの運用</a>
+    <a class="next" href="04-org-config.html"><small>次へ →</small>組織全体でのコーディングエージェントの構成</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const C = [
+    { q: '毎晩、依存関係の脆弱性を調べて PR を出したい（ノート PC は閉じている）', a: '<b>クラウドの scheduled tasks</b> のスケジュールトリガー。新しいクローンで動き、<code>claude/</code> のブランチに push。コネクタは必要なものだけに。' },
+    { q: 'PR が開いたら必ずレビューのコメントを付けたい', a: '<b>Code Review</b>（PR を開いたとき／push のたび）か、<b>GitHub Actions の自動モード</b>でレビューのスキルを動かす。ボットの PR で無限に動かないよう <code>allowed_bots</code> を確認。' },
+    { q: 'モジュールの移行を、全テストが通るまで任せたい', a: '<b><code>/goal</code></b>。条件は「<code>npm test</code> が 0 で終わる、ほかのテストファイルは変更しない、30 ターンで止める」のように測れる形で。無人なら auto モードで。' },
+    { q: '作業中のセッションに、CI の失敗をすぐ知らせて直させたい', a: '<b>チャネル</b>（リサーチプレビュー）で、開いているセッションにイベントを押し込む。送信者の許可リストを設定し、組織では <code>channelsEnabled</code> が必要。' },
+    { q: 'ローカルのファイルを使う定期レポートを毎朝作りたい', a: '<b>Desktop の scheduled tasks</b>。マシンは起動している必要があるが、セッションは開いていなくてよい。' },
+    { q: 'デプロイが終わるのを数分おきに見張りたい（今のセッションで）', a: '<b><code>/loop</code></b>。セッションを開いている間だけ動く、手軽な見張り。' },
+    { q: '監視のアラートを受けて、社内の基盤で調査エージェントを起動したい', a: '<b>ヘッドレスの <code>claude -p --bare</code></b> を自前の Webhook 受け口から呼ぶか、Managed Agents のセッションを作る。<code>--max-budget-usd</code> と読み取り中心のツールで始める。' },
+  ];
+  const picks = document.getElementById('tr-picks');
+  C.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.q; b.onclick = () => pick(i); picks.appendChild(b); });
+  function pick(i) { picks.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i)); document.getElementById('tr-out').innerHTML = C[i].a; }
+  pick(0);
+})();
+</script>
+</body>
+</html>

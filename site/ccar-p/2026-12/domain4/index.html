@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野4 評価、テスト、最適化 | CCAR-P 新試験</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .hero-w { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 18px 0; }
+  .hero-w .big { font-size: 46px; font-weight: 800; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; }
+  .hero-w .big small { font-size: 15px; color: var(--ink-3); font-weight: 600; }
+  .skills { display: grid; gap: 10px; margin: 16px 0; }
+  .skill { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); }
+  a.skill:hover { border-color: var(--accent); color: var(--ink); }
+  .skill .n { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 800; display: grid; place-items: center; }
+  .skill b { display: block; }
+  .skill span.d { font-size: 13.5px; color: var(--ink-2); }
+  .revbox { border: 2px solid #d6336c; border-radius: 14px; padding: 16px 20px; background: color-mix(in srgb, #d6336c 4%, var(--surface)); margin: 18px 0; }
+  .revbox h3 { margin: 0 0 8px; font-size: 17px; }
+  .revbox table { font-size: 13.5px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .flow div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+  .flow b { display: block; color: var(--accent); font-size: 12.5px; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr 1fr; } }
+  p code, li code, td code, dd code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / 分野4 / 目次と要点</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野4</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#revision">この分野の改定ポイント</a>
+    <a href="#skills">7つのスキル</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">要点</a>
+  </div>
+  <a href="01-coverage.html">評価のカバレッジと業務からの導出</a>
+  <a href="02-judge.html">LLM-as-judge の設計とバイアス</a>
+  <a href="03-experiment.html">構成を比較する実験計画</a>
+  <a href="04-rootcause.html">ログとトレースからの根本原因</a>
+  <a href="05-cost-latency.html">コストとレイテンシの最適化</a>
+  <a href="06-migration.html">モデルバージョンの移行</a>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">分野1 ソリューション設計</a>
+  <a href="../domain2/index.html">分野2 モデル・プロンプト</a>
+  <a href="../domain3/index.html">分野3 統合</a>
+  <a href="../domain5/index.html">分野5 ガバナンス・安全性</a>
+  <a href="../domain6/index.html">分野6 ステークホルダー</a>
+  <a href="../domain7/index.html">分野7 開発者の生産性</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">CCAR-P 新試験 ・ DOMAIN 4</div>
+  <h1>評価、テスト、最適化 <span class="tag-up">重み増</span></h1>
+  <p class="lead">「評価はなぜ本番の障害を見逃したか」「judge は人と合っているか」「その差はノイズではないか」「どこにお金と時間が消えているか」「移行してよいか」を、成果物（評価結果・ログ・テレメトリ）から判断する分野です。</p>
+  <div class="hero-w">
+    <div class="big">17%<small> 試験全体のうち（旧 16%）</small></div>
+    <div class="muted">分野3（21%）・分野1（18%）に次ぐ3番目の大きさ。スキルは7つ。</div>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 出典: 改訂版の試験ガイド v1.1（2026-12-07 発効）5章 分野4、旧ガイド v1.0 6章 分野4・分野6・分野7 ＋ 公式ドキュメント（2026-11-18 取得）</p>
+
+  <h2 id="revision"><span class="num">01</span>この分野の改定ポイント</h2>
+  <div class="revbox">
+    <h3>旧 v1.0（16%・目標6つ）→ 改訂版（17%・スキル7つ）</h3>
+    <div class="table-wrap"><table>
+      <tr><th>改訂版のスキル</th><th>旧 v1.0 のどこから来たか</th><th>ラベル</th></tr>
+      <tr><td>評価の<span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の不足</td><td>旧 4「評価指標を定義する」の名称変更。<strong>本番に漏れた障害から逆算</strong>する形になり、指標の軸に「グラウンディング度」が加わった</td><td>名称変更（要素に <span class="tag-new">NEW</span>）</td></tr>
+      <tr><td>業務プロセスからの評価の導出</td><td>旧 4「評価データセットとテストフレームワークを設計する」。<strong>支える判断（モデル変更・プロンプト変更・リリースゲート）ごとに</strong>有効な評価を選ぶ観点が新しい</td><td>名称変更（要素に <span class="tag-new">NEW</span>）</td></tr>
+      <tr><td>LLM-as-judge の設計とバイアス</td><td>旧版に対応する目標なし（旧ノートでは採点方法の一部として紹介）</td><td><span class="tag-new">NEW</span></td></tr>
+      <tr><td>構成を比較するための実験計画</td><td>旧 4「<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/B テスト</span>と反復的な改善」。<strong>サンプル数・コスト予算・ケースあたりの試行回数</strong>まで問う</td><td>名称変更（要素に <span class="tag-new">NEW</span>）</td></tr>
+      <tr><td>ログとトレースからの根本原因の切り分け</td><td>旧 4「システムの問題を診断する」＋旧 7「デバッグと運用上の問題解決」。<strong>検索の失敗・ツールやサブエージェントのエラー</strong>が候補に加わった</td><td>継続＋旧 7.3 から <span class="tag-moved">移動</span>（要素に <span class="tag-new">NEW</span>）</td></tr>
+      <tr><td>コストと<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の最適化</td><td>旧 4「トークン・レイテンシ・コストの最適化」。<strong>キャッシュヒット率</strong>のテレメトリと<strong>品質の下限</strong>が明記された</td><td>継続（要素に <span class="tag-new">NEW</span>）</td></tr>
+      <tr><td>モデルバージョンの移行</td><td>旧版に対応する目標なし。<strong>固定・再調整・<span class="term" tabindex="0" data-tip="比べるときの基準にする、変更前の値や構成">ベースライン</span>再設定・延期</strong>の選択を問う。※ 旧版のこのサイトのノートでは、モデルの廃止と移行の基礎を分野6「文書化とライフサイクル」で紹介していたが、ガイドの目標としては新規</td><td><span class="tag-new">NEW</span></td></tr>
+    </table></div>
+    <ul>
+      <li><strong>配点</strong>: 16% → 17%（<span class="tag-up">重み増</span>）。試験全体は 63 問 → 70 問（採点 60 問）。</li>
+      <li><strong>新しく入った知識</strong>: カバレッジの抜けの逆算、グラウンディング度の指標、LLM-as-judge の4つのバイアス（位置・冗長性・自己優先・judge の<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>）、ケースあたりの試行回数と実行ごとのばらつき、トレースでの原因の切り分け、キャッシュヒット率、移行の4つの対応。</li>
+      <li><strong>この分野から消えた範囲</strong>: 旧 4「ロギングツールと<span class="term" tabindex="0" data-tip="ログ・メトリクス・トレースから、システムの中で何が起きているかを外から分かるようにすること（可観測性）">オブザーバビリティ</span>ツールでモニタリングする」。計装と監視は改訂版の<a href="../domain3/index.html">分野3「計装とモニタリングの不足」</a>へ移りました（このページ群では、根本原因の切り分けに必要な読み方だけ扱います）。旧 7 の「Claude Code の /doctor・/debug での不具合対応」も単独のスキルではなくなりました。</li>
+    </ul>
+  </div>
+  <p class="src">出典: 改訂版の試験ガイド v1.1 5章「分野4：評価、テスト、最適化（17%）」・旧ガイド v1.0 6章 分野4・分野6・分野7（references/exam-guides/text/）。ラベルは<a href="../../../revision-2026-12.html">新旧の徹底比較</a>の対応表（状態の列）とそろえています。スキル全体が新しいものだけスキル名に NEW を付け、名称変更・継続のスキルは新しく加わった要素に NEW を付けています。</p>
+
+  <h2 id="skills"><span class="num">02</span>7つのスキルとページ</h2>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（スキル名）</span>
+    <p>評価のカバレッジの不足 ／ 業務プロセスからの評価の導出 ／ LLM-as-judgeの設計とバイアス ／ 構成を比較するための実験計画 ／ ログとトレースからの根本原因の切り分け ／ コストとレイテンシの最適化 ／ モデルバージョンの移行</p>
+  </div>
+  <div class="skills">
+    <a class="skill" href="01-coverage.html"><span class="n">1</span><span><b>評価のカバレッジの不足 ・ 業務プロセスからの評価の導出</b><span class="d">本番に漏れた障害から欠けていた指標の軸を特定する。判断（モデル変更・プロンプト変更・リリースゲート）ごとに有効な評価とテスト手法の組み合わせを選ぶ</span></span></a>
+    <a class="skill" href="02-judge.html"><span class="n">2</span><span><b>LLM-as-judge の設計とバイアス <span class="tag-new">NEW</span></b><span class="d">人のレビューと食い違う judge の原因（位置・冗長性・自己優先・ドリフト）を見つけ、それに効く修正を選ぶ</span></span></a>
+    <a class="skill" href="03-experiment.html"><span class="n">3</span><span><b>構成を比較するための実験計画</b><span class="d">サンプル数とコストの予算の中で、構成の効果を実行ごとのばらつきから切り分ける。ケースあたりの試行回数</span></span></a>
+    <a class="skill" href="04-rootcause.html"><span class="n">4</span><span><b>ログとトレースからの根本原因の切り分け <span class="tag-moved">移動</span></b><span class="d">プロンプトの不備・検索の失敗・ハルシネーション・ツールやサブエージェントのエラー・モデルの不適合を、トレースから見分けて是正する</span></span></a>
+    <a class="skill" href="05-cost-latency.html"><span class="n">5</span><span><b>コストとレイテンシの最適化</b><span class="d">テレメトリ（キャッシュヒット率を含む）で支出とレイテンシの集中箇所を見つけ、品質の下限を守って減らす</span></span></a>
+    <a class="skill" href="06-migration.html"><span class="n">6</span><span><b>モデルバージョンの移行 <span class="tag-new">NEW</span></b><span class="d">非推奨化のタイムラインと回帰テストの結果から、固定・プロンプトの再調整・ベースラインの再設定・延期を選ぶ</span></span></a>
+  </div>
+
+  <h2 id="order"><span class="num">03</span>学習の順番</h2>
+  <p>ページの順番は「測る → 採点する → 比べる → 壊れたら探す → 安くする → 移る」の流れです。</p>
+  <div class="flow">
+    <div><b>① 測る</b>何を測るべきだったか（01）</div>
+    <div><b>② 採点する</b>judge を人に合わせる（02）</div>
+    <div><b>③ 比べる</b>差がノイズでないか（03）</div>
+    <div><b>④ 探す</b>トレースで原因を絞る（04）</div>
+    <div><b>⑤ 減らす</b>品質の下限を守って節約（05）</div>
+    <div><b>⑥ 移る</b>廃止日までに移行（06）</div>
+    <div><b>⑦ 確かめる</b>確認問題 14 問</div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <ul>
+      <li>どこに計測点を置くか（監視の抜け）は<a href="../domain3/index.html">分野3</a>。この分野は「計測した結果を読んで判断する」側です。</li>
+      <li>キャッシュのブレークポイントの置き方とトークンの経済性は<a href="../domain2/index.html">分野2</a>。この分野は「テレメトリから効いていない箇所を見つける」側です。</li>
+      <li>安全性・セキュリティの統制そのものは<a href="../domain5/index.html">分野5</a>。この分野はそれを評価の指標として測る側です。</li>
+    </ul>
+  </div>
+
+  <h2 id="core"><span class="num">04</span>この分野の要点</h2>
+  <div class="grid two">
+    <div class="card"><b>① 障害から逆算する</b><br>本番に漏れた障害は「どの軸を測っていなかったか」「何を採点していなかったか（最終出力だけ・経路だけ）」の証拠。その軸の指標を足し、障害の例を<span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>評価に入れる。</div>
+    <div class="card"><b>② 判断ごとに評価を選ぶ</b><br>モデルの変更・プロンプトの変更・リリースゲートでは、必要な評価が違う。成功基準はビジネスの成果から導き、本番の分布を写す手法を組み合わせる。</div>
+    <div class="card"><b>③ judge は人で校正する</b><br>LLM-as-judge は人の採点と突き合わせてから使う。食い違いの型からバイアスを特定し、順番の入れ替え・長さの扱い・別系統の judge・定期の再校正で直す。</div>
+    <div class="card"><b>④ ノイズの幅を先に知る</b><br>同じ構成でも結果は揺れる。ベースラインを繰り返してノイズの幅を測り、同じケースで両方の構成を比べ、ケースあたり複数回試す。</div>
+    <div class="card"><b>⑤ モデルを疑う前にトレース</b><br>検索結果・ツールの戻り値・サブエージェントの返答を順に見る。最初に誤った情報が入った場所が根本原因。</div>
+    <div class="card"><b>⑥ 期限の中で移る</b><br>廃止日を過ぎたリクエストは失敗する。回帰の原因で対応を選び、延期できるのは廃止日の手前まで。</div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>提示された評価結果・ログ・トレース・テレメトリを読み、<strong>どこが抜けているか／どこが原因か</strong>を特定できるか。</li>
+      <li>修正案のうち、<strong>原因に直接効くもの</strong>と、効いていそうに見えて別の問題を隠すもの（モデルを大きくする、プロンプトを強くする等）を見分けられるか。</li>
+      <li>品質の下限・予算・タイムラインといった<strong>制約をすべて満たす</strong>案を選べるか。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a> ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a></p>
+
+  <nav class="pager">
+    <a href="../domain3/index.html"><small>← 分野3</small>統合</a>
+    <a class="next" href="01-coverage.html"><small>まずはここから →</small>評価のカバレッジと業務からの導出</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

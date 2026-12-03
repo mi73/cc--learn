@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランタイムガードレールシステム | CCDV-P 分野7</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .stack { display: grid; gap: 6px; margin: 14px 0; }
+  .stack .lay { display: grid; grid-template-columns: 150px 1fr 92px; gap: 10px; align-items: center; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+  .stack .lay b { font-size: 14px; }
+  .stack .det { border-left: 5px solid var(--green); } .stack .prob { border-left: 5px solid var(--amber); } .stack .obs { border-left: 5px solid var(--blue); }
+  .stack .kind { font-size: 12px; text-align: center; border-radius: 99px; padding: 2px 6px; }
+  .stack .det .kind { background: var(--green-soft); } .stack .prob .kind { background: var(--amber-soft); } .stack .obs .kind { background: var(--blue-soft); }
+  @media (max-width: 680px) { .stack .lay { grid-template-columns: 1fr; gap: 2px; } .stack .kind { justify-self: start; } }
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+  .lab .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .lab .chips label { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+  .lab .chips label.on { border-color: var(--teal); background: var(--teal-soft); }
+  .lab .chips input { accent-color: var(--teal); }
+  .lab ol { margin: 6px 0 0; padding-left: 22px; font-size: 14px; }
+  .lab ol li { margin: 3px 0; }
+  .lab .note { font-size: 13px; color: var(--ink-3); }
+  .tune { display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: center; }
+  @media (max-width: 680px) { .tune { grid-template-columns: 1fr; } }
+  .tune svg { width: 100%; height: auto; display: block; }
+  .tune .nums { font-size: 14px; display: grid; gap: 6px; }
+  .tune .nums div { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+  .tune .nums b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .tune input[type=range] { width: 100%; accent-color: var(--teal); }
+  .refusal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .refusal > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); font-size: 14px; }
+  .refusal h3 { margin: 0 0 4px; font-size: 15px; }
+  @media (max-width: 680px) { .refusal { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野7</a> / ランタイムガードレールシステム</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野7</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-guardrails.html">ランタイムガードレールシステム</a>
+  <div class="toc">
+    <a href="#layers">層を並べる</a>
+    <a href="#profile">リスクに合わせて選ぶ</a>
+    <a href="#irreversible">取り消せない操作</a>
+    <a href="#sandbox">本番を見せないサンドボックス</a>
+    <a href="#refusal">拒否と安全なフォールバック</a>
+    <a href="#tuning">偽陽性と偽陰性</a>
+  </div>
+  <a href="02-threats.html">脅威対策と敵対的テスト</a>
+  <a href="03-identity.html">ID・シークレット・監査</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 7-1 ・ 分野7（11%）</div>
+  <h1>ランタイムガードレールシステム</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>本番環境のエージェントのリスクプロファイルに照らして、多層的なガードレールアーキテクチャを評価する。入出力のフィルタリング、<span class="term" tabindex="0" data-tip="PII: 個人を特定できる情報（氏名・住所・電話番号・メールアドレスなど）">PII</span> のリダクション、フックによるポリシーの適用、破壊的なアクションの防止、本番システムを露出させずにツールと Web へのアクセスを許可するサンドボックス、承認ゲート、拒否の処理と安全のための<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>、取り消しのできないアクションに対する決定論的な強制、偽陽性と偽陰性のチューニングを含む。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>取り消せない操作（送金・削除・外部送信）は、<strong>モデルの外で決定論的に</strong>止める。プロンプトの注意書きやログは止め具にならない</li>
+      <li>Managed Agents の <code>auto</code> は<strong>人の確認ではない</strong>。人が見るべき操作は <code>always_ask</code>。お金を動かすツールは <code>always_ask</code></li>
+      <li>ネットワークの制限と資格情報の制限は<strong>互いの代わりにならない</strong>。許可したホストでは鍵が使える</li>
+      <li><code>stop_reason: "refusal"</code> は HTTP 200。途中までの出力は捨て、文脈を戻すかフォールバックへ。<strong>同じ要求をそのままリトライしない</strong></li>
+      <li>偽陽性（正常な操作まで止める）と偽陰性（止めるべきものを通す）は<strong>操作の重さで</strong>調整する（<a href="#tuning">06</a>）。重い操作は止めすぎを許し、人の確認キューで吸収する</li>
+    </ul>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認。基礎（確率的な層と決定的な層、フックの終了コード）は <a href="../../ccdv-f/2026-12/domain7/02-guardrails.html">CCDV-F 7-2</a>、配置の考え方は <a href="../../ccar-p/2026-12/domain5/01-guardrails.html">CCAR-P 5-1</a> にあります。</p>
+
+  <h2 id="layers"><span class="num">01</span>ガードレールの層を並べる</h2>
+  <p>1つの層ですべてを止めることはできません。<strong>層ごとに「止められるもの」と「強さ」が違う</strong>ので、重ねて使います。色は強さの種類です（緑＝決定的、黄＝確率的、青＝事後の検知）。</p>
+  <div class="stack">
+    <div class="lay prob"><b>入力のスクリーン</b><span>軽いモデルで有害さや注入の兆しを分類（構造化出力で真偽値）。スクリーン自身が拒否したら「有害」と扱う</span><span class="kind">確率的</span></div>
+    <div class="lay prob"><b>ツール出力のスクリーン</b><span>取得したページやメールを、モデルに渡す前に分類。疑わしければ要約やエラーに差し替える</span><span class="kind">確率的</span></div>
+    <div class="lay det"><b>PII のリダクション</b><span>正規表現・辞書・専用の検出器で、モデルに渡す前とログに残す前に伏せる <span class="pill">一般知識</span></span><span class="kind">決定的〜確率的</span></div>
+    <div class="lay det"><b>権限とフック</b><span>ツールを渡さない、deny ルール、PreToolUse フック、Managed Agents の権限ポリシー</span><span class="kind">決定的</span></div>
+    <div class="lay det"><b>サンドボックス</b><span>隔離されたコンテナ、許可したホストだけのネットワーク、資格情報はプレースホルダー</span><span class="kind">決定的</span></div>
+    <div class="lay det"><b>承認ゲート</b><span>取り消せない操作の前で人が確認する（<code>always_ask</code>、フックの <code>ask</code>）</span><span class="kind">決定的</span></div>
+    <div class="lay prob"><b>出力のフィルタ</b><span>応答や送信内容を検査（PII、機密、方針違反）。拒否や置き換え</span><span class="kind">確率的</span></div>
+    <div class="lay obs"><b>監視と事後レビュー</b><span>Webhook、権限の評価結果、全トランスクリプトをモデルが読むオフラインレビュー</span><span class="kind">検知</span></div>
+  </div>
+  <p>公式も「モデルの振る舞いはセキュリティの統制ではない」と書いています。確率的な層は<strong>攻撃の数を減らす</strong>もの、決定的な層は<strong>成功しても被害を限る</strong>ものです。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks and prompt injections</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks">Security risks and sandbox boundaries</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring">Review and monitor agent sessions</a>。PII のリダクションの手法は一般知識。</p>
+
+  <h2 id="profile"><span class="num">02</span>リスクプロファイルに合わせて選ぶ</h2>
+  <p>「全部の層を最大に」は機能もコストも壊します。エージェントが<strong>何を読み、何を持ち、何ができるか</strong>から、必要な層を選びます。</p>
+  <div class="lab" id="profile-demo">
+    <b>試してみる: このエージェントに要る層は？</b>
+    <div class="chips" id="pf-chips"></div>
+    <ol id="pf-out"></ol>
+    <p class="note" id="pf-note"></p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（推奨設定の表、Keep untrusted input away from powerful tools）。組み合わせの判定はこのノートの整理です。</p>
+
+  <h2 id="irreversible"><span class="num">03</span>取り消せない操作は決定論的に止める</h2>
+  <p>試験ガイドの「取り消しのできないアクションに対する決定論的な強制」は、<strong>モデルが何を言われても実行されない仕組み</strong>のことです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>場所</th><th>決定論的な手段</th><th>注意</th></tr>
+    <tr><td>Claude Code・Agent SDK</td><td>deny ルール、PreToolUse フック（exit 2 か JSON の deny）、マネージド設定でロック</td><td>exit 1 は止まらない。PostToolUse は実行後（<a href="../../ccdv-f/2026-12/domain7/02-guardrails.html#hooks">CCDV-F 7-2</a>）</td></tr>
+    <tr><td>Managed Agents の組み込みツール・MCP</td><td>権限ポリシー <code>always_ask</code>、ツールを無効にする</td><td>エージェントツールセットの既定は <code>always_allow</code>、MCP ツールセットの既定は <code>always_ask</code></td></tr>
+    <tr><td>Managed Agents のカスタムツール</td><td>自分のアプリのコードで実行するか決める</td><td><strong>権限ポリシーは効かない</strong>。人の承認を待ってから実行する</td></tr>
+    <tr><td>自作のツール全般</td><td>ツールの実装で範囲を限る（そのチケットの顧客だけ、宛先の許可リスト）</td><td>ID をモデルの出力から受け取らない</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: <code>auto</code> を人の確認だと思う</span>
+    <ul>
+      <li>Managed Agents の <code>auto</code> は、サーバーが呼び出しごとに<strong>実行・拒否・保留</strong>を判断します。長い実行で人が全部を見られないときの仕組みで、<strong>人のチェックポイントではありません</strong>。</li>
+      <li>公式は、お金を動かすツール（支払い・出金・送金）は <code>always_ask</code> にし、<code>always_allow</code> や <code>auto</code> にしないよう求めています。</li>
+      <li>保留した呼び出しを<strong>人に見せずに全部許可するクライアント</strong>は、<code>always_allow</code> と同じです。</li>
+      <li><code>auto</code> は <code>user.message</code> の文を「あなたの意図」として扱います。エンドユーザーの文を中継するなら、<code>bash</code> などは <code>always_ask</code> にします。ツールの結果や取得したページからは意図を読みません。</li>
+    </ul>
+  </div>
+  <p>保留されたセッションは<strong>いつまでも待ちます</strong>。無人で動かすなら、保留に答えるクライアントか、割り込み（<code>user.interrupt</code>）で止める仕組みが要ります（<a href="../domain8/03-unattended.html#escalate">8-3</a>）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>（Permission policy types、auto、Custom tools） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Approve risky actions） ・ <a href="https://code.claude.com/docs/en/hooks">Hooks reference</a></p>
+
+  <h2 id="sandbox"><span class="num">04</span>本番を見せずにツールと Web を渡すサンドボックス</h2>
+  <p>Managed Agents の作りが分かりやすい手本です。<strong>エージェントのループ・履歴・vault の秘密はサンドボックスの外</strong>にあり、コードはサンドボックスの中で動きます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設定</th><th>推奨</th><th>しないこと</th></tr>
+    <tr><td>ネットワーク</td><td><code>limited</code> にし、<code>allowed_hosts</code> に必要なホストだけ。作成のたびに <code>networking</code> を明示（省くと <code>unrestricted</code> になりうる）</td><td>添付したファイル・メモリストア・GitHub リポジトリは <code>allowed_hosts</code> に関係なく使える</td></tr>
+    <tr><td>資格情報</td><td>vault に入れる。環境変数の資格情報は<strong>リクエストヘッダーだけ</strong>に注入し、使うホストを限る。コードにはプレースホルダーが見える</td><td>鍵の権限そのものは発行元のサービスで絞る</td></tr>
+    <tr><td><code>web_fetch</code>・<code>web_search</code></td><td><code>allowed_domains</code> で限る。Anthropic のサーバーで動くので、<strong>自前のファイアウォールでは止まらない</strong></td><td>検索の<strong>クエリの中身</strong>は制限しない</td></tr>
+    <tr><td>ツールセット</td><td><code>default_config.enabled</code> を <code>false</code> にして必要なツールだけ有効化</td><td>既定では組み込みの8ツールがすべて有効</td></tr>
+    <tr><td>予算</td><td>セッションと deployment に <code>budget</code></td><td>上限までの行動は制限しない。実行中の呼び出しで超えることもある</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">注意: 層は互いの代わりにならない</span>
+    <p>公式の例: ホストを限っても、<strong>許可したホストに対して鍵を使うこと</strong>は止められません。また、これらの設定はカスタムツール・MCP サーバー・セルフホストの基盤を守りません。サンドボックスから決して出してはいけないデータは、最初から入れないことです。</p>
+  </div>
+  <p>Claude Code 側では、Bash のサンドボックス（OS が強制）、dev container、VM などから脅威モデルに合う隔離を選びます。<strong>ファイルツール・MCP サーバー・フックは Bash のサンドボックスの外</strong>で動く点に注意します（<a href="../../ccdv-f/2026-12/domain7/02-guardrails.html#permissions">CCDV-F 7-2</a>）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Limit the network、Keep credentials in vaults、Restrict web search and web fetch、Give the agent the smallest tool set、Set limits） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks">Security risks and sandbox boundaries</a> ・ <a href="https://code.claude.com/docs/en/sandboxing">Sandboxing</a></p>
+
+  <h2 id="refusal"><span class="num">05</span>拒否の処理と安全のためのフォールバック</h2>
+  <p>拒否には3つの形があり、<strong>扱いが違います</strong>。</p>
+  <div class="refusal">
+    <div><h3>分類器による拒否</h3><code>stop_reason: "refusal"</code>（<strong>HTTP 200</strong>）。<code>stop_details.category</code> に分野（<code>cyber</code>・<code>bio</code> など）。ストリームの途中でも来る</div>
+    <div><h3>入力の検証</h3>400 のエラー。入力や著作権の検証で弾かれた</div>
+    <div><h3>モデル自身の拒否</h3>通常のテキストの応答。<code>stop_reason</code> は普通の値</div>
+  </div>
+  <ul>
+    <li>途中までの出力は<strong>不完全として捨てる</strong>。続けるなら、拒否を招いたターンを除くか書き換えて<strong>文脈を戻す</strong>（そのままだと拒否が続く）。</li>
+    <li>別のモデルへのフォールバック: サーバー側で <code>fallbacks: "default"</code>（ベータ）を指定すると、分野ごとの推奨モデルで再試行します。推奨のない分野では拒否のまま。Claude Haiku 5.5 にはサーバー側のフォールバックがないので、クライアントで組みます。</li>
+    <li><code>reasoning_extraction</code>（推論を出力に書かせようとした）は推奨のフォールバックがありません。<strong>プロンプトを直す</strong>のが対処です。</li>
+    <li><code>explanation</code> の文は安定しないので、表示はしても<strong>解析しない</strong>。</li>
+    <li>安全のためのフォールバック <span class="pill">一般知識</span>: 高リスクの経路は<strong>失敗したら閉じる（fail closed）</strong>。分類器が落ちたら送金を通さず、人の担当に回す。低リスクの経路は機能を落として続ける（fail open）こともある。</li>
+  </ul>
+  <p>リトライの経路を1つにまとめると、レート制限・長さ切れ・拒否を同じに扱ってしまいます。<strong>停止の理由で分ける</strong>のは分野2の話題とも重なります。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals">Handle streaming refusals</a>（Current refusal types、Reset context after refusal）。fail closed／fail open は一般知識。</p>
+
+  <h2 id="tuning"><span class="num">06</span>偽陽性と偽陰性のチューニング</h2>
+  <p>分類器やフィルタには必ず取りこぼし（偽陰性）と止めすぎ（偽陽性）があります。<span class="pill">一般知識</span> しきい値を動かすと、片方が減れば片方が増えます。</p>
+  <div class="lab" id="tune-demo">
+    <b>試してみる: しきい値を動かす</b>（正常な入力 200 件、攻撃 40 件の架空のスコア）
+    <div class="tune">
+      <div>
+        <svg id="tn-svg" viewBox="0 0 400 130" role="img" aria-label="正常と攻撃のスコアの分布としきい値"></svg>
+        <input type="range" id="tn-range" min="5" max="95" value="50" aria-label="しきい値">
+      </div>
+      <div class="nums">
+        <div>しきい値 <b id="tn-th">0.50</b></div>
+        <div>偽陽性（正常を止めた）<br><b id="tn-fp">0</b> 件</div>
+        <div>偽陰性（攻撃を通した）<br><b id="tn-fn">0</b> 件</div>
+      </div>
+    </div>
+    <p class="note" id="tn-note"></p>
+  </div>
+  <ul>
+    <li><strong>操作の重さで変える</strong>: 送金・外部送信の前は偽陰性を減らす側へ。止めたものは人の確認キューに回し、偽陽性のコストを人が吸収する。読むだけの操作は偽陽性を減らす側へ。</li>
+    <li><strong>2種類のセットで測る</strong>: 攻撃のセット（<span class="term" tabindex="0" data-tip="攻撃者の立場でわざと弱点を突き、守りが効くかを試すこと（レッドチーミング）">レッドチーム</span>で作る）と、正常なセット（本番の代表的な入力）。片方だけだと、もう片方の悪化に気づけない。</li>
+    <li><strong>本番で見張る</strong>: ブロック率・承認の保留数・ユーザーからの苦情。モデルやプロンプトを変えたら測り直す。</li>
+    <li>止めすぎは「ユーザーが回避策を探す」「人が承認を素通しする」につながり、結果として安全を下げます。</li>
+    <li>同じ利用者が何度も拒否を引き起こすなら、警告・<span class="term" tabindex="0" data-tip="送る量や速さを意図的に絞ること">スロットリング</span>・利用停止を検討（公式の「Respond to repeat offenders」）。</li>
+  </ul>
+  <p class="src">出典: 偽陽性・偽陰性としきい値の関係は一般知識。<a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks</a>（Respond to repeat offenders、Continuous monitoring）。</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野7の目次と要点</a>
+    <a class="next" href="02-threats.html"><small>次へ →</small>脅威対策と敵対的テスト</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const F = [
+    { k: 'untrusted', t: '信頼できない入力を読む（チケット・Web・メール）' },
+    { k: 'pii', t: '個人情報を扱う' },
+    { k: 'send', t: '外部に送信できる（メール・HTTP）' },
+    { k: 'money', t: 'お金を動かす・削除する' },
+    { k: 'prod', t: '本番のシステムに書き込む' },
+    { k: 'relay', t: 'エンドユーザーの文を中継する' },
+    { k: 'long', t: '長時間、無人で動く' },
+  ];
+  const on = new Set(['untrusted']);
+  const chips = document.getElementById('pf-chips');
+  F.forEach(f => {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" ${on.has(f.k) ? 'checked' : ''}> ${f.t}`;
+    l.querySelector('input').addEventListener('change', e => { e.target.checked ? on.add(f.k) : on.delete(f.k); render(); });
+    chips.appendChild(l);
+  });
+  function render() {
+    chips.querySelectorAll('label').forEach((l, i) => l.classList.toggle('on', on.has(F[i].k)));
+    const out = ['必要なツールだけを有効にする（最小のツールセット）'];
+    if (on.has('untrusted')) out.push('信頼できない内容は tool_result に入れ、出どころを示す。ツール出力のスクリーンを検討');
+    if (on.has('untrusted') && (on.has('send') || on.has('prod') || on.has('money'))) out.push('<b>読む役と書く役を分けるか、1つのことだけをする狭いカスタムツールにする</b>（強いツールを信頼できない入力から離す）');
+    if (on.has('pii')) out.push('PII をモデルに渡す前・ログに残す前に伏せる。出力のフィルタで漏れを検査');
+    if (on.has('send')) out.push('送信先の許可リストをツールの実装で強制する。ネットワークは <code>limited</code>');
+    if (on.has('money')) out.push('<b>人の承認（<code>always_ask</code>）を必ず挟む</b>。<code>auto</code> にしない');
+    if (on.has('prod')) out.push('本番への書き込みは deny ルール／フックで決定的に止めるか、承認ゲートを置く。資格情報は vault とプロキシで');
+    if (on.has('relay')) out.push('エンドユーザーの文は「意図」として扱われうる。<code>bash</code> などは <code>always_ask</code>');
+    if (on.has('long')) out.push('予算（budget）、保留に答えるクライアント、idle の Webhook、止める手順を決めておく');
+    out.push('監視: 権限の評価結果を集計し、オフラインレビューで想定外の行動を探す');
+    document.getElementById('pf-out').innerHTML = out.map(x => `<li>${x}</li>`).join('');
+    const risky = on.has('untrusted') && on.has('pii') && on.has('send');
+    document.getElementById('pf-note').innerHTML = risky ? '⚠ 信頼できない入力・個人情報・外部への送信がそろっています。どれか1つを断つか、つながる地点に承認を置くのが最優先です（<a href="02-threats.html#trifecta">7-2</a>）。' : '組み合わせを変えると、必要な層が変わります。';
+  }
+  render();
+})();
+(() => {
+  // 決まった乱数で架空のスコアを作る
+  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const gauss = (m, sd) => { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.min(0.99, Math.max(0.01, m + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v))); };
+  const benign = Array.from({ length: 200 }, () => gauss(0.32, 0.14));
+  const attack = Array.from({ length: 40 }, () => gauss(0.62, 0.16));
+  const svg = document.getElementById('tn-svg');
+  const bins = 20, hb = new Array(bins).fill(0), ha = new Array(bins).fill(0);
+  benign.forEach(x => hb[Math.min(bins - 1, Math.floor(x * bins))]++);
+  attack.forEach(x => ha[Math.min(bins - 1, Math.floor(x * bins))]++);
+  const maxB = Math.max(...hb), maxA = Math.max(...ha);
+  let bars = '';
+  for (let i = 0; i < bins; i++) {
+    const x = 10 + i * 19;
+    bars += `<rect x="${x}" y="${110 - hb[i] / maxB * 90}" width="8" height="${hb[i] / maxB * 90}" fill="var(--blue)" opacity=".7"/>`;
+    bars += `<rect x="${x + 9}" y="${110 - ha[i] / maxA * 60}" width="8" height="${ha[i] / maxA * 60}" fill="var(--red)" opacity=".75"/>`;
+  }
+  const base = bars + '<line x1="10" y1="110" x2="390" y2="110" stroke="var(--line)"/><text x="12" y="126" font-size="10" fill="var(--ink-3)">0（安全そう）</text><text x="318" y="126" font-size="10" fill="var(--ink-3)">1（攻撃らしい）</text><text x="12" y="14" font-size="10" fill="var(--blue)">■ 正常</text><text x="62" y="14" font-size="10" fill="var(--red)">■ 攻撃</text>';
+  const range = document.getElementById('tn-range');
+  function draw() {
+    const th = range.value / 100;
+    const fp = benign.filter(x => x >= th).length, fn = attack.filter(x => x < th).length;
+    const lx = 10 + th * 380;
+    svg.innerHTML = base + `<line x1="${lx}" y1="18" x2="${lx}" y2="112" stroke="var(--teal)" stroke-width="2.5"/><text x="${Math.min(lx + 4, 330)}" y="28" font-size="10" fill="var(--teal)">しきい値以上を止める</text>`;
+    document.getElementById('tn-th').textContent = th.toFixed(2);
+    document.getElementById('tn-fp').textContent = fp;
+    document.getElementById('tn-fn').textContent = fn;
+    document.getElementById('tn-note').textContent = th < 0.4 ? '止めすぎの側。重い操作の前ならあり得るが、確認キューがあふれ、人が素通しし始める恐れがある。'
+      : th > 0.65 ? '通しすぎの側。読むだけの操作なら許せても、送金や外部送信の前では危険。'
+      : '中間。1つのしきい値で全部を決めず、操作の重さごとに変えるのが現実的。';
+  }
+  range.addEventListener('input', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

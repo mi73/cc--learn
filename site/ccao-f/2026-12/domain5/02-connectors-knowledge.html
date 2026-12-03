@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コネクタとナレッジの管理 | CCAO-F 新試験 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .two .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .two ul { margin: 0; font-size: 14px; }
+  .two .up { border-top: 4px solid var(--blue); } .two .cn { border-top: 4px solid var(--green); }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+
+  /* 判定ツール */
+  .pick { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .pick .qrow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; }
+  .pick .qrow:last-of-type { border-bottom: 0; }
+  .pick .yn { display: flex; gap: 6px; }
+  .pick .yn button { font: inherit; font-size: 13.5px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .pick .yn button.on { background: var(--green); color: #fff; border-color: var(--green); }
+  .pick .out { margin-top: 10px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; }
+  @media (max-width: 640px) { .pick .qrow { grid-template-columns: 1fr; } }
+
+  .funnel { display: grid; gap: 6px; margin: 16px 0; justify-items: center; }
+  .funnel .lv { border-radius: 12px; padding: 10px 16px; text-align: center; font-size: 14px; background: var(--green-soft); }
+  .funnel .lv b { display: block; } .funnel .lv small { color: var(--ink-2); }
+  .funnel .l1 { width: 100%; opacity: .55; } .funnel .l2 { width: 84%; opacity: .7; } .funnel .l3 { width: 68%; opacity: .85; } .funnel .l4 { width: 52%; }
+  .funnel .dn { font-size: 12.5px; color: var(--ink-3); }
+
+  .curate { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .curate .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .curate .ng { border-top: 4px solid var(--red); } .curate .ok { border-top: 4px solid var(--green); }
+  .curate ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .curate { grid-template-columns: 1fr; } }
+
+  .shelf { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .shelf .file { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .shelf .file:last-child { border-bottom: 0; }
+  .shelf .file code { font-size: 13px; }
+  .shelf .btns { display: flex; gap: 4px; }
+  .shelf .btns button { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .shelf .btns button.ok { border-color: var(--green); background: var(--green-soft); font-weight: 700; }
+  .shelf .btns button.ng { border-color: var(--red); background: var(--red-soft); }
+  .shelf .why { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); display: none; }
+  .shelf .file.done .why { display: block; }
+  @media (max-width: 640px) { .shelf .file { grid-template-columns: 1fr; } }
+
+  /* ---- コラム: 埋め込みと RAG の仕組み ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .rflow { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px 14px; margin: 12px 0; }
+  .rflow .lane { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
+  .rflow .lane > b { width: 100%; font-size: 12.5px; color: var(--ink-3); }
+  .rflow .s { padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--col)); }
+  .rflow .ar { color: var(--ink-3); }
+  .vec { font: 13px/1.6 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
+  .vspace { display: block; width: 100%; max-width: 480px; height: auto; margin: 10px auto; }
+  .vspace .ax { stroke: var(--line); stroke-width: 1; }
+  .vspace .doc { fill: var(--blue); opacity: .75; }
+  .vspace .hit { fill: var(--green); }
+  .vspace .q { fill: var(--accent); }
+  .vspace .ring { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .vspace text { font-size: 13px; fill: var(--ink-2); font-family: var(--font); }
+  .vspace text.qt { fill: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野5</a> / コネクタとナレッジの管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-project-config.html">Project の設定</a>
+  <a class="active" href="02-connectors-knowledge.html">コネクタとナレッジの管理</a>
+  <div class="toc">
+    <a href="#upload">上げるか、つなぐか</a>
+    <a href="#how">コネクタのしくみ</a>
+    <a href="#gws">Google Workspace</a>
+    <a href="#what-rag">コラム: 埋め込みと RAG の仕組み</a>
+    <a href="#curate">アップロードの選別</a>
+    <a href="#fresh">最新・関連・ノイズなし</a>
+  </div>
+  <a href="03-persistent-instructions.html">永続的な指示の設計</a>
+  <a href="04-lifecycle.html">設定のライフサイクルと劣化</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--green)">スキル 5.2 ・ 分野5 設定とナレッジ管理（15%）</div>
+  <h1>コネクタとナレッジの管理</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>ワークフローに必要な情報源にコネクタとナレッジの管理を適用すること。これには、Google Drive や Gmail などの情報源の接続、アップロードとコネクタの<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>、アップロードするファイルの選別、および接続されたナレッジを最新で関連性が高くノイズのない状態に保つことが含まれます。</p>
+    <p class="src" style="margin-bottom:0">出典: 試験ガイド v1.1（2026-12-07 発効）「5. 出題範囲の概要」分野5 ／ 確認日 2026-11-18 ／ 旧 v1.0 の 5.2「アップロードしたナレッジとコネクタを管理する」から続く。<strong>選別と「最新・関連・ノイズなし」は v1.1 で明記</strong>（旧 5.4 の維持・更新の一部が合流）</p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>資料を<strong>アップロードするか、コネクタでつなぐか</strong>（更新の頻度・共有の有無で選ぶ）</li>
+      <li>コネクタで<strong>何が見えて何が見えないか</strong>（本人の権限の範囲）</li>
+      <li>Team / Enterprise で「コネクタが使えない」ときに誰が何をするか（オーナーの有効化＋本人の認証）</li>
+      <li>ナレッジに何を入れ、何を入れないか（<strong>選別</strong>） <span class="tag-up">重み増</span></li>
+      <li>古い版・関係のない資料を残さず、<strong>ノイズのない状態</strong>に保てるか <span class="tag-up">重み増</span></li>
+    </ul>
+  </div>
+
+  <h2 id="upload"><span class="num">01</span>上げるか、つなぐか</h2>
+  <div class="two">
+    <div class="card up"><h3>📤 アップロード（コピーを置く）</h3><ul>
+      <li><strong>その時点のコピー</strong>。元の文書を直しても反映されない</li>
+      <li>あまり変わらない資料向け（規程、確定版の仕様書、ブランドガイド）</li>
+      <li>共有の Project でも使える</li>
+      <li>古くなったら<strong>人が差し替える</strong>必要がある</li>
+    </ul></div>
+    <div class="card cn"><h3>🔗 コネクタ（元につなぐ）</h3><ul>
+      <li>Google ドキュメントは Drive から<strong>同期され、常に最新版</strong></li>
+      <li>よく更新される資料、メールや予定のように動く情報向け</li>
+      <li>見えるのは<strong>本人がアクセスできるもの</strong>だけ</li>
+      <li>Drive からナレッジへの追加は<strong>非公開の Project のみ</strong>（共有の Project では使えない）</li>
+    </ul></div>
+  </div>
+  <h3>判定ツール：この資料はどちら？</h3>
+  <div class="pick" id="pick-demo">
+    <div class="qrow"><span>① 中身が<strong>よく更新される</strong>（毎週の議事録、進行中の計画）</span><div class="yn" data-k="chg"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="qrow"><span>② その Project を<strong>ほかのメンバーと共有</strong>している</span><div class="yn" data-k="shr"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="qrow"><span>③ 元の文書が <strong>Google Drive</strong> にあり、自分にアクセス権がある</span><div class="yn" data-k="drv"><button data-v="1">はい</button><button data-v="0">いいえ</button></div></div>
+    <div class="out" id="pick-out">3つの問いに答えると、目安が出ます（ノート作成者が公式の記載をもとに作った目安）。</div>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors">Use Google Workspace connectors</a>（Add Google Drive files to projects：非公開の Project のみ・常に最新版に同期。2026-11-18 確認）</p>
+
+  <h2 id="how"><span class="num">02</span>コネクタのしくみ</h2>
+  <p>コネクタは、Claude がアプリやサービスにアクセスし、データを取り出したり操作したりするためのつなぎ口です。<strong>つなぐことは、そのサービスのデータを読み、場合によっては変更する許可を Claude に与えること</strong>です。信頼でき、業務に必要なものだけをつなぎます。</p>
+  <div class="funnel">
+    <div class="lv l1"><b>接続先のサービスの中身すべて</b></div>
+    <div class="dn">▼ 本人の権限で絞られる</div>
+    <div class="lv l2"><b>本人がそのサービスで見られるもの</b><small>Claude は各人の権限を引き継ぐ</small></div>
+    <div class="dn">▼ 組織の設定で絞られる（Team / Enterprise）</div>
+    <div class="lv l3"><b>オーナーが許した操作</b><small>例: 読み取りは許可、送信は禁止</small></div>
+    <div class="dn">▼ その会話でオンにしたもの</div>
+    <div class="lv l4"><b>この会話で Claude が使えるもの</b></div>
+  </div>
+  <ul>
+    <li>Team / Enterprise では、オーナーが組織にコネクタを追加したあと、<strong>各メンバーが自分で認証</strong>して初めて使える（共有の認証情報を使うコネクタは例外）。</li>
+    <li>接続先のサービスは、<strong>そのサービス自身の基盤と規約</strong>でデータを処理する。</li>
+    <li>使わなくなったコネクタは<strong>切断</strong>する。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use connectors to extend Claude's capabilities</a>（2026-11-18 確認）。漏斗の図はノート作成者による整理</p>
+
+  <h2 id="gws"><span class="num">03</span>Google Workspace（Gmail・カレンダー・Drive）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>コネクタ</th><th>できること</th><th>注意</th></tr>
+    <tr><td>Gmail</td><td>検索・読む、下書き、送信・返信など</td><td>添付ファイルは<strong>メタデータのみ</strong>（中身は読めない）</td></tr>
+    <tr><td>Google カレンダー</td><td>予定の閲覧・作成・変更、空き時間探し</td><td>見えるのは自分がアクセスできる予定</td></tr>
+    <tr><td>Google Drive</td><td>文書の検索・取得、チャットや Project への追加</td><td>読むのは<strong>文字だけ</strong>で、埋め込み画像は処理されない（コメントや提案は見える）</td></tr>
+  </table></div>
+  <p>Claude の回答には、使ったメール・予定・文書への引用が付きます。元を確かめられます。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors">Use Google Workspace connectors</a></p>
+
+  <section class="column" aria-labelledby="what-rag">
+  <h2 id="what-rag"><span class="num">コラム</span>埋め込みと RAG の仕組み</h2>
+  <p>資料が多い Project では、Claude が資料を全部読むのではなく、<strong>関係する部分を検索して読む方式（RAG）</strong>に切り替わります。次の節の「選別」や「ノイズなし」がなぜ効くのかは、この仕組みを知ると分かります。<span class="pill">一般知識</span> の部分は検索システム全般の話で、Claude 固有の仕様ではありません。</p>
+
+  <h3>RAG ＝ 検索してから答える</h3>
+  <p>RAG（retrieval augmented generation、検索拡張生成）は、質問に関係する部分を資料から<strong>検索で取り出し</strong>、それをコンテキストに入れてから答えを作る方式です。Anthropic の記事は、典型的な RAG の準備を次の3段階で説明しています。</p>
+  <div class="rflow" role="img" aria-label="RAG の流れ。準備では資料をチャンクに分け、埋め込みでベクトルにして保存する。質問時は質問もベクトルにして、近いチャンクを取り出し、Claude が答える">
+    <div class="lane"><b>準備（資料を入れたとき）</b><span class="s" style="--c:var(--ink-3)">資料</span><span class="ar">→</span><span class="s">① 小さなかたまり（<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>）に分ける<br><small>ふつう数百トークン以下</small></span><span class="ar">→</span><span class="s" style="--c:var(--blue)">② 埋め込みモデルで<strong>ベクトル</strong>に変える</span><span class="ar">→</span><span class="s" style="--c:var(--violet)">③ 意味の近さで探せる索引に保存</span></div>
+    <div class="lane"><b>質問のたび</b><span class="s" style="--c:var(--accent)">質問</span><span class="ar">→</span><span class="s" style="--c:var(--blue)">質問もベクトルに</span><span class="ar">→</span><span class="s" style="--c:var(--violet)">近いチャンクを上位から取り出す</span><span class="ar">→</span><span class="s" style="--c:var(--green)">取り出したチャンクだけを読んで Claude が答える</span></div>
+  </div>
+
+  <h3>埋め込み ＝ 文章の意味を数の並びにしたもの</h3>
+  <p>公式は、テキストの埋め込み（embedding）を「意味の近さを測れるようにした、テキストの数値表現」と説明しています。文章が<strong>数百〜数千個の数の並び（ベクトル）</strong>になり、意味の近い文章どうしはベクトルも近くなります。</p>
+  <div class="vec">「価格表の改定は11月から」 → [0.12, −0.48, 0.33, 0.07, …]（例: Voyage AI の多くのモデルは既定で 1,024 個）</div>
+  <svg class="vspace" viewBox="0 0 320 210" role="img" aria-label="意味の空間の図。質問の点の近くにある価格に関するチャンクが取り出され、遠い休暇や会議室のチャンクは取り出されない">
+    <line class="ax" x1="10" y1="200" x2="310" y2="200"/><line class="ax" x1="10" y1="200" x2="10" y2="10"/>
+    <circle class="ring" cx="208" cy="62" r="44"/>
+    <circle class="hit" cx="190" cy="48" r="6"/><text x="182" y="36" text-anchor="end">価格表 2026-11</text>
+    <circle class="hit" cx="232" cy="80" r="6"/><text x="236" y="104">値引きの規程</text>
+    <circle class="q" cx="208" cy="62" r="7"/><text class="qt" x="220" y="58">質問</text>
+    <circle class="doc" cx="60" cy="160" r="6"/><text x="30" y="180">休暇の申請方法</text>
+    <circle class="doc" cx="110" cy="130" r="6"/><text x="120" y="134">会議室の予約</text>
+    <circle class="doc" cx="270" cy="170" r="6"/><text x="312" y="192" text-anchor="end">障害報告 E-4012</text>
+    <circle class="doc" cx="80" cy="70" r="6"/><text x="18" y="94">提案書の書き方</text>
+  </svg>
+  <p class="muted" style="margin-top:0">実際は数百〜数千次元の空間を2次元にしたイメージです。質問「来月の見積もりの単価は？」に近い2つ（緑）だけが取り出されます。</p>
+  <ul>
+    <li>近さは、ふつう2つのベクトルの向きの近さ（コサイン類似度）で測ります。公式の例では、Voyage AI の埋め込みは長さ1にそろえてあるので、内積で計算しています。</li>
+    <li>意味で探すので<strong>言い換えに強い</strong>一方、型番やエラーコードのような<strong>固有の文字列は取りこぼしやすい</strong><span class="pill">一般知識</span>。開発者の世界では、キーワード検索（<span class="term" tabindex="0" data-tip="BM25: 検索語の一致の度合いで文書を順位づける、キーワード検索の代表的な方式">BM25</span>）と組み合わせる「<span class="term" tabindex="0" data-tip="キーワード検索（BM25 など）と、意味の近さで探す検索（埋め込み）を組み合わせる方式">ハイブリッド検索</span>」で補います（<a href="../../../ccdv-p/domain2/04-retrieval.html#hybrid">CCDV-P 2-4</a>）。</li>
+  </ul>
+
+  <h3>Anthropic は埋め込みモデルを提供していない</h3>
+  <p>公式は「Anthropic は独自の埋め込みモデルを提供していない」とし、幅広いモデルを持つ提供元の例として <strong>Voyage AI</strong>（MongoDB 傘下）を挙げています。汎用・多言語、コード用、分野別、マルチモーダルなどのモデルとリランカーがあります。ただし、用途に合うものを<strong>複数の提供元から評価して選ぶ</strong>よう勧めています。claude.ai の Project の RAG は、この選択を利用者がする必要はなく、自動で動きます。</p>
+
+  <h3>全部入れる vs 検索する</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>全部コンテキストに入れる</th><th>RAG（検索して一部だけ入れる）</th></tr></thead>
+    <tbody>
+      <tr><td>向く量</td><td>ウィンドウに収まる量。Anthropic の記事は、20万トークン（約500ページ）より小さければ、RAG なしで全部入れればよいとしている（記事の時点の数字）</td><td>ウィンドウに収まらない量。Project では、資料が上限に近づくと自動で RAG になり、<strong>最大約10倍</strong>まで入れられる</td></tr>
+      <tr><td>Claude が読むもの</td><td>全部</td><td><strong>検索で取り出した部分だけ</strong>（Project では「project knowledge search」のツールで探す）</td></tr>
+      <tr><td>弱点</td><td>量が増えるほど遅く・重くなり、context rot も起きる</td><td>検索で取れなかった部分は、<strong>答えに使われない</strong>。似た古い資料があると、それを取ってくることがある</td></tr>
+      <tr><td>うまく使うコツ</td><td>必要な資料に絞る</td><td>分かりやすいファイル名、関係する資料を同じ Project に、質問で<strong>資料の名前を挙げる</strong>（公式のコツ）</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>RAG の Project では、毎回すべての資料を読んでいる</strong> → 読むのは検索で取り出した部分だけ。</li>
+    <li><strong>古い版を残しても、新しいほうを選んでくれる</strong> → 意味が近ければ古い版も取り出される。差し替えは「削除してから追加」（<a href="#fresh">05</a>）。</li>
+    <li><strong>Claude の埋め込みモデルを使えばよい</strong> → Anthropic は提供していない。開発で使うなら Voyage AI などを評価して選ぶ。</li>
+    <li><strong>資料が少なくても RAG のほうが賢い</strong> → 収まるなら全部入れるほうが単純で確実なことが多い。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects">Retrieval augmented generation (RAG) for projects</a>（How RAG works ／ When RAG activates ／ Best practices）・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>（How to get embeddings with Anthropic ／ Available models ／ 類似度の例）・ <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（A primer on RAG ／ A note on simply using a longer prompt）（2026-12-03 確認）。意味の空間の図と例の文は学習用のイメージ。</p>
+  </section>
+
+  <h2 id="curate"><span class="num">04</span>アップロードするファイルの選別 <span class="tag-up">重み増</span></h2>
+  <p>ナレッジは「多いほど良い」ではありません。関係のない資料、古い版、重複は、Claude が<strong>どれを根拠にすべきか迷う原因</strong>になり、矛盾した回答を生みます。</p>
+  <div class="curate">
+    <div class="card ng"><h4>✕ 入れすぎ</h4><ul>
+      <li>共有フォルダの中身を丸ごとアップロード</li>
+      <li>旧版と新版の価格表を両方置く</li>
+      <li>別の案件の資料が混ざっている</li>
+      <li>中身の分からない名前（<code>資料1.pdf</code>）</li>
+    </ul></div>
+    <div class="card ok"><h4>✓ 選んで入れる</h4><ul>
+      <li>その Project の<strong>目的に使う資料だけ</strong></li>
+      <li><strong>現行の版だけ</strong>（古い版は消す）</li>
+      <li>案件ごとに Project を分ける</li>
+      <li>名前に中身と版（<code>価格表_2026-11.pdf</code>）</li>
+      <li>個人情報や機密は、ポリシーに沿って入れる前に判断（分野6）</li>
+    </ul></div>
+  </div>
+  <h3>練習：この Project に入れる？</h3>
+  <p>「法人向け製品の提案書」Project のナレッジ候補です。入れるか外すかを選んでください（目安はノート作成者が作成）。</p>
+  <div class="shelf" id="shelf-demo"></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects">Retrieval augmented generation (RAG) for projects</a>（分かりやすいファイル名・関係する資料をまとめる） ・ <a href="https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work">How do usage and length limits work?</a>（使っていないファイルを削除する）。「旧版を消す」「名前に版」は一般的な運用の知識</p>
+
+  <h2 id="fresh"><span class="num">05</span>最新・関連性が高い・ノイズがない状態に保つ</h2>
+  <div class="table-wrap"><table>
+    <tr><th>保つもの</th><th>やること</th></tr>
+    <tr><td><strong>最新</strong></td><td>よく変わる文書はコネクタ（Drive）で同期。アップロードした資料は、元が変わったら<strong>古い版を削除してから</strong>新しい版を入れる。誰がいつ見直すかを決める</td></tr>
+    <tr><td><strong>関連性</strong></td><td>終わった案件・使わなくなった資料を片づける。チャットで決まったことで次回も使うものは、決定事項のメモとしてナレッジに足す</td></tr>
+    <tr><td><strong>ノイズなし</strong></td><td>重複と旧版を残さない。使わないコネクタは会話でオフにするか切断する。コネクタが多いときはツールの読み込み方（Tool access）を見直す</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ コネクタの数が多いとき</span>
+    <p>コネクタは1つずつ会話の容量を使います。会話ごとの「Tool access」で、<strong>Auto</strong>（既定。作業に合わせて Claude が読み込む）・<strong>Always available</strong>（いつも全部読み込む）・<strong>On demand</strong>（必要になってから探して読み込む）を選べます。少数をいつも使うなら Always available、多いなら Auto や On demand が向きます。</p>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「新しい価格表を追加したのに、まだ古い価格で見積もりを書く」。<strong>古い版を消さずに足した</strong>ため、両方がナレッジに残っています。差し替えは「削除してから追加」。この症状の診断は<a href="04-lifecycle.html">ライフサイクルと劣化</a>で扱います。</p>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/13730515-manage-claude-s-tool-access">Manage Claude's tool access</a> ・ <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors">Use Google Workspace connectors</a> ・ <a href="https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects">How can I create and manage projects?</a>（2026-11-18 確認）</p>
+
+  <nav class="pager">
+    <a href="01-project-config.html"><small>← 前へ</small>Project の設定</a>
+    <a class="next" href="03-persistent-instructions.html"><small>次へ →</small>永続的な指示の設計</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+(() => {
+  const ans = {}, out = document.getElementById('pick-out');
+  document.querySelectorAll('#pick-demo .yn').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    ans[g.dataset.k] = +b.dataset.v;
+    if (Object.keys(ans).length < 3) { out.textContent = 'あと ' + (3 - Object.keys(ans).length) + ' 問に答えてください。'; return; }
+    if (!ans.chg) out.innerHTML = '<b>📤 アップロード</b>：あまり変わらない資料は、コピーを置けば十分です。現行の版だけを置き、改訂されたら古い版を削除してから差し替えます。';
+    else if (ans.drv && !ans.shr) out.innerHTML = '<b>🔗 Drive からナレッジに追加</b>：非公開の Project なら、Drive から追加した Google ドキュメントは常に最新版に同期されます。';
+    else if (ans.drv && ans.shr) out.innerHTML = '<b>⚠ 共有の Project では Drive からナレッジに追加できません</b>：チャットごとに Drive のコネクタで最新の文書を参照する、更新のたびに担当者がアップロードを差し替える、などで対応します。どちらの場合も、メンバーが元の文書にアクセスできるかを確認します。';
+    else out.innerHTML = '<b>📤 アップロード＋差し替えの担当を決める</b>：コネクタでつなげない資料なら、更新のたびに誰が差し替えるかを決めておきます。元の置き場所を Drive などに移せるなら、コネクタで同期する方法も検討します。';
+  })));
+
+  const files = [
+    { n: '製品仕様書_v3.2（現行）.pdf', a: 1, w: 'この Project の目的に使う、現行の資料です。' },
+    { n: '製品仕様書_v2.0（旧版）.pdf', a: 0, w: '旧版が残ると、古い仕様を根拠にした回答が出ます。削除します。' },
+    { n: '提案書の良い例_2026年度.docx', a: 1, w: '形式や表現の手本として役に立ちます（手順として使うなら Skill に入れる方法もあります）。' },
+    { n: '社内忘年会の案内.docx', a: 0, w: '目的に関係のない資料はノイズです。' },
+    { n: 'B社向け見積もり（別案件）.xlsx', a: 0, w: '別の案件の資料は、作業の流れを混ぜる原因になります。B社の Project に置きます。' },
+  ];
+  const root = document.getElementById('shelf-demo');
+  files.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'file';
+    d.innerHTML = `<code>${f.n}</code><div class="btns"><button data-v="1">入れる</button><button data-v="0">外す</button></div><div class="why"></div>`;
+    d.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      d.querySelectorAll('button').forEach(x => x.classList.remove('ok', 'ng'));
+      const good = +b.dataset.v === f.a;
+      b.classList.add(good ? 'ok' : 'ng');
+      if (!good) d.querySelector(`button[data-v="${f.a}"]`).classList.add('ok');
+      d.classList.add('done');
+      d.querySelector('.why').textContent = (good ? '✓ ' : '✕ ') + f.w;
+    }));
+    root.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

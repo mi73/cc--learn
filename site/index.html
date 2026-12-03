@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Certified 学習ノート</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 28px 96px; }
+  .masthead { text-align: center; padding: 30px 0 10px; }
+  .masthead h1 { font-size: 34px; margin: 6px 0 8px; }
+  .masthead p { color: var(--ink-2); margin: 0; }
+
+  .notice { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; background: var(--amber-soft); border-radius: 16px; padding: 18px 22px; margin: 28px 0; }
+  .notice .icon { font-size: 30px; }
+  .notice h3 { margin: 0 0 4px; color: var(--amber); font-size: 16px; }
+  .timeline { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .timeline div { background: var(--surface); border-radius: 10px; padding: 8px 14px; font-size: 13.5px; }
+  .timeline b { display: block; font-variant-numeric: tabular-nums; color: var(--amber); }
+
+  .exams { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+  .exam { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+  .exam .code { font-family: var(--mono); font-weight: 800; font-size: 19px; color: var(--c); }
+  .exam h3 { margin: 0; font-size: 15px; }
+  .exam .meta { font-size: 13px; color: var(--ink-2); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+  .exam .meta dt { color: var(--ink-3); } .exam .meta dd { margin: 0; text-align: right; font-weight: 600; }
+  .exam .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
+  .exam a.guide { font-size: 13px; }
+  .exam a.go { font-weight: 700; font-size: 14px; text-decoration: none; color: var(--c); }
+  .exam a.new-go { color: #d6336c; }
+  .compare-cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface); border: 1px dashed var(--accent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; text-decoration: none; color: var(--ink); }
+  .compare-cta:hover { background: var(--accent-soft); color: var(--ink); }
+  .compare-cta b { font-size: 16px; }
+  @media (max-width: 900px) { .exams { grid-template-columns: 1fr 1fr; } }
+  .tag-pro { display:inline-block; background:#0f766e; color:#fff; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; margin-right:4px; }
+  @media (max-width: 520px) { .exams { grid-template-columns: 1fr; } }
+
+  .common { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+  .common div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .common b { display: block; font-size: 18px; color: var(--accent); }
+
+  .notes { display: grid; gap: 10px; margin: 14px 0; }
+  .note-row { display: grid; grid-template-columns: 90px 1fr 140px; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; text-decoration: none; color: var(--ink); }
+  a.note-row:hover { border-color: var(--accent); color: var(--ink); }
+  .note-row .d { font-weight: 800; font-size: 13px; color: var(--accent); }
+  .note-row .t b { display: block; font-size: 16px; }
+  .note-row .t span { font-size: 13px; color: var(--ink-2); }
+  .note-row .w { display: flex; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .note-row .w .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .note-row .w .bar i { display: block; height: 100%; background: var(--accent); }
+  .note-row.soon { opacity: .55; }
+  @media (max-width: 640px) { .note-row { grid-template-columns: 1fr; gap: 4px; } }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .col-card { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #0f766e; border-radius: 14px; padding: 12px 16px; text-decoration: none; color: var(--ink); }
+  a.col-card:hover { border-color: #0f766e; color: var(--ink); }
+  .col-card b { font-size: 15.5px; }
+  .col-card .s { font-size: 13px; color: var(--ink-2); }
+  .col-card .at { font-size: 12px; color: var(--ink-3); margin-top: auto; }
+  .col-card .ex { display: flex; flex-wrap: wrap; gap: 4px; }
+  .col-card .ex span { font: 700 11px/1.6 var(--mono); padding: 0 6px; border-radius: 99px; border: 1px solid currentColor; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs">ホーム</nav>
+</header>
+<main>
+  <section class="masthead">
+    <div class="eyebrow">STUDY NOTES</div>
+    <h1>Claude Certified 学習ノート</h1>
+    <p>公式の試験ガイドと公式ドキュメントをもとに作った、5試験の学習ノートと確認問題。</p>
+    <p class="muted">最終更新 2026-11-18（改定後の試験＝2026-12-07〜 の版を追加）</p>
+  </section>
+
+  <div class="notice">
+    <div class="icon">📣</div>
+    <div>
+      <h3>改訂版の試験ガイドが公開されました（CCAO-F・CCDV-F・CCAR-P は 2026-12-07 から新しい試験）</h3>
+      <div><strong>12月6日までに受験</strong>する人は「改定前の版」、<strong>12月7日以降</strong>の人は「新試験版」で準備してください。3試験とも 70問（採点60問）・シナリオ形式になり、分野と配点が変わります。CCAR-F は改定の対象外です。新試験版で新しく範囲に入った知識には <span class="tag-new">NEW</span> を付けています。</div>
+      <div class="timeline">
+        <div><b>2026-11-18</b>改訂版ガイドが Partner Academy で公開</div>
+        <div><b>〜2026-12-06</b>現行の試験（改定前の版）</div>
+        <div><b>2026-12-07〜</b>改定後の試験（新試験版）</div>
+      </div>
+      <p style="margin:10px 0 0"><a href="revision-2026-12.html"><b>⚖️ 新旧の徹底比較を見る →</b></a></p>
+      <p class="src" style="margin-bottom:0">出典: <a href="https://anthropic-partners.skilljar.com/page/partner-certifications">Anthropic Partner Academy</a> ・ <a href="https://www.pearsonvue.com/us/en/anthropic.html">Pearson VUE</a></p>
+    </div>
+  </div>
+
+  <h2><span class="num">EXAMS</span>対象の5試験</h2>
+  <div class="exams">
+    <div class="exam" style="--c:var(--green)">
+      <div class="code">CCAO-F</div><h3>Associate – Foundations</h3>
+      <p class="muted" style="margin:0">業務で Claude を使いこなす実務者向け。開発経験は不要</p>
+      <dl class="meta"><dt>問題数</dt><dd>60問 / 120分</dd><dt>分野</dt><dd>7</dd><dt>受験料</dt><dd>$99</dd></dl>
+      <div class="tags"><span class="pill amber">12/7 改定</span><span class="pill red">新版あり</span></div>
+      <a class="go new-go" href="ccao-f/2026-12/index.html"><span class="tag-new">新試験</span> 12/7〜 の版 →</a>
+      <a class="go" href="ccao-f/index.html" style="font-weight:600;font-size:13px">改定前（〜12/6）の版 →</a>
+      <a class="go" href="ccao-f/cheatsheet.html" style="font-weight:600;font-size:13px">📋 チートシート →</a>
+      <a class="go" href="ccao-f/2026-12/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（新試験版 60問）→</a>
+      <a class="go" href="ccao-f/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（改定前 60問）→</a>
+      <a class="guide" href="../references/exam-guides/CCAO-F_exam-guide_ja.pdf">📄 公式の試験ガイド（日本語）</a>
+    </div>
+    <div class="exam" style="--c:var(--violet)">
+      <div class="code">CCAR-F</div><h3>Architect – Foundations</h3>
+      <p class="muted" style="margin:0">Claude Code・Agent SDK・API・MCP の設定と<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>の判断。シナリオ形式</p>
+      <dl class="meta"><dt>問題数</dt><dd>60問 / 120分</dd><dt>分野</dt><dd>5</dd><dt>受験料</dt><dd>$125</dd></dl>
+      <div class="tags"><span class="pill">改定の対象外</span></div>
+      <a class="go" href="ccar-f/index.html">試験の概要と分野ノート →</a>
+      <a class="go" href="ccar-f/cheatsheet.html" style="font-weight:600;font-size:13px">📋 チートシート →</a>
+      <a class="go" href="ccar-f/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験 60問・120分 →</a>
+      <a class="guide" href="../references/exam-guides/CCAR-F_exam-guide_ja.pdf">📄 公式の試験ガイド（日本語）</a>
+    </div>
+    <div class="exam" style="--c:var(--accent)">
+      <div class="code">CCAR-P</div><h3>Architect – Professional</h3>
+      <p class="muted" style="margin:0">設計・統合・評価・ガバナンス・<span class="term" tabindex="0" data-tip="その取り組みに関わり、影響を受ける人や部署（経営、法務、利用者、運用チームなど）">ステークホルダー</span>対応まで、上流の判断</p>
+      <dl class="meta"><dt>問題数</dt><dd>63問 / 120分</dd><dt>分野</dt><dd>7</dd><dt>受験料</dt><dd>$175</dd></dl>
+      <div class="tags"><span class="pill amber">12/7 改定</span><span class="pill red">新版あり</span></div>
+      <a class="go new-go" href="ccar-p/2026-12/index.html"><span class="tag-new">新試験</span> 12/7〜 の版 →</a>
+      <a class="go" href="ccar-p/index.html" style="font-weight:600;font-size:13px">改定前（〜12/6）の版 →</a>
+      <a class="go" href="ccar-p/cheatsheet.html" style="font-weight:600;font-size:13px">📋 チートシート →</a>
+      <a class="go" href="ccar-p/2026-12/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（新試験版 60問）→</a>
+      <a class="go" href="ccar-p/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（改定前 63問）→</a>
+      <a class="guide" href="../references/exam-guides/CCAR-P_exam-guide_ja.pdf">📄 公式の試験ガイド（日本語）</a>
+    </div>
+    <div class="exam" style="--c:var(--blue)">
+      <div class="code">CCDV-F</div><h3>Developer – Foundations</h3>
+      <p class="muted" style="margin:0">API・ストリーミング・ツール/MCP・Eval・セキュリティ。作って運用する開発者向け</p>
+      <dl class="meta"><dt>問題数</dt><dd>53問 / 120分</dd><dt>分野</dt><dd>8</dd><dt>受験料</dt><dd>$125</dd></dl>
+      <div class="tags"><span class="pill amber">12/7 改定</span><span class="pill red">新版あり</span></div>
+      <a class="go new-go" href="ccdv-f/2026-12/index.html"><span class="tag-new">新試験</span> 12/7〜 の版 →</a>
+      <a class="go" href="ccdv-f/index.html" style="font-weight:600;font-size:13px">改定前（〜12/6）の版 →</a>
+      <a class="go" href="ccdv-f/cheatsheet.html" style="font-weight:600;font-size:13px">📋 チートシート →</a>
+      <a class="go" href="ccdv-f/2026-12/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（新試験版 60問）→</a>
+      <a class="go" href="ccdv-f/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験（改定前 53問）→</a>
+      <a class="guide" href="../references/exam-guides/CCDV-F_exam-guide_ja.pdf">📄 公式の試験ガイド（日本語）</a>
+    </div>
+    <div class="exam" style="--c:#0f766e">
+      <div class="code">CCDV-P</div><h3>Developer – Professional</h3>
+      <p class="muted" style="margin:0">本番の Claude システムを運用する。信頼性・<span class="term" tabindex="0" data-tip="ログ・メトリクス・トレースから、システムの中で何が起きているかを外から分かるようにすること（可観測性）">オブザーバビリティ</span>・障害対応・評価・エージェントフリート</p>
+      <dl class="meta"><dt>問題数</dt><dd>70問 / 120分</dd><dt>分野</dt><dd>8</dd><dt>受験料</dt><dd>$175</dd></dl>
+      <div class="tags"><span class="pill">2026-11 新設</span></div>
+      <a class="go" href="ccdv-p/index.html">試験の概要と分野ノート →</a>
+      <a class="go" href="ccdv-p/cheatsheet.html" style="font-weight:600;font-size:13px">📋 チートシート →</a>
+      <a class="go" href="ccdv-p/mock-exam.html" style="font-weight:600;font-size:13px">📝 模擬試験 60問・120分 →</a>
+      <a class="guide" href="../references/exam-guides/CCDV-P_exam-guide_v1.0-2026-11_ja.pdf">📄 公式の試験ガイド（日本語）</a>
+    </div>
+  </div>
+
+  <a class="compare-cta" href="revision-2026-12.html" style="border-color:#d6336c"><span><b>🆕 新旧の試験の徹底比較（2026-12-07 改定）</b><br><span class="muted">分野・配点・スキルの対応表、増えた範囲と消えた範囲、どちらの版で準備するか</span></span><span>比較を見る →</span></a>
+  <a class="compare-cta" href="compare.html"><span><b>⚖️ 5資格の比較</b><br><span class="muted">対象者・範囲・テーマごとの重み・おすすめの受験順</span></span><span>比較を見る →</span></a>
+  <a class="compare-cta" href="glossary.html"><span><b>📖 用語集</b><br><span class="muted">ノートで点線の下線を付けた業界の用語と公式の略語 92語（運用・SRE、性能、評価・統計、セキュリティ、規制など）</span></span><span>用語集を見る →</span></a>
+
+  <h3>全試験に共通するルール</h3>
+  <div class="common">
+    <div><b>720 / 1,000</b>合格点（スケールスコア）</div>
+    <div><b>択一・複数選択</b>選ぶ数は問題ごとに明記</div>
+    <div><b>前提条件なし</b>必修のコースもない</div>
+    <div><b>有効期間 12か月</b>期限内なら無料のアセスメントで更新</div>
+    <div><b>再受験</b>待機は14日 → 30日 → 90日。12か月で4回まで</div>
+  </div>
+  <p class="src">出典: 各試験の<a href="../references/exam-guides/CCDV-F_exam-guide_ja.pdf">公式試験ガイド v1.0</a></p>
+
+  <h2 id="columns"><span class="num">COLUMNS</span>前提の用語のコラム</h2>
+  <p>どの試験でも説明なしに使われる用語を、図つきでまとめたコラムです。それぞれ一番関係の深いページに置き、ほかの試験の関係するページからもリンクしています。<span class="pill">一般知識</span> の印がある部分は、Claude 固有ではない一般的な知識です。</p>
+  <div class="cols">
+    <a class="col-card" href="ccao-f/2026-12/domain3/02-model-effort.html#what-token"><b>トークンとコンテキストウィンドウ</b><span class="s">入力・出力・思考のトークン、日本語の目安、max_tokens、context rot、料金との関係</span><span class="at">置き場所: CCAO-F 新試験 3-2 モデルとエフォートの選択</span><span class="ex"><span style="color:var(--green)">CCAO-F</span><span style="color:var(--blue)">CCDV-F</span></span></a>
+    <a class="col-card" href="ccdv-p/domain1/02-durable.html#what-stateless"><b>ステートレスと状態の置き場所</b><span class="s">API に毎回履歴を送る理由、MCP 2026-07-28 版のステートレス化、セッション・メモリ・チェックポイント、Managed Agents と ZDR</span><span class="at">置き場所: CCDV-P 1-2 耐久性のある実行と状態管理</span><span class="ex"><span style="color:#0f766e">CCDV-P</span><span style="color:var(--blue)">CCDV-F</span></span></a>
+    <a class="col-card" href="ccdv-f/2026-12/domain7/03-keys.html#what-auth"><b>認証の基本</b><span class="s">API キー・OAuth・WIF・サービスアカウント。静的なキーと短命なトークン、WIF の流れ、MCP の OAuth 2.1</span><span class="at">置き場所: CCDV-F 新試験 7-3 API キーと認証情報の取り扱い</span><span class="ex"><span style="color:var(--blue)">CCDV-F</span><span style="color:#0f766e">CCDV-P</span><span style="color:var(--accent)">CCAR-P</span></span></a>
+    <a class="col-card" href="ccao-f/2026-12/domain5/02-connectors-knowledge.html#what-rag"><b>埋め込みと RAG の仕組み</b><span class="s">文章をベクトルにして近いものを探す流れ、チャンク、全部入れる方式との違い、Voyage AI</span><span class="at">置き場所: CCAO-F 新試験 5-2 コネクタとナレッジの管理</span><span class="ex"><span style="color:var(--green)">CCAO-F</span><span style="color:var(--blue)">CCDV-F</span><span style="color:#0f766e">CCDV-P</span><span style="color:var(--accent)">CCAR-P</span></span></a>
+    <a class="col-card" href="ccar-p/2026-12/domain3/07-reliability.html#what-idem"><b>冪等性</b><span class="s">二重の支払いが起きる流れ、冪等性キー、指数バックオフとゆらぎ、実行前の状態の確認</span><span class="at">置き場所: CCAR-P 新試験 3-7 本番の信頼性制御</span><span class="ex"><span style="color:var(--accent)">CCAR-P</span><span style="color:#0f766e">CCDV-P</span></span></a>
+    <a class="col-card" href="ccdv-p/domain3/01-telemetry.html#what-span"><b>スパンとは</b><span class="s">トレースとスパン、ウォーターフォールの読み方、メトリクス・ログとの違い、traceparent</span><span class="at">置き場所: CCDV-P 3-1 テレメトリと計装</span><span class="ex"><span style="color:#0f766e">CCDV-P</span><span style="color:var(--blue)">CCDV-F</span></span></a>
+    <a class="col-card" href="ccdv-p/domain6/02-latency.html#what-latency"><b>レイテンシの指標</b><span class="s">TTFT・全体の時間・出力の速さ、p50/p95/p99 を分布の図で、裾を目標にする理由</span><span class="at">置き場所: CCDV-P 6-2 レイテンシエンジニアリング</span><span class="ex"><span style="color:#0f766e">CCDV-P</span><span style="color:var(--accent)">CCAR-P</span></span></a>
+    <a class="col-card" href="ccdv-p/domain5/01-eval-system.html#what-evalnum"><b>評価の数字の読み方</b><span class="s">一致率と κ、信頼区間と件数、ペアの差、差の区間の読み方</span><span class="at">置き場所: CCDV-P 5-1 評価システムの設計</span><span class="ex"><span style="color:#0f766e">CCDV-P</span><span style="color:var(--blue)">CCDV-F</span><span style="color:var(--accent)">CCAR-P</span></span></a>
+    <a class="col-card" href="ccar-p/2026-12/domain5/05-compliance.html#what-regs"><b>データ保持・規制の略語</b><span class="s">ZDR・HIPAA/BAA・GDPR・FedRAMP・FERPA と K-12、略語から管理策への対応</span><span class="at">置き場所: CCAR-P 新試験 5-5 コンプライアンス義務の管理策</span><span class="ex"><span style="color:var(--accent)">CCAR-P</span><span style="color:var(--green)">CCAO-F</span><span style="color:#0f766e">CCDV-P</span></span></a>
+  </div>
+  <p class="muted">ラベルは、そのコラムが前提になっている試験です（コラムへのリンクがあるページの試験）。</p>
+
+  <h2><span class="num">NOTES</span>分野ごとの学習ノート</h2>
+  <p>各分野に、要点・図解・「試験で問われる判断」・オリジナルの確認問題があります。</p>
+  <h3 style="margin-top:28px"><span class="tag-new">新試験</span> 2026-12-07〜 の版</h3>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--green)">CCAO-F</span> 新試験の分野（6分野）</summary><div class="notes">
+    <a class="note-row" href="ccao-f/2026-12/domain1/index.html"><span class="d" style="color:var(--green)">分野1</span><span class="t"><b>タスク定義とプロンプト作成</b></span><span class="w"><span class="bar"><i style="width:75%;background:var(--green)"></i></span>15%</span></a>
+    <a class="note-row" href="ccao-f/2026-12/domain2/index.html"><span class="d" style="color:var(--green)">分野2</span><span class="t"><b>出力の評価と品質管理</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--green)"></i></span>20%</span></a>
+    <a class="note-row" href="ccao-f/2026-12/domain3/index.html"><span class="d" style="color:var(--green)">分野3</span><span class="t"><b>機能、モデル、コンテキストの選択</b></span><span class="w"><span class="bar"><i style="width:75%;background:var(--green)"></i></span>15%</span></a>
+    <a class="note-row" href="ccao-f/2026-12/domain4/index.html"><span class="d" style="color:var(--green)">分野4</span><span class="t"><b>ワークフローの設計と統合</b></span><span class="w"><span class="bar"><i style="width:90%;background:var(--green)"></i></span>18%</span></a>
+    <a class="note-row" href="ccao-f/2026-12/domain5/index.html"><span class="d" style="color:var(--green)">分野5</span><span class="t"><b>設定とナレッジ管理</b></span><span class="w"><span class="bar"><i style="width:75%;background:var(--green)"></i></span>15%</span></a>
+    <a class="note-row" href="ccao-f/2026-12/domain6/index.html"><span class="d" style="color:var(--green)">分野6</span><span class="t"><b>責任ある利用、データ保護、ガバナンス</b></span><span class="w"><span class="bar"><i style="width:85%;background:var(--green)"></i></span>17%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--accent)">CCAR-P</span> 新試験の分野（7分野）</summary><div class="notes">
+    <a class="note-row" href="ccar-p/2026-12/domain1/index.html"><span class="d" style="color:var(--accent)">分野1</span><span class="t"><b>ソリューション設計とアーキテクチャ</b></span><span class="w"><span class="bar"><i style="width:86%;background:var(--accent)"></i></span>18%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain2/index.html"><span class="d" style="color:var(--accent)">分野2</span><span class="t"><b>Claudeモデル、プロンプト作成、コンテキストエンジニアリング</b></span><span class="w"><span class="bar"><i style="width:62%;background:var(--accent)"></i></span>13%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain3/index.html"><span class="d" style="color:var(--accent)">分野3</span><span class="t"><b>統合</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--accent)"></i></span>21%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain4/index.html"><span class="d" style="color:var(--accent)">分野4</span><span class="t"><b>評価、テスト、最適化</b></span><span class="w"><span class="bar"><i style="width:81%;background:var(--accent)"></i></span>17%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain5/index.html"><span class="d" style="color:var(--accent)">分野5</span><span class="t"><b>ガバナンス、安全性、リスク管理</b></span><span class="w"><span class="bar"><i style="width:76%;background:var(--accent)"></i></span>16%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain6/index.html"><span class="d" style="color:var(--accent)">分野6</span><span class="t"><b>ステークホルダーとのコミュニケーションとライフサイクル管理</b></span><span class="w"><span class="bar"><i style="width:33%;background:var(--accent)"></i></span>7%</span></a>
+    <a class="note-row" href="ccar-p/2026-12/domain7/index.html"><span class="d" style="color:var(--accent)">分野7</span><span class="t"><b>開発者の生産性と運用支援</b></span><span class="w"><span class="bar"><i style="width:38%;background:var(--accent)"></i></span>8%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--blue)">CCDV-F</span> 新試験の分野（8分野）</summary><div class="notes">
+    <a class="note-row" href="ccdv-f/2026-12/domain1/index.html"><span class="d" style="color:var(--blue)">分野1</span><span class="t"><b>エージェントとワークフロー</b></span><span class="w"><span class="bar"><i style="width:85%;background:var(--blue)"></i></span>17%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain2/index.html"><span class="d" style="color:var(--blue)">分野2</span><span class="t"><b>アプリケーションと統合</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--blue)"></i></span>20%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain3/index.html"><span class="d" style="color:var(--blue)">分野3</span><span class="t"><b>Claude Code</b></span><span class="w"><span class="bar"><i style="width:40%;background:var(--blue)"></i></span>8%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain4/index.html"><span class="d" style="color:var(--blue)">分野4</span><span class="t"><b>評価、テスト、デバッグ</b></span><span class="w"><span class="bar"><i style="width:50%;background:var(--blue)"></i></span>10%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain5/index.html"><span class="d" style="color:var(--blue)">分野5</span><span class="t"><b>モデルの選択と最適化</b></span><span class="w"><span class="bar"><i style="width:60%;background:var(--blue)"></i></span>12%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain6/index.html"><span class="d" style="color:var(--blue)">分野6</span><span class="t"><b>プロンプトとコンテキストのエンジニアリング</b></span><span class="w"><span class="bar"><i style="width:75%;background:var(--blue)"></i></span>15%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain7/index.html"><span class="d" style="color:var(--blue)">分野7</span><span class="t"><b>セキュリティと安全性</b></span><span class="w"><span class="bar"><i style="width:40%;background:var(--blue)"></i></span>8%</span></a>
+    <a class="note-row" href="ccdv-f/2026-12/domain8/index.html"><span class="d" style="color:var(--blue)">分野8</span><span class="t"><b>ツールとMCP</b></span><span class="w"><span class="bar"><i style="width:50%;background:var(--blue)"></i></span>10%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:#0f766e">CCDV-P</span> の分野（8分野・2026-11 新設）</summary><div class="notes">
+    <a class="note-row" href="ccdv-p/domain1/index.html"><span class="d" style="color:#0f766e">分野1</span><span class="t"><b>高度なエージェントアーキテクチャとオーケストレーション</b></span><span class="w"><span class="bar"><i style="width:85%;background:#0f766e"></i></span>17%</span></a>
+    <a class="note-row" href="ccdv-p/domain2/index.html"><span class="d" style="color:#0f766e">分野2</span><span class="t"><b>本番環境の統合、信頼性、知識グラウンディング</b></span><span class="w"><span class="bar"><i style="width:100%;background:#0f766e"></i></span>20%</span></a>
+    <a class="note-row" href="ccdv-p/domain3/index.html"><span class="d" style="color:#0f766e">分野3</span><span class="t"><b>オブザーバビリティと本番環境のモニタリング</b></span><span class="w"><span class="bar"><i style="width:60%;background:#0f766e"></i></span>12%</span></a>
+    <a class="note-row" href="ccdv-p/domain4/index.html"><span class="d" style="color:#0f766e">分野4</span><span class="t"><b>高度なデバッグとインシデント対応</b></span><span class="w"><span class="bar"><i style="width:50%;background:#0f766e"></i></span>10%</span></a>
+    <a class="note-row" href="ccdv-p/domain5/index.html"><span class="d" style="color:#0f766e">分野5</span><span class="t"><b>評価エンジニアリングと品質保証</b></span><span class="w"><span class="bar"><i style="width:60%;background:#0f766e"></i></span>12%</span></a>
+    <a class="note-row" href="ccdv-p/domain6/index.html"><span class="d" style="color:#0f766e">分野6</span><span class="t"><b>大規模環境でのコストとレイテンシの最適化</b></span><span class="w"><span class="bar"><i style="width:40%;background:#0f766e"></i></span>8%</span></a>
+    <a class="note-row" href="ccdv-p/domain7/index.html"><span class="d" style="color:#0f766e">分野7</span><span class="t"><b>ランタイムガードレールと本番環境のセキュリティ</b></span><span class="w"><span class="bar"><i style="width:55%;background:#0f766e"></i></span>11%</span></a>
+    <a class="note-row" href="ccdv-p/domain8/index.html"><span class="d" style="color:#0f766e">分野8</span><span class="t"><b>ソフトウェア提供のためのエージェントフリート運用</b></span><span class="w"><span class="bar"><i style="width:50%;background:#0f766e"></i></span>10%</span></a>
+  </div></details>
+  <h3 style="margin-top:28px">改定前（〜12/6）の版 ／ CCAR-F</h3>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--green)">CCAO-F</span> 改定前の分野（7分野）</summary><div class="notes">
+    <a class="note-row" href="ccao-f/domain1/index.html"><span class="d" style="color:var(--green)">分野1</span><span class="t"><b>プロンプト作成とタスク実行</b></span><span class="w"><span class="bar"><i style="width:67%;background:var(--green)"></i></span>14%</span></a>
+    <a class="note-row" href="ccao-f/domain2/index.html"><span class="d" style="color:var(--green)">分野2</span><span class="t"><b>出力の評価と検証</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--green)"></i></span>21%</span></a>
+    <a class="note-row" href="ccao-f/domain3/index.html"><span class="d" style="color:var(--green)">分野3</span><span class="t"><b>製品とモデルの選択</b></span><span class="w"><span class="bar"><i style="width:57%;background:var(--green)"></i></span>12%</span></a>
+    <a class="note-row" href="ccao-f/domain4/index.html"><span class="d" style="color:var(--green)">分野4</span><span class="t"><b>ワークフロー統合とソリューション設計</b></span><span class="w"><span class="bar"><i style="width:76%;background:var(--green)"></i></span>16%</span></a>
+    <a class="note-row" href="ccao-f/domain5/index.html"><span class="d" style="color:var(--green)">分野5</span><span class="t"><b>設定とナレッジ管理</b></span><span class="w"><span class="bar"><i style="width:57%;background:var(--green)"></i></span>12%</span></a>
+    <a class="note-row" href="ccao-f/domain6/index.html"><span class="d" style="color:var(--green)">分野6</span><span class="t"><b>ガバナンス、リスク、責任ある利用</b></span><span class="w"><span class="bar"><i style="width:71%;background:var(--green)"></i></span>15%</span></a>
+    <a class="note-row" href="ccao-f/domain7/index.html"><span class="d" style="color:var(--green)">分野7</span><span class="t"><b>トラブルシューティングと最適化</b></span><span class="w"><span class="bar"><i style="width:48%;background:var(--green)"></i></span>10%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--violet)">CCAR-F</span> の分野（5分野）</summary><div class="notes">
+    <a class="note-row" href="ccar-f/domain1/index.html"><span class="d" style="color:var(--violet)">分野1</span><span class="t"><b>エージェントアーキテクチャとオーケストレーション</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--violet)"></i></span>27%</span></a>
+    <a class="note-row" href="ccar-f/domain2/index.html"><span class="d" style="color:var(--violet)">分野2</span><span class="t"><b>ツール設計と MCP 統合</b></span><span class="w"><span class="bar"><i style="width:67%;background:var(--violet)"></i></span>18%</span></a>
+    <a class="note-row" href="ccar-f/domain3/index.html"><span class="d" style="color:var(--violet)">分野3</span><span class="t"><b>Claude Code の設定とワークフロー</b></span><span class="w"><span class="bar"><i style="width:74%;background:var(--violet)"></i></span>20%</span></a>
+    <a class="note-row" href="ccar-f/domain4/index.html"><span class="d" style="color:var(--violet)">分野4</span><span class="t"><b>プロンプトエンジニアリングと構造化出力</b></span><span class="w"><span class="bar"><i style="width:74%;background:var(--violet)"></i></span>20%</span></a>
+    <a class="note-row" href="ccar-f/domain5/index.html"><span class="d" style="color:var(--violet)">分野5</span><span class="t"><b>コンテキスト管理と信頼性</b></span><span class="w"><span class="bar"><i style="width:56%;background:var(--violet)"></i></span>15%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--accent)">CCAR-P</span> 改定前の分野（7分野）</summary><div class="notes">
+    <a class="note-row" href="ccar-p/domain1/index.html"><span class="d" style="color:var(--accent)">分野1</span><span class="t"><b>ソリューション設計とアーキテクチャ</b></span><span class="w"><span class="bar"><i style="width:89%;background:var(--accent)"></i></span>17%</span></a>
+    <a class="note-row" href="ccar-p/domain2/index.html"><span class="d" style="color:var(--accent)">分野2</span><span class="t"><b>モデル・プロンプト・コンテキストエンジニアリング</b></span><span class="w"><span class="bar"><i style="width:68%;background:var(--accent)"></i></span>13%</span></a>
+    <a class="note-row" href="ccar-p/domain3/index.html"><span class="d" style="color:var(--accent)">分野3</span><span class="t"><b>統合</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--accent)"></i></span>19%</span></a>
+    <a class="note-row" href="ccar-p/domain4/index.html"><span class="d" style="color:var(--accent)">分野4</span><span class="t"><b>評価、テスト、最適化</b></span><span class="w"><span class="bar"><i style="width:84%;background:var(--accent)"></i></span>16%</span></a>
+    <a class="note-row" href="ccar-p/domain5/index.html"><span class="d" style="color:var(--accent)">分野5</span><span class="t"><b>ガバナンス、安全性、リスク管理</b></span><span class="w"><span class="bar"><i style="width:74%;background:var(--accent)"></i></span>14%</span></a>
+    <a class="note-row" href="ccar-p/domain6/index.html"><span class="d" style="color:var(--accent)">分野6</span><span class="t"><b>ステークホルダーとライフサイクル管理</b></span><span class="w"><span class="bar"><i style="width:74%;background:var(--accent)"></i></span>14%</span></a>
+    <a class="note-row" href="ccar-p/domain7/index.html"><span class="d" style="color:var(--accent)">分野7</span><span class="t"><b>開発者の生産性と運用支援</b></span><span class="w"><span class="bar"><i style="width:37%;background:var(--accent)"></i></span>7%</span></a>
+  </div></details>
+  <details class="fold" open><summary><span style="font-family:var(--mono);color:var(--blue)">CCDV-F</span> 改定前の分野（8分野）</summary><div class="notes">
+    <a class="note-row" href="ccdv-f/domain1/index.html"><span class="d" style="color:var(--blue)">分野1</span><span class="t"><b>エージェントとワークフロー</b></span><span class="w"><span class="bar"><i style="width:44%;background:var(--blue)"></i></span>14.7%</span></a>
+    <a class="note-row" href="ccdv-f/domain2/index.html"><span class="d" style="color:var(--blue)">分野2</span><span class="t"><b>アプリケーションと統合</b></span><span class="w"><span class="bar"><i style="width:100%;background:var(--blue)"></i></span>33.1%</span></a>
+    <a class="note-row" href="ccdv-f/domain3/index.html"><span class="d" style="color:var(--blue)">分野3</span><span class="t"><b>Claude Code</b></span><span class="w"><span class="bar"><i style="width:9%;background:var(--blue)"></i></span>3.1%</span></a>
+    <a class="note-row" href="ccdv-f/domain4/index.html"><span class="d" style="color:var(--blue)">分野4</span><span class="t"><b>評価、テスト、デバッグ</b></span><span class="w"><span class="bar"><i style="width:8%;background:var(--blue)"></i></span>2.6%</span></a>
+    <a class="note-row" href="ccdv-f/domain5/index.html"><span class="d" style="color:var(--blue)">分野5</span><span class="t"><b>モデルの選択と最適化</b></span><span class="w"><span class="bar"><i style="width:51%;background:var(--blue)"></i></span>16.8%</span></a>
+    <a class="note-row" href="ccdv-f/domain6/index.html"><span class="d" style="color:var(--blue)">分野6</span><span class="t"><b>プロンプトとコンテキストのエンジニアリング</b></span><span class="w"><span class="bar"><i style="width:33%;background:var(--blue)"></i></span>11%</span></a>
+    <a class="note-row" href="ccdv-f/domain7/index.html"><span class="d" style="color:var(--blue)">分野7</span><span class="t"><b>セキュリティと安全性</b></span><span class="w"><span class="bar"><i style="width:24%;background:var(--blue)"></i></span>8.1%</span></a>
+    <a class="note-row" href="ccdv-f/domain8/index.html"><span class="d" style="color:var(--blue)">分野8</span><span class="t"><b>ツールと MCP</b></span><span class="w"><span class="bar"><i style="width:32%;background:var(--blue)"></i></span>10.6%</span></a>
+  </div></details>
+</main>
+</body>
+</html>

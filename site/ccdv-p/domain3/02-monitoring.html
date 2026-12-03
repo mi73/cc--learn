@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モニタリングとアラート | CCDV-P 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .sig4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .sig4 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; }
+  .sig4 b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  @media (max-width: 860px) { .sig4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .sig4 { grid-template-columns: 1fr; } }
+
+  .calc { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .calc .in { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .calc label { font-size: 13px; color: var(--ink-2); display: block; }
+  .calc input[type=range] { width: 100%; }
+  .calc .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .calc .res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .calc .res div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+  .calc .res b { display: block; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .calc .verdict { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  @media (max-width: 700px) { .calc .in, .calc .res { grid-template-columns: 1fr; } }
+
+  .alab { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .alab .rule { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; margin: 8px 0 10px; line-height: 1.7; }
+  .alab .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .alab .opts button { font: inherit; font-size: 13.5px; padding: 7px 13px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .alab .opts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .alab .opts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .alab .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .alab .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+  .alab .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+
+  .dash { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .dash > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+  .dash > div b { display: block; font-size: 13.5px; color: var(--teal); margin-bottom: 2px; }
+  .dash .wide { grid-column: span 3; background: var(--teal-soft); border-color: transparent; }
+  @media (max-width: 760px) { .dash { grid-template-columns: 1fr; } .dash .wide { grid-column: auto; } }
+
+  .driftflow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; align-items: stretch; }
+  .driftflow > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+  .driftflow b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  @media (max-width: 860px) { .driftflow { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .driftflow { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+  /* 長いコード名で横にはみ出さないように */
+  .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+  .grid > *, .card { min-width: 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野3</a> / モニタリングとアラート</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-telemetry.html">テレメトリと計装</a>
+  <a class="active" href="02-monitoring.html">モニタリングとアラート</a>
+  <div class="toc">
+    <a href="#signals">LLM サービスの4種類のシグナル</a>
+    <a href="#sli">SLI と SLO</a>
+    <a href="#budget">エラーバジェットとバーンレート</a>
+    <a href="#alerts">アラートの設計</a>
+    <a href="#alab">アラートを判定する練習</a>
+    <a href="#dash">ダッシュボード</a>
+    <a href="#drift">品質のドリフトとモデル更新</a>
+    <a href="#anomaly">異常な使用状況</a>
+  </div>
+  <a href="03-trace-analysis.html">大規模なトレース分析</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 3-2 ・ 分野3（12%）</div>
+  <h1>本番環境のモニタリングとアラート</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>LLM を利用したサービスの本番環境のシグナルを分析し、サービスレベル指標（SLI）と SLO を定義し、アラートとダッシュボード（トークンとコストの<span class="term" tabindex="0" data-tip="動いているシステムから集める計測データ（ログ・メトリクス・トレースなど）">テレメトリ</span>を含む）を設計し、品質の<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>、動作の<span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>、異常な使用状況を検出する。モデル更新後のドリフトも含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Production Monitoring and Alerting ／ エラーの種類と再試行の基礎は <a href="../../ccdv-f/2026-12/domain2/04-resilience.html#errors">CCDV-F 2-4</a>、オフライン評価は <a href="../../ccdv-f/2026-12/domain4/01-eval.html">CCDV-F 4-1</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「サーバーが動いている」だけでなく、<strong>品質</strong>（正しく答えたか）と<strong>完了</strong>（拒否・途中切れでないか）を SLI にする。</li>
+      <li>原因ではなく<strong>利用者が感じる症状</strong>でページし、<span class="term" tabindex="0" data-tip="SLO が許す失敗の量（例: 99.5% の SLO なら 0.5%）。使い切りそうなら新しい変更を控える">エラーバジェット</span>の<strong>減り方の速さ</strong>でアラートの強さを決める。</li>
+      <li>モデルの更新・プロンプトの変更・データの更新の後の<strong>ドリフト</strong>を、変更前後やモデルごとの比較で見つける。</li>
+      <li>コストや使用量の<strong>異常</strong>（スパイク、漏れたキー）を、<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>・キー・機能ごとの内訳で捉える。</li>
+    </ul>
+  </div>
+  <div class="callout tip" id="term-page">
+    <span class="label">用語: 「ページする」とは <span class="pill">一般知識</span></span>
+    <p><strong>ページ（page）</strong>は運用の用語で、アラートで<strong>当番の担当者をその場で呼び出す</strong>ことです。電話やスマートフォンのプッシュ通知などで、夜中でも鳴らします。昔のポケベル（pager）が語源で、Web の「ページ」とは関係ありません。このノートの「症状でページする」は、利用者に影響が出ている症状を条件にして担当者を呼び出す、という意味です。</p>
+    <p style="margin-bottom:0">対になるのは<strong>チケット</strong>（営業時間内に対応する課題として起票する）と、<strong>ダッシュボードの表示</strong>（調べるときに見るだけで、誰にも通知しない）です。アラートの強さは、この3段階で使い分けます。</p>
+    <p class="src" style="margin-bottom:0">出典: Google <span class="term" tabindex="0" data-tip="SRE（Site Reliability Engineering）: ソフトウェアの手法で運用と信頼性を扱う考え方。Google が広めた">SRE</span> Book「Monitoring Distributed Systems」の Symptoms Versus Causes（<a href="https://sre.google/sre-book/monitoring-distributed-systems/">sre.google</a>、確認日 2026-12-03）</p>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ <span class="pill">一般知識</span> と書いた部分は SRE の一般的な考え方で、Anthropic の公式ドキュメントの内容ではありません。</p>
+
+  <h2 id="signals"><span class="num">01</span>LLM サービスの4種類のシグナル</h2>
+  <p>普通の Web サービスの「エラー率・<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>・トラフィック」に、LLM では<strong>品質</strong>と<strong>コスト</strong>が加わります。しかも LLM の失敗の多くは <strong>HTTP 200</strong> で返ります。</p>
+  <div class="sig4">
+    <div style="border-top:4px solid var(--red)"><b>① 可用性とエラー</b>HTTP のエラー（<code>error.type</code>、<code>http.response.status_code</code>）、リトライの使い切り（<code>api_retries_exhausted</code>）。<br><strong>200 なのに失敗</strong>: <code>stop_reason</code> が <code>refusal</code>・<code>max_tokens</code>、ツールの <code>error.type = tool_error</code></div>
+    <div style="border-top:4px solid var(--blue)"><b>② レイテンシ</b>最初のトークンまで（ストリーミングの <code>gen_ai.response.time_to_first_chunk</code>）と全体の時間（スパンの長さ、<code>duration_ms</code>）を<strong>分けて</strong>見る。エージェントはターン数・ツールの待ち時間も</div>
+    <div style="border-top:4px solid var(--green)"><b>③ 品質</b>サンプルした本番のトラフィックへのオンライン評価の合格率、根拠の有無、利用者のフィードバック、エスカレーション率。<strong>自前で作るシグナル</strong>で、テレメトリには自動では出ない</div>
+    <div style="border-top:4px solid var(--amber)"><b>④ コストと使用量</b>トークン（入力・出力・キャッシュの読み書き）、<code>list_cost</code>、<code>claude_code.cost.usage</code>、キャッシュの読み取りの割合、テナント・キー・機能ごとの内訳</div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 5xx の監視だけで「安定している」と判断する</span>
+    <p>公式の Refusals and fallback は、拒否は HTTP 200 なので<strong>エラー率や 5xx の監視では決して見えない</strong>と注意しています。拒否ごとに1つ、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>が応答したごとに1つイベントを出し、<strong>2つの数の差</strong>でアラートすることを勧めています。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">Span reference</a>（<code>error.type</code>、<code>anthropic.message.stop_reason</code>、<code>gen_ai.response.time_to_first_chunk</code>）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Common pitfalls: Instrument refusals as their own signal）・ <a href="https://code.claude.com/docs/en/monitoring-usage">Claude Code Monitoring</a>（2026-11-18 確認）</p>
+
+  <h2 id="sli"><span class="num">02</span>SLI と SLO <span class="pill">一般知識</span></h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../domain6/02-latency.html#what-latency">コラム「レイテンシの指標」</a>（CCDV-P 6-2）を読むと分かりやすくなります。</p>
+  <ul>
+    <li><strong>SLI</strong>（サービスレベル指標）: 良いイベントの数 ÷ 全体のイベントの数。例: 「拒否・途中切れ・エラーなく完了した依頼の割合」。</li>
+    <li><strong>SLO</strong>（サービスレベル目標）: SLI の目標と期間。例: 「28日間で 99.5%」。</li>
+    <li><strong>エラーバジェット</strong>: 1 − SLO。99.5% なら、期間中に 0.5% までは失敗してよい。使い切りそうなら変更を止めて信頼性に投資する、という運用の合意に使う。</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <tr><th>SLI（例）</th><th>良いイベントの定義</th><th>Claude のどのテレメトリで測るか</th></tr>
+    <tr><td>完了率</td><td>HTTP 成功 かつ <code>stop_reason</code> が <code>end_turn</code>（または想定どおりの <code>tool_use</code>）</td><td>API のスパンの <code>http.response.status_code</code>・<code>anthropic.message.stop_reason</code>。Managed Agents はターンの <code>anthropic.session.turn.stop_reason</code> と <code>session.error</code></td></tr>
+    <tr><td>応答の速さ</td><td>最初のトークンまで 2 秒以内（チャット）／ 完了まで N 秒以内（バッチ的な処理）</td><td><code>gen_ai.response.time_to_first_chunk</code>、スパンの長さ</td></tr>
+    <tr><td>タスクの成功率（エージェント）</td><td>上限（ターン・予算）に当たらず、目的を果たして終わった</td><td>Agent SDK の結果の <code>subtype</code>（<code>error_max_turns</code> などでない）、オンライン評価</td></tr>
+    <tr><td>回答の品質</td><td>サンプルした回答が評価に合格（根拠あり・規程どおり）</td><td>Full content のスパンやログから抜き出して採点（評価の設計は分野5）</td></tr>
+    <tr><td>拒否率（正当な利用での）</td><td>拒否されなかった、またはフォールバックで応答できた</td><td>拒否のイベントとフォールバック応答のイベント、<code>claude_code.api_refusal</code> の <code>server_fallback_hop</code></td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ コツ: 用途ごとに SLO を分ける</span>
+    <p>チャットは最初のトークンまでの時間、夜間のバッチは完了率と1件あたりのコスト、のように<strong>利用者が気にするもの</strong>が違います。1つの全体の平均にまとめると、小さなテナントや一部の機能の劣化が埋もれます（<a href="03-trace-analysis.html">3-3 コホート分析</a>）。</p>
+  </div>
+
+  <h2 id="budget"><span class="num">03</span>エラーバジェットとバーンレート <span class="pill">一般知識</span></h2>
+  <p><strong>バーンレート</strong>は「エラーバジェットを、SLO の期間ちょうどで使い切る速さ」を 1 とした倍率です。バーンレート = 観測した失敗率 ÷（1 − SLO）。たとえば 28日の SLO でバーンレート 14 なら、2日で予算が尽きます。</p>
+  <div class="calc" id="burn-demo">
+    <div class="in">
+      <div><label>SLO（完了率） <span class="v" id="b-slo-v"></span></label><input type="range" id="b-slo" min="0" max="5" step="1" value="2"></div>
+      <div><label>SLO の期間 <span class="v" id="b-win-v"></span></label><input type="range" id="b-win" min="7" max="30" step="1" value="28"></div>
+      <div><label>直近1時間の失敗率 <span class="v" id="b-err-v"></span></label><input type="range" id="b-err" min="0" max="60" step="1" value="12"></div>
+    </div>
+    <div class="res">
+      <div>バーンレート<b id="b-rate"></b></div>
+      <div>この速さが続くと予算が尽きるまで<b id="b-left"></b></div>
+      <div>1時間で消費する予算<b id="b-hour"></b></div>
+    </div>
+    <div class="verdict" id="b-verdict"></div>
+  </div>
+  <ul>
+    <li>よく知られた目安（Google の SRE Workbook）: <strong>1時間で予算の 2%</strong>（バーンレート 14.4）や <strong>6時間で 5%</strong>（同 6）を消費したら呼び出し（ページ）、<strong>3日で 10%</strong>（同 1）ならチケット。長い窓と短い窓の<strong>両方</strong>が超えたときだけ鳴らすと、誤報と回復後の鳴りっぱなしを減らせる（マルチウィンドウ）。</li>
+    <li>LLM では、品質の SLI は<strong>サンプル数が少ない</strong>ことが多い。1時間に 20 件しか採点しないなら、1件の不合格で 5% 動く。窓を長めにする、最小件数を条件にする。</li>
+  </ul>
+  <p class="src">出典: 一般知識（Google SRE Book / SRE Workbook の SLO とアラートの章）。数値は一般的な目安で、Anthropic の推奨値ではありません。</p>
+
+  <h2 id="alerts"><span class="num">04</span>アラートの設計</h2>
+  <div class="table-wrap"><table>
+    <tr><th>原則 <span class="pill">一般知識</span></th><th>Claude のシステムでの具体例</th></tr>
+    <tr><td><strong>症状</strong>でページし、原因はダッシュボードで調べる</td><td>「完了率の SLO のバーンレートが高い」でページ。「429 が増えた」「キャッシュの読み取りが減った」は原因の候補として表示</td></tr>
+    <tr><td>人が<strong>すぐ動ける</strong>ものだけページ</td><td>夜間バッチの1件あたりのコストの緩やかな上昇は、チケット</td></tr>
+    <tr><td><strong>率</strong>で見る（件数ではなく）</td><td>拒否の件数は流量で変わる。拒否率と、フォールバックで救えなかった割合で見る</td></tr>
+    <tr><td>回復を<strong>区別</strong>する</td><td>Claude Code の <code>api_error</code> はリトライを使い切った後の1回だけ。止まったのか回復したのかは、同じ <code>session.id</code> にその後の <code>api_request</code> があるかで見分ける</td></tr>
+    <tr><td>待っても直らないものは<strong>すぐ</strong>知らせる</td><td>支出の上限に達した 429 は <code>retry-after</code> がなく、再試行は失敗し続ける。レート制限の 429（<code>retry-after</code> あり）と分けて扱う</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Alerting and segmentation、Detect retry exhaustion）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（spend cap、retry-after）・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>。原則の列は一般知識。</p>
+
+  <h2 id="alab"><span class="num">05</span>🔔 アラートを判定する練習</h2>
+  <p>提案されたアラートの定義（架空）を読んで、どう扱うのが適切か選んでください。</p>
+  <div class="alab" id="alert-demo">
+    <div id="al-desc"></div>
+    <div class="rule" id="al-rule"></div>
+    <div class="opts" id="al-opts"></div>
+    <div class="fb" id="al-fb"></div>
+    <div class="nav"><span id="al-prog"></span><button id="al-next">次へ ▶</button></div>
+  </div>
+
+  <h2 id="dash"><span class="num">06</span>ダッシュボード</h2>
+  <p>上から「利用者への影響 → 原因の候補 → お金」の順に並べると、インシデント中に迷いません（このサイトの整理）。</p>
+  <div class="dash">
+    <div class="wide"><b>SLO の状況</b>完了率・品質・最初のトークンまでの時間の SLI、エラーバジェットの残り、バーンレート（用途ごと）</div>
+    <div><b>stop_reason の内訳</b><code>end_turn</code>・<code>tool_use</code>・<code>max_tokens</code>・<code>refusal</code>・<code>pause_turn</code> の割合の推移</div>
+    <div><b>拒否とフォールバック</b>拒否の数、フォールバックが応答した数、その差。<code>stop_details.category</code> 別</div>
+    <div><b>エラーの種類</b><code>rate_limit_error</code>・<code>overloaded_error</code>・<code>api_error</code>・<code>tool_error</code>、リトライの使い切り</div>
+    <div><b>レイテンシ</b>最初のトークンまで・全体の p50 / <span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>、モデル・<code>effort</code> 別</div>
+    <div><b>キャッシュ</b>読み取りの割合 = キャッシュ読み取り ÷ 入力の合計。<code>cache_miss_reason</code> の内訳（<a href="01-telemetry.html#cache">3-1</a>）</div>
+    <div><b>ツールとエージェント</b>ツールごとの失敗率・時間、1タスクあたりのターン数、コンパクションの回数</div>
+    <div><b>トークンとコスト</b>テナント・機能・モデル・<code>skill.name</code>・<code>agent.name</code> ごと。1タスクあたりのコスト</div>
+    <div><b>品質</b>オンライン評価の合格率、フィードバック、モデル（<code>gen_ai.response.model</code>）別</div>
+    <div><b>変更の印</b>プロンプト・モデル・索引・設定のデプロイ時刻を重ねて表示（ドリフトの切り分けに使う）</div>
+  </div>
+  <ul>
+    <li><strong>トークンの出どころをそろえる</strong>: API のスパンの入力はキャッシュ込み、Claude Code と Messages API の応答の <code>input_tokens</code> はキャッシュ抜き（<a href="01-telemetry.html#tokens">3-1</a>）。</li>
+    <li>Claude Code の <code>model</code> 属性は、トークン・コスト・変更行数の<span class="term" tabindex="0" data-tip="時系列で集める数値の指標（リクエスト数、エラー率、レイテンシなど）">メトリクス</span>にある。コミットをモデル別に見るときは、<code>query_source = "main"</code> に絞って <code>session.id</code> で結合する（サブエージェントや補助の呼び出しを混ぜない）。</li>
+    <li>組織全体のコストは Console の Usage / Cost ページや Usage and Cost Analytics API（1分・1時間・1日の区切り、モデル・キー・ワークスペース・エージェントなどで集計）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Interpret metrics and events data）・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a></p>
+
+  <h2 id="drift"><span class="num">07</span>品質のドリフトとモデル更新</h2>
+  <p>ドリフトは「誰も壊していないのに、少しずつ・ある日から、振る舞いが変わる」ことです。原因になりうるものを、<strong>変更の記録</strong>と突き合わせて切り分けます。</p>
+  <div class="driftflow">
+    <div><b>入力が変わった</b>新しい顧客層・季節の問い合わせ・新しい言語。トピックや長さの分布の変化で気づく</div>
+    <div><b>データが変わった</b>検索の索引の更新・文書の差し替え。検索結果が空・古い割合の変化で気づく</div>
+    <div><b>自分が変えた</b>プロンプト・ツールの定義・設定のデプロイ。変更の印と時刻で突き合わせる</div>
+    <div><b>モデルを変えた</b>新しいモデル ID への移行、ルーター・A/B・フォールバックで答えるモデルが変わった</div>
+    <div><b>同じ ID のまま変わった</b>重みは固定でも、ルーター・安全性の分類器・サンプリングなど<strong>提供の基盤</strong>の更新で、わずかに振る舞いが変わることがある（公式）</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>公式の事実</th><th>モニタリングでの使い方</th></tr>
+    <tr><td>4.6 世代以降、モデル ID は<strong>固定のスナップショット</strong>。重みや設定は変えず、更新は新しい ID で出る。4.6 より前のエイリアス（例 <code>claude-sonnet-4-5</code>）は最新の日付付きスナップショットを指す</td><td>本番ではスナップショットの ID を固定する。エイリアスを使うと、知らないうちに答えるモデルが変わりうる</td></tr>
+    <tr><td>スパンの <code>gen_ai.response.model</code> は、エイリアスやフォールバックのとき依頼したモデルと違う値になる</td><td>品質・レイテンシ・コストを <code>gen_ai.response.model</code> 別に割る。フォールバックの割合が増えると、品質の分布も動く</td></tr>
+    <tr><td>同じ ID で、以前は安定していた振る舞いが変わったら、基盤の更新が最も可能性の高い原因</td><td>自分の変更がない日の変化も、すぐに「気のせい」にしない。固定の回帰セットを定期的に流して比べる</td></tr>
+    <tr><td>モデルの引退は少なくとも 60 日前に通知。引退後のリクエストは失敗する</td><td>引退日の前に、新しいモデルで評価と<span class="term" tabindex="0" data-tip="新しい版を一部の利用者や流量だけに先に出し、問題がないと確かめてから全体に広げる出し方（カナリアリリース）">カナリア</span>を済ませる。非推奨のモデルの使用量をダッシュボードで追う</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断: モデル更新後のドリフトをどう捉えるか</span>
+    <ul>
+      <li>全面切り替えの前に、<strong>一部のトラフィック</strong>で新しいモデルを動かし、旧モデルと<strong>同じ SLI</strong>（完了率・拒否率・品質の合格率・コスト・レイテンシ）を並べて比べる。</li>
+      <li>平均だけでなく、<strong>タスクの種類・テナント別</strong>に比べる。全体は良くなっても、一部のタスクで悪化することがある。</li>
+      <li>出力の長さ、ツールを呼ぶ割合、ターン数のような<strong>振る舞いの分布</strong>の変化は、品質の採点より早く気づけるシグナルになる。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versions</a>（Model weights versus serving infrastructure）・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a> ・ <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">Span reference</a>（<code>gen_ai.response.model</code>）。比較の進め方はこのサイトの整理（一般知識）。</p>
+
+  <h2 id="anomaly"><span class="num">08</span>異常な使用状況</h2>
+  <div class="table-wrap"><table>
+    <tr><th>異常</th><th>見るもの</th><th>公式の手がかり</th></tr>
+    <tr><td>コストの急増・トークンの異常な消費</td><td>テナント・機能・モデル・キー別の内訳。1タスクあたりのトークン</td><td>Claude Code の公式が挙げる代表的なアラート: コストのスパイク、異常なトークン消費、特定のユーザーからの大量のセッション</td></tr>
+    <tr><td>漏れた API キー</td><td>キーごとの使用量</td><td>Usage and Cost Analytics API を <code>api_key_id</code> で集計（スパンのない依頼も数える）。スパンは完全な記録ではない</td></tr>
+    <tr><td>エージェントの暴走（ループ）</td><td>1セッションのターン数・ツール呼び出し数・コスト</td><td>Agent SDK の <code>max_turns</code>・<code>max_budget_usd</code>、Managed Agents の<strong>セッションの予算</strong>（自分でポーリングして止めるより予算を設定する）</td></tr>
+    <tr><td>急な流量の増加による 429</td><td><span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span>・<span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span> の上限より下でも 429</td><td>急な増加を制限する<strong>ランプ制限</strong>がある。キャッシュから読んだトークンはレート制限にもランプ制限にも数えない</td></tr>
+    <tr><td>支出の上限</td><td><code>retry-after</code> のない 429</td><td>待っても回復しない。上限を見直す</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Alerting and segmentation）・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Note）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a>（Enforce a spend limit）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Cache-aware ITPM、ramp limit、spend cap）（2026-11-18 確認）</p>
+
+  <nav class="pager">
+    <a href="01-telemetry.html"><small>← 前へ</small>テレメトリと計装</a>
+    <a class="next" href="03-trace-analysis.html"><small>次へ →</small>大規模なトレース分析</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- バーンレート計算（一般知識の式） ----
+const SLO_ORDER = [98, 99, 99.5, 99.9, 99.95, 99.99];
+function burn() {
+  const slo = SLO_ORDER[+document.getElementById('b-slo').value];
+  const win = +document.getElementById('b-win').value;
+  const err = +document.getElementById('b-err').value / 10; // %
+  const budget = 100 - slo; // %
+  const rate = err / budget;
+  document.getElementById('b-slo-v').textContent = slo + '%';
+  document.getElementById('b-win-v').textContent = win + '日';
+  document.getElementById('b-err-v').textContent = err.toFixed(1) + '%';
+  document.getElementById('b-rate').textContent = rate.toFixed(1) + ' 倍';
+  const hoursLeft = rate > 0 ? (win * 24) / rate : Infinity;
+  document.getElementById('b-left').textContent = rate > 0 ? (hoursLeft >= 48 ? (hoursLeft / 24).toFixed(1) + ' 日' : hoursLeft.toFixed(1) + ' 時間') : '尽きない';
+  document.getElementById('b-hour').textContent = rate > 0 ? (rate / (win * 24) * 100).toFixed(2) + '%' : '0%';
+  const v = document.getElementById('b-verdict');
+  if (rate >= 14.4) { v.style.background = 'var(--red-soft)'; v.innerHTML = '<b>呼び出し（ページ）の水準</b>: 1時間で予算の約 2% 以上を消費する速さです（短い窓でも続いているか確かめてから鳴らす）。'; }
+  else if (rate >= 6) { v.style.background = 'var(--amber-soft)'; v.innerHTML = '<b>6時間続けばページの水準</b>: 6時間で予算の約 5% を消費する速さです。'; }
+  else if (rate >= 1) { v.style.background = 'var(--blue-soft)'; v.innerHTML = '<b>チケットの水準</b>: 期間の終わりより前に予算を使い切る速さです。数日続くなら対応を計画します。'; }
+  else { v.style.background = 'var(--green-soft)'; v.innerHTML = '<b>予算の範囲内</b>: この速さなら期間内に予算を使い切りません。'; }
+}
+['b-slo', 'b-win', 'b-err'].forEach(id => document.getElementById(id).oninput = burn);
+burn();
+
+// ---- アラートを判定する練習（架空の例） ----
+const AOPT = ['良い（このままページ）', 'チケットにする', 'ダッシュボードの表示にとどめる', '定義を直す（このままでは見逃す・誤報が多い）'];
+const AC = [
+  { d: 'チャットの SLO（28日で完了率 99.5%）に対するアラート案。', r: 'alert: completion_slo_fast_burn\nif burn_rate(1h) > 14.4 and burn_rate(5m) > 14.4\nthen page on-call',
+    a: 0, e: '<b>良い</b>。利用者が感じる症状（完了率）で、予算の減る速さの長短2つの窓を条件にしています。短い窓があるので、回復した後に鳴り続けることも減ります。' },
+  { d: '要約機能の監視。いまある唯一のアラート。', r: 'alert: summarizer_errors\nif rate(http_status >= 500) > 1% for 10m\nthen page on-call',
+    a: 3, e: '<b>定義を直す</b>。拒否・<code>max_tokens</code> での途中切れは HTTP 200 で返るので、このアラートでは見えません。<code>stop_reason</code> を含めた完了率の SLI にします。' },
+  { d: '夜間のバッチ処理（翌朝までに終われば良い）のコストの監視。', r: 'alert: batch_cost_per_doc\nif avg_cost_per_doc(3d) > baseline * 1.2\nthen ???',
+    a: 1, e: '<b>チケット</b>。緩やかで、夜中に人を起こしても今すぐできることは少ない変化です。翌営業日に原因（キャッシュの読み取りの低下、出力の長さの増加など）を調べます。' },
+  { d: 'キャッシュの読み取りの割合が、昨日のデプロイから 70% → 10% に落ちた。完了率やレイテンシの SLO は守れている。', r: 'alert: cache_read_ratio_drop\nif cache_read_ratio(1h) < 0.3\nthen page on-call',
+    a: 1, e: '<b>チケット</b>（または原因の表示）。利用者への影響がまだ SLO に出ていない原因側の指標で、夜中のページは不要です。ただしコストに直結するので、<code>cache_miss_reason</code> で原因（<code>system_changed</code> など）をすぐ調べるチケットにします。' },
+  { d: '社内向けの1テナントで、拒否が1時間に3件あった。全体の依頼は1時間に約 20 万件。', r: 'alert: any_refusal\nif count(stop_reason == "refusal") > 0\nthen page on-call',
+    a: 3, e: '<b>定義を直す</b>。件数の閾値 0 は流量に左右され、誤報だらけになります。拒否率、そして<b>フォールバックでも救えなかった割合</b>で見て、テナント別の内訳はダッシュボードに出します。' },
+  { d: '1つの API キーの、1時間あたりの使用量の推移。', r: 'panel: tokens_by_api_key\n(Usage and Cost Analytics API, group_by api_key_id, 1h buckets)',
+    a: 2, e: '<b>ダッシュボード</b>（調査用）。キーごとの内訳は、漏れたキーやテナントの異常を調べるときの根拠になります。急増の検知を別にアラートにするなら、反映の遅れ（通常4時間以内）を前提に閾値と窓を決めます。' },
+];
+let ai = 0, adone = false, ascore = 0;
+function alShow() {
+  const k = AC[ai]; adone = false;
+  document.getElementById('al-desc').innerHTML = `<b>ケース ${ai + 1}：</b>${k.d}`;
+  document.getElementById('al-rule').textContent = k.r;
+  const box = document.getElementById('al-opts');
+  box.innerHTML = AOPT.map((m, j) => `<button data-j="${j}">${m}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (adone) return; adone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) ascore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('al-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('al-prog').textContent = `${ai + 1} / ${AC.length} ・ 正解 ${ascore}`;
+  });
+  document.getElementById('al-fb').innerHTML = '';
+  document.getElementById('al-prog').textContent = `${ai + 1} / ${AC.length} ・ 正解 ${ascore}`;
+  document.getElementById('al-next').textContent = ai === AC.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('al-next').onclick = () => { if (ai === AC.length - 1) { ai = 0; ascore = 0; } else ai++; alShow(); };
+alShow();
+</script>
+</body>
+</html>

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エージェントパターンの診断 | CCDV-F 新試験 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .four a { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 13.5px; }
+  .four a:hover { border-color: var(--accent); color: var(--ink); }
+  .four b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .four .ic { font-size: 22px; }
+  @media (max-width: 760px) { .four { grid-template-columns: 1fr 1fr; } }
+
+  /* 並列実行の図 */
+  .lanes { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; }
+  .lane { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; }
+  .lane .bars { position: relative; height: 22px; background: var(--surface-2); border-radius: 6px; }
+  .lane .bars i { position: absolute; top: 3px; height: 16px; border-radius: 4px; font-style: normal; font-size: 11px; color: #fff; padding-left: 6px; line-height: 16px; overflow: hidden; white-space: nowrap; }
+
+  /* コンテキストのシミュレーター */
+  .sim { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+  .sim .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .sim .chk { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; cursor: pointer; background: var(--bg); }
+  .sim .chk:has(input:checked) { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 600; }
+  .sim .field { display: flex; align-items: center; gap: 10px; font-size: 13.5px; margin-bottom: 10px; }
+  .sim .field input { flex: 1; accent-color: var(--accent); }
+  .sim .field output { font-family: var(--mono); color: var(--accent); font-weight: 700; min-width: 4em; text-align: right; }
+  .window { position: relative; height: 34px; background: var(--surface-2); border-radius: 10px; overflow: hidden; display: flex; }
+  .window i { display: block; height: 100%; transition: width .25s; }
+  .window .limit { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); }
+  .wlegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-2); margin: 6px 0; }
+  .wlegend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  .sim .note { font-size: 13.5px; margin-top: 8px; }
+
+  /* フレームワーク比較 */
+  .fw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .fw .card h3 { margin: 4px 0 6px; font-size: 17px; }
+  .fw .card p, .fw .card li { font-size: 13.5px; }
+  .fw .card ul { margin: 6px 0 0; padding-left: 1.2em; }
+  @media (max-width: 760px) { .fw { grid-template-columns: 1fr; } }
+  /* 新試験版で追加した部品 */
+  .sym { display: grid; gap: 8px; margin: 14px 0; }
+  .sym .row { display: grid; grid-template-columns: 1.2fr 1fr 1.3fr; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; align-items: start; }
+  .sym .row.head { background: var(--surface-2); font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .sym .pat { font-weight: 700; color: var(--accent); }
+  @media (max-width: 760px) { .sym .row { grid-template-columns: 1fr; gap: 2px; } .sym .row.head { display: none; } }
+  .trace { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .trace .tabs2 { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .trace .tabs2 button { font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .trace .tabs2 button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .trace ol.log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 10px 34px; margin: 8px 0; line-height: 1.7; }
+  .trace .ask { font-size: 14.5px; font-weight: 600; margin: 10px 0 6px; }
+  .trace .opts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .trace .opts2 button { font: inherit; font-size: 13.5px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .trace .opts2 button.ok { border-color: var(--green); background: var(--green-soft); }
+  .trace .opts2 button.ng { border-color: var(--red); background: var(--red-soft); }
+  .trace .tfb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  @media (max-width: 640px) { .trace .opts2 { grid-template-columns: 1fr; } }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野1</a> / パターンの診断</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-architecture.html">アーキテクチャとランタイム</a>
+  <a href="02-sdk-hooks.html">Agent SDK とフック</a>
+  <a class="active" href="03-diagnosis.html">エージェントパターンの診断</a>
+  <div class="toc">
+    <a href="#four">4つの設計パターン</a>
+    <a href="#symptoms">症状からパターンを特定</a>
+    <a href="#tracelab">トレースを読む練習</a>
+    <a href="#toolloop">ツール使用ループ</a>
+    <a href="#sub">サブエージェント</a>
+    <a href="#memory">メモリ</a>
+    <a href="#context">コンテキストウィンドウ</a>
+    <a href="#sim">文脈の増え方を試す</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 1-3 ・ 分野1（17%）</div>
+  <h1>エージェントパターンの診断</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイド（v1.1）の定義</span>
+    <p>想定どおりに動作しないエージェントのトレースまたは説明を分析し、ツール使用ループの終了、サブエージェントの分離、メモリ、コンテキストウィンドウの管理など、欠けているか誤って適用されている設計パターンを特定して、その動作を修正するパターンを選択すること。</p>
+    <p class="muted" style="margin-bottom:0">英語: Agent Pattern Diagnosis ／ 旧 v1.0 の「1-3 エージェントのパターンとフレームワーク」が土台。<span class="tag-up">重み増</span> パターンを「知っている」から、トレースを読んで<strong>欠けているパターンを当てる</strong>形に変わった。旧 v1.0 にあった抽象化フレームワーク（Strands・LangGraph・Pydantic AI）は改訂版の記述から外れた。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>トレースの症状（止まらない、親の文脈があふれる、前回のことを忘れる、後半で指示を破る）から、<strong>どのパターンが欠けているか</strong>を当てる。</li>
+      <li>直し方は「症状を隠す」ものではなく、<strong>欠けたパターンを入れる</strong>もの（例: 止まらない → ただ打ち切るのではなく、終了条件と進み具合の手がかりを入れる）。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: Claude API・Agent SDK の公式ドキュメント、Anthropic Engineering の記事</p>
+
+<h2 id="four"><span class="num">01</span>4つの設計パターン</h2>
+  <div class="four">
+    <a href="#toolloop"><span class="ic">🔁</span><b>ツール使用ループ</b>「依頼 → 実行 → 結果を戻す」を、終わるまで繰り返す</a>
+    <a href="#sub"><span class="ic">🧩</span><b>サブエージェント</b>文脈を分けて任せ、要約だけ受け取る</a>
+    <a href="#memory"><span class="ic">🗂️</span><b>メモリ</b>コンテキストの外に書き残し、あとで読み戻す</a>
+    <a href="#context"><span class="ic">📏</span><b>コンテキスト管理</b>増え続ける文脈を、削る・要約する・分ける</a>
+  </div>
+  <p>4つはばらばらではなく、<strong>「長い・複数ステップのタスクを、限られたコンテキストで最後までやり切る」</strong>ための組み合わせです。</p>
+
+  <h2 id="symptoms"><span class="num">02</span>症状から、欠けているパターンを特定する <span class="tag-up">重み増</span></h2>
+  <p>トレースで見える症状と、疑うべきパターン、直し方の対応です。公式ドキュメントの各パターンの説明をもとに、診断の形に並べ直しました（対応づけは自作の整理）。</p>
+  <div class="sym">
+    <div class="row head"><span>トレースで見える症状</span><span>欠けている・誤っているパターン</span><span>直し方</span></div>
+    <div class="row"><span>同じツールを同じ引数で何十回も呼び、終わらない</span><span class="pat">ループの終了</span><span>最大ターン数・予算の上限。ツールの失敗は <code>is_error: true</code> と内容で返し、進み具合が分かる結果にする</span></div>
+    <div class="row"><span><code>stop_reason</code> が <code>tool_use</code> なのに、そこで処理を終えて途中の文を返している</span><span class="pat">ループの終了（判定の誤り）</span><span><code>tool_use</code> の間はツールを実行して <code>tool_result</code> を返し続ける。<code>pause_turn</code> も送り返して続ける</span></div>
+    <div class="row"><span>調査の生のログで親の文脈が埋まり、後半で最初の目的を見失う</span><span class="pat">サブエージェントの分離</span><span>調べ物をサブエージェントに任せ、要約だけを親に返させる</span></div>
+    <div class="row"><span>サブエージェントが「どのファイルですか」と聞き返す、作業が重複する</span><span class="pat">サブエージェントの分離（委任の誤り）</span><span>サブエージェントは親の会話を受け取らない。目的・出力形式・範囲・ファイルパスを委任のプロンプトに書く</span></div>
+    <div class="row"><span>次のセッションで、前回決めたことを忘れて同じ質問をする</span><span class="pat">メモリ</span><span>メモリツール・進捗ファイル・CLAUDE.md など、文脈の外に書き残して次に読み戻す</span></div>
+    <div class="row"><span>長いセッションの後半で、序盤に指示した制約を破る</span><span class="pat">コンテキスト管理（コンパクションで消えた）</span><span>ずっと守らせたいルールは CLAUDE.md やシステムプロンプトへ。会話の序盤だけに置かない</span></div>
+    <div class="row"><span>古いツール結果が溜まり、<code>model_context_window_exceeded</code> や 400 が出る</span><span class="pat">コンテキスト管理</span><span>古いツール結果の消去（context editing）、コンパクション、サブエージェント</span></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ 症状だけを隠す直し方</span>
+    <ul>
+      <li>止まらないエージェントに<strong>最大ターン数だけ</strong>入れる → 止まるが、目的は果たさない。ツールが失敗を伝えていない（空の結果を返している）などの原因も直す。</li>
+      <li>文脈があふれるので<strong>コンテキストウィンドウの大きいモデルに替える</strong> → 先送りになるだけ。長い文脈では注意が散る（context rot）。</li>
+      <li>忘れるので<strong>毎回、全履歴を最初に読み込む</strong> → 文脈を圧迫する。必要なときに取りに行く（just-in-time）形にする。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/subagents">Subagents in the SDK</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a></p>
+
+  <h2 id="tracelab"><span class="num">03</span>🔍 トレースを読んで、欠けたパターンを当てる</h2>
+  <p>架空のトレース（簡略化）を読み、どのパターンが欠けているかを選んでください。</p>
+  <div class="trace" id="trace-demo">
+    <div class="tabs2" id="tr-tabs"></div>
+    <div id="tr-desc"></div>
+    <ol class="log" id="tr-log"></ol>
+    <div class="ask">欠けている・誤っているパターンは？</div>
+    <div class="opts2" id="tr-opts"></div>
+    <div class="tfb" id="tr-fb"></div>
+  </div>
+
+<h2 id="toolloop"><span class="num">04</span>ツール使用ループ</h2>
+  <p>ループの形（<code>stop_reason</code> が <code>tool_use</code> の間、ツールを実行して結果を返す）は<a href="02-sdk-hooks.html#custom">前のページ</a>、実装の細部は<a href="../domain8/index.html">分野8: ツール使用ループ</a>にあります。設計上のポイントは次のとおりです。</p>
+  <ul>
+    <li><strong>停止条件を持つ</strong>: タスクの完了のほか、最大反復回数などで止められるようにする（公式記事）。SDK なら <code>max_turns</code>・<code>max_budget_usd</code>。</li>
+    <li><strong>各ステップで「環境からの事実」を得る</strong>: ツールの結果やコードの実行結果で進み具合を確かめる。</li>
+    <li><strong>並列のツール呼び出し</strong>: 1回の応答で複数の <code>tool_use</code> が来たら、結果は<strong>まとめて1つの user メッセージ</strong>で返す。</li>
+    <li>Agent SDK では、<strong>読み取り専用</strong>のツール（Read・Glob・Grep、読み取り専用と印を付けた MCP ツール）は同時に実行され、<strong>状態を変える</strong>ツール（Edit・Write・Bash）は衝突を避けて順番に実行される。カスタムツールは既定で順番。並列にするには <code>readOnlyHint</code> を付ける。</li>
+  </ul>
+  <div class="lanes">
+    <div class="lane"><span>読み取り（同時）</span><div class="bars"><i style="left:2%;width:30%;background:var(--blue)">Read a.ts</i></div></div>
+    <div class="lane"><span></span><div class="bars"><i style="left:2%;width:26%;background:var(--blue)">Grep "token"</i></div></div>
+    <div class="lane"><span>書き込み（順番）</span><div class="bars"><i style="left:34%;width:24%;background:var(--amber)">Edit a.ts</i><i style="left:60%;width:30%;background:var(--amber)">Bash npm test</i></div></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（Agents）・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a>（Parallel tool execution）・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a></p>
+
+<h2 id="sub"><span class="num">05</span>サブエージェント</h2>
+  <p>サブエージェントの役割・階層の作り方は<a href="01-architecture.html#subagent">エージェントアーキテクチャ</a>で扱いました。ここでは<strong>文脈の節約</strong>という見方だけ押さえます（詳しくは<a href="../domain6/index.html">分野6: サブエージェントによる文脈の分離</a>）。</p>
+  <ul>
+    <li>サブエージェントは何万トークン使って調べても、返すのは<strong>凝縮した要約（多くは1,000〜2,000トークン）</strong>（公式記事）。親の文脈は要約の分しか増えない。</li>
+    <li>大きな成果物（コード、レポート）は、リードを経由して全文をコピーせず、<strong>ファイルなど外部に保存して参照だけ返す</strong>と、伝言ゲームによる劣化とトークンの無駄が減る。</li>
+    <li>サブエージェントの<code>tools</code> は必要最小限に絞る（ツールの定義も文脈を使う）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> ・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a>（Keep context efficient）</p>
+
+<h2 id="memory"><span class="num">06</span>メモリ</h2>
+  <p>API は<strong>ステートレス</strong>で、会話が終われば覚えていません。セッションをまたいで残したい情報は、<strong>コンテキストウィンドウの外</strong>に書き、必要なときに読み戻します（構造化したメモ取り＝agentic memory）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>仕組み</th><th>どこに保存</th><th>ポイント</th></tr>
+    <tr><td><strong>memory ツール</strong>（API）</td><td>自分のアプリが用意したストレージ（<code>/memories</code> を実際の保存先に対応づける）</td><td>クライアント側のツール。Claude はファイル操作を依頼するだけで、実行はアプリ。タスクの前にメモリのディレクトリを確認し、学んだことを書き込む</td></tr>
+    <tr><td><strong>メモリストア</strong>（Managed Agents）</td><td>ワークスペース単位の文書の集まり。セッションのサンドボックスにディレクトリとしてマウント</td><td>変更ごとに不変のバージョンが残る（監査・復元）。API や Console で直接編集もできる</td></tr>
+    <tr><td><strong>CLAUDE.md</strong>（Claude Code / Agent SDK）</td><td>リポジトリなどのファイル</td><td>毎回のリクエストに入る。コンパクションの後も残したい恒久のルールはここへ</td></tr>
+    <tr><td><strong>進捗ファイル＋git 履歴</strong>（長時間のハーネスの例）</td><td>作業ディレクトリ</td><td>最初のセッションで環境と機能リストを作り、以後のセッションは1機能ずつ進めて進捗ファイルとコミットを残す。新しい文脈でもすぐ状況が分かる</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「全部を最初にコンテキストへ読み込んでおく」。公式は<strong>必要なときに取りに行く（just-in-time）</strong>方式を勧めています。ファイルパスやクエリなどの軽い参照だけ持ち、ツールで必要な分を読み込みます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/memory">Using agent memory</a> ・ <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a></p>
+
+<h2 id="context"><span class="num">07</span>コンテキストウィンドウの管理</h2>
+  <p>エージェントの文脈はターンをまたいで<strong>溜まり続けます</strong>（システムプロンプト、ツールの定義、会話の履歴、ツールの入力と出力）。文脈が長くなるほど注意が散り、性能が落ちる（context rot）ため、量だけでなく<strong>中身の質</strong>を管理します。</p>
+  <div class="table-wrap"><table>
+    <tr><th>手段</th><th>何をする</th><th>向いている場面（公式記事）</th></tr>
+    <tr><td><strong>コンパクション</strong></td><td>上限に近づいた会話を要約し、要約から続ける</td><td>やり取りの多い、流れを保ちたいタスク</td></tr>
+    <tr><td><strong>ツール結果の消去</strong></td><td>深い履歴にある古いツール結果を消す（一番軽く安全な手段）</td><td>ツールを大量に使うエージェント</td></tr>
+    <tr><td><strong>メモ取り（メモリ）</strong></td><td>文脈の外にメモを書き、あとで読み戻す</td><td>はっきりした節目のある反復的な開発</td></tr>
+    <tr><td><strong>サブエージェント</strong></td><td>きれいな文脈で深い作業をさせ、要約だけ受け取る</td><td>並列の探索が効く複雑な調査・分析</td></tr>
+  </table></div>
+  <ul>
+    <li>Agent SDK は上限に近づくと<strong>自動でコンパクション</strong>し、<code>compact_boundary</code> のシステムメッセージを出す。序盤の細かい指示は要約で失われうるので、<strong>恒久のルールは最初のプロンプトではなく CLAUDE.md へ</strong>。</li>
+    <li>API では、<strong>サーバー側のコンパクションが基本の手段</strong>。細かく制御したいときに context editing（ツール結果の消去 <code>clear_tool_uses_20250919</code> など）。</li>
+  </ul>
+  <p>コンパクション・context editing の API の設定、<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>と肥大化の防ぎ方、サブエージェントによる文脈の分離は<a href="../domain6/index.html">分野6: コンテキストエンジニアリング</a>、セッションの長さの管理は<a href="../domain2/02-boundary.html#session">分野2: セッションハイジーン</a>で扱います。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a>（The context window）・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/compaction">Compaction</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Context editing</a></p>
+
+<h2 id="sim"><span class="num">08</span>🧪 文脈の増え方を試す</h2>
+  <p>「大きなファイルを何度も読む調査タスク」で、手段を組み合わせると文脈がどう変わるかを見る学習用の模型です（数値は説明のための仮の値。実際の値ではありません）。</p>
+  <div class="sim">
+    <div class="field"><span>ツール呼び出しの回数</span><input type="range" id="calls" min="1" max="80" value="40"><output id="o-calls"></output></div>
+    <div class="toggles">
+      <label class="chk"><input type="checkbox" id="t-sub">調べ物をサブエージェントに任せる</label>
+      <label class="chk"><input type="checkbox" id="t-clear">古いツール結果を消す</label>
+      <label class="chk"><input type="checkbox" id="t-compact">上限近くでコンパクション</label>
+    </div>
+    <div class="window" id="win"></div>
+    <div class="wlegend"><span style="--c:var(--violet)">system・ツール定義・CLAUDE.md</span><span style="--c:var(--accent)">ツール結果</span><span style="--c:var(--blue)">会話・推論</span><span style="--c:var(--green)">要約（サブエージェントの報告・コンパクション）</span><span style="--c:var(--red)">｜ウィンドウの上限</span></div>
+    <div class="note" id="simnote"></div>
+  </div>
+  <p class="src">※ 仮定: 上限 200k、固定部分 15k、1回のツール結果 4k、会話 0.8k／回、サブエージェントの報告 1.5k（5回分の調べ物ごと）、消去は直近10回分の結果だけ残す、コンパクションは要約 10k。すべて学習用の仮の値（自作）。</p>
+
+  <div class="callout tip">
+    <span class="label">✓ 旧版にあった「抽象化フレームワーク」について</span>
+    <p>旧 v1.0 は Strands・LangGraph・Pydantic AI を例に挙げていましたが、改訂版の分野1の記述からは消えました。公式記事の考え方（フレームワークは中身を理解して使う。デバッグのために実際のリクエストと応答が見えるようにする）は、診断の場面でもそのまま使えます。</p>
+    <p class="src" style="margin-bottom:0">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（When and how to use frameworks）</p>
+  </div>
+
+  <nav class="pager">
+    <a href="02-sdk-hooks.html"><small>← 前へ</small>Agent SDK とフック</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const LIMIT = 200, FIXED = 15, RES = 4, TALK = 0.8, REPORT = 1.5, KEEP = 10, SUMMARY = 10;
+function simulate() {
+  const n = +$('calls').value, sub = $('t-sub').checked, clear = $('t-clear').checked, compact = $('t-compact').checked;
+  $('o-calls').textContent = n + '回';
+  let res = 0, talk = 0, summ = 0, compactions = 0, overflow = false;
+  for (let i = 1; i <= n; i++) {
+    if (sub) { if (i % 5 === 0) { summ += REPORT; talk += TALK; } }
+    else { res += RES; talk += TALK; if (clear) res = Math.min(res, KEEP * RES); }
+    const total = FIXED + res + talk + summ;
+    if (total > LIMIT * 0.9) {
+      if (compact) { summ = Math.min(summ, 20) + SUMMARY; res = 0; talk = 0; compactions++; }
+      else if (total > LIMIT) overflow = true;
+    }
+  }
+  const total = FIXED + res + talk + summ, scale = Math.max(LIMIT, total) * 1.05;
+  const pct = v => (v / scale * 100) + '%';
+  $('win').innerHTML = `<i style="width:${pct(FIXED)};background:var(--violet)"></i><i style="width:${pct(res)};background:var(--accent)"></i><i style="width:${pct(talk)};background:var(--blue)"></i><i style="width:${pct(summ)};background:var(--green)"></i><span class="limit" style="left:${pct(LIMIT)}"></span>`;
+  let note = `いまの文脈: <b>約${Math.round(total)}k</b> トークン（上限 ${LIMIT}k）。`;
+  if (overflow) note += ' <b style="color:var(--red)">上限を超えました。</b>実際には API がエラーを返すか、途中で打ち切られます。';
+  if (compactions) note += ` コンパクションが ${compactions} 回起きました。序盤の細かい指示は要約で失われうるので、恒久のルールは CLAUDE.md へ。`;
+  if (sub) note += ' 調べ物の生のツール結果はサブエージェントの中にとどまり、親には要約だけが届きます（その分サブエージェント側でトークンを使う点に注意）。';
+  else if (clear) note += ' 古いツール結果を消したので、ツール結果の量が頭打ちになっています。';
+  $('simnote').innerHTML = note;
+}
+document.querySelectorAll('.sim input').forEach(el => el.addEventListener('input', simulate));
+simulate();
+// トレースを読む練習（架空の例）
+const PATS = ['ループの終了', 'サブエージェントの分離', 'メモリ', 'コンテキストウィンドウの管理'];
+const TR = [
+  { name: 'A 在庫照会', desc: '在庫を調べるエージェントが、30分たっても返事をしない。',
+    log: ['user: 商品 X-12 の在庫を教えて', 'assistant: tool_use get_stock({"sku":"X-12"})', 'tool_result: {"items": []}  ← API がタイムアウトしたが空の結果として返却', 'assistant: tool_use get_stock({"sku":"X-12"})', 'tool_result: {"items": []}', '…（同じ呼び出しが 214 回続く。max_turns は未設定）'],
+    a: 0, e: '同じ呼び出しを繰り返して止まらないのは、ループの終了の不足です。最大ターン数などの上限に加え、失敗を空の結果にすり替えず <code>is_error: true</code> と内容で返すと、Claude は再試行の打ち切りや利用者への案内を選べます。' },
+  { name: 'B 障害調査', desc: 'ログ調査を頼んだところ、後半で「何を調べていたか」を見失い、関係のない提案をした。',
+    log: ['user: 昨夜の 502 の原因を調べて。結論は箇条書き3行で', 'assistant: tool_use read_log(app-01.log)  → 48,000 トークン', 'assistant: tool_use read_log(app-02.log)  → 51,000 トークン', 'assistant: tool_use read_log(nginx.log)   → 63,000 トークン', '…（生のログが親の会話に積み上がる）', 'assistant: 「パフォーマンス改善のためにキャッシュを導入しましょう」'],
+    a: 1, e: '生のログが親の文脈を埋め、元の目的と出力形式が埋もれています。ログの読み込みはサブエージェントに任せ、親には要約だけを返させるのが合います（古いツール結果の消去も補助になります）。' },
+  { name: 'C 長期の移行', desc: '数日かけるライブラリ移行。毎朝の新しいセッションで、前日に決めた方針をまた質問してくる。',
+    log: ['[day 1] user: date-fns に統一する。moment は全部置き換える', '[day 1] assistant: 了解。12 ファイル中 5 ファイル完了', '[day 2] （新しいセッション）', '[day 2] assistant: 日付ライブラリはどれを使いますか？ どこまで終わっていますか？'],
+    a: 2, e: 'API はステートレスで、新しいセッションは前の会話を覚えていません。方針と進み具合を、進捗ファイル・CLAUDE.md・メモリツールなど文脈の外に書き残し、次のセッションで読み戻すメモリのパターンが欠けています。' },
+  { name: 'D 長い一日', desc: '1つのセッションで朝から作業。夕方、朝に伝えた「本番の設定ファイルは触らない」を破った。',
+    log: ['[09:00] user: config/prod.yaml は絶対に編集しないで', '…（数百回のツール呼び出し）', '[15:10] system: compact_boundary（自動コンパクション）', '[17:40] assistant: tool_use Edit(config/prod.yaml)'],
+    a: 3, e: '自動コンパクションの要約で、序盤の細かい指示が失われました。ずっと守らせたい制約は CLAUDE.md やシステムプロンプトに置きます（確実に止めたいなら、フックや deny ルールも併用）。' },
+];
+let trCur = 0;
+function trShow(i) {
+  trCur = i;
+  const t = TR[i];
+  document.querySelectorAll('#tr-tabs button').forEach((b, j) => b.classList.toggle('on', j === i));
+  document.getElementById('tr-desc').innerHTML = `<p style="margin:0 0 4px">${t.desc}</p>`;
+  document.getElementById('tr-log').innerHTML = t.log.map(l => `<li>${l}</li>`).join('');
+  document.getElementById('tr-fb').innerHTML = '';
+  const box = document.getElementById('tr-opts');
+  box.innerHTML = PATS.map((p, j) => `<button data-j="${j}">${p}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const j = +b.dataset.j, ok = j === t.a;
+    box.querySelectorAll('button').forEach(x => x.classList.remove('ok', 'ng'));
+    b.classList.add(ok ? 'ok' : 'ng');
+    document.getElementById('tr-fb').innerHTML = (ok ? '✓ 正解　' : '✕ もう一度　') + (ok ? t.e : 'トレースのどこで流れがおかしくなったかを見てみましょう。');
+  });
+}
+document.getElementById('tr-tabs').innerHTML = TR.map((t, i) => `<button>${t.name}</button>`).join('');
+document.querySelectorAll('#tr-tabs button').forEach((b, i) => b.onclick = () => trShow(i));
+trShow(0);
+</script>
+</body>
+</html>

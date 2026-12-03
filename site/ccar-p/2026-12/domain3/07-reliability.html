@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本番環境の信頼性制御 | CCAR-P 新試験 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .four .card { padding: 12px 14px; } .four h3 { margin: 0 0 4px; font-size: 15px; } .four p { margin: 4px 0 0; font-size: 13px; }
+  .four .card { min-width: 0; }
+  @media (max-width: 760px) { .four { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .four { grid-template-columns: 1fr; } }
+  .seq { font-family: var(--mono); font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; line-height: 1.9; overflow-x: auto; white-space: nowrap; }
+  .seq .bad { color: var(--red); font-weight: 700; } .seq .good { color: var(--green); font-weight: 700; }
+  .simu { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .simu .ctl { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+  .simu button.run { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; border: 0; background: var(--blue); color: #fff; cursor: pointer; margin-top: 10px; }
+  .simu .dots { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin: 12px 0; }
+  .simu .dots i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--surface-2); }
+  .simu .dots i.ok { background: var(--green); } .simu .dots i.dup { background: var(--red); } .simu .dots i.lost { background: var(--amber); }
+  .simu .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .simu .stat div { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .simu .stat b { display: block; font-size: 18px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; background: var(--c); vertical-align: -1px; }
+  @media (max-width: 640px) { .simu .stat { grid-template-columns: 1fr; } .simu .dots { grid-template-columns: repeat(20, 1fr); } }
+  .trace { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .trace pre { white-space: pre; font-size: 12px; }
+  .trace .opts { display: grid; gap: 8px; }
+  .trace button.c { font: inherit; text-align: left; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; line-height: 1.55; }
+  .trace button.c:hover { border-color: var(--accent); }
+  .trace .fb { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; display: none; }
+  .trace .fb.show { display: block; }
+  .trace .nav { display: flex; gap: 8px; margin-top: 10px; }
+  .trace .nav button { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+
+  /* ---- コラム: 冪等性 ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .ip-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  @media (max-width: 760px) { .ip-pair { grid-template-columns: 1fr; } }
+  .ip-pair > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .ip-pair h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .ip-lad .hd, .ip-lad .st { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ip-lad .hd div { text-align: center; font-size: 12.5px; font-weight: 700; padding: 4px; border-radius: 6px; background: var(--surface-2); }
+  .ip-lad .st { margin-top: 5px; }
+  .ip-lad .st > div { font-size: 12.5px; line-height: 1.5; padding: 5px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--ink-3)); min-width: 0; }
+  .ip-lad .st > div.full { grid-column: 1 / -1; }
+  .ip-lad .st > div.r { grid-column: 2; } .ip-lad .st > div.l { grid-column: 1; }
+  .ip-lad b.ng { color: var(--red); } .ip-lad b.ok { color: var(--green); }
+  .ip-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 700px) { .ip-two { grid-template-columns: 1fr; } }
+  .ip-two > div { background: var(--bg); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; }
+  .ip-two code { font-size: 12.5px; }
+  .ip-bo { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px 14px; margin: 12px 0; font-size: 12.5px; }
+  .ip-bo .r { display: grid; grid-template-columns: 4.5em 1fr 5.5em; gap: 8px; align-items: center; margin: 4px 0; }
+  .ip-bo .tr { position: relative; height: 14px; background: var(--surface-2); border-radius: 5px; }
+  .ip-bo .tr i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 5px; background: color-mix(in srgb, var(--blue) 35%, transparent); }
+  .ip-bo .tr em { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--accent); border-radius: 2px; }
+  .ip-bo .r span:last-child { font-family: var(--mono); text-align: right; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野3</a> / 本番の信頼性制御</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-least-privilege.html">最小権限のツール構成</a>
+  <a href="02-auth.html">認証と認可の態勢</a>
+  <a href="03-performance.html">性能の制約要因の解消</a>
+  <a href="04-monitoring.html">計装とモニタリング</a>
+  <a href="05-retrieval.html">検索アーキテクチャ</a>
+  <a href="06-connection.html">接続手段と段階的な検出</a>
+  <a class="active" href="07-reliability.html">本番の信頼性制御</a>
+  <div class="toc">
+    <a href="#four">4つの制御</a>
+    <a href="#errors">エラーの種類と扱い</a>
+    <a href="#retry">再試行とバックオフ</a>
+    <a href="#what-idem">コラム: 冪等性</a>
+    <a href="#idem">副作用のあるツールの冪等性</a>
+    <a href="#simu">二重実行を試す</a>
+    <a href="#fallback">フォールバックのルーティング</a>
+    <a href="#trace">トレースを読む</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ スキル 8</div>
+  <h1>本番環境の信頼性制御 <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>本番環境の統合のエラートレースまたは<span class="term" tabindex="0" data-tip="一定時間に処理できる量（1分あたりのリクエスト数やトークン数など）">スループット</span>データから障害パターンを分析し、重複した影響を生じさせずにその障害に対処する信頼性制御（レート制限の処理、再試行と<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>、副作用のあるツールの<span class="term" tabindex="0" data-tip="同じ操作を何回くり返しても、1回だけ行ったのと同じ結果になる性質。再試行しても二重に処理されない">冪等</span>性、フォールバックルーティング）を明示すること。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18（公式ドキュメントは 2026-11-18 取得） ／ 旧 v1.0 に対応する目標はなく、スキル全体が新しく入りました。改訂版ガイドのサンプル問題（分野3）もこのスキルから出ています。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>トレースやスループットのデータから、<strong>障害の仕組み</strong>（レート制限、過負荷、タイムアウト後の再試行、拒否）を読み取れるか。</li>
+      <li>対策が<strong>重複した影響</strong>（二重の支払い、二重の送信）を生まないか。再試行は、副作用のあるツールの<strong>冪等性</strong>とセットで考える。</li>
+      <li>頻度を下げるだけの対策（タイムアウトを延ばす、再試行の回数を減らす）と、<strong>仕組みを断つ</strong>対策（冪等性キー）を区別できるか。</li>
+      <li>プロンプトで「重複しないよう確認して」と頼むのは強制できる防御ではない。</li>
+    </ul>
+  </div>
+
+  <h2 id="four"><span class="num">01</span>ガイドが挙げる4つの制御</h2>
+  <div class="four">
+    <div class="card"><span class="pill blue">レート制限の処理</span><h3>超えないように流す</h3><p>retry-after を守る、クライアント側で流量を調整、急増は段階的に、キャッシュで <span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span> を節約、待てる処理はバッチへ。</p></div>
+    <div class="card"><span class="pill violet">再試行とバックオフ</span><h3>一時的な失敗をやり直す</h3><p>指数バックオフ＋ゆらぎ。回数の上限。再試行してよいエラーと、してはいけないエラーを分ける。</p></div>
+    <div class="card"><span class="pill red">冪等性</span><h3>やり直しても1回分の効果</h3><p>副作用のあるツールに冪等性キーを渡し、同じキーの2回目は元の結果を返す。</p></div>
+    <div class="card"><span class="pill green">フォールバックのルーティング</span><h3>別の道で応える</h3><p>拒否は別モデルへ、障害は別の経路へ。ただし制約（レジデンシー・機能）を破らない範囲で。</p></div>
+  </div>
+
+  <h2 id="errors"><span class="num">02</span>エラーの種類と扱い（公式）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>エラー</th><th>意味</th><th>扱い</th></tr>
+    <tr><td><code>429 rate_limit_error</code>（retry-after あり）</td><td>レート制限（<span class="term" tabindex="0" data-tip="RPM（Requests Per Minute）: 1分あたりのリクエスト数のレート制限">RPM</span>・ITPM・<span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span>）を超えた</td><td><code>retry-after</code> の秒数だけ待ってから再試行。流量をクライアント側で調整</td></tr>
+    <tr><td><code>429</code>（<code>error.details.error_code</code> が <code>ramp_limit_exceeded</code>）</td><td>急な増加によるランプ制限。制限の内側でも起きる</td><td>流量を段階的に上げる。成功した使用量が増えると上限も上がる。Message Batches API は対象外</td></tr>
+    <tr><td><code>429</code>（retry-after なし）</td><td>使用量の階層の月の支出上限に達した</td><td><strong>再試行しても失敗し続ける</strong>（SDK の自動再試行も）。上限の引き上げを依頼</td></tr>
+    <tr><td><code>500 api_error</code></td><td>Anthropic 側の予期しないエラー</td><td>指数バックオフで再試行。続くならリクエスト ID を添えて問い合わせ</td></tr>
+    <tr><td><code>529 overloaded_error</code></td><td>全利用者の高負荷で一時的に過負荷</td><td>バックオフで再試行、フォールバックの経路</td></tr>
+    <tr><td><code>504 timeout_error</code>（ほかのコードでも）</td><td>処理中にタイムアウト</td><td>長いリクエストはストリーミング。<strong>タイムアウトしてもツールは実行済みのことがある</strong></td></tr>
+    <tr><td><code>stop_reason: "refusal"</code></td><td>安全上の理由での拒否（HTTP は成功）</td><td>カテゴリに応じてフォールバック。<code>reasoning_extraction</code> は推奨のフォールバック先がないのでプロンプトを直す</td></tr>
+  </table></div>
+  <p>公式の SDK は、接続エラー・レート制限・5xx などの一時的な失敗を、<code>retry-after</code> を守りながら<strong>既定で2回</strong>、指数バックオフで自動再試行します（<code>max_retries</code> で変更・無効化できる）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（HTTP errors ／ request-id） ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Ramp limits ／ Reaching your spend cap ／ Cache-aware ITPM） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（2026-11-18 取得）</p>
+
+  <h2 id="retry"><span class="num">03</span>再試行とバックオフ <span class="pill">一般知識</span></h2>
+  <ul>
+    <li><strong>指数バックオフ＋ゆらぎ（jitter）</strong>: 待ち時間を倍々に伸ばし、全クライアントが同時にやり直さないようランダムにずらす。</li>
+    <li><strong>回数と全体の時間に上限</strong>: 永遠にやり直さない。上限を超えたら失敗として扱い、利用者や人に返す。</li>
+    <li><strong>再試行の層を重ねない</strong>: SDK・アプリ・エージェントのループがそれぞれ3回やり直すと、1件の失敗が 27 回の呼び出しになる（再試行の嵐）。どの層で再試行するかを1か所に決める。</li>
+    <li><strong>再試行してはいけない失敗</strong>: 400（リクエストの誤り）、支出上限の 429、認証エラー。やり直しても同じ結果。</li>
+    <li><strong><span class="term" tabindex="0" data-tip="失敗が続く呼び出し先への送信をいったん止め、障害が連鎖するのを防ぐ仕組み。しばらくしたら少しずつ再開する">サーキットブレーカー</span></strong>: 失敗が続く依存先には一時的に呼び出しを止め、フォールバックへ回す。</li>
+  </ul>
+
+  <section class="column" aria-labelledby="what-idem">
+  <h2 id="what-idem"><span class="num">コラム</span>冪等性（なぜ二重に起きるか、どう防ぐか）</h2>
+  <p>次の節は「冪等性キー」を前提に話を進めます。ここでは、二重の実行がどう起きるのか、キー・再試行・実行前の確認をどう組み合わせるのかを先に押さえておきます。<span class="pill">一般知識</span> の部分は分散システムの一般的な考え方で、Claude 固有の仕様ではありません。</p>
+
+  <h3>冪等 ＝ 何回やっても、1回やったのと同じ結果<span class="pill">一般知識</span></h3>
+  <div class="ip-two">
+    <div style="--c:var(--green)"><b>冪等な操作</b><br>「注文 #8812 の状態を<strong>発送済みにする</strong>」「残高を 5,000円に<strong>する</strong>」「ファイル X を削除する」。2回やっても結果は同じ。<br><small class="muted">読み取りもふつう冪等</small></div>
+    <div style="--c:var(--red)"><b>冪等でない操作</b><br>「12,000円を<strong>支払う</strong>」「メールを<strong>送る</strong>」「チケットを<strong>作る</strong>」「残高に 5,000円<strong>足す</strong>」。2回やると2回分起きる。<br><small class="muted">エージェントが呼ぶ書き込みのツールの多くはこちら</small></div>
+  </div>
+  <p>冪等でない操作も、<strong>仕組みで冪等にできます</strong>。それが冪等性キーと実行前の確認です。</p>
+
+  <h3>二重の支払いが起きる流れ</h3>
+  <p>原因は「失敗した」と「実行されなかった」の取り違えです。<strong>タイムアウトは「結果が分からない」</strong>であって、実行されなかったとは限りません。</p>
+  <div class="ip-pair">
+    <div><h4>✕ キーなしで再試行</h4><div class="ip-lad" role="img" aria-label="キーなしの場合。支払いは実行されたが応答が届かず、再試行で2回目の支払いが起きる">
+      <div class="hd"><div>エージェント（ツールの呼び出し側）</div><div>支払いサービス</div></div>
+      <div class="st"><div class="full" style="--c:var(--blue)">① pay(社員A, 12,000円) を送る</div></div>
+      <div class="st"><div class="r" style="--c:var(--green)">② 支払いを実行し、記録する</div></div>
+      <div class="st"><div class="full" style="--c:var(--amber)">③ 応答が途中で消える → 呼び出し側はタイムアウトを「失敗」と判断</div></div>
+      <div class="st"><div class="full" style="--c:var(--blue)">④ 同じ内容でもう一度送る（再試行）</div></div>
+      <div class="st"><div class="r" style="--c:var(--red)">⑤ 新しい依頼として<b class="ng">もう一度支払う</b></div></div>
+    </div></div>
+    <div><h4>○ 同じキーで再試行</h4><div class="ip-lad" role="img" aria-label="キーありの場合。再試行でも同じキーを送るので、支払いサービスは保存した結果を返し、2回目の支払いは起きない">
+      <div class="hd"><div>エージェント（ツールの呼び出し側）</div><div>支払いサービス</div></div>
+      <div class="st"><div class="full" style="--c:var(--blue)">① pay(…, key=<code>exp-8812-pay</code>) を送る</div></div>
+      <div class="st"><div class="r" style="--c:var(--green)">② 支払いを実行し、<strong>キーと結果を一緒に保存</strong></div></div>
+      <div class="st"><div class="full" style="--c:var(--amber)">③ 応答が途中で消える → タイムアウト</div></div>
+      <div class="st"><div class="full" style="--c:var(--blue)">④ <strong>同じキー</strong>で再試行</div></div>
+      <div class="st"><div class="r" style="--c:var(--green)">⑤ キーが保存済み → <b class="ok">支払わずに前の結果を返す</b></div></div>
+    </div></div>
+  </div>
+
+  <h3>冪等性キーの作り方と受け手の処理<span class="pill">一般知識</span></h3>
+  <ul>
+    <li><strong>論理的な操作ごとに1つ</strong>。「タスク ID ＋ ステップ名」のように、再起動しても<strong>同じ値を作り直せる</strong>ものにする（再試行のたびに乱数を作り直すと意味がない）。</li>
+    <li>受け手は、<strong>キーと結果を、副作用と同じトランザクションで</strong>保存する。別々に保存すると、その間で落ちたときにまた二重になる。</li>
+    <li>同じキーで<strong>中身の違う依頼</strong>が来たらエラーにする（キーの使い回しの誤りを見つける）。同じキーが同時に2つ来たら、片方を待たせる。</li>
+    <li>キーの保存期間は、再試行が起こりうる期間より長くする。</li>
+    <li>下流の API が冪等性キーに対応していればそれを渡し、なければ自前のツールの実装（ラッパー）でキーを管理する。</li>
+  </ul>
+
+  <h3>再試行と組み合わせる: 指数バックオフとゆらぎ</h3>
+  <p>冪等にしてあれば、安心して<strong>再試行</strong>できます。再試行は、待ち時間を倍々に伸ばす<strong>指数バックオフ</strong>と、全員が同じ瞬間にやり直さないようにランダムにずらす<strong>ゆらぎ（jitter）</strong>を組み合わせます<span class="pill">一般知識</span>。下は「待ち ＝ 0〜min(上限, 0.5秒 × 2<sup>n</sup>) のランダム」とした例です（上限 8 秒）。</p>
+  <div class="ip-bo" role="img" aria-label="指数バックオフとゆらぎ。回を追うごとに待ちの最大値が倍になり、実際の待ちはその範囲のランダムな位置">
+    <div class="r"><span>1回目</span><div class="tr"><i style="width:6.25%"></i><em style="left:4%"></em></div><span>〜0.5秒</span></div>
+    <div class="r"><span>2回目</span><div class="tr"><i style="width:12.5%"></i><em style="left:7%"></em></div><span>〜1秒</span></div>
+    <div class="r"><span>3回目</span><div class="tr"><i style="width:25%"></i><em style="left:19%"></em></div><span>〜2秒</span></div>
+    <div class="r"><span>4回目</span><div class="tr"><i style="width:50%"></i><em style="left:21%"></em></div><span>〜4秒</span></div>
+    <div class="r"><span>5回目</span><div class="tr"><i style="width:100%"></i><em style="left:63%"></em></div><span>〜8秒</span></div>
+  </div>
+  <p class="muted" style="margin-top:0">薄い帯が待ちの範囲、濃い線が実際に引いた待ち（架空）。式は一般的な「full jitter」の形です。</p>
+  <ul>
+    <li><strong>Claude の SDK</strong> は、既定で失敗したリクエストを<strong>最大2回</strong>再試行します（計3回）。接続エラー・タイムアウト・408・409・429・500 以上が対象で、<code>retry-after</code> ヘッダーがあればそれに従い、なければ 0.5〜8 秒の指数バックオフ。<code>x-should-retry</code> ヘッダーがあればそれに従います。</li>
+    <li>Messages API の呼び出しをやり直しても課金以外の副作用はありませんが、<strong>ツールの再試行は別</strong>。副作用のあるツールの再試行には必ずキーを付けます。</li>
+    <li>再試行の層を重ねない（SDK・アプリ・エージェントのループで3回ずつだと 27 回）。回数と全体の時間に上限を付ける（<a href="#retry">03</a>）。</li>
+  </ul>
+
+  <h3>実行する前に状態を確かめる</h3>
+  <p>キーを付けられない相手や、再起動後に「どこまで済んだか分からない」ときは、<strong>実行の前に照会</strong>します<span class="pill">一般知識</span>。</p>
+  <div class="ip-two">
+    <div style="--c:var(--blue)"><b>照会してから実行</b><br>「経費 #8812 の支払いは存在する？」→ あれば、記録を合わせて次へ進む。なければ、キー付きで実行する。<br><small class="muted">照会と実行の間に別の処理が割り込むことがあるので、照会だけに頼らずキーと組み合わせる</small></div>
+    <div style="--c:var(--violet)"><b>やった記録を残す</b><br>実行の前に「これから支払う（キー）」、後に「支払った（結果）」を記録する。再開したら、記録が「これから」で止まっているものだけ照会する。<br><small class="muted">エージェントの再開の設計は <a href="../../../ccdv-p/domain1/02-durable.html#idempotent">CCDV-P 1-2</a></small></div>
+  </div>
+  <p>確認を<strong>プロンプトの指示に任せない</strong>ことも大事です。「前に支払ったか確かめて」と書いても、ツールのラッパーの中の再試行はモデルからは見えません。改訂版ガイドのサンプル問題の解説も、プロンプトの指示は強制できる防御ではない、という考え方を示しています（<a href="#idem">04</a>）。</p>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>タイムアウトしたので、実行されていない</strong> → 結果が分からないだけ。実行済みかもしれない。</li>
+    <li><strong>再試行のたびに新しいキーを作る</strong> → 毎回が別の依頼になり、二重を防げない。</li>
+    <li><strong>キーがあるので、再試行は何回でもよい</strong> → 二重は防げても、負荷と遅延は増える。上限とバックオフを付ける。</li>
+    <li><strong>読み取りのツールにもキーが要る</strong> → 読み取りはもともと冪等。そのまま再試行してよい。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（Retries：既定の再試行回数、対象、retry-after と指数バックオフ）（2026-12-03 確認）・ 改訂版ガイド v1.1 7章 サンプル2の解説（冪等性キーで再試行を安全にする、プロンプトの指示は強制可能な防御ではない、という考え方のみ）。冪等の定義、キーの作り方、ゆらぎの式、実行前の照会は一般知識。図の流れと待ち時間は学習用の作例。</p>
+  </section>
+
+  <h2 id="idem"><span class="num">04</span>副作用のあるツールの冪等性</h2>
+  <p>再試行の一番大きな落とし穴は、<strong>ツールが実行された後にクライアントがタイムアウトした</strong>場合です。クライアントは失敗だと思ってやり直し、支払いや送信が二重になります。</p>
+  <div class="seq">
+    クライアント ──▶ 支払いツール: pay(社員A, 12,000円)　<span class="good">✓ 実行済み</span><br>
+    クライアント ◀╳─ 応答がタイムアウト（クライアントは失敗と判断）<br>
+    クライアント ──▶ 支払いツール: pay(社員A, 12,000円)　<span class="bad">✕ 二重の支払い</span><br>
+    <br>
+    冪等性キーあり: pay(社員A, 12,000円, key=exp-8812) → 2回目は <span class="good">「key=exp-8812 は実行済み」として元の結果を返す</span>
+  </div>
+  <ul>
+    <li>キーは<strong>論理的な操作ごとに1回だけ</strong>作り、再試行でも同じキーを使う（再試行のたびに新しいキーを作ると意味がない）。</li>
+    <li>キーと結果を、ツールの実行側（下流のシステム）で保存し、同じキーの2回目は元の結果を返す。下流の API が冪等性キーに対応していれば、それを渡す。</li>
+    <li>エージェントの判断に任せない: 「前に支払ったか確認して」とプロンプトに書いても、クライアントのラッパーの中の再試行はモデルからは見えない。</li>
+    <li>読み取りだけのツールは、そのまま再試行してよい。</li>
+  </ul>
+  <p class="src">出典: 改訂版ガイド v1.1 7章 サンプル2の解説（冪等性キーで再試行を安全にする、プロンプトの指示は強制可能な防御ではない） ・ 実装の注意は 一般知識</p>
+
+  <h2 id="simu"><span class="num">05</span>二重実行を試す</h2>
+  <p>100 件の支払いのうち、一部でツールの実行後に応答がタイムアウトする状況を想定した作例です。</p>
+  <div class="simu" id="simu-demo">
+    <div class="ctl">
+      <label><input type="checkbox" id="sm-retry" checked> 失敗したら再試行する</label>
+      <label><input type="checkbox" id="sm-key"> 冪等性キーを付ける</label>
+      <label>タイムアウトの割合 <select id="sm-rate"><option value="0.05">5%</option><option value="0.15" selected>15%</option><option value="0.3">30%</option></select></label>
+    </div>
+    <button class="run" id="sm-run">100 件を流す</button>
+    <div class="dots" id="sm-dots"></div>
+    <div class="legend"><span style="--c:var(--green)">1回だけ支払い</span><span style="--c:var(--red)">二重の支払い</span><span style="--c:var(--amber)">実行済みなのに「失敗」と記録（再試行なし）</span></div>
+    <div class="stat"><div><span>正しく1回</span><b id="sm-ok">—</b></div><div><span>二重の支払い</span><b id="sm-dup">—</b></div><div><span>実行済みだが失敗扱い</span><b id="sm-lost">—</b></div></div>
+  </div>
+
+  <h2 id="fallback"><span class="num">06</span>フォールバックのルーティング</h2>
+  <div class="table-wrap"><table>
+    <tr><th>きっかけ</th><th>仕組み（公式）</th><th>注意</th></tr>
+    <tr><td>モデルの<strong>拒否</strong></td><td>サーバー側のフォールバック（<code>fallbacks: "default"</code>、ベータ）: 拒否のカテゴリに応じて推奨のモデルで同じリクエストを再実行。自分で最大3つのモデルを指定もできる。クライアント側のフォールバック（SDK のミドルウェア）はどのプラットフォームでも使える</td><td>サーバー側は Claude API と Google Cloud（Anthropic managed）だけ。Haiku 5.5 にはサーバー側のフォールバックもフォールバックのクレジットもない。Batch API は <code>fallbacks</code> 非対応</td></tr>
+    <tr><td><strong>過負荷・障害</strong>（529・5xx）</td><td>公式の自動の経路切り替えの機能は確認できず。一般的には、同じモデルを別の経路（別の<span class="term" tabindex="0" data-tip="クラウドのデータセンターがある地域の単位。データを保管・処理する場所の要件に関わる">リージョン</span>やデプロイ先）へ、または別のティアのモデルへ回す（一般知識）</td><td>フォールバック先が<strong>レジデンシーや機能の制約を破らない</strong>こと（例: 米国内の義務があるのに global の経路へ回さない）。品質の違うモデルに回すなら評価で確かめておく</td></tr>
+    <tr><td><strong>レート制限</strong></td><td>待てる処理を Message Batches API へ（ランプ制限の対象外、50% 引き）</td><td>同期で副作用のある操作には向かない</td></tr>
+  </table></div>
+  <p>フォールバックも再試行の一種です。<strong>副作用のある操作</strong>を別の経路でやり直すときも、同じ冪等性キーを使います。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Server-side fallback ／ Picking a fallback approach） ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Message Batches API） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a></p>
+
+  <h2 id="trace"><span class="num">07</span>トレースを読む（練習）</h2>
+  <div class="trace" id="trace-demo"></div>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>二重の支払いに「タイムアウトを延ばして再試行を減らす」→ 頻度は下がるが、仕組みは残る。</li>
+      <li>429 の多発に「再試行の回数を増やす」→ 負荷がさらに増え、ランプ制限も悪化する。流量の調整・キャッシュ・バッチ。</li>
+      <li>支出上限の 429 をバックオフで再試行し続ける → retry-after がなく、やり直しても失敗する。</li>
+      <li>障害時に、データレジデンシーの義務があるのに別の地域の経路へ自動で回す → 信頼性のために規制を破る。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="06-connection.html"><small>← 前へ</small>接続手段と段階的な検出</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（15問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+function simulate() {
+  const retry = document.getElementById('sm-retry').checked, key = document.getElementById('sm-key').checked, rate = +document.getElementById('sm-rate').value;
+  let ok = 0, dup = 0, lost = 0; const cells = [];
+  for (let i = 0; i < 100; i++) {
+    const timedOut = Math.random() < rate; // ツールは実行済みだが応答がタイムアウト
+    if (!timedOut) { ok++; cells.push('ok'); continue; }
+    if (!retry) { lost++; cells.push('lost'); continue; }
+    if (key) { ok++; cells.push('ok'); } else { dup++; cells.push('dup'); }
+  }
+  document.getElementById('sm-dots').innerHTML = cells.map(c => `<i class="${c}"></i>`).join('');
+  document.getElementById('sm-ok').textContent = ok;
+  document.getElementById('sm-dup').textContent = dup;
+  document.getElementById('sm-lost').textContent = lost;
+}
+document.getElementById('sm-run').addEventListener('click', simulate);
+simulate();
+
+const TR = [
+  { t: `09:00:01 POST /v1/messages  200  tool_use: send_invoice_email(cust=883)
+09:00:01 tool send_invoice_email  started
+09:00:31 client timeout (30s)  ← ツールはまだ実行中
+09:00:33 tool send_invoice_email  ok  (mail-id=a91)
+09:00:35 client retry #1 → tool send_invoice_email  ok  (mail-id=b07)
+09:00:35 苦情: 同じ請求書のメールが2通届いた`,
+    c: [
+      { t: 'メール送信ツールに冪等性キー（請求書ごとに1つ）を渡し、同じキーの2回目は送らずに元の結果を返す', ok: true, f: 'タイムアウト後の再試行で、実行済みの副作用が繰り返されている。冪等性キーで仕組みを断つ。' },
+      { t: 'クライアントのタイムアウトを 30 秒から 120 秒に延ばす', f: '頻度は下がるが、送信が 120 秒を超えれば同じことが起きる。' },
+      { t: 'システムプロンプトに「同じ請求書のメールは1回しか送らない」と書く', f: '再試行はクライアントのラッパーの中で起きていて、モデルからは見えない。強制できる防御でもない。' },
+    ] },
+  { t: `10:00:00 キャンペーン開始。依頼数 平常の 6 倍
+10:00:02 POST /v1/messages  429  error_code=ramp_limit_exceeded
+10:00:02 SDK retry (2回) → 429
+10:00:03 アプリの再試行 (3回) × エージェントの再試行 (3回)
+10:00:10 呼び出し数 平常の 40 倍、成功率 12%`,
+    c: [
+      { t: '再試行の層を1か所にまとめて回数とゆらぎ付きのバックオフを決め、流量をクライアント側で段階的に上げる。急がない処理はバッチに回す', ok: true, f: 'ランプ制限で始まった 429 を、重なった再試行が増幅している（再試行の嵐）。層を減らし、流量を段階的に上げる。' },
+      { t: 'すべての層の再試行の回数を 10 回に増やす', f: '呼び出しがさらに増え、ランプ制限を悪化させる。' },
+      { t: '最上位のモデルに切り替える', f: 'レート制限の問題はモデルの賢さでは解けない。' },
+    ] },
+  { t: `月末 23:10 POST /v1/messages  429  (retry-after ヘッダーなし)
+23:10 SDK retry → 429
+23:12 アプリのバックオフ再試行 → 429 (以後 50 分間くり返し)
+翌月 1日 00:00 UTC 以降 200`,
+    c: [
+      { t: '使用量の階層の月の支出上限に達したと判断し、再試行を止めて利用者に知らせ、上限の引き上げを依頼する。支出の監視に警報を付ける', ok: true, f: 'retry-after のない 429 は支出上限の到達で、やり直しても失敗し続ける。' },
+      { t: 'バックオフの最大の待ち時間を 1 時間に延ばす', f: '待っても翌月まで解除されない。' },
+      { t: '別のモデルにフォールバックする', f: '支出上限は組織の上限なので、別のモデルでも同じ。' },
+    ] },
+];
+let ti = 0;
+const tbox = document.getElementById('trace-demo');
+function trender() {
+  const s = TR[ti], order = s.c.map((_, j) => j).sort(() => Math.random() - .5);
+  tbox.innerHTML = `<p style="margin:0 0 6px;font-size:14px"><b>トレース ${ti + 1} / ${TR.length}.</b> 重複した影響を生まずに対処する制御はどれですか（作例）。</p><pre><code>${s.t.replace(/</g, '&lt;')}</code></pre><div class="opts">${order.map(j => `<button class="c" data-j="${j}">${s.c[j].t}</button>`).join('')}</div><div class="fb"></div><div class="nav"><button id="tr-prev">← 前</button><button id="tr-next">次 →</button></div>`;
+  tbox.querySelectorAll('button.c').forEach(b => b.addEventListener('click', () => {
+    const c = s.c[+b.dataset.j], fb = tbox.querySelector('.fb');
+    fb.className = 'fb show'; fb.style.background = c.ok ? 'var(--green-soft)' : 'var(--red-soft)'; fb.textContent = (c.ok ? '✓ ' : '✕ ') + c.f;
+  }));
+  document.getElementById('tr-prev').onclick = () => { ti = (ti + TR.length - 1) % TR.length; trender(); };
+  document.getElementById('tr-next').onclick = () => { ti = (ti + 1) % TR.length; trender(); };
+}
+trender();
+</script>
+</body>
+</html>

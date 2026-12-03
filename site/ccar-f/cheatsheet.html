@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAR-F チートシート | Claude Certified 学習ノート</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  html { scroll-padding-top: 116px; }
+  .content { max-width: none; }
+
+  /* ---------- 基本情報の1行 ---------- */
+  .factline { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .factline .pill { font-size: 12.5px; }
+
+  /* ---------- 上部に固定する準備度の帯 ---------- */
+  .strip {
+    position: sticky; top: 56px; z-index: 15; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin: 16px -12px 0; padding: 8px 12px; border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px);
+    font-size: 13.5px;
+  }
+  .strip b.pct { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--violet); min-width: 3.2em; }
+  .strip .mbar { width: 140px; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .strip .mbar i { display: block; height: 100%; background: var(--violet); width: 0; transition: width .3s; }
+  .strip .vd { color: var(--ink-2); }
+  .strip .sp { flex: 1; }
+  .btn {
+    font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .btn:hover { border-color: var(--violet); }
+  .btn[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+  .btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+  /* ---------- ダッシュボード ---------- */
+  .dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin: 14px 0; }
+  @media (max-width: 980px) { .dash { grid-template-columns: 1fr; } }
+  .dash .card h3 { margin: 0 0 8px; font-size: 15.5px; }
+  .drow { display: grid; grid-template-columns: minmax(0, 1fr) 90px 46px; gap: 10px; align-items: center; font-size: 13.5px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .drow:last-child { border-bottom: 0; }
+  .drow a.t { color: var(--ink); text-decoration: none; }
+  .drow a.t:hover { color: var(--violet); }
+  .drow small { color: var(--ink-3); }
+  .drow .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .drow .bar i { display: block; height: 100%; width: 0; background: var(--violet); transition: width .3s; }
+  .drow .bar i.lo { background: var(--red); } .drow .bar i.mid { background: var(--amber); } .drow .bar i.hi { background: var(--green); }
+  .drow .p { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .drow .q { grid-column: 1 / -1; font-size: 12px; margin-top: -2px; }
+  .big { display: flex; align-items: baseline; gap: 10px; }
+  .big b { font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--violet); }
+  .verdict { margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 14.5px; }
+  .verdict.hi { background: var(--green-soft); color: var(--green); }
+  .verdict.mid { background: var(--amber-soft); color: var(--amber); }
+  .verdict.lo { background: var(--red-soft); color: var(--red); }
+  .scale { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; padding-left: 1.2em; }
+  .scale li { margin: 1px 0; }
+  .weak { margin: 6px 0 0; padding-left: 1.3em; font-size: 13.5px; }
+  .weak li { margin: 3px 0; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ---------- 分野のセクション ---------- */
+  .dsec { margin-top: 48px; }
+  .dsec h2 { margin-top: 0; }
+  .dsec h2 .w { font-size: 13px; font-weight: 700; color: var(--violet); background: var(--violet-soft); padding: 2px 9px; border-radius: 99px; }
+  .dsec h2 .num { background: var(--violet-soft); color: var(--violet); }
+  .dhead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--ink-2); margin: -4px 0 8px; }
+  .taskmap { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+  .taskmap span { font-size: 12px; padding: 2px 9px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+  .taskmap span b { font-family: var(--mono); color: var(--violet); margin-right: 4px; }
+  .taskmap span.zero { border-color: var(--red); color: var(--red); }
+  .taskmap span.full { background: var(--green-soft); border-color: transparent; }
+
+  h3.kind { font-size: 14px; margin: 18px 0 6px; display: flex; align-items: center; gap: 8px; }
+  h3.kind::before { content: ""; width: 10px; height: 10px; border-radius: 3px; }
+  h3.kind.mem::before { background: var(--blue); }
+  h3.kind.rule::before { background: var(--green); }
+  h3.kind.trap::before { background: var(--red); }
+  h3.kind small { font-weight: 400; color: var(--ink-3); font-size: 12px; }
+
+  .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+  .items.wide { grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
+  .ci {
+    position: relative; margin: 0; padding: 6px 10px 6px 32px; font-size: 13.5px; line-height: 1.6;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .items.mem .ci { border-left: 3px solid var(--blue); }
+  .items.rule .ci { border-left: 3px solid var(--green); }
+  .items.trap .ci { border-left: 3px solid var(--red); }
+  .ci > input { position: absolute; left: 9px; top: 9px; width: 15px; height: 15px; margin: 0; accent-color: var(--green); cursor: pointer; }
+  .ci .tk { font: 700 11px/1.6 var(--mono); color: var(--violet); background: var(--violet-soft); padding: 0 6px; border-radius: 99px; margin-right: 5px; }
+  .ci .tk.sc { color: var(--accent); background: var(--accent-soft); }
+  .ci b.k { color: var(--ink); }
+  .ci .ar { color: var(--ink-3); margin: 0 3px; }
+  .ci .ng { color: var(--red); font-weight: 700; }
+  .ci .ok { color: var(--green); font-weight: 700; }
+  .ci a.nl { font-size: 11.5px; color: var(--ink-3); margin-left: 4px; white-space: nowrap; text-decoration: none; }
+  .ci a.nl:hover { color: var(--violet); text-decoration: underline; }
+  .ci a.nl::before { content: "→ "; }
+  .ci.done { background: var(--green-soft); border-color: transparent; }
+  .ci.done .tk { background: var(--surface); }
+  .ci code { white-space: nowrap; font-size: .84em; }
+  @media (max-width: 640px) { .ci { overflow-wrap: anywhere; } .ci code { white-space: normal; overflow-wrap: anywhere; } }
+  body.only-open .ci.done { display: none; }
+
+  .quizlink { margin: 14px 0 0; font-size: 13.5px; }
+
+  /* ---------- シナリオ ---------- */
+  .scn { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 12px; margin: 12px 0; }
+  .scn .card { padding: 14px 16px; }
+  .scn .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .scn .card p.d { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
+  .scn .items { grid-template-columns: 1fr; }
+  .scn .ci { border-left: 3px solid var(--accent); }
+
+  .scope2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .scope2 { grid-template-columns: 1fr; } }
+  .scope2 ul { font-size: 13.5px; margin: 0; }
+  .chg td { font-size: 13.5px; }
+
+  /* ---------- 印刷 ---------- */
+  @media print {
+    @page { margin: 10mm; }
+    html { scroll-padding-top: 0; }
+    body { font-size: 10px; line-height: 1.45; background: #fff; color: #000; }
+    .topbar, .sidenav, .btn, .tools, .strip .sp, .pager, .noprint { display: none !important; }
+    .layout { display: block; max-width: none; }
+    main { padding: 0; }
+    .strip { position: static; margin: 6px 0; padding: 4px 0; backdrop-filter: none; background: none; }
+    .card, .callout, .table-wrap { box-shadow: none; break-inside: avoid; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    h2 { font-size: 14px; margin: 14px 0 4px; }
+    h3.kind { font-size: 11px; margin: 6px 0 3px; }
+    .dsec { margin-top: 10px; }
+    .dsec, .scn-sec { break-before: auto; }
+    .items { gap: 2px 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .items.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ci { font-size: 9px; line-height: 1.4; padding: 2px 4px 2px 18px; border-radius: 4px; break-inside: avoid; }
+    .ci > input { left: 4px; top: 3px; width: 10px; height: 10px; }
+    .ci.done { background: #e8f3ea !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ci.done::after { content: "✓"; position: absolute; right: 4px; top: 1px; color: #2f6b3f; font-weight: 700; }
+    .ci a.nl { display: none; }
+    .ci .tk { font-size: 8px; padding: 0 3px; }
+    .dash { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .dash .card { padding: 6px 8px; }
+    .drow { font-size: 9.5px; padding: 1px 0; grid-template-columns: 1fr 80px 34px; }
+    .big b { font-size: 22px; }
+    .scn { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .scn .card { padding: 4px 6px; }
+    .scn .items { grid-template-columns: 1fr; }
+    .callout { padding: 6px 8px; margin: 6px 0; }
+    .src { font-size: 8.5px; }
+    table { font-size: 9px; } th, td { padding: 2px 6px; }
+    a { color: inherit; text-decoration: none; }
+  }
+  .colinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 6px; }
+  .colink { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; text-decoration: none; color: var(--ink); }
+  .colink:hover { border-color: var(--green); }
+  .colink b { display: block; font-size: 13.5px; }
+  .colink span { display: block; font-size: 12px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../index.html">ホーム</a> / <a href="index.html">CCAR-F</a> / チートシート</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F</h4>
+  <a href="index.html">試験の概要</a>
+  <a class="active" href="cheatsheet.html">チートシート</a>
+  <a href="mock-exam.html">📝 模擬試験 <small>60問・120分</small></a>
+  <div class="toc">
+    <a href="#columns">用語のコラム</a>
+    <a href="#dash">準備度ダッシュボード</a>
+    <a href="#d1">1 エージェント <small>27%</small></a>
+    <a href="#d2">2 ツールと MCP <small>18%</small></a>
+    <a href="#d3">3 Claude Code <small>20%</small></a>
+    <a href="#d4">4 プロンプトと出力 <small>20%</small></a>
+    <a href="#d5">5 コンテキストと信頼性 <small>15%</small></a>
+    <a href="#scenarios">シナリオ早見表</a>
+    <a href="#outscope">出題範囲外</a>
+    <a href="#changes">ガイドの後に変わった点</a>
+  </div>
+  <h4>用語のコラム</h4>
+  <a href="../ccao-f/2026-12/domain3/02-model-effort.html#what-token">トークンとコンテキストウィンドウ</a>
+  <a href="../ccdv-p/domain1/02-durable.html#what-stateless">ステートレスと状態の置き場所</a>
+  <a href="../ccdv-f/2026-12/domain7/03-keys.html#what-auth">認証の基本</a>
+  <h4>分野ごとのノート</h4>
+  <a href="domain1/index.html">分野1 <small>27%</small></a>
+  <a href="domain2/index.html">分野2 <small>18%</small></a>
+  <a href="domain3/index.html">分野3 <small>20%</small></a>
+  <a href="domain4/index.html">分野4 <small>20%</small></a>
+  <a href="domain5/index.html">分野5 <small>15%</small></a>
+  <h4>ほかの試験</h4>
+  <a href="../compare.html">4資格の比較</a>
+</aside>
+<main><div class="content">
+  <div class="eyebrow">CCAR-F ・ CHEAT SHEET</div>
+  <h1>CCAR-F チートシート（全範囲の一覧）</h1>
+  <div class="factline">
+    <span class="pill">60問</span><span class="pill">120分</span><span class="pill">合格 720 / 1,000</span><span class="pill">$125</span><span class="pill">5分野</span><span class="pill">シナリオ 6つから4つ</span><span class="pill green">12/7 改定の対象外</span>
+  </div>
+  <p class="muted" style="margin:4px 0 0">30のタスクステートメントを「覚える」「判断ルール」「ひっかけ」に分けて一覧にしました。自信がある項目にチェックを付けると、配点で重み付けした準備度が出ます。CCAR-F は 2026-12-07 の改定の対象外なので、試験ガイド v1.0 がそのまま使えます。チェックが埋まってきたら、<a href="mock-exam.html">模擬試験（オリジナル60問・120分）</a>で本番と同じシナリオ形式を通して解き、分野ごとの正答率を確かめましょう。</p>
+  <p class="src">出典: 試験ガイド v1.0（2026年7月）3〜6章・17章、このサイトの分野ノート ／ 作成日 2026-11-17</p>
+
+  <div class="strip" id="strip">
+    <span>準備度</span><b class="pct" id="st-pct">0%</b><span class="mbar"><i id="st-bar"></i></span>
+    <span class="vd" id="st-vd"></span>
+    <span class="sp"></span>
+    <button class="btn" id="btn-open" type="button" aria-pressed="false">未チェックだけ表示</button>
+  </div>
+
+  <section id="columns" class="callout tip" aria-label="用語のコラム">
+    <span class="label">📖 用語のコラム</span>
+    <p style="margin:2px 0 8px">この試験で前提として出てくる用語を、ノートの中のコラムで基礎から説明しています。チェックの前に、自信のない用語だけ読んでください。</p>
+    <div class="colinks">
+      <a class="colink" href="../ccao-f/2026-12/domain3/02-model-effort.html#what-token"><b>トークンとコンテキストウィンドウ</b><span>入力・出力・思考のトークン、上限と料金</span></a>
+      <a class="colink" href="../ccdv-p/domain1/02-durable.html#what-stateless"><b>ステートレスと状態の置き場所</b><span>API・MCP・セッション・メモリのどこに状態があるか</span></a>
+      <a class="colink" href="../ccdv-f/2026-12/domain7/03-keys.html#what-auth"><b>認証の基本</b><span>API キー・OAuth・WIF・サービスアカウント</span></a>
+    </div>
+  </section>
+
+  <h2 id="dash"><span class="num">00</span>準備度ダッシュボード</h2>
+  <div class="dash">
+    <div class="card">
+      <h3>分野ごとの達成率</h3>
+      <div id="dom-rows"></div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">チェックが多くても安心しないでください。各分野の<strong>確認問題で8割取れるか</strong>を確かめるのが本当の確認です。</p>
+    </div>
+    <div class="card">
+      <h3>全体の準備度（配点で重み付け）</h3>
+      <div class="big"><b id="ov-pct">0%</b><span class="muted" id="ov-cnt"></span></div>
+      <div class="verdict lo" id="ov-vd">ノートに戻って学習</div>
+      <ul class="scale">
+        <li>80% 以上: 本番に向けて仕上げ段階</li>
+        <li>60〜79%: 弱い分野を重点的に</li>
+        <li>60% 未満: ノートに戻って学習</li>
+      </ul>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">この目安は<strong>このサイト独自のもの</strong>で、公式の合格基準（スケールスコア 720）とは関係ありません。計算: 分野ごとの「チェック数 ÷ 項目数」に配点（27・18・20・20・15%）を掛けて合計。シナリオ早見表は含めません。</p>
+      <h3 style="margin-top:12px">弱点分野（配点の大きい順）</h3>
+      <ol class="weak" id="weak"></ol>
+      <div class="tools">
+        <button class="btn" id="btn-open2" type="button" aria-pressed="false">未チェックだけ表示</button>
+        <button class="btn danger" id="btn-reset" type="button">すべてリセット</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">チェックはこのブラウザの localStorage に保存されます（ほかの端末とは共有されません）。</p>
+    </div>
+  </div>
+
+  <section class="dsec" id="d1">
+  <h2><span class="num">分野1</span>エージェントアーキテクチャとオーケストレーション <span class="w">27%</span></h2>
+  <div class="dhead"><span>約16問 ・ 主なシナリオ 1・3・4</span><a href="domain1/index.html">分野1のノート</a><a href="domain1/06-quiz.html">確認問題 15問</a></div>
+  <div class="taskmap" data-d="1"></div>
+
+  <h3 class="kind mem">覚える <small>キーワード → 一言</small></h3>
+  <ul class="items mem">
+    <li class="ci" data-k="1m01" data-t="1.1"><b class="k">stop_reason: "tool_use"</b><span class="ar">→</span>ツールを全部実行し、結果を履歴に足して続ける <a class="nl" href="domain1/01-agent-loop.html#lifecycle">ノート</a></li>
+    <li class="ci" data-k="1m02" data-t="1.1"><b class="k">stop_reason: "end_turn"</b><span class="ar">→</span>自然に答え終えた。ループを終える <a class="nl" href="domain1/01-agent-loop.html#lifecycle">ノート</a></li>
+    <li class="ci" data-k="1m03" data-t="1.1"><b class="k">max_tokens・pause_turn・refusal</b><span class="ar">→</span>end_turn と同じに扱わない（切れた／続けさせる／断った） <a class="nl" href="domain1/01-agent-loop.html#lifecycle">ノート</a></li>
+    <li class="ci" data-k="1m04" data-t="1.1"><b class="k">tool_result</b><span class="ar">→</span>直後の user ターンに tool_use_id を合わせて入れる。複数の結果は1つの user メッセージに <a class="nl" href="domain1/01-agent-loop.html#code">ノート</a></li>
+    <li class="ci" data-k="1m07" data-t="1.2"><b class="k">ハブアンドスポーク</b><span class="ar">→</span>通信・エラー処理・情報の受け渡しはすべてコーディネーター経由 <a class="nl" href="domain1/02-multi-agent.html#hub">ノート</a></li>
+    <li class="ci" data-k="1m08" data-t="1.2"><b class="k">コーディネーターの役割</b><span class="ar">→</span>分解・委任・結果の集約・呼ぶサブエージェントの選択 <a class="nl" href="domain1/02-multi-agent.html#dynamic">ノート</a></li>
+    <li class="ci" data-k="1m09" data-t="1.3"><b class="k">Task ツール</b><span class="ar">→</span>サブエージェントを生成する。ガイドでは allowedTools に "Task" が必要（現行名は Agent） <a class="nl" href="domain1/02-multi-agent.html#spawn">ノート</a></li>
+    <li class="ci" data-k="1m10" data-t="1.3"><b class="k">AgentDefinition</b><span class="ar">→</span>description（いつ使うか）・prompt（役割）・tools（省くと全部継承） <a class="nl" href="domain1/02-multi-agent.html#spawn">ノート</a></li>
+    <li class="ci" data-k="1m11" data-t="1.3"><b class="k">サブエージェントに渡るもの</b><span class="ar">→</span>自分の prompt と親が書いた依頼文だけ。親の会話履歴・ツール結果は渡らない <a class="nl" href="domain1/02-multi-agent.html#context">ノート</a></li>
+    <li class="ci" data-k="1m12" data-t="1.4"><b class="k">ハンドオフサマリー</b><span class="ar">→</span>顧客 ID・根本原因・金額・実施済みの対応・推奨アクション <a class="nl" href="domain1/03-enforcement-hooks.html#handoff">ノート</a></li>
+    <li class="ci" data-k="1m13" data-t="1.5"><b class="k">PreToolUse</b><span class="ar">→</span>送る前の呼び出しを止める・書き換える（permissionDecision: deny と理由） <a class="nl" href="domain1/03-enforcement-hooks.html#hooks">ノート</a></li>
+    <li class="ci" data-k="1m14" data-t="1.5"><b class="k">PostToolUse</b><span class="ar">→</span>ツール結果を Claude が読む前に変換する（現行は updatedToolOutput） <a class="nl" href="domain1/03-enforcement-hooks.html#hooks">ノート</a></li>
+    <li class="ci" data-k="1m15" data-t="1.5"><b class="k">MCP ツールのマッチャー</b><span class="ar">→</span><code>mcp__&lt;サーバー名&gt;__&lt;ツール名&gt;</code> <a class="nl" href="domain1/03-enforcement-hooks.html#gate">ノート</a></li>
+    <li class="ci" data-k="1m17" data-t="1.7"><b class="k">--resume &lt;名前&gt;</b><span class="ar">→</span>名前付きセッションに戻る（名前は <code>claude -n</code>・<code>/rename</code>）。<code>--continue</code> は直近 <a class="nl" href="domain1/05-sessions.html#named">ノート</a></li>
+    <li class="ci" data-k="1m18" data-t="1.7"><b class="k">fork_session</b><span class="ar">→</span>履歴をコピーした別のセッション。元は残る（CLI は <code>--fork-session</code>・<code>/branch</code>） <a class="nl" href="domain1/05-sessions.html#fork">ノート</a></li>
+    <li class="ci" data-k="1m19" data-t="1.7"><b class="k">セッションが保存するもの</b><span class="ar">→</span>会話だけ。ファイルの状態は保存しない <a class="nl" href="domain1/05-sessions.html#ops">ノート</a></li>
+  </ul>
+
+  <h3 class="kind rule">判断ルール <small>〜な状況 → 〜を選ぶ</small></h3>
+  <ul class="items rule wide">
+    <li class="ci" data-k="1r01" data-t="1.1">ループをいつ止めるか <span class="ar">→</span><span class="ok">stop_reason で決める</span>。反復回数の上限は暴走防止の保険で、達したら「打ち切り」扱い <a class="nl" href="domain1/01-agent-loop.html#anti">ノート</a></li>
+    <li class="ci" data-k="1r02" data-t="1.1">手順が前もって読めない（調査・デバッグ） <span class="ar">→</span>モデル主導のループ。必ず守る順番だけコードの関門で足す <a class="nl" href="domain1/01-agent-loop.html#model-driven">ノート</a></li>
+    <li class="ci" data-k="1r03" data-t="1.2">単純な事実確認のクエリ <span class="ar">→</span>全部のサブエージェントを通さず、必要なものだけを動的に選ぶ <a class="nl" href="domain1/02-multi-agent.html#dynamic">ノート</a></li>
+    <li class="ci" data-k="1r04" data-t="1.2">サブエージェントの作業が重なる <span class="ar">→</span>サブトピックごと、または情報源の種類ごとに範囲を分ける <a class="nl" href="domain1/02-multi-agent.html#split">ノート</a></li>
+    <li class="ci" data-k="1r05" data-t="1.2">統合した結果に不足がある <span class="ar">→</span>コーディネーターが評価し、不足分だけ的を絞って再委任 → もう一度統合 <a class="nl" href="domain1/02-multi-agent.html#refine">ノート</a></li>
+    <li class="ci" data-k="1r06" data-t="1.3">独立したサブタスクを速く終えたい <span class="ar">→</span>1つの応答で複数の Task 呼び出しを出す（並列）。時間は一番遅いもので決まる <a class="nl" href="domain1/02-multi-agent.html#parallel">ノート</a></li>
+    <li class="ci" data-k="1r07" data-t="1.3">統合のサブエージェントに渡す <span class="ar">→</span>前の調査結果全体をプロンプトに直接入れる。内容とメタデータ（URL・文書名・ページ）を分けた構造で <a class="nl" href="domain1/02-multi-agent.html#context">ノート</a></li>
+    <li class="ci" data-k="1r08" data-t="1.3">コーディネーターの委任文 <span class="ar">→</span>段階的な手順ではなく、目標・品質基準・範囲を書く <a class="nl" href="domain1/02-multi-agent.html#prompt">ノート</a></li>
+    <li class="ci" data-k="1r09" data-t="1.4">「必ず」「お金」「本人確認」「ポリシー」 <span class="ar">→</span><span class="ok">フック・前提条件ゲート</span>（決定論的）。口調や優先順位ならプロンプトで十分 <a class="nl" href="domain1/03-enforcement-hooks.html#why">ノート</a></li>
+    <li class="ci" data-k="1r10" data-t="1.4">本人確認の前に返金させない <span class="ar">→</span>get_customer が検証済み ID を返すまで process_refund をコードでブロック <a class="nl" href="domain1/03-enforcement-hooks.html#gate">ノート</a></li>
+    <li class="ci" data-k="1r11" data-t="1.4">1通に用件が3つある <span class="ar">→</span>個別の用件に分け、共有コンテキストで並列に調べ、1つの回答にまとめる <a class="nl" href="domain1/03-enforcement-hooks.html#multi">ノート</a></li>
+    <li class="ci" data-k="1r12" data-t="1.5">MCP ごとに日付・状態の書き方が違う（Unix 秒・ISO 8601・数値コード） <span class="ar">→</span>PostToolUse で1つの形にそろえる <a class="nl" href="domain1/03-enforcement-hooks.html#post">ノート</a></li>
+    <li class="ci" data-k="1r13" data-t="1.5">$500 を超える返金 <span class="ar">→</span>PreToolUse で deny し、理由に「escalate_to_human で引き継ぐ」と代わりの道を書く <a class="nl" href="domain1/03-enforcement-hooks.html#pre">ノート</a></li>
+    <li class="ci" data-k="1r14" data-t="1.6">毎回同じ観点のレビュー <span class="ar">→</span>プロンプトチェーン。オープンエンドな調査なら動的な分解 <a class="nl" href="domain1/04-decomposition.html#two">ノート</a></li>
+    <li class="ci" data-k="1r15" data-t="1.6">大きな PR のレビューで深さがばらつく・矛盾する <span class="ar">→</span>ファイルごとのパス＋ファイル横断の統合パス <a class="nl" href="domain1/04-decomposition.html#review">ノート</a></li>
+    <li class="ci" data-k="1r16" data-t="1.6">「レガシーに包括的なテストを」 <span class="ar">→</span>構造を把握 → 影響の大きい所を特定 → 優先順位付きの計画 → 発見に応じて直す <a class="nl" href="domain1/04-decomposition.html#adaptive">ノート</a></li>
+    <li class="ci" data-k="1r17" data-t="1.7">前の文脈がおおむね有効 <span class="ar">→</span>--resume で再開。一部のファイルが変わったら、そのファイルを具体的に伝える <a class="nl" href="domain1/05-sessions.html#changes">ノート</a></li>
+    <li class="ci" data-k="1r18" data-t="1.7">履歴のツール結果の多くが古い <span class="ar">→</span>構造化サマリーを入れて新しいセッションを始める <a class="nl" href="domain1/05-sessions.html#fresh">ノート</a></li>
+    <li class="ci" data-k="1r19" data-t="1.7">同じ分析から2つの案を比べたい <span class="ar">→</span>fork_session で分岐（元のセッションはそのまま） <a class="nl" href="domain1/05-sessions.html#fork">ノート</a></li>
+  </ul>
+
+  <h3 class="kind trap">ひっかけ <small>選びがちな誤答 → なぜ違うか</small></h3>
+  <ul class="items trap wide">
+    <li class="ci" data-k="1t01" data-t="1.1"><span class="ng">✕</span> 「完了しました」の文言で終わりを判定 <span class="ar">→</span>言い回しは毎回変わる。stop_reason を見る <a class="nl" href="domain1/01-agent-loop.html#anti">ノート</a></li>
+    <li class="ci" data-k="1t02" data-t="1.1"><span class="ng">✕</span> テキストがあれば完了 <span class="ar">→</span>tool_use の応答にも「確認します」のようなテキストが入る <a class="nl" href="domain1/01-agent-loop.html#anti">ノート</a></li>
+    <li class="ci" data-k="1t04" data-t="1.2"><span class="ng">✕</span> レポートの抜けを検索クエリや統合の指示で直す <span class="ar">→</span>原因はコーディネーターの分解が狭いこと。上流から疑う <a class="nl" href="domain1/02-multi-agent.html#split">ノート</a></li>
+    <li class="ci" data-k="1t05" data-t="1.2"><span class="ng">✕</span> サブエージェント同士で直接やり取り <span class="ar">→</span>可観測性と一貫したエラー処理が崩れる。ハブ経由に <a class="nl" href="domain1/02-multi-agent.html#hub">ノート</a></li>
+    <li class="ci" data-k="1t06" data-t="1.3"><span class="ng">✕</span> サブエージェントは前の結果を自動で知っている <span class="ar">→</span>親の会話を継承せず、呼び出し間でメモリも共有しない <a class="nl" href="domain1/02-multi-agent.html#context">ノート</a></li>
+    <li class="ci" data-k="1t07" data-t="1.3"><span class="ng">✕</span> サブエージェントを1ターンに1つずつ生成 <span class="ar">→</span>逐次になり遅い。独立なら1つの応答でまとめて出す <a class="nl" href="domain1/02-multi-agent.html#parallel">ノート</a></li>
+    <li class="ci" data-k="1t08" data-t="1.4"><span class="ng">✕</span> プロンプトを太字で強める・例を増やす・大きなモデルに替える <span class="ar">→</span>どれも確率的。失敗率はゼロにならない <a class="nl" href="domain1/03-enforcement-hooks.html#why">ノート</a></li>
+    <li class="ci" data-k="1t09" data-t="1.5"><span class="ng">✕</span> 返金した後にフックで検知して取り消す <span class="ar">→</span>不可逆な操作は実行前に止める <a class="nl" href="domain1/03-enforcement-hooks.html#pre">ノート</a></li>
+    <li class="ci" data-k="1t10" data-t="1.5"><span class="ng">✕</span> process_refund ツールを外す <span class="ar">→</span>正当な返金までできなくなる。条件付きで止める <a class="nl" href="domain1/03-enforcement-hooks.html#pre">ノート</a></li>
+    <li class="ci" data-k="1t11" data-t="1.6"><span class="ng">✕</span> 大きなモデル・大きなコンテキスト・多数決・「PR を小さくして」 <span class="ar">→</span>注意の分散という根本原因を直していない <a class="nl" href="domain1/04-decomposition.html#review">ノート</a></li>
+    <li class="ci" data-k="1t12" data-t="1.7"><span class="ng">✕</span> 「続きをお願い」だけで再開／念のため全ファイルを読み直させる <span class="ar">→</span>古い内容を前提にする／無駄。変更点を具体的に伝える <a class="nl" href="domain1/05-sessions.html#changes">ノート</a></li>
+  </ul>
+  <p class="quizlink">✓ チェックが多くても、<a href="domain1/06-quiz.html">分野1の確認問題（15問）</a>で8割取れるかを確かめましょう。</p>
+  </section>
+
+  <section class="dsec" id="d2">
+  <h2><span class="num">分野2</span>ツール設計と MCP 統合 <span class="w">18%</span></h2>
+  <div class="dhead"><span>約11問 ・ 主なシナリオ 1・3・4</span><a href="domain2/index.html">分野2のノート</a><a href="domain2/06-quiz.html">確認問題 12問</a></div>
+  <div class="taskmap" data-d="2"></div>
+
+  <h3 class="kind mem">覚える <small>キーワード → 一言</small></h3>
+  <ul class="items mem">
+    <li class="ci" data-k="2m01" data-t="2.1"><b class="k">ツールの説明（description）</b><span class="ar">→</span>Claude がツールを選ぶ主な手がかり。1ツール3〜4文以上が目安 <a class="nl" href="domain2/01-tool-interface.html#why">ノート</a></li>
+    <li class="ci" data-k="2m03" data-t="2.2"><b class="k">isError: true</b><span class="ar">→</span>MCP のツール実行エラー。モデルが読んで直せる内容を書く（API では is_error） <a class="nl" href="domain2/02-errors.html#iserror">ノート</a></li>
+    <li class="ci" data-k="2m04" data-t="2.2"><b class="k">エラーの4種類</b><span class="ar">→</span>一時的（再試行）・検証（入力を直す）・ビジネス（再試行しない）・権限（権限のある経路へ） <a class="nl" href="domain2/02-errors.html#kinds">ノート</a></li>
+    <li class="ci" data-k="2m06" data-t="2.3"><b class="k">tool_choice: "auto"</b><span class="ar">→</span>使うかどうかもモデルが決める（テキストだけ返すこともある） <a class="nl" href="domain2/03-tool-distribution.html#choice">ノート</a></li>
+    <li class="ci" data-k="2m07" data-t="2.3"><b class="k">tool_choice: "any"</b><span class="ar">→</span>どれか1つは必ず呼ぶ（どれかはモデルが選ぶ） <a class="nl" href="domain2/03-tool-distribution.html#choice">ノート</a></li>
+    <li class="ci" data-k="2m08" data-t="2.3"><b class="k">{"type": "tool", "name": …}</b><span class="ar">→</span>指定したツールを必ず呼ぶ（強制選択）。"none" は使わない <a class="nl" href="domain2/03-tool-distribution.html#choice">ノート</a></li>
+    <li class="ci" data-k="2m09" data-t="2.4"><b class="k">.mcp.json</b><span class="ar">→</span>プロジェクトスコープ。Git でチームと共有 <a class="nl" href="domain2/04-mcp-integration.html#scopes">ノート</a></li>
+    <li class="ci" data-k="2m10" data-t="2.4"><b class="k">~/.claude.json</b><span class="ar">→</span>ユーザースコープ（個人・実験用）。現行は既定のローカルもここに保存 <a class="nl" href="domain2/04-mcp-integration.html#scopes">ノート</a></li>
+    <li class="ci" data-k="2m11" data-t="2.4"><b class="k">${GITHUB_TOKEN}</b><span class="ar">→</span>.mcp.json の環境変数の展開。<code>${VAR:-default}</code> で既定値 <a class="nl" href="domain2/04-mcp-integration.html#env">ノート</a></li>
+    <li class="ci" data-k="2m12" data-t="2.4"><b class="k">MCP リソース</b><span class="ar">→</span>コンテンツの目録（課題一覧・文書の階層・DB スキーマ）。ツールはアクション <a class="nl" href="domain2/04-mcp-integration.html#resources">ノート</a></li>
+    <li class="ci" data-k="2m13" data-t="2.4"><b class="k">複数の MCP サーバー</b><span class="ar">→</span>設定した全サーバーのツールが接続時に見つかり、同時に使える <a class="nl" href="domain2/04-mcp-integration.html#discover">ノート</a></li>
+    <li class="ci" data-k="2m14" data-t="2.5"><b class="k">Grep / Glob</b><span class="ar">→</span>Grep はファイルの<strong>中身</strong>、Glob はファイルの<strong>名前・パス</strong>（<code>**/*.test.tsx</code>） <a class="nl" href="domain2/05-builtin-tools.html#grep-glob">ノート</a></li>
+  </ul>
+
+  <h3 class="kind rule">判断ルール <small>〜な状況 → 〜を選ぶ</small></h3>
+  <ul class="items rule wide">
+    <li class="ci" data-k="2r01" data-t="2.1">似たツールを取り違える <span class="ar">→</span><span class="ok">まず説明を詳しく</span>して違いと境界をはっきりさせる <a class="nl" href="domain2/01-tool-interface.html#why">ノート</a></li>
+    <li class="ci" data-k="2r02" data-t="2.1">analyze_content と analyze_document がほぼ同じ <span class="ar">→</span>名前と説明を変えて役割を分ける（例: extract_web_results） <a class="nl" href="domain2/01-tool-interface.html#overlap">ノート</a></li>
+    <li class="ci" data-k="2r03" data-t="2.1">「文書について何でもする」汎用ツール <span class="ar">→</span>入出力の契約がはっきりした目的別のツールに分割（extract_data_points など） <a class="nl" href="domain2/01-tool-interface.html#overlap">ノート</a></li>
+    <li class="ci" data-k="2r05" data-t="2.2">ポリシー違反を何度もリトライする <span class="ar">→</span>エラーに種類とリトライ不可（retriable: false）、顧客向けの説明を付ける <a class="nl" href="domain2/02-errors.html#meta">ノート</a></li>
+    <li class="ci" data-k="2r08" data-t="2.3">サブエージェントが専門外のツールを使う <span class="ar">→</span>そのエージェントのツールを役割に必要なもの（4〜5個）に絞る <a class="nl" href="domain2/03-tool-distribution.html#many">ノート</a></li>
+    <li class="ci" data-k="2r09" data-t="2.3">統合エージェントが単純な事実確認のたびに往復 <span class="ar">→</span>範囲を絞った verify_fact を渡し、深い調査はコーディネーター経由のまま <a class="nl" href="domain2/03-tool-distribution.html#cross">ノート</a></li>
+    <li class="ci" data-k="2r10" data-t="2.3">どんな URL でも開ける fetch_url <span class="ar">→</span>許可した URL かを検証する load_document に置き換える <a class="nl" href="domain2/03-tool-distribution.html#constrain">ノート</a></li>
+    <li class="ci" data-k="2r11" data-t="2.3">特定のツールを最初に必ず <span class="ar">→</span>強制選択で1手目を決め、後続のターンは auto に戻す <a class="nl" href="domain2/03-tool-distribution.html#forced">ノート</a></li>
+    <li class="ci" data-k="2r14" data-t="2.4">エージェントが探索的な呼び出し（SHOW TABLES など）を繰り返す <span class="ar">→</span>目録を MCP リソースとして公開 <a class="nl" href="domain2/04-mcp-integration.html#resources">ノート</a></li>
+    <li class="ci" data-k="2r15" data-t="2.4">高機能な MCP ツールより Grep ばかり使われる <span class="ar">→</span>MCP ツールの説明を拡充（何ができ、何が返り、いつ優先するか） <a class="nl" href="domain2/04-mcp-integration.html#desc">ノート</a></li>
+    <li class="ci" data-k="2r16" data-t="2.4">Jira・GitHub と連携したい <span class="ar">→</span>既存のコミュニティ製サーバー。自作はチーム固有のワークフローだけ <a class="nl" href="domain2/04-mcp-integration.html#build">ノート</a></li>
+    <li class="ci" data-k="2r17" data-t="2.5">Edit が「一意でない」で失敗 <span class="ar">→</span>前後を含めて一意にする／だめなら Read で全体を読んで Write <a class="nl" href="domain2/05-builtin-tools.html#edit">ノート</a></li>
+    <li class="ci" data-k="2r18" data-t="2.5">不慣れなコードベースの流れを知りたい <span class="ar">→</span>Grep で入口を見つけ、Read で import をたどる <a class="nl" href="domain2/05-builtin-tools.html#explore">ノート</a></li>
+    <li class="ci" data-k="2r19" data-t="2.5">ラッパーが別名で再エクスポート <span class="ar">→</span>エクスポートされた名前を全部洗い出し、各名前で Grep <a class="nl" href="domain2/05-builtin-tools.html#wrapper">ノート</a></li>
+  </ul>
+
+  <h3 class="kind trap">ひっかけ <small>選びがちな誤答 → なぜ違うか</small></h3>
+  <ul class="items trap wide">
+    <li class="ci" data-k="2t01" data-t="2.1"><span class="ng">✕</span> 取り違えの最初の一手に、ルーティング用の分類器・few-shot・ツールの統合 <span class="ar">→</span>根本原因（説明不足）を直さないか、手間が大きすぎる <a class="nl" href="domain2/01-tool-interface.html#why">ノート</a></li>
+    <li class="ci" data-k="2t02" data-t="2.1"><span class="ng">✕</span> 「『アカウント』と言ったら必ず crm_get_customer」 <span class="ar">→</span>キーワードに反応する指示が、ツールの説明を上書きする <a class="nl" href="domain2/01-tool-interface.html#sysprompt">ノート</a></li>
+    <li class="ci" data-k="2t03" data-t="2.2"><span class="ng">✕</span> どの失敗も "Operation failed" <span class="ar">→</span>待つか・直すか・諦めるかを判断できない <a class="nl" href="domain2/02-errors.html#kinds">ノート</a></li>
+    <li class="ci" data-k="2t04" data-t="2.2"><span class="ng">✕</span> 検索サービスが落ちたときに空の配列を返す <span class="ar">→</span>失敗を成功に見せる最悪の握りつぶし。「該当なし」と答えてしまう <a class="nl" href="domain2/02-errors.html#empty">ノート</a></li>
+    <li class="ci" data-k="2t05" data-t="2.3"><span class="ng">✕</span> 便利だから全エージェントに全ツール（18個） <span class="ar">→</span>選択が不安定になり、専門外のツールを誤用する <a class="nl" href="domain2/03-tool-distribution.html#many">ノート</a></li>
+    <li class="ci" data-k="2t07" data-t="2.4"><span class="ng">✕</span> チーム用のサーバーを ~/.claude.json に／トークンを .mcp.json に直書き <span class="ar">→</span>共有されない／秘密がコミットされる <a class="nl" href="domain2/04-mcp-integration.html#scopes">ノート</a></li>
+    <li class="ci" data-k="2t09" data-t="2.5"><span class="ng">✕</span> 呼び出し元を Glob で／<code>*.test.tsx</code> を Grep で探す <span class="ar">→</span>中身と名前の取り違え。誤答の定番 <a class="nl" href="domain2/05-builtin-tools.html#grep-glob">ノート</a></li>
+  </ul>
+  <p class="quizlink">✓ チェックが多くても、<a href="domain2/06-quiz.html">分野2の確認問題（12問）</a>で8割取れるかを確かめましょう。</p>
+  </section>
+
+  <section class="dsec" id="d3">
+  <h2><span class="num">分野3</span>Claude Code の設定とワークフロー <span class="w">20%</span></h2>
+  <div class="dhead"><span>約12問 ・ 主なシナリオ 2・4・5</span><a href="domain3/index.html">分野3のノート</a><a href="domain3/quiz.html">確認問題 12問</a></div>
+  <div class="taskmap" data-d="3"></div>
+
+  <h3 class="kind mem">覚える <small>キーワード → 一言</small></h3>
+  <ul class="items mem">
+    <li class="ci" data-k="3m01" data-t="3.1"><b class="k">~/.claude/CLAUDE.md</b><span class="ar">→</span>ユーザーレベル。自分だけ。Git でチームに共有されない <a class="nl" href="domain3/01-claudemd.html#hierarchy">ノート</a></li>
+    <li class="ci" data-k="3m02" data-t="3.1"><b class="k">./CLAUDE.md・./.claude/CLAUDE.md</b><span class="ar">→</span>プロジェクトレベル。コミットしてチーム全員に <a class="nl" href="domain3/01-claudemd.html#hierarchy">ノート</a></li>
+    <li class="ci" data-k="3m03" data-t="3.1"><b class="k">サブディレクトリの CLAUDE.md</b><span class="ar">→</span>ディレクトリレベル。そこのファイルを扱ったときに読み込み <a class="nl" href="domain3/01-claudemd.html#hierarchy">ノート</a></li>
+    <li class="ci" data-k="3m05" data-t="3.1"><b class="k">@path/to/file</b><span class="ar">→</span>@import。取り込む側からの相対パスで、最大4段まで <a class="nl" href="domain3/01-claudemd.html#import">ノート</a></li>
+    <li class="ci" data-k="3m09" data-t="3.2"><b class="k">.claude/skills/名前/SKILL.md</b><span class="ar">→</span>スキル。ふだんは description だけ、呼ばれたら本文を読む <a class="nl" href="domain3/02-skills.html#merged">ノート</a></li>
+    <li class="ci" data-k="3m10" data-t="3.2"><b class="k">context: fork</b><span class="ar">→</span>分離したサブエージェントで実行。要約だけがメインに戻る <a class="nl" href="domain3/02-skills.html#fork">ノート</a></li>
+    <li class="ci" data-k="3m11" data-t="3.2"><b class="k">allowed-tools</b><span class="ar">→</span>ガイド: スキル実行中のツールを制限。現行: 事前承認（制限は disallowed-tools） <a class="nl" href="domain3/02-skills.html#tools">ノート</a></li>
+    <li class="ci" data-k="3m12" data-t="3.2"><b class="k">argument-hint</b><span class="ar">→</span>必要な引数のヒント（例: <code>[issue-number]</code>）。引数は <code>$ARGUMENTS</code> に入る <a class="nl" href="domain3/02-skills.html#hint">ノート</a></li>
+    <li class="ci" data-k="3m13" data-t="3.3"><b class="k">paths: ["terraform/**/*"]</b><span class="ar">→</span>ルールの YAML フロントマター。一致するファイルを扱うときだけ読み込み <a class="nl" href="domain3/01-claudemd.html#paths">ノート</a></li>
+    <li class="ci" data-k="3m14" data-t="3.4"><b class="k">プランモード</b><span class="ar">→</span>読む・調べる・計画を書くだけで編集しない。承認後に編集（Shift+Tab、<code>/plan</code>） <a class="nl" href="domain3/03-plan-iterate.html#plan">ノート</a></li>
+    <li class="ci" data-k="3m16" data-t="3.6"><b class="k">-p（--print）</b><span class="ar">→</span>非対話モード。入力を待たずに処理して終了。CI で必須 <a class="nl" href="domain3/04-cicd.html#print">ノート</a></li>
+    <li class="ci" data-k="3m17" data-t="3.6"><b class="k">--output-format json ＋ --json-schema</b><span class="ar">→</span>機械が読める出力。スキーマに合う結果は structured_output に <a class="nl" href="domain3/04-cicd.html#json">ノート</a></li>
+  </ul>
+
+  <h3 class="kind rule">判断ルール <small>〜な状況 → 〜を選ぶ</small></h3>
+  <ul class="items rule wide">
+    <li class="ci" data-k="3r01" data-t="3.1">新メンバーの環境だけ規約が効かない <span class="ar">→</span>規約がユーザーレベルにある。プロジェクトの CLAUDE.md に移してコミット <a class="nl" href="domain3/01-claudemd.html#diagnose">ノート</a></li>
+    <li class="ci" data-k="3r02" data-t="3.1">セッションによって挙動が違う <span class="ar">→</span>/memory で読み込まれているファイルを確かめる <a class="nl" href="domain3/01-claudemd.html#diagnose">ノート</a></li>
+    <li class="ci" data-k="3r03" data-t="3.1">パッケージごとに関係する標準だけ効かせたい <span class="ar">→</span>各パッケージの CLAUDE.md が必要な標準ファイルだけを @import（選ぶのはメンテナー） <a class="nl" href="domain3/01-claudemd.html#import">ノート</a></li>
+    <li class="ci" data-k="3r04" data-t="3.1">巨大な CLAUDE.md <span class="ar">→</span>.claude/rules/ にトピック別（testing.md・api-conventions.md・deployment.md）に分ける <a class="nl" href="domain3/01-claudemd.html#rules">ノート</a></li>
+    <li class="ci" data-k="3r05" data-t="3.2">チーム全員が使えるコマンド <span class="ar">→</span>.claude/commands/（現行はスキルも可）をリポジトリにコミット <a class="nl" href="domain3/02-skills.html#scope">ノート</a></li>
+    <li class="ci" data-k="3r06" data-t="3.2">チームの /review を自分好みに変えたい <span class="ar">→</span>~/.claude/skills/ に<strong>別の名前</strong>（/review-strict など）で作る <a class="nl" href="domain3/02-skills.html#scope">ノート</a></li>
+    <li class="ci" data-k="3r07" data-t="3.2">コードベース分析・ブレインストーミングで出力が長い <span class="ar">→</span>context: fork のスキルにして、メインの会話を汚さない <a class="nl" href="domain3/02-skills.html#fork">ノート</a></li>
+    <li class="ci" data-k="3r08" data-t="3.2">いつも守る規約か、ときどき使う手順か <span class="ar">→</span>常に要る標準は CLAUDE.md、タスク固有の手順はスキル <a class="nl" href="domain3/02-skills.html#vs-claudemd">ノート</a></li>
+    <li class="ci" data-k="3r09" data-t="3.3">テストファイルがコードの隣に散らばる <span class="ar">→</span><code>paths: ["**/*.test.tsx"]</code> のルール。ディレクトリごとの CLAUDE.md ではない <a class="nl" href="domain3/01-claudemd.html#dir-vs-rule">ノート</a></li>
+    <li class="ci" data-k="3r11" data-t="3.4">複数ファイル・複数の案・アーキテクチャの判断（45+ ファイルの移行など） <span class="ar">→</span><span class="ok">プランモード</span> <a class="nl" href="domain3/03-plan-iterate.html#choose">ノート</a></li>
+    <li class="ci" data-k="3r12" data-t="3.4">スタックトレースで原因が明らかな1ファイルの修正 <span class="ar">→</span><span class="ok">直接実行</span> <a class="nl" href="domain3/03-plan-iterate.html#choose">ノート</a></li>
+    <li class="ci" data-k="3r13" data-t="3.4">調査の途中経過でコンテキストがあふれそう <span class="ar">→</span>冗長な調査を Explore に分離し、要約だけ受け取る <a class="nl" href="domain3/03-plan-iterate.html#explore">ノート</a></li>
+    <li class="ci" data-k="3r15" data-t="3.5">説明しても変換結果がぶれる <span class="ar">→</span>具体的な入出力の例を2〜3個見せる <a class="nl" href="domain3/03-plan-iterate.html#examples">ノート</a></li>
+    <li class="ci" data-k="3r16" data-t="3.5">エッジケース（null など）の扱いが直らない <span class="ar">→</span>入力と期待値つきのテストケースを渡す。先にテストを書き、失敗を共有して反復 <a class="nl" href="domain3/03-plan-iterate.html#tdd">ノート</a></li>
+    <li class="ci" data-k="3r17" data-t="3.5">不慣れな領域で実装する前 <span class="ar">→</span>インタビューパターン（Claude に質問させて論点を洗い出す） <a class="nl" href="domain3/03-plan-iterate.html#interview">ノート</a></li>
+    <li class="ci" data-k="3r18" data-t="3.5">問題が複数ある <span class="ar">→</span>互いに影響するなら1つの詳しいメッセージで、独立なら1つずつ順番に <a class="nl" href="domain3/03-plan-iterate.html#batch">ノート</a></li>
+    <li class="ci" data-k="3r19" data-t="3.6">新しいコミットの後の再レビュー <span class="ar">→</span>前回の指摘を渡し、新規と未対応の問題だけを報告させる <a class="nl" href="domain3/04-cicd.html#rerun">ノート</a></li>
+    <li class="ci" data-k="3r20" data-t="3.6">テスト生成が重複する・価値が低い <span class="ar">→</span>既存のテストを渡す。テスト標準・フィクスチャを CLAUDE.md に書く <a class="nl" href="domain3/04-cicd.html#tests">ノート</a></li>
+  </ul>
+
+  <h3 class="kind trap">ひっかけ <small>選びがちな誤答 → なぜ違うか</small></h3>
+  <ul class="items trap wide">
+    <li class="ci" data-k="3t01" data-t="3.1"><span class="ng">✕</span> チームの規約を ~/.claude/CLAUDE.md に書く <span class="ar">→</span>バージョン管理で共有されない。本人にしか効かない <a class="nl" href="domain3/01-claudemd.html#diagnose">ノート</a></li>
+    <li class="ci" data-k="3t02" data-t="3.1"><span class="ng">✕</span> 全部の標準を1つの CLAUDE.md に詰め、どこが該当するかを Claude に推測させる <span class="ar">→</span>信頼性が低い。@import かパス別ルール <a class="nl" href="domain3/01-claudemd.html#import">ノート</a></li>
+    <li class="ci" data-k="3t06" data-t="3.3"><span class="ng">✕</span> パス別ルールにすれば必ず守られる <span class="ar">→</span>読み込むタイミングの仕組みで、中身はただの指示 <a class="nl" href="domain3/01-claudemd.html#dir-vs-rule">ノート</a></li>
+    <li class="ci" data-k="3t07" data-t="3.4"><span class="ng">✕</span> 「まず直接実行で始め、難しくなったらプランモード」 <span class="ar">→</span>複雑さが最初から分かっているなら最初から計画 <a class="nl" href="domain3/03-plan-iterate.html#choose">ノート</a></li>
+    <li class="ci" data-k="3t08" data-t="3.4"><span class="ng">✕</span> 1行の修正でも念のためプランモード <span class="ar">→</span>余計な手間。範囲が明確なら直接実行 <a class="nl" href="domain3/03-plan-iterate.html#choose">ノート</a></li>
+    <li class="ci" data-k="3t10" data-t="3.6"><span class="ng">✕</span> CI で -p を付けずに実行 <span class="ar">→</span>対話の入力を待ってジョブが止まる <a class="nl" href="domain3/04-cicd.html#print">ノート</a></li>
+  </ul>
+  <p class="quizlink">✓ チェックが多くても、<a href="domain3/quiz.html">分野3の確認問題（12問）</a>で8割取れるかを確かめましょう。</p>
+  </section>
+
+  <section class="dsec" id="d4">
+  <h2><span class="num">分野4</span>プロンプトエンジニアリングと構造化出力 <span class="w">20%</span></h2>
+  <div class="dhead"><span>約12問 ・ 主なシナリオ 5・6</span><a href="domain4/index.html">分野4のノート</a><a href="domain4/quiz.html">確認問題 12問</a></div>
+  <div class="taskmap" data-d="4"></div>
+
+  <h3 class="kind mem">覚える <small>キーワード → 一言</small></h3>
+  <ul class="items mem">
+    <li class="ci" data-k="4m01" data-t="4.1"><b class="k">明示的な基準</b><span class="ar">→</span>「報告する（バグ・セキュリティ）／報告しない（好みのスタイル・局所的なパターン）」を書く <a class="nl" href="domain4/01-criteria-fewshot.html#explicit">ノート</a></li>
+    <li class="ci" data-k="4m03" data-t="4.2"><b class="k">few-shot の数</b><span class="ar">→</span>曖昧な境目に的を絞って2〜4個（ガイド）。<code>&lt;example&gt;</code> タグで指示と分ける <a class="nl" href="domain4/01-criteria-fewshot.html#design">ノート</a></li>
+    <li class="ci" data-k="4m05" data-t="4.3"><b class="k">tool_use ＋ JSON スキーマ</b><span class="ar">→</span>スキーマに合う出力を保証し、JSON の構文エラーをなくす一番確実な方法 <a class="nl" href="domain4/02-structured.html#tooluse">ノート</a></li>
+    <li class="ci" data-k="4m06" data-t="4.3"><b class="k">strict: true</b><span class="ar">→</span>ツールの入力がスキーマに必ず合う（付録の「strict モード」） <a class="nl" href="domain4/02-structured.html#tooluse">ノート</a></li>
+    <li class="ci" data-k="4m07" data-t="4.3"><b class="k">nullable</b><span class="ar">→</span><code>"type": ["string", "null"]</code>。文書にない値を捏造させない <a class="nl" href="domain4/02-structured.html#nullable">ノート</a></li>
+    <li class="ci" data-k="4m08" data-t="4.3"><b class="k">enum ＋ "other" ＋ 詳細</b><span class="ar">→</span>カテゴリが増えても壊れない。曖昧なら "unclear" <a class="nl" href="domain4/02-structured.html#nullable">ノート</a></li>
+    <li class="ci" data-k="4m09" data-t="4.4"><b class="k">構文エラー と 意味のエラー</b><span class="ar">→</span>前者はスキーマで消える。合計の不一致・取り違えは検証（Pydantic など）で <a class="nl" href="domain4/02-structured.html#semantic">ノート</a></li>
+    <li class="ci" data-k="4m10" data-t="4.4"><b class="k">stated_total ・ calculated_total ・ conflict_detected</b><span class="ar">→</span>書かれた合計と計算した合計を両方取り、合わなければ true <a class="nl" href="domain4/02-structured.html#feedback">ノート</a></li>
+    <li class="ci" data-k="4m11" data-t="4.4"><b class="k">detected_pattern</b><span class="ar">→</span>どのコード構造が指摘を生んだか。却下率から誤検知のパターンを分析 <a class="nl" href="domain4/02-structured.html#feedback">ノート</a></li>
+    <li class="ci" data-k="4m12" data-t="4.5"><b class="k">Message Batches API</b><span class="ar">→</span>料金 50%、最大24時間、<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の <span class="term" tabindex="0" data-tip="SLA（サービスレベル合意）: 顧客と結ぶサービス品質の約束。守れないと返金などの取り決めがある">SLA</span> なし <a class="nl" href="domain4/03-batch-review.html#batch">ノート</a></li>
+    <li class="ci" data-k="4m13" data-t="4.5"><b class="k">custom_id</b><span class="ar">→</span>リクエストと結果を対応づける。結果は送った順とは限らない <a class="nl" href="domain4/03-batch-review.html#batch">ノート</a></li>
+    <li class="ci" data-k="4m14" data-t="4.5"><b class="k">バッチとツール</b><span class="ar">→</span>1リクエストの中で「ツールを実行して結果を返す」マルチターンはできない <a class="nl" href="domain4/03-batch-review.html#tools">ノート</a></li>
+  </ul>
+
+  <h3 class="kind rule">判断ルール <small>〜な状況 → 〜を選ぶ</small></h3>
+  <ul class="items rule wide">
+    <li class="ci" data-k="4r01" data-t="4.1">レビューの誤検知が多い <span class="ar">→</span>「何を報告し、何を報告しないか」をカテゴリ別に具体的に書く <a class="nl" href="domain4/01-criteria-fewshot.html#explicit">ノート</a></li>
+    <li class="ci" data-k="4r02" data-t="4.1">1つのカテゴリ（スタイルなど）の誤検知で信頼が落ちた <span class="ar">→</span>そのカテゴリを一時的に無効化し、基準と例を直してから戻す <a class="nl" href="domain4/01-criteria-fewshot.html#trust">ノート</a></li>
+    <li class="ci" data-k="4r03" data-t="4.1">同じような問題に違う重大度が付く <span class="ar">→</span>重大度ごとにコード例つきの基準を定義 <a class="nl" href="domain4/01-criteria-fewshot.html#severity">ノート</a></li>
+    <li class="ci" data-k="4r04" data-t="4.2">詳しく指示しても出力の形式がぶれる <span class="ar">→</span>求める形式（場所・問題・重大度・修正案）を示す few-shot <a class="nl" href="domain4/01-criteria-fewshot.html#fewshot">ノート</a></li>
+    <li class="ci" data-k="4r05" data-t="4.2">似たコードで「許容」と「本当の問題」を区別させたい <span class="ar">→</span>両方の例を理由つきで見せる（誤検知が減り、一般化もできる） <a class="nl" href="domain4/01-criteria-fewshot.html#design">ノート</a></li>
+    <li class="ci" data-k="4r06" data-t="4.2">文書の形式によって必須フィールドが空・null になる <span class="ar">→</span>多様な構造（インライン引用と参考文献リストなど）からの正しい抽出例を足す <a class="nl" href="domain4/01-criteria-fewshot.html#extract">ノート</a></li>
+    <li class="ci" data-k="4r07" data-t="4.3">抽出スキーマが複数あり、文書の種類が分からない <span class="ar">→</span>tool_choice: "any" <a class="nl" href="domain4/02-structured.html#toolchoice">ノート</a></li>
+    <li class="ci" data-k="4r08" data-t="4.3">エンリッチメントの前に必ずメタデータを抽出 <span class="ar">→</span><code>{"type": "tool", "name": "extract_metadata"}</code> <a class="nl" href="domain4/02-structured.html#toolchoice">ノート</a></li>
+    <li class="ci" data-k="4r09" data-t="4.3">元の書式がばらばら（「2026/1/5」「Jan 5, 2026」） <span class="ar">→</span>厳密なスキーマに加え、正規化のルールをプロンプトに書く <a class="nl" href="domain4/02-structured.html#nullable">ノート</a></li>
+    <li class="ci" data-k="4r10" data-t="4.4">検証に落ちた <span class="ar">→</span>元の文書＋失敗した抽出＋具体的な検証エラーを付けてリトライ（回数に上限） <a class="nl" href="domain4/02-structured.html#retry">ノート</a></li>
+    <li class="ci" data-k="4r11" data-t="4.4">リトライが効くか <span class="ar">→</span>形式・構造の誤りなら効く。<strong>文書に情報がない</strong>（渡していない別紙にある）なら効かない → null・取得・人へ <a class="nl" href="domain4/02-structured.html#sim">ノート</a></li>
+    <li class="ci" data-k="4r12" data-t="4.5">マージ前チェック（人が待つ） <span class="ar">→</span>同期 API。夜間レポート・週次監査・夜間のテスト生成はバッチ <a class="nl" href="domain4/03-batch-review.html#fit">ノート</a></li>
+    <li class="ci" data-k="4r13" data-t="4.5">SLA 30時間・処理最大24時間 <span class="ar">→</span>送信の間隔は 30−24＝6 時間から余裕を引いて決める（ガイドの例は4時間） <a class="nl" href="domain4/03-batch-review.html#sla">ノート</a></li>
+    <li class="ci" data-k="4r14" data-t="4.5">バッチの一部が失敗 <span class="ar">→</span>失敗した custom_id だけを、原因に合わせて直して（長すぎる文書は分割）再送 <a class="nl" href="domain4/03-batch-review.html#failure">ノート</a></li>
+    <li class="ci" data-k="4r15" data-t="4.5">大量に送る前 <span class="ar">→</span>サンプルの文書でプロンプトを改良し、初回の成功率を上げる <a class="nl" href="domain4/03-batch-review.html#failure">ノート</a></li>
+    <li class="ci" data-k="4r16" data-t="4.6">生成したコードのレビュー <span class="ar">→</span>生成時の推論を持たない<strong>独立したインスタンス</strong> <a class="nl" href="domain4/03-batch-review.html#self-review">ノート</a></li>
+    <li class="ci" data-k="4r17" data-t="4.6">大きな PR で指摘が浅い・矛盾する <span class="ar">→</span>ファイル単位のパス＋ファイル横断の統合パス <a class="nl" href="domain4/03-batch-review.html#multipass">ノート</a></li>
+    <li class="ci" data-k="4r18" data-t="4.6">指摘を人に回す先を決めたい <span class="ar">→</span>各指摘に確信度を付ける検証パス（しきい値はラベル付きデータで調整） <a class="nl" href="domain4/03-batch-review.html#confidence">ノート</a></li>
+  </ul>
+
+  <h3 class="kind trap">ひっかけ <small>選びがちな誤答 → なぜ違うか</small></h3>
+  <ul class="items trap wide">
+    <li class="ci" data-k="4t01" data-t="4.1"><span class="ng">✕</span> 「保守的に判断して」「確信度の高いものだけ報告して」 <span class="ar">→</span>何をもって保守的かが決まっておらず、精度は上がらない <a class="nl" href="domain4/01-criteria-fewshot.html#generic">ノート</a></li>
+    <li class="ci" data-k="4t04" data-t="4.3"><span class="ng">✕</span> 「必ず構造化出力が欲しい」のに tool_choice: "auto" <span class="ar">→</span>ツールを呼ばずに文章だけ返すことがある <a class="nl" href="domain4/02-structured.html#toolchoice">ノート</a></li>
+    <li class="ci" data-k="4t05" data-t="4.3"><span class="ng">✕</span> 情報がないかもしれない項目を required・非 null に <span class="ar">→</span>埋めるために値を作る（捏造） <a class="nl" href="domain4/02-structured.html#nullable">ノート</a></li>
+    <li class="ci" data-k="4t08" data-t="4.5"><span class="ng">✕</span> 「半額だからマージ前チェックもバッチに」 <span class="ar">→</span>最大24時間・SLA なし。軸はコストではなくレイテンシの要件 <a class="nl" href="domain4/03-batch-review.html#fit">ノート</a></li>
+    <li class="ci" data-k="4t10" data-t="4.6"><span class="ng">✕</span> 「自分で見直して」や拡張思考でセルフレビュー <span class="ar">→</span>独立したインスタンスのほうが微妙な問題を見つける <a class="nl" href="domain4/03-batch-review.html#self-review">ノート</a></li>
+  </ul>
+  <p class="quizlink">✓ チェックが多くても、<a href="domain4/quiz.html">分野4の確認問題（12問）</a>で8割取れるかを確かめましょう。</p>
+  </section>
+
+  <section class="dsec" id="d5">
+  <h2><span class="num">分野5</span>コンテキスト管理と信頼性 <span class="w">15%</span></h2>
+  <div class="dhead"><span>約9問 ・ 主なシナリオ 1・2・3・6</span><a href="domain5/index.html">分野5のノート</a><a href="domain5/quiz.html">確認問題 12問</a></div>
+  <div class="taskmap" data-d="5"></div>
+
+  <h3 class="kind mem">覚える <small>キーワード → 一言</small></h3>
+  <ul class="items mem">
+    <li class="ci" data-k="5m04" data-t="5.1"><b class="k">会話の履歴</b><span class="ar">→</span>API は状態を持たない。後続のリクエストには完全な履歴を渡す <a class="nl" href="domain5/01-context.html#history">ノート</a></li>
+    <li class="ci" data-k="5m05" data-t="5.2"><b class="k">エスカレーションのきっかけ</b><span class="ar">→</span>顧客が人を求めた／ポリシーの例外・空白／意味のある進展がない <a class="nl" href="domain5/02-escalation-errors.html#triggers">ノート</a></li>
+    <li class="ci" data-k="5m06" data-t="5.2"><b class="k">当てにならない指標</b><span class="ar">→</span>感情（怒りの強さ）と、モデルの自己申告の確信度 <a class="nl" href="domain5/02-escalation-errors.html#signals">ノート</a></li>
+    <li class="ci" data-k="5m07" data-t="5.3"><b class="k">構造化されたエラーコンテキスト</b><span class="ar">→</span>失敗の種類・試したクエリ・部分的な結果・代替案 <a class="nl" href="domain5/02-escalation-errors.html#structured-error">ノート</a></li>
+    <li class="ci" data-k="5m08" data-t="5.3"><b class="k"><span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の注記</b><span class="ar">→</span>どこが十分に裏付けられ、どこが情報源不足・欠落か <a class="nl" href="domain5/02-escalation-errors.html#coverage">ノート</a></li>
+    <li class="ci" data-k="5m10" data-t="5.4"><b class="k">スクラッチパッド</b><span class="ar">→</span>発見をファイルに書かせ、後の質問で参照させる。コンテキストの境界をまたいで残る <a class="nl" href="domain5/01-context.html#scratchpad">ノート</a></li>
+    <li class="ci" data-k="5m11" data-t="5.4"><b class="k">マニフェスト</b><span class="ar">→</span>各エージェントが既知の場所に状態を書き出し、再開時にコーディネーターが読んで注入 <a class="nl" href="domain5/01-context.html#manifest">ノート</a></li>
+    <li class="ci" data-k="5m12" data-t="5.4"><b class="k">/compact</b><span class="ar">→</span>冗長な調査出力で埋まったら圧縮。焦点を指定すると残すものを選べる <a class="nl" href="domain5/01-context.html#degrade">ノート</a></li>
+    <li class="ci" data-k="5m13" data-t="5.5"><b class="k">層化無作為抽出</b><span class="ar">→</span>自動で通した抽出から、種類・フィールドの層ごとに抜いて誤り率を測り続ける <a class="nl" href="domain5/03-review-provenance.html#sampling">ノート</a></li>
+    <li class="ci" data-k="5m14" data-t="5.5"><b class="k">フィールド単位の確信度</b><span class="ar">→</span>ラベル付きの検証セットでしきい値をキャリブレーションしてから使う <a class="nl" href="domain5/03-review-provenance.html#calibrate">ノート</a></li>
+    <li class="ci" data-k="5m15" data-t="5.6"><b class="k">主張と情報源の対応</b><span class="ar">→</span>claim・URL・文書名・抜粋・公開日を構造化し、統合でも保つ <a class="nl" href="domain5/03-review-provenance.html#claims">ノート</a></li>
+  </ul>
+
+  <h3 class="kind rule">判断ルール <small>〜な状況 → 〜を選ぶ</small></h3>
+  <ul class="items rule wide">
+    <li class="ci" data-k="5r01" data-t="5.1">長い会話で金額や日付を取り違える <span class="ar">→</span>要約の精度を上げるより、事実を構造化して要約の外に保持し毎回渡す <a class="nl" href="domain5/01-context.html#facts">ノート</a></li>
+    <li class="ci" data-k="5r02" data-t="5.1">照会ツールが40以上のフィールドを返す（要るのは5つ） <span class="ar">→</span>コンテキストに入る前に関係するフィールドだけに切り詰める <a class="nl" href="domain5/01-context.html#trim">ノート</a></li>
+    <li class="ci" data-k="5r03" data-t="5.1">複数の結果をまとめて渡す <span class="ar">→</span>冒頭に主要な発見の要約、詳細は明示的な見出しで区切る <a class="nl" href="domain5/01-context.html#lim">ノート</a></li>
+    <li class="ci" data-k="5r04" data-t="5.1">下流のエージェントのコンテキストが限られる <span class="ar">→</span>上流には推論の過程ではなく、主要な事実・引用・関連度を構造化して返させる <a class="nl" href="domain5/01-context.html#upstream">ノート</a></li>
+    <li class="ci" data-k="5r05" data-t="5.2">「担当者につないで」と言われた <span class="ar">→</span>調査を試みずに<strong>すぐに</strong>エスカレーション <a class="nl" href="domain5/02-escalation-errors.html#table">ノート</a></li>
+    <li class="ci" data-k="5r06" data-t="5.2">単純な問題で怒っているだけ <span class="ar">→</span>受け止めて解決を申し出る。重ねて人を求められたらエスカレーション <a class="nl" href="domain5/02-escalation-errors.html#triggers">ノート</a></li>
+    <li class="ci" data-k="5r07" data-t="5.2">ポリシーが扱っていない要求（競合店との価格マッチング） <span class="ar">→</span>エスカレーション。エージェントが独自に判断しない <a class="nl" href="domain5/02-escalation-errors.html#table">ノート</a></li>
+    <li class="ci" data-k="5r08" data-t="5.2">検索で同姓同名が3人 <span class="ar">→</span>ヒューリスティックで選ばず、追加の識別情報を尋ねる <a class="nl" href="domain5/02-escalation-errors.html#table">ノート</a></li>
+    <li class="ci" data-k="5r09" data-t="5.2">エスカレーションの判断がずれる <span class="ar">→</span>明示的な基準と few-shot の例をシステムプロンプトに書く <a class="nl" href="domain5/02-escalation-errors.html#prompt">ノート</a></li>
+    <li class="ci" data-k="5r10" data-t="5.3">サブエージェントがタイムアウト <span class="ar">→</span>一時的ならローカルで復旧。だめなら種類・試したこと・部分的な結果を付けて伝える <a class="nl" href="domain5/02-escalation-errors.html#local">ノート</a></li>
+    <li class="ci" data-k="5r11" data-t="5.3">調べられなかった／該当がなかった <span class="ar">→</span>アクセスの失敗と有効な空の結果を区別して報告 <a class="nl" href="domain5/02-escalation-errors.html#empty">ノート</a></li>
+    <li class="ci" data-k="5r13" data-t="5.4">次の探索フェーズへ進む <span class="ar">→</span>前のフェーズの発見を要約し、次のサブエージェントの初期コンテキストに注入 <a class="nl" href="domain5/01-context.html#degrade">ノート</a></li>
+    <li class="ci" data-k="5r14" data-t="5.5">「全体で97%正しい」から人のレビューを減らしたい <span class="ar">→</span>先に文書の種類・フィールドごとの精度を確かめる <a class="nl" href="domain5/03-review-provenance.html#aggregate">ノート</a></li>
+    <li class="ci" data-k="5r15" data-t="5.5">限られたレビュー担当者の時間 <span class="ar">→</span>確信度が低い／元の文書が曖昧・矛盾している抽出を優先して人に回す <a class="nl" href="domain5/03-review-provenance.html#routing">ノート</a></li>
+    <li class="ci" data-k="5r16" data-t="5.6">信頼できる2つの情報源で数値が違う <span class="ar">→</span>どちらも出所つきで残して矛盾を注記。整合はコーディネーターが決める <a class="nl" href="domain5/03-review-provenance.html#conflict">ノート</a></li>
+    <li class="ci" data-k="5r17" data-t="5.6">年ごとの違いを矛盾と取り違える <span class="ar">→</span>公開日・収集日を構造化出力に必須にする <a class="nl" href="domain5/03-review-provenance.html#time">ノート</a></li>
+  </ul>
+
+  <h3 class="kind trap">ひっかけ <small>選びがちな誤答 → なぜ違うか</small></h3>
+  <ul class="items trap wide">
+    <li class="ci" data-k="5t04" data-t="5.2"><span class="ng">✕</span> ポリシーで明確に扱える標準ケースもエスカレーション <span class="ar">→</span>初回解決率が下がる <a class="nl" href="domain5/02-escalation-errors.html#table">ノート</a></li>
+    <li class="ci" data-k="5t05" data-t="5.3"><span class="ng">✕</span> タイムアウトを捕まえて空の結果を「成功」で返す <span class="ar">→</span>握りつぶし。レポートが黙って不完全になる <a class="nl" href="domain5/02-escalation-errors.html#anti">ノート</a></li>
+    <li class="ci" data-k="5t06" data-t="5.3"><span class="ng">✕</span> 1つのサブエージェントの失敗でワークフロー全体を終了 <span class="ar">→</span>ほかの結果や復旧の手段を捨てている <a class="nl" href="domain5/02-escalation-errors.html#anti">ノート</a></li>
+    <li class="ci" data-k="5t10" data-t="5.5"><span class="ng">✕</span> ただの無作為抽出で品質を確認 <span class="ar">→</span>件数の多い種類ばかり選ばれる。層化して少数の種類も見る <a class="nl" href="domain5/03-review-provenance.html#sampling">ノート</a></li>
+    <li class="ci" data-k="5t11" data-t="5.6"><span class="ng">✕</span> 矛盾する値の片方を選ぶ・平均する <span class="ar">→</span>恣意的。出所つきで両方を示す <a class="nl" href="domain5/03-review-provenance.html#conflict">ノート</a></li>
+  </ul>
+  <p class="quizlink">✓ チェックが多くても、<a href="domain5/quiz.html">分野5の確認問題（12問）</a>で8割取れるかを確かめましょう。</p>
+  </section>
+
+  <section class="dsec scn-sec" id="scenarios">
+  <h2><span class="num">S</span>シナリオ早見表（6つから4つが出る）</h2>
+  <p class="muted" style="margin-top:-4px">各シナリオでよく問われる判断です。カッコはタスク番号。チェックはできますが、準備度（%）には含めません。</p>
+  <div class="scn">
+    <div class="card">
+      <h3>1. カスタマーサポート解決エージェント</h3>
+      <p class="d">Agent SDK ＋ MCP ツール（get_customer・lookup_order・process_refund・escalate_to_human）。初回解決率 80% 以上。主な分野 1・2・5</p>
+      <ul class="items">
+        <li class="ci" data-k="s1a" data-t="S1">本人確認の前の返金・$500 超の返金 <span class="ar">→</span>プロンプトではなくフック／前提条件ゲートで止める（1.4・1.5）</li>
+        <li class="ci" data-k="s1b" data-t="S1">「人と話したい」は即エスカレーション。ポリシーの空白もエスカレーション。怒っているだけなら解決を申し出る（5.2）</li>
+        <li class="ci" data-k="s1c" data-t="S1">金額・注文番号は「ケースの事実」ブロックに。照会結果は必要なフィールドだけ（5.1）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>2. Claude Code によるコード生成</h3>
+      <p class="d">カスタムスラッシュコマンド、CLAUDE.md、プランモードと直接実行の使い分け。主な分野 3・5</p>
+      <ul class="items">
+        <li class="ci" data-k="s2a" data-t="S2">複数ファイル・アーキテクチャの判断はプランモード、範囲が明確な修正は直接実行（3.4）</li>
+        <li class="ci" data-k="s2b" data-t="S2">チームの規約はプロジェクトの CLAUDE.md、チームのコマンドは .claude/commands/ にコミット（3.1・3.2）</li>
+        <li class="ci" data-k="s2c" data-t="S2">ぶれる変換は入出力の例2〜3個、エッジケースはテストケースで（3.5）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3. マルチエージェントリサーチシステム</h3>
+      <p class="d">コーディネーターが検索・文書分析・統合・レポートのサブエージェントに委任。出典つきのレポート。主な分野 1・2・5</p>
+      <ul class="items">
+        <li class="ci" data-k="s3a" data-t="S3">レポートの抜けは、まずコーディネーターの分解が狭くないかを疑う（1.2）</li>
+        <li class="ci" data-k="s3c" data-t="S3">検索のタイムアウトは種類・試したこと・部分的な結果で伝え、レポートにカバレッジの注記（2.2・5.3）</li>
+        <li class="ci" data-k="s3d" data-t="S3">矛盾する統計は出所つきで両方残す。公開日・収集日を必須に（5.6）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>4. 開発者の生産性向上</h3>
+      <p class="d">不慣れなコードベースの探索、レガシーの理解、定型コードの生成。組み込みツールと MCP。主な分野 2・3・1</p>
+      <ul class="items">
+        <li class="ci" data-k="s4a" data-t="S4">中身は Grep、名前は Glob。Edit が一意でなければ Read ＋ Write（2.5）</li>
+        <li class="ci" data-k="s4b" data-t="S4">不慣れなコードは Grep で入口 → Read で import をたどる。全部は読まない（2.5）</li>
+        <li class="ci" data-k="s4c" data-t="S4">高機能な MCP ツールが使われない → 説明を拡充。共有は .mcp.json（2.4）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>5. CI/CD での Claude Code</h3>
+      <p class="d">自動コードレビュー、テスト生成、PR へのフィードバック。誤検知を減らすプロンプト。主な分野 3・4</p>
+      <ul class="items">
+        <li class="ci" data-k="s5a" data-t="S5"><code>-p</code> で止まらない、<code>--output-format json</code> ＋ <code>--json-schema</code> でインラインコメントに（3.6）</li>
+        <li class="ci" data-k="s5b" data-t="S5">誤検知はカテゴリ別の明示的な基準で。多いカテゴリは一時的に止めて直す（4.1）</li>
+        <li class="ci" data-k="s5c" data-t="S5">レビューは生成とは別のインスタンスで、ファイル単位＋横断の統合パス（4.6）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>6. 構造化データ抽出</h3>
+      <p class="d">非構造の文書から JSON スキーマで検証しながら抽出。エッジケースと下流との統合。主な分野 4・5</p>
+      <ul class="items">
+        <li class="ci" data-k="s6a" data-t="S6">tool_use ＋ スキーマ。ない値は nullable、カテゴリは enum ＋ "other" ＋ 詳細（4.3）</li>
+        <li class="ci" data-k="s6b" data-t="S6">検証エラーを付けてリトライ。情報が文書にないならリトライは無駄（4.4）</li>
+        <li class="ci" data-k="s6c" data-t="S6">「全体で97%」を信じず種類・フィールドごとに。自動化後も層化抽出（5.5）</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0 5章「試験シナリオ」。シナリオとタスク番号の対応づけは、このサイトの分野ノートでの整理です。</p>
+  </section>
+
+  <section class="dsec" id="outscope">
+  <h2><span class="num">×</span>出題範囲外（深入りしなくてよいもの）</h2>
+  <div class="scope2">
+    <div class="card">
+      <ul>
+        <li>Claude モデルのファインチューニング、カスタムモデルの学習</li>
+        <li>Claude API の認証・請求・アカウント管理</li>
+        <li>特定の言語・フレームワークの細かい実装（ツールとスキーマの設定に要る範囲を超えるもの）</li>
+        <li>MCP サーバーのデプロイ・ホスティング（インフラ・ネットワーク・コンテナ）</li>
+        <li>Claude の内部アーキテクチャ・学習の過程・モデルの重み</li>
+        <li>Constitutional AI・RLHF・安全性の学習の方法</li>
+        <li>埋め込みモデル・ベクトル DB の実装の詳細</li>
+        <li>コンピュータ使用（ブラウザの自動化、デスクトップ操作）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <ul>
+        <li>Vision（画像分析）</li>
+        <li>ストリーミング API の実装、サーバー送信イベント（SSE）</li>
+        <li>レート制限・<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>・料金の計算</li>
+        <li><span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span>・API キーの<span class="term" tabindex="0" data-tip="鍵やパスワードを、定期的に新しいものに入れ替えること">ローテーション</span>・認証プロトコルの詳細</li>
+        <li>クラウドごとの設定（AWS・GCP・Azure）</li>
+        <li>性能のベンチマーク、モデル比較の指標</li>
+        <li>プロンプトキャッシングの実装の詳細（あると知っていれば十分）</li>
+        <li>トークンの数え方・トークン化の詳細</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0 17章 付録「出題範囲外のトピック」（全16項目）</p>
+  </section>
+
+  <section class="dsec" id="changes">
+  <h2><span class="num">!</span>試験ガイド v1.0 の後に変わった点</h2>
+  <div class="callout warn">
+    <span class="label">⚠ 試験はガイド（2026年7月）の前提で答える</span>
+    <p>試験はガイドの時点の知識で作られている可能性があります。<strong>試験では「ガイドの用語と考え方」で答え、実装では現行の仕様に合わせる</strong>、と分けて覚えましょう。下の表は 2026-11-16 時点で各分野のノートが確かめた内容です。</p>
+    <div class="table-wrap"><table class="chg">
+      <tr><th>項目</th><th>ガイドの前提</th><th>現行の仕様</th></tr>
+      <tr><td>サブエージェントを生成するツール</td><td>Task ツール（allowedTools に "Task"）</td><td>Agent ツールに改名（Claude Code v2.1.63）。Task は別名として有効 <a href="domain1/02-multi-agent.html#spawn">1.3</a></td></tr>
+      <tr><td>allowedTools／allowed-tools</td><td>使えるツールの設定・制限</td><td>許可なしで使えるツールの<strong>事前承認</strong>。制限は disallowedTools・AgentDefinition.tools・disallowed-tools <a href="domain3/02-skills.html#tools">3.2</a></td></tr>
+      <tr><td>カスタムコマンド</td><td>.claude/commands/ と .claude/skills/ は別</td><td>コマンドは Skills に統合。.claude/commands/ も今まで通り動く <a href="domain3/02-skills.html#merged">3.2</a></td></tr>
+      <tr><td>tool_choice の any・強制選択</td><td>確実にツールを呼ばせる方法</td><td>Opus 5.5・Sonnet 5.5・Fable 5.2 など一部の最新モデルでは 400。代わりは auto ＋ strict tool use、または structured outputs <a href="domain4/02-structured.html#current">4.3</a></td></tr>
+      <tr><td>prefill</td><td>（ガイドに記載なし）</td><td>Claude 4.6 以降で 400。JSON を強制するなら structured outputs <a href="domain4/02-structured.html#current">4.3</a></td></tr>
+      <tr><td>MCP 仕様</td><td>接続時に initialize してセッションを張る</td><td>2026-07-28 版でステートレス化（initialize とセッションを廃止、server/discover が必須）。isError の仕組みは同じ <a href="domain2/02-errors.html#iserror">2.2</a></td></tr>
+      <tr><td>MCP のスコープ</td><td>プロジェクト（.mcp.json）とユーザー（~/.claude.json）</td><td>ローカル（既定）を加えた3つ。ローカルも ~/.claude.json に保存。MCP ツールの定義は tool search で遅延読み込み <a href="domain2/04-mcp-integration.html#scopes">2.4</a></td></tr>
+      <tr><td>Grep・Glob</td><td>組み込みツールとして使える</td><td>macOS・Linux・WSL の Claude Code は既定で外し、Bash の find・grep で検索 <a href="domain2/05-builtin-tools.html#grep-glob">2.5</a></td></tr>
+      <tr><td>PostToolUse の結果の置き換え</td><td>（ガイドは仕組みだけ）</td><td>updatedToolOutput（以前の updatedMCPToolOutput は MCP 専用） <a href="domain1/03-enforcement-hooks.html#hooks">1.5</a></td></tr>
+      <tr><td>読み込まれたメモリの確認</td><td>/memory</td><td>/memory に加えて /context all の Memory files <a href="domain3/01-claudemd.html#diagnose">3.1</a></td></tr>
+    </table></div>
+  </div>
+  <p class="src">出典: 各分野のノート（2026-11-16 に公式ドキュメント・MCP 仕様で確認）。<a href="https://code.claude.com/docs/en/sub-agents">Claude Code subagents</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/permissions">Configure permissions（Agent SDK）</a> ・ <a href="https://code.claude.com/docs/en/skills">Skills</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a> ・ <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP Key Changes（2026-07-28）</a></p>
+  </section>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 試験の概要</small>CCAR-F</a>
+    <a class="next" href="domain1/index.html"><small>ノートで復習する →</small>分野1 エージェントアーキテクチャ</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const KEY = 'cheatsheet-ccar-f';
+  const DOMAINS = [
+    { d: '1', name: 'エージェントアーキテクチャとオーケストレーション', w: 27, quiz: 'domain1/06-quiz.html' },
+    { d: '2', name: 'ツール設計と MCP 統合', w: 18, quiz: 'domain2/06-quiz.html' },
+    { d: '3', name: 'Claude Code の設定とワークフロー', w: 20, quiz: 'domain3/quiz.html' },
+    { d: '4', name: 'プロンプトエンジニアリングと構造化出力', w: 20, quiz: 'domain4/quiz.html' },
+    { d: '5', name: 'コンテキスト管理と信頼性', w: 15, quiz: 'domain5/quiz.html' },
+  ];
+  const TASKS = {
+    '1.1': 'エージェントループ', '1.2': 'コーディネーター', '1.3': 'サブエージェントの設定', '1.4': '強制とハンドオフ',
+    '1.5': 'フック', '1.6': 'タスク分解', '1.7': 'セッション',
+    '2.1': 'ツールの説明', '2.2': '構造化エラー', '2.3': 'ツールの配分', '2.4': 'MCP の統合', '2.5': '組み込みツール',
+    '3.1': 'CLAUDE.md', '3.2': 'コマンドと Skills', '3.3': 'パス別ルール', '3.4': 'プランモード', '3.5': '反復的な改善', '3.6': 'CI/CD',
+    '4.1': '明示的な基準', '4.2': 'few-shot', '4.3': 'tool_use とスキーマ', '4.4': '検証とリトライ', '4.5': 'バッチ処理', '4.6': 'マルチパスレビュー',
+    '5.1': '会話コンテキスト', '5.2': 'エスカレーション', '5.3': 'エラー伝播', '5.4': '大きなコードベース', '5.5': '人間のレビュー', '5.6': '情報の出所',
+  };
+
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 保存できない環境では何もしない */ } };
+
+  const items = Array.from(document.querySelectorAll('.ci'));
+  const seen = new Set();
+  items.forEach(li => {
+    const k = li.dataset.k;
+    if (seen.has(k)) console.warn('data-k が重複しています:', k);
+    seen.add(k);
+    const t = li.dataset.t || '';
+    // 分野はタスク番号から決める（"1.3" → 分野1、"S2" → シナリオ）
+    li.dataset.d = t.startsWith('S') ? 's' : t.split('.')[0];
+    if (t) {
+      const p = document.createElement('span');
+      p.className = 'tk' + (t.startsWith('S') ? ' sc' : '');
+      p.textContent = t.startsWith('S') ? 'シナリオ' + t.slice(1) : t;
+      li.prepend(p);
+    }
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.title = '自信あり';
+    cb.setAttribute('aria-label', '自信あり');
+    cb.checked = !!state[k];
+    li.prepend(cb);
+    li.classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      if (cb.checked) state[k] = 1; else delete state[k];
+      li.classList.toggle('done', cb.checked);
+      save();
+      update();
+    });
+  });
+
+  // 分野ごとの達成率の行を作る
+  const rows = document.getElementById('dom-rows');
+  DOMAINS.forEach(D => {
+    const r = document.createElement('div');
+    r.className = 'drow';
+    r.innerHTML = `<a class="t" href="#d${D.d}">分野${D.d} ${D.name} <small>${D.w}%</small></a>` +
+      `<span class="bar"><i id="bar-${D.d}"></i></span><span class="p" id="pct-${D.d}">0%</span>` +
+      `<span class="q muted"><span id="cnt-${D.d}"></span> ・ <a href="${D.quiz}">確認問題で8割取れるか確かめる</a></span>`;
+    rows.appendChild(r);
+  });
+  const sr = document.createElement('div');
+  sr.className = 'drow';
+  sr.innerHTML = '<a class="t" href="#scenarios">シナリオ早見表 <small>準備度には含めない</small></a>' +
+    '<span class="bar"><i id="bar-s"></i></span><span class="p" id="pct-s">0%</span>';
+  rows.appendChild(sr);
+
+  const level = p => (p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo');
+  const VERDICT = { hi: '本番に向けて仕上げ段階', mid: '弱い分野を重点的に', lo: 'ノートに戻って学習' };
+
+  function update() {
+    let overall = 0, allDone = 0, allTotal = 0;
+    const stats = DOMAINS.map(D => {
+      const list = items.filter(li => li.dataset.d === D.d);
+      const done = list.filter(li => state[li.dataset.k]).length;
+      const rate = list.length ? done / list.length : 0;
+      overall += rate * D.w;
+      allDone += done; allTotal += list.length;
+      const pct = Math.round(rate * 100);
+      const bar = document.getElementById('bar-' + D.d);
+      bar.style.width = pct + '%';
+      bar.className = level(pct);
+      document.getElementById('pct-' + D.d).textContent = pct + '%';
+      document.getElementById('cnt-' + D.d).textContent = `${done} / ${list.length} 項目`;
+      return { ...D, done, total: list.length, pct };
+    });
+    // シナリオ
+    const sl = items.filter(li => li.dataset.d === 's');
+    const sd = sl.filter(li => state[li.dataset.k]).length;
+    const sp = sl.length ? Math.round(sd / sl.length * 100) : 0;
+    document.getElementById('bar-s').style.width = sp + '%';
+    document.getElementById('pct-s').textContent = sp + '%';
+
+    const ov = Math.round(overall); // 配点の合計は 100
+    const lv = level(ov);
+    document.getElementById('ov-pct').textContent = ov + '%';
+    document.getElementById('ov-cnt').textContent = `${allDone} / ${allTotal} 項目にチェック`;
+    const vd = document.getElementById('ov-vd');
+    vd.className = 'verdict ' + lv;
+    vd.textContent = VERDICT[lv];
+    document.getElementById('st-pct').textContent = ov + '%';
+    document.getElementById('st-bar').style.width = ov + '%';
+    document.getElementById('st-vd').textContent = VERDICT[lv];
+
+    // 弱点分野: 80% 未満の分野を、配点の大きい順（同じ配点なら達成率の低い順）に
+    const weak = stats.filter(s => s.pct < 80).sort((a, b) => b.w - a.w || a.pct - b.pct);
+    const ol = document.getElementById('weak');
+    ol.innerHTML = weak.length
+      ? weak.map(s => `<li><a href="#d${s.d}">分野${s.d}</a>（配点 ${s.w}%）: ${s.pct}% ・ 残り ${s.total - s.done} 項目 ・ <a href="domain${s.d}/index.html">ノート</a></li>`).join('')
+      : '<li>すべての分野が 80% 以上です。確認問題で仕上がりを確かめましょう。</li>';
+
+    // タスクステートメントごとの項目数
+    document.querySelectorAll('.taskmap').forEach(box => {
+      const d = box.dataset.d;
+      box.innerHTML = Object.keys(TASKS).filter(t => t.startsWith(d + '.')).map(t => {
+        const list = items.filter(li => li.dataset.t === t);
+        const done = list.filter(li => state[li.dataset.k]).length;
+        const cls = list.length === 0 ? 'zero' : done === list.length ? 'full' : '';
+        return `<span class="${cls}"><b>${t}</b>${TASKS[t]} ${done}/${list.length}</span>`;
+      }).join('');
+    });
+  }
+
+  // 未チェックだけ表示（2つのボタンを連動）
+  const openBtns = [document.getElementById('btn-open'), document.getElementById('btn-open2')];
+  openBtns.forEach(b => b.addEventListener('click', () => {
+    const on = !document.body.classList.contains('only-open');
+    document.body.classList.toggle('only-open', on);
+    openBtns.forEach(x => x.setAttribute('aria-pressed', String(on)));
+  }));
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (!confirm('すべてのチェックを外します。よろしいですか？')) return;
+    state = {};
+    save();
+    items.forEach(li => { li.querySelector('input').checked = false; li.classList.remove('done'); });
+    update();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>

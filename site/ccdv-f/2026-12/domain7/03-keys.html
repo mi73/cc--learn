@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API キーと認証情報の取り扱い | CCDV-F 新試験 分野7</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .arch { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .arch > div { border-radius: 14px; padding: 14px 16px; }
+  .arch .bad { background: var(--red-soft); } .arch .good { background: var(--green-soft); }
+  .arch .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; font-size: 13px; }
+  .arch .row span { padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+  .arch .row span.key { border: 2px solid var(--red); font-weight: 700; }
+  @media (max-width: 680px) { .arch { grid-template-columns: 1fr; } }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+  .key { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 13.5px; }
+  .key .head { color: #fff; font-weight: 700; padding: 8px 12px; }
+  .key .row { padding: 6px 12px; border-top: 1px solid var(--line); }
+  .key .row small { display: block; color: var(--ink-3); font-size: 11.5px; }
+  .envs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .envs div { border-radius: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; }
+  .envs b { display: block; font-size: 15px; }
+  @media (max-width: 640px) { .envs { grid-template-columns: 1fr; } }
+  .picker { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .picker .qs { display: grid; gap: 6px; }
+  .picker .qs button { font: inherit; font-size: 14px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .picker .qs button.on { border-color: var(--red); background: var(--red-soft); font-weight: 600; }
+  .picker .ans { margin-top: 10px; border-radius: 10px; padding: 10px 14px; background: var(--surface-2); font-size: 14px; }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+
+  /* ---- コラム: 認証の基本 ---- */
+  :root { --col: #0f766e; --col-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --col: #5ec8b8; --col-soft: #17302c; } }
+  .column { background: var(--surface); border: 1.5px solid var(--col); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--col); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  @media (max-width: 640px) { .column { padding: 4px 14px 14px; } }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .trio { grid-template-columns: 1fr; } }
+  .trio > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .trio b { display: block; color: var(--col); }
+  .trio small { display: block; color: var(--ink-3); margin-top: 4px; }
+  .life { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--bg); margin: 12px 0; font-size: 12.5px; }
+  .life .r { display: grid; grid-template-columns: 9em 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+  .life .track { position: relative; height: 16px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .life .track i { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+  .life .key i { left: 0; right: 0; background: var(--red); opacity: .75; }
+  .life .tok i { width: 9%; background: var(--green); }
+  .life .ax { display: flex; justify-content: space-between; color: var(--ink-3); margin-left: calc(9em + 8px); font-family: var(--mono); font-size: 11px; }
+  @media (max-width: 520px) { .life .r { grid-template-columns: 1fr; gap: 2px; } .life .ax { margin-left: 0; } }
+  .seq { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px 12px; margin: 12px 0; }
+  .seq .lanes, .seq .st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .seq .lanes div { text-align: center; font-weight: 700; font-size: 13px; padding: 6px 4px; border-radius: 8px; background: var(--surface-2); }
+  .seq .lanes small { display: block; font-weight: 400; color: var(--ink-3); font-size: 11.5px; }
+  .seq .st { margin-top: 8px; }
+  .seq .st > div { position: relative; font-size: 13px; line-height: 1.5; padding: 7px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--col)); min-width: 0; }
+  .seq .st > div b { color: var(--c, var(--col)); }
+  .seq .st code { font-size: 11.5px; }
+  .oauth4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  @media (max-width: 760px) { .oauth4 { grid-template-columns: 1fr 1fr; } }
+  .oauth4 > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .oauth4 b { display: block; font-size: 14px; }
+  .oauth4 small { display: block; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野7</a> / API キーと認証情報の取り扱い</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野7</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-injection.html">プロンプトインジェクションとジェイルブレイクへの防御</a>
+  <a href="02-guardrails.html">決定論的なガードレールと最小権限</a>
+  <a class="active" href="03-keys.html">API キーと認証情報の取り扱い</a>
+  <div class="toc">
+    <a href="#what-auth">コラム: 認証の基本</a>
+    <a href="#proxy">サーバー側でプロキシする</a>
+    <a href="#types">ワークスペース単位のキーと管理者キー</a>
+    <a href="#env">環境の分離</a>
+    <a href="#rotate">ローテーションと漏えい</a>
+    <a href="#agent">エージェントに秘密を渡さない</a>
+    <a href="#monitor">アクセスの監視</a>
+    <a href="#picker">試してみる</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--red)">SKILL 7-3 ・ 分野7（8%）</div>
+  <h1>API キーと認証情報の取り扱い</h1>
+  <div class="callout">
+    <span class="label">改訂版試験ガイドの定義</span>
+    <p>開発環境と本番環境でAnthropicのAPIキーと認証情報を正しく取り扱い、いずれのキーも想定された範囲を超えて露出させないこと。これには、クライアントへの埋め込みではなくサーバー側での<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>、ワークスペース単位のキーと管理者キーの使い分け、環境の分離、ローテーション、アクセスの監視が含まれます。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>Web・モバイルのフロントエンドから直接呼びたい → ✕。<strong>自分のバックエンドがキーを持ってプロキシ</strong>する（iOS・macOS アプリなら App Attest）</li>
+      <li>Messages API を呼ぶアプリに <strong>Admin API キーを使わない</strong>。Admin キーは組織の管理・使用量の取得用</li>
+      <li>アプリのキーは<strong>1つのワークスペースに限定</strong>し、開発と本番でワークスペースとキーを分ける</li>
+      <li>キーをコミットしてしまった → <strong>すぐ無効化・削除し、新しいキーを発行</strong>（履歴から消すだけでは不十分）</li>
+      <li>CI・本番 → 個人キーではなく<strong>サービスアカウント</strong>、できれば <strong>WIF で静的なキーなし</strong></li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18。キーの種類は試験ガイド v1.0 の後に整理されています（ワークスペースキーは従来型に）。<a href="#types">02</a> でガイドの用語と現行の仕様を対応させています。</p>
+
+  <section class="column" aria-labelledby="what-auth">
+  <h2 id="what-auth"><span class="num">コラム</span>認証の基本（API キー・OAuth・WIF・サービスアカウント）</h2>
+  <p>このページと、ID・<span class="term" tabindex="0" data-tip="API キー・パスワード・トークンなど、外に漏れてはいけない認証の情報">シークレット</span>を扱うほかの試験のページは、「静的なキー」「短命なトークン」「<span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span>」「WIF」を説明なしに使います。先に、それぞれが何で、どう違うのかを押さえておきます。<span class="pill">一般知識</span> の部分は OAuth や ID 管理の一般的な考え方で、Claude 固有の仕様ではありません。</p>
+
+  <h3>認証と認可</h3>
+  <div class="trio">
+    <div><b>認証（authentication）</b>「あなたは誰か」を確かめる。API キーやトークンを見て、どの ID（人・サービスアカウント）からの呼び出しかを決める。<small>失敗すると 401 が典型<span class="pill">一般知識</span></small></div>
+    <div><b>認可（authorization）</b>「その ID は何をしてよいか」を決める。ワークスペース、役割、スコープで範囲を絞る。<small>認証は通っても権限がなければ 403 が典型<span class="pill">一般知識</span></small></div>
+    <div><b>資格情報（credential）</b>認証のために見せるもの。キー、トークン、IdP が署名した <span class="term" tabindex="0" data-tip="JWT（JSON Web Token）: 署名付きのトークン。誰が発行し、誰に、いつまで有効かといった情報を持つ">JWT</span> など。<small>持っている人なら誰でも使える種類（ベアラー）は、漏れたら他人も使える</small></div>
+  </div>
+  <p>Claude API では、API キーも短命のアクセストークンも <code>Authorization: Bearer &lt;値&gt;</code> のヘッダーで送ります（<code>x-api-key</code> は API キー用の古い方式で、アクセストークンは入れられません）。</p>
+
+  <h3>静的なキーと短命なトークン</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>静的な API キー</th><th>短命なアクセストークン</th></tr></thead>
+    <tbody>
+      <tr><td>Claude での形</td><td><code>sk-ant-…</code>（個人キー・サービスアカウントキーなど。<a href="#types">02</a>）</td><td>WIF で交換した <code>sk-ant-oat01-…</code></td></tr>
+      <tr><td>どこから来るか</td><td>Console で作り、どこかに<strong>保管しておく</strong></td><td>そのつど<strong>交換して手に入れる</strong>。保管しない</td></tr>
+      <tr><td>いつまで使えるか</td><td>期限を付けなければ、無効化・削除するまで（期限は作成時に選べる）</td><td>WIF ではルールの <code>token_lifetime_seconds</code>（60〜86,400秒、既定 3,600秒）まで。SDK が期限の前に取り直す</td></tr>
+      <tr><td>漏れたとき</td><td>気づいて無効化するまで、持った人が使える</td><td>期限が来れば使えなくなる（それまでは使える）</td></tr>
+      <tr><td>運用の手間</td><td>保管・配布・ローテーション（<a href="#rotate">04</a>）</td><td>IdP とフェデレーションの設定。配る秘密がない</td></tr>
+    </tbody>
+  </table></div>
+  <div class="life" role="img" aria-label="キーとトークンが使える期間の比較。静的なキーは無効化するまでずっと、短命のトークンは既定1時間">
+    <div class="r"><span>静的なキー</span><div class="track key"><i></i></div></div>
+    <div class="r"><span>短命のトークン</span><div class="track tok"><i style="left:0"></i></div></div>
+    <div class="r"><span>（取り直したトークン）</span><div class="track tok"><i style="left:8%"></i></div></div>
+    <div class="ax"><span>作成</span><span>1時間</span><span>…</span><span>何か月も（無効化するまで）</span></div>
+  </div>
+  <p class="muted" style="margin-top:0">横軸は目盛りどおりではありません。「漏れた資格情報が使える時間」の違いを見るための図です。</p>
+
+  <h3>サービスアカウント ＝ 人ではない ID</h3>
+  <p>CI や本番のサービスを、開発者の個人の ID で動かすと、その人が異動・退職したときに止まり、監査では誰の操作か区別できません。<strong>サービスアカウント</strong>（<code>svac_…</code>）は、組織の中の名前のある<strong>人ではない ID</strong> で、ワークスペースのメンバーにして使います。<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>ごとに分けると、どのワークロードが何をしたかを追えます。サービスアカウントで動く方法は、サービスアカウントキー（静的）と、WIF（短命）の2つです。</p>
+
+  <h3>OAuth のしくみ<span class="pill">一般知識</span></h3>
+  <p>OAuth は「利用者のパスワードをアプリに渡さずに、決まった範囲だけの権限をアプリに与える」ための標準です。登場人物は4つです。</p>
+  <div class="oauth4">
+    <div><b>リソースの持ち主</b>利用者本人<small>同意する人</small></div>
+    <div><b>クライアント</b>利用者の代わりに呼ぶアプリ<small>MCP ではMCP クライアント</small></div>
+    <div><b>認可サーバー</b>同意を受けてトークンを発行する<small>IdP のログイン画面など</small></div>
+    <div><b>リソースサーバー</b>トークンを確かめて応える API<small>MCP では保護された MCP サーバー</small></div>
+  </div>
+  <ul>
+    <li><strong>アクセストークン</strong>は短命で、<strong>スコープ</strong>（できること）と<strong>宛先（audience）</strong>が決まっている。<strong>リフレッシュトークン</strong>は、アクセストークンを取り直すための長めの資格情報。</li>
+    <li>OAuth 2.1 は 2.0 の実践を整理した版（認可コードのフローでは PKCE が必須、など）。仕様はまだ IETF のドラフト。</li>
+    <li>WIF も OAuth の仕組みの一部（JWT を差し出してトークンをもらう <code>jwt-bearer</code> の方式、RFC 7523）を使っています。利用者の同意の画面がない、<strong>機械どうし</strong>の使い方です。</li>
+  </ul>
+
+  <h3>WIF（Workload Identity Federation）の流れ</h3>
+  <p>WIF では、ワークロードが<strong>すでに持っている自社の IdP の ID</strong>（AWS <span class="term" tabindex="0" data-tip="IAM（Identity and Access Management）: 誰が何にアクセスできるかを管理する仕組み（クラウドの権限の設定など）">IAM</span>、Google Cloud、GitHub Actions・Kubernetes などの <span class="term" tabindex="0" data-tip="OIDC（OpenID Connect）: OAuth の上に、相手が誰かを確かめる仕組みを足した標準">OIDC</span>）を、Claude API の短命のトークンに交換します。どこにも長く生きる秘密を置きません。</p>
+  <div class="seq" role="img" aria-label="WIF の流れ。IdP が JWT を発行し、SDK が Anthropic に送って短命のトークンに交換し、そのトークンで API を呼ぶ">
+    <div class="lanes"><div>ワークロード<small>アプリ＋SDK</small></div><div>自社の IdP<small>OIDC の発行者</small></div><div>Anthropic<small>Claude API</small></div></div>
+    <div class="st"><div style="grid-column:1/3;--c:var(--blue)"><b>① IdP → ワークロード</b>　ワークロードの ID を表す JWT を受け取る（Kubernetes の projected token、GitHub Actions の OIDC など）</div></div>
+    <div class="st"><div style="grid-column:1/4"><b>② ワークロード → Anthropic</b>　SDK が JWT を <code>POST /v1/oauth/token</code> に送る（<code>jwt-bearer</code>、どのフェデレーションルールを使うかも指定）</div></div>
+    <div class="st"><div style="grid-column:2/4;--c:var(--violet)"><b>③ Anthropic が検証</b>　登録した発行者の公開鍵（JWKS）で署名を確かめ、ルールの条件（subject・audience・クレーム）に合うか見る</div></div>
+    <div class="st"><div style="grid-column:1/4;--c:var(--green)"><b>④ Anthropic → ワークロード</b>　短命の <code>sk-ant-oat01-…</code> を返す。ルールが指すサービスアカウントとして、決めたスコープで動く</div></div>
+    <div class="st"><div style="grid-column:1/4;--c:var(--amber)"><b>⑤ ワークロード → Anthropic</b>　<code>Authorization: Bearer</code> で API を呼ぶ。SDK が期限の前に ①〜④ をやり直す。アプリのコードは API キーなしでクライアントを作るだけ</div></div>
+  </div>
+  <div class="callout warn"><span class="label">⚠ WIF の強さは IdP の強さまで</span><p>Anthropic は「この発行者のこの条件の JWT なら信じる」と決めているだけです。IdP の設定が甘い（誰でもその JWT を取れる）と、そのまま Claude API に入れます。環境ごとに発行者やルールを分け、条件を絞ります（<a href="../../../ccdv-p/domain7/03-identity.html#wif">CCDV-P 7-3</a>）。</p></div>
+
+  <h3>MCP の認可は OAuth 2.1</h3>
+  <p>リモート（HTTP）の MCP サーバーを守るとき、MCP の仕様（2026-07-28 版）は OAuth 2.1 にもとづく認可を定めています。認可を実装するかどうかは任意ですが、実装するなら次のようにします。</p>
+  <ul>
+    <li>保護された MCP サーバーは <strong>リソースサーバー</strong>、MCP クライアントは <strong>OAuth のクライアント</strong>。トークンは毎回のリクエストで <code>Authorization: Bearer</code> に入れ、<strong>URL のクエリ文字列に入れない</strong>。</li>
+    <li>クライアントは <code>resource</code> パラメーター（RFC 8707）で、<strong>どの MCP サーバー用のトークンか</strong>を指定して取る。</li>
+    <li>サーバーは<strong>自分宛てのトークンだけ</strong>を受け付け、ほかのトークンを受け取ったり下流へそのまま渡したりしない（トークンのパススルーの禁止）。下流の API はサーバー自身の資格情報で呼ぶ。</li>
+    <li>stdio でつなぐローカルのサーバーはこの仕様に従わず、<strong>環境から資格情報を取る</strong>。</li>
+  </ul>
+  <p>詳しくは <a href="../domain8/02-mcp.html#auth">CCDV-F 8-2「認証」</a>。</p>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>キーに有効期限を付けたので、保管は雑でよい</strong> → 期限までは使える。期限は保管の衛生の代わりにならない。</li>
+    <li><strong>OAuth のトークンなら、どの API に渡しても安全</strong> → トークンには宛先がある。別のサーバー宛てのトークンを流すのは「混乱した代理」（confused deputy。権限を持つ仲介役がだまされ、自分の権限や信用で本来許されない操作を通してしまう問題。下流の API は、仲介役が確かめたトークンだと誤って信頼する）の問題（<a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices">MCP Security Best Practices</a>、2026-12-03 確認）。</li>
+    <li><strong>WIF にすれば、IdP 側の設定は何でもよい</strong> → 信頼の連鎖は IdP の設定の強さまで。</li>
+    <li><strong>サービスアカウントを1つ作って全サービスで共有する</strong> → どのワークロードの操作か区別できない。ワークロードごとに分ける。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workload-identity-federation">Workload Identity Federation</a>（How it works ／ Service accounts ／ token_lifetime_seconds）・ <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a> ・ <a href="https://platform.claude.com/docs/en/api/overview">API overview</a>（Authorization と x-api-key のヘッダー）・ <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP 2026-07-28: Authorization</a> ・ <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>（2026-12-02 確認）。認証と認可の区別、OAuth の登場人物と用語は一般知識。</p>
+  </section>
+
+  <section class="is-new">
+  <h2 id="proxy"><span class="num">01</span>クライアントに埋め込まず、サーバー側でプロキシする <span class="tag-new">NEW</span></h2>
+  <div class="arch">
+    <div class="bad"><b>✕ クライアントに埋め込む</b>
+      <div class="row"><span>ブラウザ／アプリ <span class="key">sk-ant-…</span></span>→<span>Claude API</span></div>
+      <p style="margin:0;font-size:13.5px">ページを使う人は誰でもキーを読める。キーの範囲を超えた露出。</p></div>
+    <div class="good"><b>○ サーバー側でプロキシ</b>
+      <div class="row"><span>ブラウザ</span>→<span>自分のバックエンド <span class="key">キー</span></span>→<span>Claude API</span></div>
+      <p style="margin:0;font-size:13.5px">利用者の認証・利用制限・ログはバックエンドで。キーはサーバーの外に出ない。</p></div>
+  </div>
+  <ul>
+    <li>ブラウザからの直接の呼び出し（<span class="term" tabindex="0" data-tip="CORS: ブラウザから別のドメインへのリクエストを許すかどうかを、サーバー側が指定する仕組み">CORS</span>）は、<code>anthropic-dangerous-direct-browser-access: true</code> のヘッダーがないと受け付けられない。<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span> や Compliance API を有効にした組織では、ヘッダーがあっても拒否される。</li>
+    <li>バックエンドがブラウザのリクエストを<strong>そのまま転送しない</strong>。<code>Origin</code> ヘッダーが残り拒否される。<strong>新しいリクエストを作って</strong>呼ぶ。</li>
+    <li>バックエンドなしで端末から呼ぶ iOS・macOS アプリには <strong>App Attest</strong>（正規のアプリと証明した端末に、1時間で切れるワークスペース限定のトークン）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a>（Browser-based applications / App Attest）</p>
+  </section>
+
+  <section class="is-new">
+  <h2 id="types"><span class="num">02</span>ワークスペース単位のキーと管理者キー <span class="tag-new">NEW</span></h2>
+  <div class="keys">
+    <div class="key"><div class="head" style="background:var(--blue)">個人キー</div><div class="row"><small>誰として動く</small>あなた（役割と権限）</div><div class="row"><small>範囲</small>1つのワークスペース、または役割で許された範囲</div><div class="row"><small>使いどころ</small>自分の開発・スクリプト</div></div>
+    <div class="key"><div class="head" style="background:var(--green)">サービスアカウントキー</div><div class="row"><small>誰として動く</small>サービスアカウント（人ではない ID）</div><div class="row"><small>範囲</small>1つのワークスペース、または所属する範囲</div><div class="row"><small>使いどころ</small>CI・本番サービス・共有するもの</div></div>
+    <div class="key"><div class="head" style="background:var(--ink-3)">ワークスペースキー（従来型）</div><div class="row"><small>誰として動く</small>誰でもない（ワークスペースに属する）</div><div class="row"><small>範囲</small>作ったワークスペースだけ</div><div class="row"><small>使いどころ</small>新規では使わない。移行がすすめられている</div></div>
+    <div class="key"><div class="head" style="background:var(--red)">Admin API キー</div><div class="row"><small>形</small><code>sk-ant-admin01-…</code></div><div class="row"><small>作れる人</small>組織の admin 役割の人だけ</div><div class="row"><small>使いどころ</small>Admin API・Usage and Cost API・Compliance API。<strong>モデルの呼び出しには使わない</strong></div></div>
+  </div>
+  <ul>
+    <li><strong>ワークスペース単位</strong>: キーを1つのワークスペースに限定すると、そのワークスペースでしか動かない（リクエストでワークスペース ID を省ける）。限定しないキーでは、リクエストごとに <code>anthropic-workspace-id</code> ヘッダーが必要。</li>
+    <li><strong>管理者キーは強い</strong>: Claude Console の Admin キーは<strong>スコープを選べず</strong>、受け付ける<span class="term" tabindex="0" data-tip="API などで、リクエストを送る先の URL">エンドポイント</span>すべてに全権を持つ。メンバー・ワークスペース・キーの管理ができるので、<strong>アプリやエージェントに渡さない</strong>。</li>
+    <li>個人キーとサービスアカウントキーは<strong>ID に結びつく</strong>ので、持ち主がいなくなると止まる（キーが持ち主より長生きしない）。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ ガイドの用語と現行の仕様</span>
+    <p>改訂版ガイドの「ワークスペース単位のキー」は、<strong>1つのワークスペースに限定したキー</strong>（現行では個人キーやサービスアカウントキーをワークスペースに限定したもの、または従来型のワークスペースキー）と読めます。「管理者キー」は Admin API キーです。試験では「<mark>アプリ用のキーは範囲を絞る、管理用の強いキーはアプリに使わない</mark>」という使い分けを押さえましょう。<span class="muted">（ガイドの用語の解釈はこのノートによるもの）</span></p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a>（Key types / Select a workspace） ・ <a href="https://platform.claude.com/docs/en/manage-claude/admin-api-keys">Create an Admin API key</a></p>
+  </section>
+
+  <section class="is-new">
+  <h2 id="env"><span class="num">03</span>環境の分離 <span class="tag-new">NEW</span></h2>
+  <p>公式は、ワークスペースを「<strong>プロジェクト・環境・チームを分ける</strong>」ために使うと説明しています。</p>
+  <div class="envs">
+    <div><b>開発</b>ワークスペース <code>dev</code>。開発者の個人キー。低い spend limit</div>
+    <div><b>ステージング</b>ワークスペース <code>staging</code>。CI のサービスアカウント（できれば WIF）</div>
+    <div><b>本番</b>ワークスペース <code>prod</code>。本番サービスのサービスアカウント。本番用のレート制限・spend limit</div>
+  </div>
+  <ul>
+    <li>ワークスペースごとに <strong>spend limit</strong>（月額の上限）と <strong>rate limit</strong> を設定できる（Default Workspace には spend limit を設定できない）。</li>
+    <li>開発のキーが漏れても本番に影響しない。本番のキーを開発者の端末に置かない。<span class="muted">（ワークスペースで環境を分けるのは公式の説明。開発と本番でキーを分けるのは一般的な原則）</span></li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a>（Setting workspace limits）</p>
+  </section>
+
+  <section class="is-new">
+  <h2 id="rotate"><span class="num">04</span>ローテーションと漏えいへの対応 <span class="tag-new">NEW</span></h2>
+  <ul>
+    <li><strong>保管</strong>: キーは作成時に一度だけ表示される。<strong>シークレットマネージャー</strong>に保管し、アプリには環境変数（SDK は <code>ANTHROPIC_API_KEY</code> を自動で読む）。コードやリポジトリに書かない。</li>
+    <li><strong>ローテーション</strong>: 定期的に入れ替える。手順は「新しいキーを作る → 使う場所を差し替える → 動作を確かめる → 古いキーを削除」。</li>
+    <li><strong>有効期限</strong>: 作成時に 3時間・1日・7日・30日・任意・期限なし を選ぶ（組織の上限ポリシーがあれば「期限なし」は不可）。期限切れのキーは <code>401</code> で、<strong>再有効化できない</strong>。期限は漏れたキーが使える時間を短くするが、<strong>保管の衛生の代わりにはならない</strong>。</li>
+    <li><strong>漏えいの疑い</strong>: すぐ <strong>Disable（元に戻せる）</strong>か <strong>Delete（戻せない）</strong>。</li>
+    <li><strong>静的なキーをなくす</strong>: クラウドや CI は <strong>Workload Identity Federation</strong>（IdP の短命なトークンを Claude API の短命トークンに交換）。ただし信頼の連鎖は IdP の設定の強さまで。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a>（Create and use a key / Key expiration / Replacing workspace API keys / Workload Identity Federation） ・ <a href="https://platform.claude.com/docs/en/manage-claude/workload-identity-federation">Workload Identity Federation</a></p>
+  </section>
+
+  <h2 id="agent"><span class="num">05</span>エージェントに秘密を渡さない</h2>
+  <ul>
+    <li>公式の<strong>プロキシのパターン</strong>: エージェントは資格情報なしでリクエストを送り、<strong>境界の外のプロキシ</strong>が資格情報を注入し、許可した宛先だけ通し、すべて記録する。注入されてもキーは手元にない。</li>
+    <li>Claude API の呼び出しは <code>ANTHROPIC_BASE_URL</code> でプロキシへ。他のサービスは境界の外に転送する MCP サーバーやカスタムツール経由。</li>
+    <li>Claude Code では <code>.env</code> や鍵のファイルを <strong><code>Read</code> の deny ルール</strong>で読ませない。コンテナでは <code>~/.ssh</code>・<code>~/.aws</code> をマウントしない。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/secure-deployment">Securely deploying AI agents</a>（Credential management） ・ <a href="https://code.claude.com/docs/en/permissions">Configure permissions</a></p>
+
+  <h2 id="monitor"><span class="num">06</span>アクセスの監視</h2>
+  <div class="grid">
+    <div class="card"><span class="pill blue">使用量とコスト</span><p style="margin:6px 0 0;font-size:14px">Usage and Cost API でワークスペース・キーごとの使用量を追う。急な増加は漏えいの兆候のことも</p></div>
+    <div class="card"><span class="pill violet">Activity Feed</span><p style="margin:6px 0 0;font-size:14px">Compliance API の Activity Feed で、認証・管理操作などの活動を記録</p></div>
+    <div class="card"><span class="pill amber">キーの棚卸し</span><p style="margin:6px 0 0;font-size:14px">Admin API の List API Keys で状態と <code>expires_at</code> を確認し、ローテーションを計画（秘密の値は返らない）</p></div>
+    <div class="card"><span class="pill green">Console の Usage</span><p style="margin:6px 0 0;font-size:14px">CSV を出すと、キーとモデルごとの使用量が分かる</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-api">Usage and Cost API</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed">Query the Activity Feed</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a>（Auditing model usage）</p>
+
+  <h2 id="picker"><span class="num">07</span>試してみる: この扱いは大丈夫？</h2>
+  <div class="picker">
+    <div class="qs" id="qs"></div>
+    <div class="ans" id="ans">状況を選んでください。</div>
+  </div>
+
+  <nav class="pager">
+    <a href="02-guardrails.html"><small>← 前へ</small>決定論的なガードレールと最小権限</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const S = [
+    { q: 'React のフロントエンドに API キーを環境変数でビルド時に埋め込み、ブラウザから直接呼ぶ', a: '✕ ビルド時に埋め込んでも、配られた JavaScript から誰でも読めます。<strong>バックエンドでプロキシ</strong>します。' },
+    { q: '社内チャットボットのサーバーで、使用量を見るついでに Admin API キーで Messages API も呼ぶ', a: '✕ Admin キーは組織の管理・レポート用で全権を持ちます。<strong>モデルの呼び出しはワークスペースに限定したサービスアカウントキー</strong>で。使用量の取得は別の仕組みに分けます。' },
+    { q: '開発と本番で同じキーを使い、spend limit は組織全体だけで管理している', a: '△ 開発の漏えいや暴走が本番に及びます。<strong>ワークスペースを分け</strong>、それぞれにキー・spend limit・rate limit を設定します。' },
+    { q: 'GitHub Actions のシークレットに個人キーを入れ、CI から呼んでいる', a: '△ 個人キーは本人として動き、退職すると止まります。<strong>サービスアカウント</strong>、できれば <strong>WIF</strong> で静的なキーをなくします。' },
+    { q: 'キーをコミットしたことに気づき、git の履歴から消した', a: '✕ 漏れた前提で扱います。<strong>すぐ無効化・削除し、新しいキーを発行</strong>して差し替えます。' },
+    { q: 'キーはシークレットマネージャーに保管し、90日ごとに新しいキーに入れ替え、List API Keys で期限を棚卸ししている', a: '○ 保管・ローテーション・監視がそろっています。' },
+  ];
+  const qs = document.getElementById('qs');
+  S.forEach(s => { const b = document.createElement('button'); b.textContent = s.q; b.onclick = () => { qs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('ans').innerHTML = s.a; }; qs.appendChild(b); });
+})();
+</script>
+</body>
+</html>

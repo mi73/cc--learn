@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マルチエージェントのオーケストレーション | CCDV-P 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .pats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 14px 0; }
+  .pat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .pat h3 { margin: 0 0 6px; font-size: 15px; }
+  .pat .dg { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 8px; flex-wrap: wrap; }
+  .pat .dg i { font-style: normal; display: inline-block; padding: 3px 8px; border-radius: 7px; font-size: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+  .pat .dg i.lead { background: var(--p-teal-soft); border-color: var(--p-teal); font-weight: 700; }
+  .pat .dg span { color: var(--ink-3); font-size: 12px; }
+  .pat p { margin: 4px 0 0; }
+  .pat .use { color: var(--green); } .pat .avoid { color: var(--red); }
+
+  .share { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .share .box { border-radius: 12px; padding: 12px 16px; border: 1px solid var(--line); background: var(--surface); }
+  .share .box h3 { margin: 0 0 6px; font-size: 15px; }
+  .share .box ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .share .s { border-top: 4px solid var(--amber); } .share .i { border-top: 4px solid var(--p-teal); }
+  @media (max-width: 680px) { .share { grid-template-columns: 1fr; } }
+
+  .handoff { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; line-height: 1.7; white-space: pre-wrap; }
+
+  .fail td:first-child { white-space: nowrap; font-weight: 600; }
+
+  .hitl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: stretch; margin: 14px 0; }
+  .hitl .st { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; position: relative; }
+  .hitl .st b { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .hitl .st.key { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  @media (max-width: 760px) { .hitl { grid-template-columns: 1fr 1fr; } }
+
+  .picker { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .picker .case { font-size: 15px; margin: 0 0 10px; }
+  .picker .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .picker .acts button { font: inherit; font-size: 13.5px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .picker .acts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .picker .acts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .picker .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .picker .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .picker .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  @media (max-width: 640px) { .picker .acts { grid-template-columns: 1fr; } :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / マルチエージェントのオーケストレーション</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <div class="toc">
+    <a href="#patterns">分けるパターン</a>
+    <a href="#managed">Managed Agents の3つの手段</a>
+    <a href="#boundary">委任とコンテキスト分離の境界</a>
+    <a href="#comm">エージェント間の通信</a>
+    <a href="#failure">エージェント間の障害</a>
+    <a href="#hitl">human-in-the-loop と承認</a>
+    <a href="#practice">構成を選ぶ練習</a>
+  </div>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 1-1 ・ 分野1（17%）</div>
+  <h1>マルチエージェントのオーケストレーション</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>本番環境のマルチエージェント設計とエージェント間の障害について、オーケストレーションパターンを評価する。スーパーバイザー／ワーカー階層、サブエージェントの並列ディスパッチ、委任とコンテキスト分離の境界、エージェント間通信、human-in-the-loop と承認のフローを含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Multi-agent orchestration ／ 基礎（階層とサブエージェントの役割）は <a href="../../ccdv-f/2026-12/domain1/01-architecture.html#hierarchy">CCDV-F 1-1</a> で復習してください。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>その仕事は<strong>分ける価値があるか</strong>。並列化・専門化・難所だけ格上げのどれに当たるか。</li>
+      <li>サブエージェントに<strong>何を渡し、何を共有し、何を分離するか</strong>（会話・ツール・認証情報・ファイル）。</li>
+      <li>1つのワーカーの失敗や誤りが<strong>全体に広がらない</strong>ようにする方法（検証・再実行・予算・上限）。</li>
+      <li>人の承認を<strong>確実に</strong>挟む場所はどこか。サーバーの自動判定（<code>auto</code>）は人の確認ではない。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>、<a href="https://platform.claude.com/docs/en/managed-agents/session-threads">Session threads</a>、<a href="https://platform.claude.com/docs/en/managed-agents/workflow-runs">Workflow runs</a>、<a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>、<a href="https://code.claude.com/docs/en/agent-teams">Agent teams</a></p>
+
+  <h2 id="patterns"><span class="num">01</span>分けるパターン（と、分けない判断）</h2>
+  <p>公式は、マルチエージェントが合う仕事を「いろいろな対象にまたがる仕事」か「範囲のはっきりした小さな仕事がいくつも集まって1つの目標になる仕事」としています。合うパターンは次の3つです。</p>
+  <div class="pats">
+    <div class="pat"><h3>並列化（ファンアウト）</h3><div class="dg"><i class="lead">リード</i><span>→</span><i>W1</i><i>W2</i><i>W3</i><span>→</span><i class="lead">統合</i></div><p class="use">○ 独立した調査・ファイルごとの分析</p><p class="avoid">✕ 同じファイルを編集する、順番に依存する</p></div>
+    <div class="pat"><h3>専門化（スーパーバイザー／ワーカー）</h3><div class="dg"><i class="lead">スーパーバイザー</i><span>→</span><i>セキュリティ</i><i>文書</i></div><p class="use">○ 役割ごとに system とツールを絞る</p><p class="avoid">✕ 全部の能力を1つのエージェントに詰める</p></div>
+    <div class="pat"><h3>格上げ（エスカレーション）</h3><div class="dg"><i class="lead">作業者</i><span>⇄</span><i>アドバイザー</i></div><p class="use">○ 計画や最終確認だけ、より強いモデルの判断を借りる</p><p class="avoid">✕ 全工程を高価なモデルで回す</p></div>
+    <div class="pat"><h3>分けない</h3><div class="dg"><i class="lead">1つのエージェント</i></div><p class="use">○ 順番に進む仕事、文脈を共有し続ける仕事</p><p class="avoid">✕ 「高度に見える」から分ける</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 分けるほど良くなる</span>
+    <p>Anthropic の研究システムでは、マルチエージェントは単一エージェントより評価で大きく上回った一方、<strong>トークンは chat の約15倍</strong>（単一エージェントは約4倍）でした。性能の差の多くはトークンの使用量で説明できた、とも書かれています。価値の高い仕事でなければ、コストが見合いません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（What to delegate）・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>（Benefits of a multi-agent system）（2026-11-18 確認）</p>
+
+  <h2 id="managed"><span class="num">02</span>Managed Agents の3つの手段</h2>
+  <p>Claude Managed Agents（ベータ）では、エージェントの定義の <code>multiagent</code> ブロック（型 <code>multiagent_20261001</code>）で、次の3つをそれぞれ有効・無効にします。<strong>どれを使えるかは開発者が決め、いつ使うかはエージェントが決めます</strong>。</p>
+  <div class="table-wrap"><table>
+    <tr><th>手段</th><th>動き</th><th>向く場面</th><th>制約（2026-11-18 時点）</th></tr>
+    <tr><td><strong>サブエージェント</strong>（<code>subagents</code>、既定で有効）</td><td>エージェントが自分で委任し、報告を読む。各サブエージェントは自分のスレッドで動き、スレッドは残るので<strong>追加の指示を送れる</strong></td><td>報告の後に追加で頼みたい。system とツールの違う専門家を使いたい</td><td>委任は<strong>1段だけ</strong>。子スレッドは同時に<strong>25</strong>まで（待機中も数える）。事前定義のエージェントは<strong>20</strong>まで</td></tr>
+    <tr><td><strong>動的ワークフロー</strong>（<code>workflows</code>、既定で有効）</td><td>エージェントが「多数のエージェントを段階的に動かして結果をまとめる」プログラムを書き、サーバーが背景で<strong>ワークフローの実行</strong>として動かす</td><td>部品の多い仕事、並列の仕事、早く終えたい長い仕事（監査・移行・深い調査・突き合わせ）</td><td>1つの実行で同時に動くスレッドは64、生涯で1,000エージェント、寿命は既定24時間、セッションで同時に開ける実行は既定10。<strong>実行のスレッドには追加の指示を送れない</strong></td></tr>
+    <tr><td><strong>アドバイザー</strong>（<code>advisor</code>、既定で無効）</td><td>メインのスレッドが作業の途中でアドバイザーのモデルに相談し、作業は自分で続ける</td><td>計画や最終確認など、要所だけ強いモデルの判断がほしい</td><td>相談できるのはメインのスレッドだけ。アドバイザーのモデルの料金で課金。相談の失敗でターンは失敗しない</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>事前定義のエージェント</strong>（作成済み・版を固定できる）と<strong>インラインのエージェント</strong>（その場で定義。メインのエージェントのモデル・ツール・MCP を使う）がある。インラインは既定で有効。<strong>リストしたエージェントだけに限る</strong>には <code>inline_agents</code> を無効にする。</li>
+    <li>リストしたエージェントの版は、エージェントを作成・更新した時点で<strong>固定</strong>される。後でサブエージェント側を更新しても、親を更新するまで新しい版は使われない。</li>
+    <li>ワークフローの実行は<strong>全エージェントがトークンを使う</strong>ので、セッションの予算（budget）で支出に上限を付ける。予算はセッション作成時にしか付けられない。</li>
+  </ul>
+  <div class="callout tip">
+    <span class="label">✓ Claude Code の側では</span>
+    <p>Claude Code のサブエージェントは1つのセッションの中で動き、結果を呼び出し元に返します（入れ子も可能）。別々のセッションがタスクの一覧を共有し、互いに直接メッセージを送る<strong>エージェントチーム</strong>は<strong>実験的な機能で既定では無効</strong>です。公式は、順番に進む仕事・同じファイルの編集・依存の多い仕事には、単一のセッションかサブエージェントを勧めています。コーディングエージェント群の並列実行そのものは<a href="../domain8/index.html">分野8</a>で扱います。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Hand work to other agents ／ Predefined and inline agents ／ List the subagents ／ Turn on dynamic workflows ／ Give the session an advisor）・ <a href="https://platform.claude.com/docs/en/managed-agents/workflow-runs">Workflow runs</a>（Limits）・ <a href="https://code.claude.com/docs/en/agent-teams">Agent teams</a>（When to use agent teams ／ Compare with subagents）（2026-11-18 確認）</p>
+
+  <h2 id="boundary"><span class="num">03</span>委任とコンテキスト分離の境界</h2>
+  <p>Managed Agents では、すべてのエージェントが<strong>同じサンドボックス・ファイルシステム・Vault の認証情報</strong>（Vault＝エンドユーザーごとに、外部サービスの認証情報を Anthropic にまとめて登録しておく入れ物。セッションを作るときに ID で指定する）を共有し、<strong>会話の履歴は各スレッドに分かれます</strong>。「何が共有されるか」を取り違えると、権限の漏れや、渡したつもりの情報が届かない事故になります。</p>
+  <div class="share">
+    <div class="box s"><h3>共有される</h3><ul>
+      <li>サンドボックスとファイルシステム（ファイルで受け渡しできる。逆に、勝手に上書きもできる）</li>
+      <li>セッションに渡した Vault の認証情報（すべてのスレッドに効く）</li>
+      <li>セッションの予算（ワークフローの実行も含めて数える）</li>
+    </ul></div>
+    <div class="box i"><h3>分離される</h3><ul>
+      <li>会話の履歴（サブエージェントは親の会話を見ない）</li>
+      <li>MCP サーバーとツール（<strong>エージェントの定義ごと</strong>。必要なサーバーだけ宣言すれば絞れる）</li>
+      <li>ただし<strong>インライン</strong>のエージェントはメインのエージェントのツールと MCP を使うので、この方法では絞れない</li>
+    </ul></div>
+  </div>
+  <p>会話は共有されないので、委任するときは<strong>必要なことを明示的に渡します</strong>。Anthropic の研究システムの記事は、リードが各サブエージェントに「目的・出力の形・使うツールや情報源の指針・作業の範囲」を渡すことを勧めています。曖昧な指示だと、同じ調査の重複や抜けが起きました。</p>
+  <div class="handoff">目的: 2026年の EU 向け規制の変更点を、自社の決済フローへの影響に絞って洗い出す
+範囲: 一次資料（官報・規制当局のサイト）だけ。米国の規制は扱わない
+返す形: {"変更点", "施行日", "影響する処理", "出典URL"} の配列。確信のないものは "要確認" を付ける
+止める条件: 一次資料が見つからなければ探し続けず、その旨を返す</div>
+  <p class="muted" style="font-size:13px">↑ 委任の指示の例（自作）。親は結果を<strong>要約された形</strong>で受け取り、自分の文脈を汚さない。</p>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 「ツールを絞った」のに漏れる</span>
+    <p>個人情報を扱う MCP サーバーを特定のサブエージェントにだけ宣言しても、Vault の認証情報はセッション全体に効き、インラインのエージェントはメインのツールを使えます。<strong>リストしたエージェントだけに限りたい</strong>なら、<code>subagents</code> と <code>workflows</code> の両方で <code>inline_agents</code> を無効にし、メインのエージェント自身にはそのサーバーを宣言しません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（How it works ／ Connect agents to MCP servers）・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>（Prompt engineering and evaluations: Teach the orchestrator how to delegate）（2026-11-18 確認）・ <a href="https://platform.claude.com/docs/en/managed-agents/vaults">Authenticate with vaults</a>（2026-12-03 確認）。委任の指示の例は自作です。</p>
+
+  <h2 id="comm"><span class="num">04</span>エージェント間の通信</h2>
+  <div class="table-wrap"><table>
+    <tr><th>方式</th><th>やり取りの形</th><th>運用で効く性質</th></tr>
+    <tr><td>Managed Agents のサブエージェント</td><td>親が委任し、報告を受け取る。スレッドは残り、<strong>前の文脈を持ったまま</strong>追加の指示を送れる</td><td>メインのスレッド（セッションのイベントストリーム）には全体の<strong>要約された</strong>動きが出る。各スレッドの詳細はスレッドごとに読む</td></tr>
+    <tr><td>動的ワークフロー</td><td>文脈と結果を<strong>プログラムで</strong>次のエージェントに渡す。メインのスレッドは利用者との対話と進み具合の確認に使える</td><td>実行のスレッドに追加の指示は送れない。各スレッドは実行の終わりまでにアーカイブされる</td></tr>
+    <tr><td>共有のファイルシステム</td><td>中間結果をファイルに書き、別のエージェントが読む</td><td>大きな成果物を親の文脈に通さずに渡せる。書き込みの衝突に注意</td></tr>
+    <tr><td>Claude Code のエージェントチーム（実験的）</td><td>タスクの一覧を共有し、メンバー同士が直接メッセージを送る</td><td>調整のコストとトークンが増える。独立して動ける仕事向け</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/session-threads">Session threads</a>（Primary thread and session threads）・ <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Hand work to other agents）・ <a href="https://code.claude.com/docs/en/agent-teams">Agent teams</a>（2026-11-18 確認）</p>
+
+  <h2 id="failure"><span class="num">05</span>エージェント間の障害と封じ込め</h2>
+  <p>マルチエージェントでは、1つのワーカーの問題が<strong>統合の段階で全体の誤り</strong>になります。どの障害に、どの仕組みで備えるかを対応づけます。</p>
+  <div class="table-wrap fail"><table>
+    <tr><th>障害</th><th>起きること</th><th>封じ込め</th></tr>
+    <tr><td>ワーカーが失敗する</td><td>1つのスレッドがエラーで止まる</td><td>ワークフローの実行では、サーバーが通常<strong>1回だけ新しいスレッドで再実行</strong>し、他のエージェントは続く。再び失敗したら、プログラムが扱うか、実行を終わらせる。どうするかは system プロンプトで指示できる</td></tr>
+    <tr><td>「完了」なのに中身が失敗</td><td>実行の結果 <code>completed</code> は、<strong>作業が合格したかを示さない</strong>。スレッドの失敗があっても completed で終わりうる</td><td>各スレッドのイベントを読んで失敗を探す。統合の前に<strong>検証役のエージェント</strong>（全件を見直す）を置く</td></tr>
+    <tr><td>もっともらしい誤りが伝わる</td><td>ワーカーの誤った要約を、親がそのまま統合する</td><td>出典や根拠を返させる。2つ目のエージェントに、最初のエージェントが見落としたものを探させる（公式の例）</td></tr>
+    <tr><td>ファンアウトが暴走する</td><td>仕事を細かく分けすぎ、トークンが膨らむ</td><td>セッションの予算。到達すると各スレッドは<strong>次のモデルへのリクエストの前に</strong>止まり、実行は一時停止。予算を上げるか外すと再開</td></tr>
+    <tr><td>上限に当たる</td><td>子スレッド25、同時の実行10、生涯1,000エージェント、寿命24時間</td><td>上限は失敗として現れる（<code>max_workflow_runs_error</code>、<code>thread_limit_error</code>、<code>timeout_error</code>）。分け方と寿命を設計に入れる</td></tr>
+    <tr><td>一時的なエラー</td><td>モデルの呼び出しが一時的に失敗する</td><td>セッションの状態が <code>rescheduling</code>（自動で再試行中）になる。再試行が尽きると <code>retries_exhausted</code> で止まる</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「ワークフローは毎回 completed なのに、最終レポートに抜けがある」→ 実行の結果ではなく<strong>各スレッドの結果を検証</strong>する段を入れる。再試行の回数を増やす・モデルを替える、では抜けを見つけられません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/workflow-runs">Workflow runs</a>（Limits ／ Handle a failed agent ／ result types ／ Cost and budgets）・ <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Tell the agent when to use a run）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-operations">Session operations</a>（Session statuses）（2026-11-18 確認）</p>
+
+  <h2 id="hitl"><span class="num">06</span>human-in-the-loop と承認のフロー</h2>
+  <p>Managed Agents では、サーバー側で実行するツール（組み込みのツールと MCP）に<strong>権限ポリシー</strong>を付けます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>ポリシー</th><th>動き</th><th>既定</th></tr>
+    <tr><td><code>always_allow</code></td><td>確認なしで実行</td><td>組み込みのツール（agent toolset）</td></tr>
+    <tr><td><code>always_ask</code></td><td>セッションが止まり、あなたの承認を待つ</td><td><strong>MCP のツール</strong>（サーバーに新しいツールが増えても、承認なしでは動かない）</td></tr>
+    <tr><td><code>auto</code></td><td>サーバーが呼び出しごとに評価し、実行・拒否・承認待ちのどれかにする</td><td>—</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ auto は人の確認ではない</span>
+    <p>公式は「サーバーが安全と判断すれば、誰も見ないうちに実行され、取り消せないこともある。人が見るべきツールには <code>always_ask</code> を付ける」と明記しています。また <code>auto</code> が「利用者の意図」として読むのは <code>user.message</code> だけで、<strong>ツールの結果・取得した Web ページ・MCP の応答・スレッド間のメッセージは意図として数えません</strong>。</p>
+  </div>
+  <p>サブエージェントが承認を必要とすると、その要求は<strong>メインのスレッドに転送（cross-post）</strong>されます。クライアントはメインのスレッドだけを見ていれば、どのスレッドの承認にも答えられます。</p>
+  <div class="hitl">
+    <div class="st"><b>① ワーカーが呼び出す</b>MCP の書き込みツール（<code>always_ask</code>）</div>
+    <div class="st key"><b>② メインに転送</b>スレッドは <code>requires_action</code> で待つ</div>
+    <div class="st key"><b>③ 人が判断</b><code>user.tool_confirmation</code> を送る。サーバーが正しいスレッドへ届ける</div>
+    <div class="st"><b>④ 中断なら</b><code>user.interrupt</code> で待ち中の呼び出しはエラーの結果で閉じられる</div>
+  </div>
+  <ul>
+    <li>承認の要求は、待機のイベントが要求の本体より先に届くことがある。本体が届く前に承認を送ると 400 になりうるので、届いてから答える。</li>
+    <li>取り消せない操作の決定論的な強制（フック、許可リスト）は<a href="../domain7/index.html">分野7</a>で扱います。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>（Permission policy types ／ MCP toolset permissions ／ Let the server evaluate each call with auto）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-threads">Session threads</a>（Tool permissions and custom tools ／ Interrupt a session thread）（2026-11-18 確認）</p>
+
+  <h2 id="practice"><span class="num">07</span>🧩 構成を選ぶ（練習）</h2>
+  <p>本番の場面を読んで、最も合う構成を選んでください（自作の練習）。</p>
+  <div class="picker" id="pick-demo">
+    <p class="case" id="pk-case"></p>
+    <div class="acts" id="pk-acts"></div>
+    <div class="fb" id="pk-fb"></div>
+    <div class="nav"><span id="pk-prog"></span><button id="pk-next">次へ ▶</button></div>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 前へ</small>分野1の目次と要点</a>
+    <a class="next" href="02-durable.html"><small>次へ →</small>耐久性のある実行と状態管理</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 構成を選ぶ（自作の練習） ----
+const PK = [
+  { c: '800件の契約書を、同じ観点で1件ずつ審査し、最後に一覧にまとめる。急ぎで、途中で利用者と進み具合を話したい。',
+    o: ['1つのエージェントが800件を順番に読む', '動的ワークフロー（1件1エージェント＋全件を見直す検証役）', 'アドバイザーを付けた1つのエージェント', 'サブエージェントを800個、手動で順に呼ぶ'], a: 1,
+    e: '独立した部品が多く並列にできる仕事は、ワークフローの実行が合います。メインのスレッドは利用者との対話に使えます。サブエージェントは同時25スレッドまでです。' },
+  { c: '障害の調査で、ログ分析の専門家に一度調べさせ、結果を見てから「この時間帯をもっと詳しく」と追加で頼みたい。',
+    o: ['動的ワークフロー', '事前定義のサブエージェント（専用の system とツール）', 'インラインのエージェントを毎回新しく作る', 'アドバイザー'], a: 1,
+    e: 'サブエージェントのスレッドは残るので、前の文脈を持ったまま追加の指示を送れます。ワークフローの実行のスレッドには追加の指示を送れません。' },
+  { c: '1人のエージェントで十分こなせる設計作業だが、方針を決める場面と最後の見直しだけ、より強いモデルの判断がほしい。',
+    o: ['アドバイザーを有効にし、作業はメインのエージェントが続ける', '全工程を最上位のモデルに替える', '設計を5つに分けて並列に動かす', '人が毎回レビューする'], a: 0,
+    e: '要所だけ強いモデルに相談するのがアドバイザーです。相談はアドバイザーのモデルの料金で課金され、相談が失敗してもターンは失敗しません。' },
+  { c: '顧客の個人情報を扱う CRM の MCP サーバーを、「照合担当」のサブエージェントだけに使わせたい。',
+    o: ['照合担当の定義にだけ MCP を宣言し、inline_agents を subagents と workflows の両方で無効にする', 'メインのエージェントの system に「照合担当以外は CRM を使うな」と書く', 'Vault の認証情報を照合担当のスレッドだけに渡す', 'MCP の権限を always_allow にする'], a: 0,
+    e: 'MCP はエージェントの定義ごとですが、インラインのエージェントはメインのツールを使えます。Vault の認証情報はセッション単位で、スレッドごとには渡せません。' },
+  { c: '手順が決まった3段の処理（抽出→分類→要約）を、毎日5万件こなしたい。',
+    o: ['動的ワークフローで毎回エージェントに計画させる', 'スーパーバイザーと3人のワーカーのエージェントにする', 'コードで決めたパイプライン（ワークフロー型）にし、エージェントは使わない', 'エージェントチームにする'], a: 2,
+    e: '経路が固まっている大量の処理は、コードで決めたワークフローが安く予測しやすい選択です（1-3 参照）。分けるのは理由があるときだけです。' },
+];
+let pi = 0, pdone = false, pscore = 0;
+function pkShow() {
+  const k = PK[pi]; pdone = false;
+  document.getElementById('pk-case').textContent = k.c;
+  const box = document.getElementById('pk-acts');
+  box.innerHTML = k.o.map((o, j) => `<button data-j="${j}">${o}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (pdone) return; pdone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) pscore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('pk-fb').textContent = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('pk-prog').textContent = `${pi + 1} / ${PK.length} ・ 正解 ${pscore}`;
+  });
+  document.getElementById('pk-fb').textContent = '';
+  document.getElementById('pk-prog').textContent = `${pi + 1} / ${PK.length} ・ 正解 ${pscore}`;
+  document.getElementById('pk-next').textContent = pi === PK.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('pk-next').onclick = () => { if (pi === PK.length - 1) { pi = 0; pscore = 0; } else pi++; pkShow(); };
+pkShow();
+</script>
+</body>
+</html>

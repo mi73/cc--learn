@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会話のコンテキストと大規模コードベースの探索 | CCAR-F 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .summ { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 6px; align-items: center; margin: 14px 0; }
+  .summ > div { border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .summ .orig { background: var(--surface); border: 1px solid var(--line); }
+  .summ .lossy { background: var(--red-soft); }
+  .summ .ar { text-align: center; font-size: 20px; color: var(--ink-3); background: none; padding: 0; }
+  .summ mark { background: var(--amber-soft); }
+  @media (max-width: 640px) { .summ { grid-template-columns: 1fr; } .summ .ar { transform: rotate(90deg); } }
+
+  /* lost in the middle の図 */
+  .lim { display: flex; height: 56px; border-radius: 10px; overflow: hidden; margin: 14px 0 4px; }
+  .lim div { display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: #fff; }
+  .lim .hi { background: var(--green); flex: 1.2; } .lim .lo { background: color-mix(in srgb, var(--amber) 70%, var(--surface)); flex: 3; color: var(--ink); }
+  .lim-cap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-3); }
+
+  /* ツール出力の切り詰め */
+  .trim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .trim .fields { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; }
+  .trim .fields span { font-family: var(--mono); font-size: 11.5px; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--ink-3); transition: opacity .2s; }
+  .trim .fields span.keep { background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .trim.on .fields span:not(.keep) { opacity: .15; }
+  .trim .stat { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .trim .stat b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .trim .stat small { color: var(--ink-3); }
+  .trim button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .trim button:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* コンテキストの層 */
+  .layers { display: grid; gap: 6px; margin: 14px 0; }
+  .layers > div { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 10px 14px; border-radius: 10px; font-size: 14px; align-items: center; }
+  .layers b { font-size: 14px; }
+  .layers .a { background: var(--violet-soft); } .layers .b { background: var(--green-soft); } .layers .c { background: var(--blue-soft); } .layers .d { background: var(--surface-2); }
+  @media (max-width: 640px) { .layers > div { grid-template-columns: 1fr; gap: 2px; } }
+
+  .tools4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .tools4 .card { padding: 12px 14px; font-size: 13.5px; }
+  .tools4 .card b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+  @media (max-width: 720px) { .tools4 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野5</a> / 会話のコンテキストと探索</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-context.html">コンテキストの管理 <small>5.1・5.4</small></a>
+  <div class="toc">
+    <a href="#summary-risk">段階的な要約のリスク</a>
+    <a href="#facts">ケースの事実ブロック</a>
+    <a href="#lim">lost in the middle</a>
+    <a href="#trim">試す: ツール出力を切り詰める</a>
+    <a href="#history">履歴を毎回渡す</a>
+    <a href="#upstream">上流のエージェントに構造化させる</a>
+    <a href="#degrade">長いセッションの劣化</a>
+    <a href="#scratchpad">スクラッチパッドと委任</a>
+    <a href="#manifest">クラッシュからの復旧</a>
+  </div>
+  <a href="02-escalation-errors.html">エスカレーションとエラー伝播 <small>5.2・5.3</small></a>
+  <a href="03-review-provenance.html">人のレビューと情報の出所 <small>5.5・5.6</small></a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">分野4 プロンプトと構造化出力 <small>20%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 5.1 ・ 5.4</div>
+  <h1>会話のコンテキストと、大規模コードベースの探索</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>5.1</strong> 長いやり取りを通じて重要な情報を保持するために、会話コンテキストを管理する。<br>
+    <strong>5.4</strong> 大規模なコードベースの探索において、コンテキストを効果的に管理する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野5）＋ 公式ドキュメント・Anthropic Engineering の記事（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ1 サポート</span> <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span> <span class="pill blue">シナリオ2・4 コード</span></p>
+
+  <h2 id="summary-risk"><span class="num">01</span>段階的な要約のリスク</h2>
+  <p>長い会話を要約して縮めるとき、<strong>数値・パーセンテージ・日付・顧客が言った期待</strong>が、ぼんやりした言葉に置き換わりがちです。</p>
+  <div class="summ">
+    <div class="orig">顧客: 「<mark>3月2日</mark>に届いた注文 <mark>#58213</mark> の椅子2脚のうち<mark>1脚</mark>の脚が折れていた。<mark>4,980円</mark>分だけ返金してほしい。交換は要らない」</div>
+    <div class="ar">→</div>
+    <div class="lossy">要約: 「顧客は最近の注文の商品に不具合があり、返金を希望している」<br><small>→ 金額・注文番号・「交換は不要」が消え、後で全額返金や交換を提案してしまう</small></div>
+  </div>
+  <p>Anthropic のコンテキストエンジニアリングの記事も、圧縮（compaction）について「強すぎる圧縮は、<strong>後になって重要だと分かる微妙な文脈</strong>を失わせる」と注意しています。</p>
+  <p class="src">出典: 試験ガイド 6章 タスク 5.1 ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a></p>
+
+  <h2 id="facts"><span class="num">02</span>「ケースの事実」は要約の外に置く</h2>
+  <p>取引に関する事実（金額・日付・注文番号・ステータス）は、要約される会話の履歴とは別の<strong>永続的なブロック</strong>に抜き出し、<strong>毎回のプロンプトに含めます</strong>。</p>
+  <div class="layers">
+    <div class="a"><b>システムプロンプト</b>役割、ポリシー、エスカレーションの基準</div>
+    <div class="b"><b>ケースの事実（毎回そのまま）</b><code>{"order_id":"58213","amount":4980,"delivered":"2026-03-02","request":"一部返金・交換不要","status":"確認中"}</code></div>
+    <div class="c"><b>問題ごとのデータ層</b>複数の問題を扱うときは、注文 ID・金額・ステータスを問題ごとに構造化して保持</div>
+    <div class="d"><b>会話の履歴</b>古い部分は要約してよい。事実は上の層に残っているので失われない</div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>長い会話で金額や日付を取り違える → 要約の精度を上げるより、<strong>事実を構造化して要約の外に保持</strong>し、毎回渡す。</p>
+  </div>
+
+  <h2 id="lim"><span class="num">03</span>lost in the middle と、入力の並べ方</h2>
+  <p>モデルは長い入力の<strong>最初と最後</strong>の情報は確実に扱いますが、<strong>中ほど</strong>の発見を見落とすことがあります。</p>
+  <div class="lim"><div class="hi">冒頭</div><div class="lo">中ほど（見落とされやすい）</div><div class="hi">末尾</div></div>
+  <div class="lim-cap"><span>確実</span><span>確実</span></div>
+  <ul>
+    <li>複数のサブエージェントの結果をまとめて渡すときは、<strong>冒頭に主要な発見の要約</strong>を置き、詳細は<strong>明示的な見出し</strong>で区切る。</li>
+    <li>公式のプロンプトのガイドも、長い文書（2万トークン以上）は<strong>上に置き、質問や指示は最後に</strong>するとよいとしている（テストで品質が最大30%上がった例がある）。複数の文書は <code>&lt;document&gt;</code> と <code>&lt;source&gt;</code> のタグで区切る。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting">Prompting best practices — Long context prompting</a> ・ 試験ガイド 6章 タスク 5.1</p>
+
+  <h2 id="trim"><span class="num">04</span>試す: ツール出力を、溜まる前に切り詰める</h2>
+  <p>注文の照会ツールが毎回 40 以上のフィールドを返し、返品の判断に要るのは5つだけ。照会のたびに全部がコンテキストに残ると、<strong>関係の薄い情報がトークンを食い続けます</strong>。</p>
+  <div class="trim" id="trim-demo">
+    <div class="fields" id="fields"></div>
+    <div class="stat">
+      <div><b id="tok"></b> <small>トークン（照会1回あたり・概算）</small></div>
+      <div><b id="tok10"></b> <small>10回照会した後</small></div>
+      <button id="trim-btn">返品に関係するフィールドだけ残す</button>
+    </div>
+  </div>
+  <p class="muted">※ トークン数はこのページ用の概算です。</p>
+  <p>切り詰めはツールの結果を<strong>コンテキストに追加する前</strong>に行います（ツール側で必要なフィールドだけ返す、またはフックで整形する。フックは分野1）。API にも、古いツール結果を消すコンテキスト編集（tool result clearing）があります。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Context editing — Tool result clearing</a> ・ 試験ガイド 6章 タスク 5.1</p>
+
+  <h2 id="history"><span class="num">05</span>次のリクエストには、会話の履歴を全部渡す</h2>
+  <p>Messages API は<strong>状態を持ちません</strong>。各ターンの入力は「それまでの会話の履歴＋今回のメッセージ」で、前のやり取りを送らなければモデルは覚えていません。会話の一貫性を保つには、後続のリクエストで<strong>完全な履歴</strong>を渡します（縮めるなら、上のように事実を別に保持してから）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a></p>
+
+  <h2 id="upstream"><span class="num">06</span>上流のエージェントに、構造化して返させる</h2>
+  <div class="grid two">
+    <div class="card"><b>メタデータを付けさせる</b><p style="margin:4px 0 0;font-size:14px">サブエージェントの出力に<strong>日付・情報源の場所・方法論</strong>を含めさせる → 下流で正しく統合できる（<a href="03-review-provenance.html#claims">5.6</a>）</p></div>
+    <div class="card"><b>推論ではなく要点を返させる</b><p style="margin:4px 0 0;font-size:14px">下流のコンテキストが限られるなら、長い文章や推論の過程ではなく<strong>主要な事実・引用・関連度のスコア</strong>を返させる</p></div>
+  </div>
+
+  <h2 id="degrade"><span class="num">07</span>長い探索セッションの劣化（5.4）</h2>
+  <p>大きなコードベースを長時間調べていると、モデルの答えが一貫しなくなり、前に見つけた<strong>具体的なクラス名ではなく「よくあるパターン」</strong>の話をし始めます。コンテキストが探索の途中経過で埋まったサインです。</p>
+  <div class="tools4">
+    <div class="card"><b>📝 スクラッチパッド</b>発見をファイルに書かせ、後の質問ではそれを参照させる</div>
+    <div class="card"><b>🔍 サブエージェントに委任</b>「全テストファイルを探す」「返金フローの依存をたどる」など特定の問いを任せ、メインは全体の調整に</div>
+    <div class="card"><b>📋 フェーズごとに要約</b>次のフェーズのサブエージェントを起動する前に、前のフェーズの発見を要約して初期コンテキストに入れる</div>
+    <div class="card"><b>🗜 /compact</b>冗長な調査出力で埋まったら、焦点を指定して圧縮（例: <code>/compact 返金フローの依存だけ残す</code>）</div>
+  </div>
+  <p class="src">出典: 試験ガイド 6章 タスク 5.4 ・ <a href="https://code.claude.com/docs/en/context-window">Explore the context window</a> ・ <a href="https://code.claude.com/docs/en/best-practices#keep-cost-and-context-down">Best practices — Keep cost and context down</a></p>
+
+  <h2 id="scratchpad"><span class="num">08</span>スクラッチパッドと委任</h2>
+<pre><code><span class="c"># notes/refund-investigation.md（エージェントが書き、後で読み返す）</span>
+## 確定した発見
+- 返金の入口: RefundController#create（src/refunds/controller.ts:31）
+- 金額の計算: RefundCalculator（端数は切り捨て。仕様と違う疑い）
+- 外部呼び出し: PaymentGateway.refund() はリトライなし
+## 未確認
+- 部分返金のときの在庫の戻し（InventoryService を未調査）</code></pre>
+  <ul>
+    <li>ファイルはコンテキストの<strong>境界をまたいで</strong>残る。compact やセッションの切り替えの後でも読み返せる。</li>
+    <li>公式も、長いタスクでは進捗を <code>progress.txt</code> のような自由記述と、<code>tests.json</code> のような構造化データで残し、git でも状態を追うことをすすめている。</li>
+    <li>Claude Code の compact では、プロジェクトルートの CLAUDE.md は読み直されるが、会話だけで伝えた指示は要約に埋もれることがある。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-horizon-reasoning-and-state-tracking">Prompting best practices — State tracking</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering（Structured note-taking・Sub-agent architectures）</a></p>
+
+  <h2 id="manifest"><span class="num">09</span>クラッシュからの復旧: 状態をマニフェストに書き出す</h2>
+  <p>マルチエージェントの探索が途中で落ちたとき、最初からやり直すと高くつきます。<strong>各エージェントが既知の場所に状態を書き出し</strong>、コーディネーターは再開時に<strong>マニフェストを読み込んで</strong>、各エージェントのプロンプトに注入します。</p>
+<pre><code><span class="c">// state/manifest.json</span>
+{
+  "task": "決済モジュールの移行調査",
+  "agents": [
+    { "id": "find-callers", "status": "done",    "output": "state/find-callers.json" },
+    { "id": "trace-refund", "status": "partial", "output": "state/trace-refund.json",
+      "resume_hint": "InventoryService から再開" },
+    { "id": "test-map",     "status": "pending" }
+  ]
+}</code></pre>
+  <p>Anthropic のマルチエージェントリサーチの記事も、エラーが起きたときに最初から再起動するのではなく、<strong>エージェントがいた地点から再開できる</strong>仕組みと、定期的なチェックポイントを組み合わせたと書いています。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>長い探索で答えが曖昧になってきた → <strong>スクラッチパッド</strong>に発見を残し、参照させる。冗長な調査は<strong>サブエージェント</strong>へ。</li>
+      <li>次のフェーズへ → 前のフェーズの<strong>要約を初期コンテキストに注入</strong>してから起動。</li>
+      <li>クラッシュに備える → <strong>構造化された状態のエクスポート（マニフェスト）</strong>を再開時に読み込む。</li>
+      <li>コンテキストが冗長な出力で埋まった → <strong>/compact</strong>（焦点を指定すると、残すものを選べる）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> ・ 試験ガイド 6章 タスク 5.4</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野5の目次と要点</a>
+    <a class="next" href="02-escalation-errors.html"><small>次へ →</small>エスカレーションとエラー伝播</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const KEEP = ['order_id', 'status', 'delivered_at', 'items', 'return_eligible_until'];
+const OTHER = ['customer_id','billing_address','shipping_address','warehouse_code','carrier','tracking_no','tax_breakdown','coupon_codes','gift_wrap','gift_message','payment_method','card_last4','created_at','updated_at','fulfillment_center','pick_list_id','packer_id','box_size','weight_g','insurance','loyalty_points','referral_code','utm_source','device','ip_country','risk_score','invoice_url','notes_internal','sla_tier','currency','fx_rate','subtotal','shipping_fee','discount','total','split_shipment','backorder_flags','marketing_opt_in'];
+const all = [...KEEP.slice(0, 2), ...OTHER.slice(0, 12), ...KEEP.slice(2, 4), ...OTHER.slice(12, 28), KEEP[4], ...OTHER.slice(28)];
+document.getElementById('fields').innerHTML = all.map(f => `<span class="${KEEP.includes(f) ? 'keep' : ''}">${f}</span>`).join('');
+const box = document.getElementById('trim-demo'), btn = document.getElementById('trim-btn');
+function stat() {
+  const on = box.classList.contains('on'), per = on ? 90 : 1450;
+  document.getElementById('tok').textContent = per.toLocaleString();
+  document.getElementById('tok10').textContent = (per * 10).toLocaleString();
+  btn.textContent = on ? '全フィールドに戻す' : '返品に関係するフィールドだけ残す';
+}
+btn.addEventListener('click', () => { box.classList.toggle('on'); stat(); });
+stat();
+</script>
+</body>
+</html>

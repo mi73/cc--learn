@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パフォーマンス上の制約要因の解消 | CCAR-P 新試験 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .up { color: var(--green); font-weight: 700; } .down { color: var(--red); font-weight: 700; } .flat { color: var(--ink-3); }
+  .tuner { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .tuner .sc { font-size: 14.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+  .tuner .opts { display: grid; gap: 8px; }
+  .tuner button.c { font: inherit; text-align: left; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; line-height: 1.55; }
+  .tuner button.c:hover { border-color: var(--accent); }
+  .tuner .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .tuner .meters div { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .tuner .meters b { display: block; font-size: 17px; }
+  .tuner .fb { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; display: none; }
+  .tuner .fb.show { display: block; }
+  .tuner .nav { display: flex; gap: 8px; margin-top: 10px; }
+  .tuner .nav button { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  @media (max-width: 640px) { .tuner .meters { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野3</a> / 性能の制約要因の解消</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-least-privilege.html">最小権限のツール構成</a>
+  <a href="02-auth.html">認証と認可の態勢</a>
+  <a class="active" href="03-performance.html">性能の制約要因の解消</a>
+  <div class="toc">
+    <a href="#binding">拘束している制約を見極める</a>
+    <a href="#levers">4つのレバー</a>
+    <a href="#tuner">変更を選ぶ</a>
+    <a href="#evidence">根拠を測る</a>
+  </div>
+  <a href="04-monitoring.html">計装とモニタリング</a>
+  <a href="05-retrieval.html">検索アーキテクチャ</a>
+  <a href="06-connection.html">接続手段と段階的な検出</a>
+  <a href="07-reliability.html">本番の信頼性制御</a>
+  <a href="quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ スキル 3</div>
+  <h1>パフォーマンス上の制約要因の解消</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>主要な制約が精度またはレイテンシであるシステムについて、設定変更の候補（検索の深さ、モデルティア、キャッシュ、呼び出しパターン）を評価し、もう一方の犠牲を最小限に抑えながら、制約となっている要因を解消する変更を選択すること。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18（公式ドキュメントは 2026-11-18 取得） ／ 旧 v1.0 の目標3「精度とレイテンシの<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>」の書き直し（名称変更）。「トレードオフを評価する」から、<strong>拘束している側を解き、もう一方の犠牲を最小にする変更を選ぶ</strong>形になりました。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>シナリオで<strong>どちらが拘束条件か</strong>（精度が下限を割っている／レイテンシが上限を超えている）をまず決める。</li>
+      <li>拘束条件を解く変更のうち、<strong>もう一方への悪影響が一番小さい</strong>ものを選ぶ。両方を改善する変更（キャッシュなど）があれば最優先。</li>
+      <li>拘束していない側を改善する変更は、どれだけ良くても正解ではない。</li>
+    </ul>
+  </div>
+
+  <h2 id="binding"><span class="num">01</span>拘束している制約を見極める</h2>
+  <p>公式のレイテンシのガイドは、まず制約なしでうまく動くプロンプトを作り、その後でレイテンシを下げるようすすめています。測る指標は、全体の時間と<strong>最初のトークンまでの時間（<span class="term" tabindex="0" data-tip="TTFT（Time To First Token）: リクエストを送ってから、最初の文字が返ってくるまでの時間">TTFT</span>）</strong>です。「遅い」と言われたら、どちらが問題かを分けて考えます。</p>
+  <div class="grid two">
+    <div class="card"><span class="pill red">精度が拘束</span><p style="margin:8px 0 0;font-size:14px">評価セットで下限を割っている。レイテンシには余裕がある。→ 精度を上げるレバーのうち、余裕の範囲で遅くならないものを選ぶ。</p></div>
+    <div class="card"><span class="pill blue">レイテンシが拘束</span><p style="margin:8px 0 0;font-size:14px"><span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span> や TTFT が上限を超えている。精度には余裕がある。→ 速くするレバーのうち、精度が下限を割らないものを選ぶ。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency">Reduce latency</a></p>
+
+  <h2 id="levers"><span class="num">02</span>ガイドが挙げる4つのレバー</h2>
+  <div class="table-wrap"><table>
+    <tr><th>レバー</th><th>変更の例</th><th>精度</th><th>レイテンシ</th><th>メモ</th></tr>
+    <tr><td rowspan="3"><b>検索の深さ</b></td><td>取ってくる<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>を増やす（top-k ↑）</td><td class="up">↑ のことがある</td><td class="down">遅く（入力が増える）</td><td>多すぎると気が散る。公式の測定では 5・10・20 のうち 20 が良かったが、用途で評価して決める</td></tr>
+    <tr><td>再ランクを足す（多めに取って上位だけ渡す）</td><td class="up">↑</td><td class="down">1段分遅く</td><td>渡す量が減るので生成は軽くなる</td></tr>
+    <tr><td>エージェント型の検索（検索を繰り返す）</td><td class="up">↑（多段の質問）</td><td class="down">大きく遅く</td><td>単純な質問には過剰</td></tr>
+    <tr><td rowspan="2"><b>モデルティア</b></td><td>上位のティアへ</td><td class="up">↑</td><td class="down">遅く</td><td>まず effort を調整（<a href="../domain2/01-models.html">分野2</a>）</td></tr>
+    <tr><td>下位のティアへ／effort を下げる</td><td class="down">↓ のことがある</td><td class="up">速く</td><td>評価で下限を確かめる</td></tr>
+    <tr><td><b>キャッシュ</b></td><td>共通の前置きをキャッシュ</td><td class="flat">→（変わらない）</td><td class="up">TTFT が速く</td><td>両方に悪影響のない数少ない変更。長い共通の前置きがあるとき</td></tr>
+    <tr><td rowspan="4"><b>呼び出しパターン</b></td><td>ストリーミング</td><td class="flat">→</td><td class="up">体感（TTFT）が速く</td><td>全体の時間は変わらない</td></tr>
+    <tr><td>独立した呼び出しを並列に</td><td class="flat">→</td><td class="up">全体が速く</td><td>レート制限に注意</td></tr>
+    <tr><td>チェーンの段を減らす・まとめる</td><td class="down">↓ のことがある</td><td class="up">速く</td><td>検証の段を外すと精度が落ちうる</td></tr>
+    <tr><td>出力を短く（形式・長さの指定）</td><td class="flat">→</td><td class="up">速く</td><td>出力の長さは時間に直結</td></tr>
+  </table></div>
+  <p class="muted">矢印は傾向で、常にそうなるとは限りません（このノートの整理）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency">Reduce latency</a> ・ <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（Number of chunks ／ Reranking） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/fast-mode">Fast mode</a>（対応モデルで出力を最大 2.5 倍速く。料金は高い）</p>
+
+  <h2 id="tuner"><span class="num">03</span>変更を選ぶ（練習）</h2>
+  <p>シナリオごとに、拘束条件を解き、もう一方の犠牲が一番小さい変更を選んでください（作例。数値は説明用）。</p>
+  <div class="tuner" id="tuner-demo"></div>
+
+  <h2 id="evidence"><span class="num">04</span>根拠を測って残す <span class="pill">一般知識</span></h2>
+  <ol>
+    <li>要件の数字（精度の下限、p95 と TTFT の上限）を先に決める。</li>
+    <li>候補の変更を<strong>同じ評価セット</strong>で測る: 精度・p50/p95・TTFT・1件あたりのコスト。</li>
+    <li>拘束条件を満たし、もう一方が下限・上限の内側に収まる中で、一番単純で安い変更を選ぶ。</li>
+    <li>どちらも満たせなければ、どちらを緩めるかを関係者と合意し、決定の記録に残す（<a href="../domain6/index.html">分野6</a>）。</li>
+  </ol>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>レイテンシが問題なのに「最上位のモデルにして精度を上げる」→ 拘束していない側を改善し、拘束している側を悪くする。</li>
+      <li>「最初の文字が遅い」に、モデルの格下げで答える → ストリーミングとキャッシュで TTFT を縮められるなら、精度を犠牲にしない。</li>
+      <li>精度の不足に「検索結果を 100 件渡す」→ 遅くなり、関係ないチャンクで気が散る。再ランクで上位だけ渡す。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-auth.html"><small>← 前へ</small>認証と認可の態勢</a>
+    <a class="next" href="04-monitoring.html"><small>次へ →</small>計装とモニタリング</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const SC = [
+  { s: '社内規程の Q&A。要件は「正答率 90% 以上」「p95 6 秒以内」。今は正答率 84%、p95 3.5 秒。誤答の多くは、正しい条文が検索の上位 5 件に入っていないことが原因。', base: [84, 3.5],
+    c: [
+      { t: '上位 50 件を取って再ランクし、上位 10 件を渡す', r: [92, 4.6], ok: true, f: '精度が拘束で、レイテンシには余裕がある。原因（正しい条文が上位にない）に直接効き、p95 は上限の内側に収まる。' },
+      { t: '全問い合わせを最上位のモデルに替える', r: [86, 5.8], f: '検索で正しい条文が渡っていないので、モデルを替えても効きが小さい。余裕を大きく使う。' },
+      { t: 'ストリーミングにする', r: [84, 3.5], f: '体感は速くなるが、拘束している精度は変わらない。' },
+    ] },
+  { s: '通販のチャット。要件は「満足度の評価で 4.2 以上」「最初の文字が 1.5 秒以内」。今は評価 4.5、TTFT 3.2 秒。毎回 2 万トークンの商品ポリシーを前置きに入れている。', base: [4.5, 3.2],
+    c: [
+      { t: '商品ポリシーの前置きをキャッシュし、応答をストリーミングにする', r: [4.5, 1.1], ok: true, f: 'レイテンシ（TTFT）が拘束。キャッシュで前置きの処理を短くし、ストリーミングで最初の文字を早く出す。精度は変わらない。' },
+      { t: 'Haiku に格下げする', r: [4.0, 1.4], f: 'TTFT は上限に入るが、評価が下限の 4.2 を割る。もう一方の犠牲が大きい。' },
+      { t: '回答の後に検証の呼び出しを足す', r: [4.6, 5.0], f: '拘束していない精度を上げ、拘束しているレイテンシを悪くする。' },
+    ] },
+  { s: '請求書の項目抽出のバッチ。要件は「項目の正解率 98% 以上」「1 晩（8 時間）で 20 万件」。今は正解率 95%、所要 3 時間。失敗は手書きの請求書に集中している。', base: [95, 3],
+    c: [
+      { t: '全件を低い effort で処理し、検証で落ちた件（手書きが多い）だけを高い effort で再実行する', r: [98.4, 3.8], ok: true, f: '精度が拘束で、時間には大きな余裕がある。失敗が集中する難所だけに能力を足すので、時間とコストの増加が小さい。' },
+      { t: '全件を最上位のモデル・max の effort で処理する', r: [98.6, 9.5], f: '精度は満たすが、8 時間の上限を超える。' },
+      { t: '並列数を増やす', r: [95, 1.5], f: '拘束していない時間を縮めるだけで、精度は変わらない。' },
+    ] },
+];
+let si = 0;
+const box = document.getElementById('tuner-demo');
+function render() {
+  const s = SC[si], order = s.c.map((_, j) => j).sort(() => Math.random() - .5);
+  box.innerHTML = `<div class="sc"><b>シナリオ ${si + 1} / ${SC.length}.</b> ${s.s}</div><div class="opts">${order.map(j => `<button class="c" data-j="${j}">${s.c[j].t}</button>`).join('')}</div><div class="meters"><div><span>精度の指標</span><b id="tn-a">${s.base[0]}</b></div><div><span>レイテンシの指標（秒・時間）</span><b id="tn-l">${s.base[1]}</b></div><div><span>判定</span><b id="tn-j">—</b></div></div><div class="fb"></div><div class="nav"><button id="tn-prev">← 前</button><button id="tn-next">次 →</button></div>`;
+  box.querySelectorAll('button.c').forEach(b => b.addEventListener('click', () => {
+    const c = s.c[+b.dataset.j], fb = box.querySelector('.fb');
+    document.getElementById('tn-a').textContent = `${s.base[0]} → ${c.r[0]}`;
+    document.getElementById('tn-l').textContent = `${s.base[1]} → ${c.r[1]}`;
+    document.getElementById('tn-j').textContent = c.ok ? '✓ 最適' : '✕';
+    fb.className = 'fb show'; fb.style.background = c.ok ? 'var(--green-soft)' : 'var(--red-soft)'; fb.textContent = c.f;
+  }));
+  document.getElementById('tn-prev').onclick = () => { si = (si + SC.length - 1) % SC.length; render(); };
+  document.getElementById('tn-next').onclick = () => { si = (si + 1) % SC.length; render(); };
+}
+render();
+</script>
+</body>
+</html>

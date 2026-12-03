@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code の操作 | CCDV-F 新試験 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* 読み込みのタイミング */
+  .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .timeline .col { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .timeline .col h4 { margin: 0 0 8px; font-size: 14.5px; }
+  .timeline .chip { display: block; margin: 5px 0; padding: 6px 10px; border-radius: 10px; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+  .timeline .chip b { color: var(--accent); }
+  @media (max-width: 700px) { .timeline { grid-template-columns: 1fr; } }
+
+  /* 階層図 */
+  .layers { display: grid; gap: 6px; margin: 14px 0; }
+  .layer { display: grid; grid-template-columns: 150px 1fr 170px; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .layer b { color: var(--accent); }
+  .layer code { white-space: normal; }
+  .layer small { color: var(--ink-3); }
+  @media (max-width: 640px) { .layer { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* どこに書く？ */
+  .sorter { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+  .sorter .case { font-size: 15.5px; font-weight: 600; margin: 0 0 12px; min-height: 2.4em; }
+  .sorter .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sorter .btns button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sorter .btns button:hover:not(:disabled) { border-color: var(--blue); }
+  .sorter .btns button.ok { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .sorter .btns button.ng { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+  .sorter .fb { margin-top: 12px; font-size: 14px; min-height: 1.6em; }
+  .sorter .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .sorter .foot button { font: inherit; font-size: 13.5px; padding: 6px 16px; border-radius: 99px; border: 0; background: var(--blue); color: #fff; cursor: pointer; }
+  .cmdgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .cmdgrid .card h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .cmdgrid .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13.5px; }
+  .cmdgrid .card dt code { white-space: nowrap; }
+  .cmdgrid .card dd { margin: 0; color: var(--ink-2); }
+  @media (max-width: 760px) { .cmdgrid { grid-template-columns: 1fr; } }
+
+  /* コマンド組み立て */
+  .builder { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+  .builder .row { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: center; padding: 6px 0; font-size: 14px; border-bottom: 1px dashed var(--line); }
+  .builder .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .builder .seg label { padding: 4px 11px; font-size: 13px; cursor: pointer; background: var(--bg); }
+  .builder .seg input { display: none; }
+  .builder .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .builder pre { margin: 14px 0 8px; white-space: pre-wrap; word-break: break-all; }
+  .builder ul { font-size: 13.5px; margin: 0; }
+  @media (max-width: 640px) { .builder .row { grid-template-columns: 1fr; } }
+
+  /* 権限モードのスライダー */
+  .modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 14px 0 4px; }
+  .modes div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 12.5px; }
+  .modes div b { display: block; font-family: var(--mono); font-size: 12.5px; margin-bottom: 4px; }
+  .modes .auto { border: 2px solid var(--accent); }
+  .modes-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-bottom: 12px; }
+  @media (max-width: 760px) { .modes { grid-template-columns: 1fr 1fr; } }
+  /* 新試験版で追加した部品 */
+  .surf { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+  .surf .card { padding: 14px 16px; }
+  .surf .card h4 { margin: 0 0 4px; font-size: 15px; }
+  .surf .card p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .surf .card .where { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 6px; margin-bottom: 6px; }
+  .surf .loc { background: var(--blue-soft); color: var(--blue); }
+  .surf .cloud { background: var(--violet-soft); color: var(--violet); }
+  .startmode { display: grid; gap: 6px; margin: 12px 0; }
+  .startmode div { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  .startmode b { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .content li > code { white-space: normal; overflow-wrap: anywhere; }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野3</a> / Claude Code の操作</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-operation.html">Claude Code の操作</a>
+  <div class="toc">
+    <a href="#surfaces">5つのサーフェス</a>
+    <a href="#session">セッション管理</a>
+    <a href="#claudemd">CLAUDE.md の階層と優先順位</a>
+    <a href="#memory">エージェントのメモリ</a>
+    <a href="#init">初期化と settings.json</a>
+    <a href="#perm">権限モード</a>
+    <a href="#auto">auto モード</a>
+    <a href="#commands">組み込みコマンド</a>
+    <a href="#headless">ヘッドレスモード</a>
+    <a href="#stream">ストリーミングモード</a>
+    <a href="#builder">コマンドを組み立てる</a>
+  </div>
+  <a href="02-extend.html">カスタマイズと拡張</a>
+  <a href="quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 3-1 ・ 分野3（8%）</div>
+  <h1>Claude Code の操作</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイド（v1.1）の定義</span>
+    <p>CLI、デスクトップ、IDE、ウェブ、モバイルの各サーフェスで Claude Code を正しく操作すること。これには、セッション管理、CLAUDE.md の階層と優先順位、settings.json、権限モード、ヘッドレスモードとストリーミングモード、組み込みコマンドが含まれます。</p>
+    <p class="muted" style="margin-bottom:0">英語: Claude Code Operation ／ 旧 v1.0 の「3-1 Claude Code の操作」（3.1%）が続くスキル。<span class="tag-new">NEW</span> <strong>各サーフェス</strong>と<strong>権限モード</strong>（旧 v1.0 は「自動モード」だけ）、<strong>CLAUDE.md の優先順位</strong>が加わった。旧 3-1 のコアコンポーネント（ルール・スキル・コマンド・エージェント）は、作って配る話として <a href="02-extend.html">3-2</a> へ。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>やりたいこと（長い作業を任せて離れる、差分を目で確かめる、CI で動かす）に合う<strong>サーフェスとモード</strong>を選ぶ。</li>
+      <li>指示や設定が<strong>どの順で読まれ、どれが勝つか</strong>（CLAUDE.md はつながる、settings.json は上書き、配列は結合）。</li>
+      <li>セッションを<strong>続ける・分ける・片付ける</strong>操作と、非対話の <code>-p</code> の出力形式・上限・権限を選ぶ。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://code.claude.com/docs/en/platforms">Platforms and integrations</a>、<a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a>、<a href="https://code.claude.com/docs/en/memory">Memory</a>、<a href="https://code.claude.com/docs/en/headless">Headless</a>。旧版ノートの内容を引き継いでいます。</p>
+
+  <h2 id="surfaces"><span class="num">01</span>5つのサーフェス <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p>Claude Code は<strong>どこでも同じエンジン</strong>が動き、サーフェスごとに向く働き方が違います。ローカルのサーフェス（CLI・デスクトップ・IDE）は、設定・プロジェクトのメモリ・MCP サーバーを共有します。</p>
+  <div class="surf">
+    <div class="card"><span class="where loc">ローカル</span><h4>CLI</h4><p>ターミナル、スクリプト、リモートサーバー。機能が一番そろう。<strong>スクリプトと Agent SDK は CLI だけ</strong>。</p></div>
+    <div class="card"><span class="where loc">ローカル</span><h4>デスクトップ</h4><p>差分を目で確かめる、並行のセッション、アプリのプレビュー。</p></div>
+    <div class="card"><span class="where loc">ローカル</span><h4>IDE（VS Code・JetBrains）</h4><p>エディターの中で、インラインの差分・選択範囲の共有・ファイルの文脈。</p></div>
+    <div class="card"><span class="where cloud">クラウド</span><h4>Web（claude.ai/code）</h4><p>あまり手をかけない長い作業。<strong>接続を切っても続く</strong>。既定は Anthropic が管理するクラウド。</p></div>
+    <div class="card"><span class="where cloud">クラウド＋遠隔操作</span><h4>モバイル（iOS・Android）</h4><p>外出中に始めて見守る。クラウドのセッション、または Remote Control で手元のセッションを操作。</p></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>離れた場所から作業する方法</th><th>Claude が動く場所</th><th>向くこと</th></tr>
+    <tr><td>Remote Control（<code>claude remote-control</code>・<code>/remote-control</code>）</td><td>自分のマシン（CLI・デスクトップ・VS Code）</td><td>進行中のセッションを、スマホやブラウザから操作する</td></tr>
+    <tr><td>Web・モバイルのクラウドのセッション</td><td>Anthropic のクラウド</td><td>手元の PC を閉じても続けたい作業</td></tr>
+    <tr><td><code>--teleport</code>（<code>/teleport</code>）</td><td>クラウド → 手元のターミナル</td><td>クラウドのセッションを手元に引き取る（一方向。手元のセッションをクラウドへは送れない）</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ クラウドのセッションは、手元の設定を持っていない</span>
+    <p>クラウドのセッションはリポジトリをクローンして動くので、リポジトリの <code>CLAUDE.md</code> や <code>.claude/settings.json</code>（フック・権限）は効きますが、<strong><code>~/.claude/</code> のファイル（ユーザーの CLAUDE.md・スキル・エージェント）やユーザー設定だけで有効にしたプラグインは読み込みません</strong>。チームで使うものはリポジトリの <code>.claude/</code> にコミットします（詳しい表は<a href="../domain2/02-boundary.html#iface">分野2</a>）。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/platforms">Platforms and integrations</a> ・ <a href="https://code.claude.com/docs/en/claude-code-on-the-web">Use Claude Code in the cloud</a> ・ <a href="https://code.claude.com/docs/en/cloud-environments">Cloud environments</a> ・ <a href="https://code.claude.com/docs/en/remote-control">Remote Control</a>（2026-11-18 確認）</p>
+  </div>
+
+<h2 id="session"><span class="num">02</span>セッション管理</h2>
+  <p>会話（セッション）は保存され、あとで再開・分岐できます。<strong>いつ使うか</strong>の表は<a href="../domain2/02-boundary.html#session">分野2: セッションハイジーン</a>にまとめています。ここでは操作の対応だけ押さえます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>やりたいこと</th><th>対話中</th><th>起動時・スクリプト</th></tr>
+    <tr><td>このディレクトリの最新の会話を続ける</td><td>—</td><td><code>claude --continue</code>（<code>-c</code>）</td></tr>
+    <tr><td>特定の会話を再開する</td><td><code>/resume</code>（ピッカー）</td><td><code>claude --resume &lt;ID か名前&gt;</code>（<code>-r</code>）</td></tr>
+    <tr><td>元を残して別の案を試す</td><td><code>/branch</code></td><td><code>--resume &lt;ID&gt; --fork-session</code>（新しい ID になる）</td></tr>
+    <tr><td>関係ないタスクに移る</td><td><code>/clear</code>（前の会話は <code>/resume</code> で戻れる）</td><td>新しく <code>claude</code> を起動</td></tr>
+    <tr><td>同じタスクのまま文脈を減らす</td><td><code>/compact [要約の指示]</code></td><td>—</td></tr>
+    <tr><td>文脈の使用量を見る</td><td><code>/context</code></td><td>—</td></tr>
+    <tr><td>会話やコードを前の時点に戻す</td><td><code>/rewind</code>（チェックポイント）</td><td>—</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/sessions">Manage sessions</a> ・ <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a> ・ <a href="https://code.claude.com/docs/en/commands">Commands</a></p>
+
+<h2 id="claudemd"><span class="num">03</span>CLAUDE.md の階層</h2>
+  <p>見つかった CLAUDE.md は<strong>上書きし合わず、すべてつながって</strong>読み込まれます（矛盾すると Claude が判断して調整する）。置き場所の詳細は<a href="01-operation.html#claudemd">分野2: 構成管理</a>にもまとめています。</p>
+  <div class="layers">
+    <div class="layer"><b>組織（管理ポリシー）</b><span>管理用のディレクトリの <code>CLAUDE.md</code>（例 macOS: <code>/Library/Application Support/ClaudeCode/CLAUDE.md</code>）</span><small>組織全体・除外できない</small></div>
+    <div class="layer"><b>ユーザー</b><span><code>~/.claude/CLAUDE.md</code></span><small>自分の全プロジェクト</small></div>
+    <div class="layer"><b>プロジェクト</b><span><code>./CLAUDE.md</code> または <code>./.claude/CLAUDE.md</code></span><small>Git でチームと共有</small></div>
+    <div class="layer"><b>ローカル</b><span><code>./CLAUDE.local.md</code></span><small>自分だけ（.gitignore へ）</small></div>
+    <div class="layer"><b>サブディレクトリ</b><span><code>packages/api/CLAUDE.md</code> など</span><small>そこのファイルを扱うときに読み込み</small></div>
+  </div>
+  <ul>
+    <li>作業ディレクトリとその上の階層のものは<strong>起動時</strong>に、下の階層のものは<strong>そこで作業したとき</strong>に読み込まれる。</li>
+    <li><code>@path/to/file</code> でほかのファイルを取り込める。</li>
+    <li>目安は<strong>1ファイル200行未満</strong>。大きくなったら、参考資料はスキルへ、言語やディレクトリ別の指示は <code>.claude/rules/</code> へ分ける。</li>
+    <li>コンパクションの後も、プロジェクトの CLAUDE.md は読み直される。ずっと守らせたい指示はここに書く。</li>
+    <li>他のツール向けの <code>AGENTS.md</code> も読み込める（公式に専用の節がある）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（Understand how features layer）</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 優先順位の考え方 <span class="tag-new">NEW</span></span>
+    <ul>
+      <li><strong>CLAUDE.md は上書きし合わない</strong>。見つかったものはすべてつながってコンテキストに入る。並びはファイルシステムのルートから作業ディレクトリへ向かう順で、<strong>起動した場所に近いものほど後に</strong>読まれる。</li>
+      <li>ユーザーのルール（<code>~/.claude/rules/</code>）はプロジェクトのルールより先に読み込まれるが、<strong>どちらも相手を上書きしない</strong>。矛盾するとどちらに従うか分からないので、そろえておく。</li>
+      <li>組織の管理ポリシーの CLAUDE.md は除外できない。<strong>settings.json は逆に「上書き」</strong>の関係（managed ＞ コマンドライン ＞ local ＞ project ＞ user。配列は結合）。</li>
+      <li>どれも「お願い」なので、必ず守らせたいことはフックや deny ルールで強制する。</li>
+    </ul>
+    <p class="src" style="margin-bottom:0">出典: <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a>（All discovered files are concatenated ／ user-level rules）・ <a href="https://code.claude.com/docs/en/settings">Settings precedence</a></p>
+  </div>
+<h2 id="memory"><span class="num">04</span>エージェントのメモリ</h2>
+  <p>Claude Code の「記憶」は2本立てです。どちらも毎回のセッションの最初に読み込まれますが、<strong>書く人</strong>が違います。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">あなたが書く</span><h3 style="margin:8px 0 4px">CLAUDE.md</h3><p style="margin:0;font-size:14px">指示とルール。プロジェクト・ユーザー・組織の範囲。全文が毎回入る。</p></div>
+    <div class="card" style="border-top:4px solid var(--green)"><span class="pill green">Claude が書く</span><h3 style="margin:8px 0 4px">自動メモリ（auto memory）</h3><p style="margin:0;font-size:14px">あなたの訂正や好みから学んだこと。<code>~/.claude/projects/&lt;project&gt;/memory/</code> にリポジトリ単位（worktree 間で共有）。<code>MEMORY.md</code> の先頭200行か25KBが毎回入る。</p></div>
+  </div>
+  <ul>
+    <li>自動メモリが残すのは4種類: <code>user</code>（役割・好み）、<code>feedback</code>（訂正・確認したやり方）、<code>project</code>（コードから分からない進行中の仕事や決定）、<code>reference</code>（外部の情報のありか）。<strong>コードから分かることや CLAUDE.md にあることは残さない</strong>。</li>
+    <li><code>/memory</code> で CLAUDE.md の編集、自動メモリのオン／オフ、中身の確認ができる。</li>
+    <li><strong>サブエージェント自身のメモリ</strong>: 定義に <code>memory: user | project | local</code> を書くと、会話をまたいで残るディレクトリを持てる（<code>~/.claude/agent-memory/&lt;名前&gt;/</code>、<code>.claude/agent-memory/&lt;名前&gt;/</code>、<code>.claude/agent-memory-local/&lt;名前&gt;/</code>）。メインの会話の自動メモリはサブエージェントに読み込まれない（fork は例外）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Memory</a>（Auto memory）・ <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>（Enable persistent memory）</p>
+
+<h2 id="init"><span class="num">05</span>リポジトリの初期化と settings.json</h2>
+  <h3><code>/init</code> でリポジトリを初期化する</h3>
+  <ul>
+    <li><code>/init</code> は、コードベースを分析して<strong>ビルドコマンド・テストの方法・見つけた規約</strong>を書いた CLAUDE.md の下書きを作る。</li>
+    <li>CLAUDE.md が<strong>既にあれば上書きせず、改善案を出す</strong>。</li>
+    <li>環境変数 <code>CLAUDE_CODE_NEW_INIT=1</code> で、スキル・フック・個人用のメモリファイルまで対話で設定する流れになる。</li>
+    <li>他のツールの指示ファイル（Codex や Gemini CLI の設定）があれば、関係する部分を取り込む。</li>
+  </ul>
+  <h3>settings.json</h3>
+  <p>優先順位は <strong>managed ＞ コマンドライン ＞ <code>.claude/settings.local.json</code> ＞ <code>.claude/settings.json</code> ＞ <code>~/.claude/settings.json</code></strong>。配列（<code>permissions.allow</code> など）は結合されます。詳しい表は<a href="../domain2/03-config.html#settings">分野2: settings.json</a>にあります。</p>
+<pre><code><span class="c">// .claude/settings.json（チームで共有）</span>
+{
+  <span class="s">"permissions"</span>: {
+    <span class="s">"allow"</span>: [<span class="s">"Bash(npm run test *)"</span>],
+    <span class="s">"deny"</span>:  [<span class="s">"Read(./.env)"</span>, <span class="s">"Bash(git push *)"</span>]
+  },
+  <span class="s">"hooks"</span>: { <span class="c">/* PostToolUse でフォーマッターを実行 など */</span> },
+  <span class="s">"env"</span>: { <span class="s">"CLAUDE_CODE_NEW_INIT"</span>: <span class="s">"1"</span> }
+}</code></pre>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>個人の好み（自分だけの許可など）を <code>.claude/settings.json</code> に書いてコミットしてしまう → 自分だけなら <code>.claude/settings.local.json</code> へ。</li>
+      <li><code>defaultMode: "auto"</code> をプロジェクトの <code>.claude/settings.json</code> に書いても効かない。auto はユーザーの設定（<code>~/.claude/settings.json</code>）などに書く（公式の注意）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Memory</a>（Set up a project CLAUDE.md）・ <a href="https://code.claude.com/docs/en/commands">Commands</a>（/init）・ <a href="https://code.claude.com/docs/en/settings">Settings</a> ・ <a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a></p>
+
+  <h2 id="perm"><span class="num">06</span>権限モード <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p class="muted">旧 v1.0 の分野3には「自動モード」だけが書かれていましたが、改訂版では<strong>権限モード</strong>全体が範囲に入りました。</p>
+  <p>権限モードは、<strong>確認なしで何を動かすか</strong>の基準線です。その上に allow・ask・deny のルールを重ねます。<strong>deny ルールはどのモードでも（bypassPermissions でも）拒否</strong>します。確認ごとに見るモードは CLI・IDE・デスクトップで「Manual」と表示され、設定値は <code>default</code> です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>モード</th><th>確認なしで動くもの</th><th>向いている場面</th></tr>
+    <tr><td><code>default</code>（Manual）</td><td>読み取りだけ</td><td>すべての操作を自分で確かめたい、機密性の高い作業</td></tr>
+    <tr><td><code>acceptEdits</code></td><td>読み取り、ファイル編集、よく使うファイル操作（<code>mkdir</code>・<code>mv</code> など）</td><td>レビューしながらコードを繰り返し直す</td></tr>
+    <tr><td><code>plan</code></td><td>読み取り（auto が使えるなら分類器が通したコマンドも）</td><td>変更の前にコードベースを調べて計画を作る</td></tr>
+    <tr><td><code>auto</code></td><td>すべて。裏で分類器が安全をチェック</td><td>長い作業、確認の多さに疲れるとき</td></tr>
+    <tr><td><code>dontAsk</code></td><td>作業ディレクトリ内の読み取りと、事前に許可したツールだけ。確認が要るものは拒否</td><td>締めつけた CI やスクリプト</td></tr>
+    <tr><td><code>bypassPermissions</code></td><td>すべて</td><td>隔離したコンテナや VM だけ</td></tr>
+  </table></div>
+  <h3>セッションはどのモードで始まるか</h3>
+  <div class="startmode">
+    <div><b>1</b><span><code>--permission-mode</code> フラグ（または <code>--dangerously-skip-permissions</code>）</span></div>
+    <div><b>2</b><span>設定ファイルの <code>permissions.defaultMode</code>。ただし <code>"auto"</code>・<code>"bypassPermissions"</code> を<strong>プロジェクトの <code>.claude/settings.json</code>・<code>settings.local.json</code></strong> に書いても効かない（リポジトリから勝手に緩められないように）</span></div>
+    <div><b>3</b><span>組み込みの既定。<code>claude -p</code> と Agent SDK は <code>default</code>。ターミナルと VS Code は、条件を満たせば v2.1.283 以降 <code>auto</code></span></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ どのモードでも自動では通らないもの</span>
+    <p>明示した ask ルールに一致するツール、<code>AskUserQuestion</code> のように利用者の操作が要るツール、重要なパスを消す <code>rm</code>（例 <code>rm -rf ~</code>）などは、bypassPermissions でも自動では通りません。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/permission-modes">Choose a permission mode</a>（Available modes ／ Actions no mode auto-approves ／ Which mode a session starts in）（2026-11-18 確認）</p>
+  </div>
+<h2 id="auto"><span class="num">07</span>自動モード（auto mode）</h2>
+  <p>auto mode では、ふだんの許可の確認なしで Claude が進めます。代わりに<strong>別の分類器（classifier）モデル</strong>が実行前に行動を審査し、依頼の範囲を超えるもの・知らないインフラを狙うもの・読んだ内容に乗っ取られたように見えるものを止めます。</p>
+  <div class="modes">
+    <div><b>default</b>（Manual）読み取りだけ自動。ほかは毎回確認</div>
+    <div><b>plan</b> 読み取り（＋分類器が通したコマンド）。計画を先に作る</div>
+    <div><b>acceptEdits</b> 読み取り・ファイル編集・よく使うファイル操作</div>
+    <div class="auto"><b>auto</b> ほぼすべて。裏で安全チェック</div>
+    <div><b>dontAsk</b> 事前に許可したものだけ。ほかは拒否（CI 向け）</div>
+    <div><b>bypassPermissions</b> すべて。隔離した環境だけ</div>
+  </div>
+  <div class="modes-axis"><span>確認が多い・人が見る</span><span>確認が少ない・任せる</span></div>
+  <ul>
+    <li>CLI では <code>Shift+Tab</code> でモードを切り替える。起動時は <code>--permission-mode auto</code> など。</li>
+    <li>v2.1.283 以降、対話のターミナルと VS Code では <strong>auto が組み込みの開始モード</strong>（使える条件を満たす場合）。<span class="pill">旧ガイド v1.0 の後の変更</span></li>
+    <li><strong>既定で止められるもの</strong>の例: <code>curl | bash</code> のようなダウンロードして実行、機密データの外部送信、本番デプロイ・マイグレーション、force push、<code>git reset --hard</code>、<span class="term" tabindex="0" data-tip="IAM（Identity and Access Management）: 誰が何にアクセスできるかを管理する仕組み（クラウドの権限の設定など）">IAM</span> の権限付与、<code>terraform destroy</code>。</li>
+    <li>明示した <strong>ask ルールは auto でも確認を出す</strong>。deny ルールと PreToolUse フックは分類器より<strong>先に</strong>効く。</li>
+    <li>3回連続または合計20回止められると、auto は一時停止して確認を求める方式に戻る（<code>-p</code> では実行せずに作業を続ける）。</li>
+    <li>モデルの条件がある（古いモデルでは使えない）。組織は managed settings の <code>permissions.disableAutoMode</code> で無効にできる。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 公式の注意</span>
+    <p>auto mode は確認の回数を減らしますが、<strong>安全を保証するものではありません</strong>。方向性を信頼できるタスクに使い、機密性の高い操作のレビューの代わりにはしません。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>長いタスクで確認が多すぎて進まない、でも安全策はほしい → <strong>auto</strong>。何もかも素通しの <code>bypassPermissions</code> は隔離環境だけ。</li>
+      <li>CI で、許可したツール以外は<strong>絶対に</strong>動かしたくない → <strong><code>dontAsk</code></strong>（＋ <code>--allowedTools</code>）。</li>
+      <li>大きな変更の前に、まず読んで計画だけ作らせたい → <strong><code>plan</code></strong>。</li>
+      <li>どのマシンでも同じ結果にしたいスクリプト → <code>-p</code> ＋ <code>--bare</code>、出力は <code>json</code>（必要なら <code>--json-schema</code>）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/permission-modes">Choose a permission mode</a>（Available modes ／ Eliminate permission prompts with auto mode ／ What the classifier blocks by default ／ When auto mode falls back）・ <a href="https://code.claude.com/docs/en/best-practices">Best practices</a></p>
+
+<h2 id="commands"><span class="num">08</span>組み込み・カスタムのスラッシュコマンド</h2>
+  <p><strong>組み込み</strong>のコマンドは Claude Code に最初から入っているもの、<strong>カスタム</strong>のコマンドは自分で作るもの（今は<a href="02-extend.html#skills">スキル</a>に統合。<code>.claude/commands/</code> も動く）です。</p>
+  <div class="cmdgrid">
+    <div class="card"><h4>📁 プロジェクトと設定</h4><dl>
+      <dt><code>/init</code></dt><dd>CLAUDE.md の下書きを作る（既存なら改善案）</dd>
+      <dt><code>/memory</code></dt><dd>CLAUDE.md の編集・自動メモリ</dd>
+      <dt><code>/config</code></dt><dd>設定の画面</dd>
+      <dt><code>/permissions</code></dt><dd>allow / ask / deny のルール</dd>
+      <dt><code>/hooks</code></dt><dd>フックの設定を見る</dd>
+      <dt><code>/status</code></dt><dd>版・モデル・アカウント</dd>
+    </dl></div>
+    <div class="card"><h4>💬 会話と文脈</h4><dl>
+      <dt><code>/clear</code></dt><dd>空の文脈で新しい会話</dd>
+      <dt><code>/compact</code></dt><dd>要約して文脈を空ける</dd>
+      <dt><code>/context</code></dt><dd>使用量を色のグリッドで表示</dd>
+      <dt><code>/resume</code></dt><dd>会話を再開</dd>
+      <dt><code>/branch</code></dt><dd>会話を分岐</dd>
+      <dt><code>/rewind</code></dt><dd>前の時点に戻す</dd>
+    </dl></div>
+    <div class="card"><h4>⚙️ モデル・拡張・コスト</h4><dl>
+      <dt><code>/model</code></dt><dd>モデルを替える（effort も）</dd>
+      <dt><code>/effort</code></dt><dd>effort のレベル</dd>
+      <dt><code>/skills</code></dt><dd>使えるスキルの一覧</dd>
+      <dt><code>/mcp</code></dt><dd>MCP サーバーの接続</dd>
+      <dt><code>/plugin</code></dt><dd>プラグインの管理</dd>
+      <dt><code>/usage</code></dt><dd>費用と使用量（<code>/cost</code> は別名）</dd>
+    </dl></div>
+  </div>
+  <ul>
+    <li>カスタムのコマンド（スキル）は、プロジェクトの <code>.claude/skills/</code> に置いてコミットすればチーム全員が使える。プラグインのものは <code>/プラグイン名:スキル名</code>。</li>
+    <li>Agent SDK でも、<code>/compact</code> のようなコマンドをプロンプトの文字列として送れる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/commands">Commands</a> ・ <a href="https://code.claude.com/docs/en/skills">Skills</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">How the agent loop works</a>（Manual compaction）</p>
+
+<h2 id="headless"><span class="num">09</span>ヘッドレスモード（<code>-p</code>）</h2>
+  <p><code>-p</code>（<code>--print</code>）を付けると<strong>対話なし</strong>で動き、結果を出力して終わります。スクリプト・CI/CD 向けで、これは CLI から使う Agent SDK でもあります。</p>
+<pre><code>claude -p <span class="s">"Find and fix the bug in auth.py"</span> --allowedTools <span class="s">"Read,Edit,Bash"</span></code></pre>
+  <ul>
+    <li>成功すると終了コード 0、失敗すると 0 以外。スクリプトで分岐できる。</li>
+    <li><code>--output-format</code>: <code>text</code>（既定）／<code>json</code>（<code>result</code>・<code>session_id</code>・メタデータ）／<code>stream-json</code>（1行1イベントの JSON）。</li>
+    <li><code>--json-schema</code> で、スキーマに合う結果を <code>structured_output</code> に受け取れる。<strong>拒否などで有効な出力がないと、このフィールドがない</strong>ので、使う前に有無を確かめる。</li>
+    <li><code>--max-turns</code>・<code>--max-budget-usd</code> でターン数・推定の支出に上限（<code>-p</code> 専用）。</li>
+    <li><code>--bare</code>: フック・スキル・サブエージェント・プラグイン・MCP・自動メモリ・CLAUDE.md の<strong>自動読み込みを省く</strong>。起動が速く、<strong>どのマシンでも同じ結果</strong>になる（チームメイトの <code>~/.claude</code> のフックなどが紛れ込まない）。</li>
+    <li><code>-p</code> では許可を求める相手がいない。承認が必要な呼び出しは、<code>--allowedTools</code>・権限モード・<code>PermissionRequest</code> フックなどで許可されない限り<strong>拒否される</strong>。</li>
+    <li>続きの依頼: <code>--continue</code>、または JSON の <code>session_id</code> を取り出して <code>--resume</code>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a> ・ <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a></p>
+
+<h2 id="stream"><span class="num">10</span>ストリーミングモード</h2>
+  <p>「ストリーミング」には<strong>出力</strong>と<strong>入力</strong>の2つの意味があります。</p>
+  <div class="grid two">
+    <div class="card"><span class="pill blue">出力のストリーミング</span><p style="margin:8px 0 0;font-size:14px"><code>--output-format stream-json --verbose --include-partial-messages</code> で、生成中のトークンを1行1イベントの JSON で受け取る。<strong>最後の行</strong>は最終テキスト・費用・セッション情報を持つ <code>result</code>。</p></div>
+    <div class="card"><span class="pill green">入力のストリーミング（推奨）</span><p style="margin:8px 0 0;font-size:14px">Agent SDK の<strong>ストリーミング入力モード</strong>は、長く生きるプロセスとして入力を受け続け、割り込み・許可の要求・画像の添付・メッセージのキューに対応する。CLI では <code>--input-format stream-json</code>。対になるのは1回ごとの<strong>単発メッセージ入力</strong>。</p></div>
+  </div>
+<pre><code><span class="c"># 生成中のテキストだけを表示する例（公式の例）</span>
+claude -p <span class="s">"Explain recursion"</span> --output-format stream-json --verbose --include-partial-messages | \
+  jq -rj <span class="s">'select(.type == "stream_event" and .event.delta.type? == "text_delta") | .event.delta.text'</span></code></pre>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a>（Stream responses）・ <a href="https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode">Streaming Input</a></p>
+
+<h2 id="builder"><span class="num">11</span>🛠 コマンドを組み立てる</h2>
+  <p>CI で動かすコマンドを、条件を選んで組み立ててみましょう。下に、それぞれのフラグの意味が出ます。</p>
+  <div class="builder" id="builder-demo">
+    <div class="row"><span>出力</span><span class="seg">
+      <label><input type="radio" name="out" value="text" checked>テキスト</label>
+      <label><input type="radio" name="out" value="json">JSON</label>
+      <label><input type="radio" name="out" value="schema">JSON＋スキーマ</label>
+      <label><input type="radio" name="out" value="stream">ストリーム</label></span></div>
+    <div class="row"><span>権限</span><span class="seg">
+      <label><input type="radio" name="perm" value="tools" checked>ツールを列挙</label>
+      <label><input type="radio" name="perm" value="dontAsk">dontAsk</label>
+      <label><input type="radio" name="perm" value="acceptEdits">acceptEdits</label>
+      <label><input type="radio" name="perm" value="auto">auto</label></span></div>
+    <div class="row"><span>再現性</span><span class="seg">
+      <label><input type="radio" name="bare" value="0" checked>ふつう</label>
+      <label><input type="radio" name="bare" value="1">--bare</label></span></div>
+    <div class="row"><span>上限</span><span class="seg">
+      <label><input type="radio" name="lim" value="0">なし</label>
+      <label><input type="radio" name="lim" value="1" checked>ターンと予算</label></span></div>
+    <div class="row"><span>会話</span><span class="seg">
+      <label><input type="radio" name="conv" value="new" checked>新規</label>
+      <label><input type="radio" name="conv" value="cont">--continue</label></span></div>
+    <pre><code id="cmd"></code></pre>
+    <ul id="why"></ul>
+  </div>
+  <p class="src">※ フラグは <a href="https://code.claude.com/docs/en/cli-reference">CLI reference</a> で確認（2026-11-16）。組み立ての部品は学習用の自作</p>
+
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野3の目次と要点</a>
+    <a class="next" href="02-extend.html"><small>次へ →</small>カスタマイズと拡張</a>
+  </nav>
+</div></main>
+</div>
+<script>
+function build() {
+  const g = n => document.querySelector(`#builder-demo input[name=${n}]:checked`).value;
+  const out = g('out'), perm = g('perm'), bare = g('bare') === '1', lim = g('lim') === '1', conv = g('conv');
+  const parts = ['claude -p "テストを実行して、失敗を直して"'], why = ['<code>-p</code>: 対話なしで実行し、結果を出力して終わる（終了コードで成否が分かる）'];
+  if (out === 'json') { parts.push('--output-format json'); why.push('<code>--output-format json</code>: <code>result</code>・<code>session_id</code>・使用量などを JSON で'); }
+  if (out === 'schema') { parts.push('--output-format json', `--json-schema '{"type":"object","properties":{"fixed":{"type":"boolean"}},"required":["fixed"]}'`); why.push('<code>--json-schema</code>: スキーマに合う結果を <code>structured_output</code> に。拒否などで無いこともあるので有無を確かめる'); }
+  if (out === 'stream') { parts.push('--output-format stream-json --verbose --include-partial-messages'); why.push('<code>stream-json</code>: 1行1イベント。最後の行が <code>result</code>'); }
+  if (perm === 'tools') { parts.push('--allowedTools "Read,Edit,Bash(npm test *)"'); why.push('<code>--allowedTools</code>: 列挙したツールは確認なしで実行。承認が必要なそれ以外の呼び出しは拒否される'); }
+  else { parts.push(`--permission-mode ${perm}`); why.push({ dontAsk: '<code>dontAsk</code>: 事前に許可したもの以外は確認せず拒否。締めつけた CI 向け', acceptEdits: '<code>acceptEdits</code>: ファイル編集とよく使うファイル操作を自動で許可。ほかのシェルコマンドは許可が必要', auto: '<code>auto</code>: 分類器が行動を審査。止められたものは実行せずに作業を続ける' }[perm]); }
+  if (bare) { parts.push('--bare'); why.push('<code>--bare</code>: フック・スキル・MCP・CLAUDE.md などの自動読み込みを省き、どのマシンでも同じ条件に'); }
+  if (lim) { parts.push('--max-turns 20 --max-budget-usd 2'); why.push('<code>--max-turns</code>・<code>--max-budget-usd</code>: 走り続けないように上限（<code>-p</code> 専用）'); }
+  if (conv === 'cont') { parts.push('--continue'); why.push('<code>--continue</code>: このディレクトリの最新の会話の続きとして実行'); }
+  document.getElementById('cmd').textContent = parts.join(' \\\n  ');
+  document.getElementById('why').innerHTML = why.map(w => `<li>${w}</li>`).join('');
+}
+document.querySelectorAll('#builder-demo input').forEach(i => i.addEventListener('change', build));
+build();
+</script>
+</body>
+</html>

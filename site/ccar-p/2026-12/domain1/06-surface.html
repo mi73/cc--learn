@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デプロイ先サーフェスとエージェントランタイム | CCAR-P 新試験 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .axes2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .axes2 .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .axes2 .card p { margin: 4px 0 0; font-size: 14px; }
+  @media (max-width: 640px) { .axes2 { grid-template-columns: 1fr; } }
+  table.mx td, table.mx th { font-size: 13px; }
+  .yes { color: var(--green); font-weight: 700; } .no { color: var(--red); font-weight: 700; } .part { color: var(--amber); font-weight: 700; }
+  .rt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .rt .card { padding: 14px 16px; } .rt h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .rt .own { font-size: 12.5px; color: var(--ink-3); }
+  .rt ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 13.5px; }
+  @media (max-width: 760px) { .rt { grid-template-columns: 1fr; } }
+  .sel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .sel label { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; padding: 5px 0; cursor: pointer; }
+  .sel .res { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sel .res > div { border-radius: 12px; padding: 12px 14px; background: var(--surface-2); font-size: 14px; }
+  .sel .res b.h { display: block; font-size: 15.5px; color: var(--accent); margin-bottom: 4px; }
+  .sel .tradeoff { margin-top: 10px; border-radius: 12px; padding: 12px 14px; background: var(--amber-soft); font-size: 14px; }
+  @media (max-width: 640px) { .sel .res { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野1</a> / デプロイ先とランタイム</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-delegation.html">Claude と人の役割分担</a>
+  <a href="02-e2e.html">エンドツーエンドの評価</a>
+  <a href="03-patterns.html">アーキテクチャパターン</a>
+  <a href="04-orchestration.html">オーケストレーターの分割</a>
+  <a href="05-value.html">価値にもとづく判断</a>
+  <a class="active" href="06-surface.html">デプロイ先とランタイム</a>
+  <div class="toc">
+    <a href="#two">2つの選択は別の軸</a>
+    <a href="#surfaces">デプロイ先サーフェス</a>
+    <a href="#features">機能の提供状況</a>
+    <a href="#residency">データレジデンシー</a>
+    <a href="#runtimes">エージェントランタイム</a>
+    <a href="#tradeoffs">6つのトレードオフ</a>
+    <a href="#selector">制約から選ぶ</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 1 ・ スキル 6</div>
+  <h1>デプロイ先サーフェスとエージェントランタイムの選択 <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>データレジデンシー、コンプライアンス、モデルの提供状況、運用責任の所在に関する制約のもとで、デプロイ先サーフェス（Anthropic API、Amazon Bedrock、Google Vertex AI、Microsoft Foundry）とエージェントランタイム（Messages APIのループ、セルフホスト型のAgent SDKまたはヘッドレスのClaude Code、Claude Managed Agents）を選択し、その選択が<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>、機能の提供状況、ホスティング、セッション状態、サンドボックス化、データの保管責任にもたらす<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>の根拠を示すこと。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18（公式ドキュメントは 2026-11-18 取得） ／ 旧 v1.0 に対応する目標はなく、スキル全体が新しく入りました。改訂版の対象者の説明にも「Anthropic API が Bedrock・Vertex AI・Foundry とどう違うかを理解している」と書かれています。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>制約の中で<strong>一番固いもの（拘束条件）</strong>を見抜く。データレジデンシーの証明や規制は固く、「新機能をすぐ使いたい」は希望であることが多い。</li>
+      <li>拘束条件で選んだデプロイ先の<strong>代償を受け入れる</strong>答えを選ぶ。クラウドの提供では新機能が遅れる・使えない機能がある・Managed Agents が使えずランタイムとセッション状態を自分で持つ、など。</li>
+      <li>ゼロデータ保持（<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>）は<strong>保持する期間</strong>の取り決めで、<strong>処理する場所</strong>の要件（レジデンシー）は満たさない。</li>
+      <li>「全部の要件を満たしトレードオフなし」という選択肢は疑う。</li>
+    </ul>
+  </div>
+
+  <h2 id="two"><span class="num">01</span>2つの選択は別の軸</h2>
+  <div class="axes2">
+    <div class="card"><span class="pill blue">デプロイ先サーフェス</span><h3>モデルの推論を、どこで・誰の運用で動かすか</h3><p>Anthropic の API か、クラウドの提供（Bedrock・Google Cloud・Foundry）か。データの通り道、請求、認証、使える機能とモデルが決まる。</p></div>
+    <div class="card"><span class="pill accent">エージェントランタイム</span><h3>エージェントのループとセッション状態を、どこで・誰が持つか</h3><p>自分で書く Messages API のループ、自分でホストする Agent SDK／ヘッドレス Claude Code、Anthropic がホストする Managed Agents。</p></div>
+  </div>
+  <p>2つは独立ではありません。<strong>デプロイ先がランタイムの選択肢を狭めます</strong>。たとえば Managed Agents は Bedrock・Google 運用の Google Cloud（Vertex AI）・Foundry では使えないので、そこを選ぶとランタイムは自分で持つことになります。</p>
+
+  <h2 id="surfaces"><span class="num">02</span>デプロイ先サーフェス</h2>
+  <div class="callout warn">
+    <span class="label">⚠ ガイドの名前と、現在のドキュメントの名前</span>
+    <ul>
+      <li><strong>Google Vertex AI</strong>: 公式ドキュメントでは「Claude Models on Google Cloud (Google managed)」と呼ばれ、Google Cloud の Agent Platform の一部として Google が運用します。SDK のクライアント名は今も <code>AnthropicVertex</code> です。</li>
+      <li><strong>Amazon Bedrock</strong>: Messages API の形で呼べる <code>bedrock-mantle</code> のエンドポイント（「Claude in Amazon Bedrock」）と、従来の <code>InvokeModel</code>／<code>Converse</code>（<code>bedrock-runtime</code>）があります。</li>
+      <li>ガイドの4つのほかに、<strong>Anthropic が運用し、請求だけクラウドを通す</strong>提供があります: Claude Platform on AWS、Claude Models on Google Cloud (Anthropic managed)、Foundry の「Hosted on Anthropic」。ガイドの4分類には出てこないので、試験では「Anthropic API」と「各クラウドが運用する提供」の対比で考えるのが安全です（このノートの解釈）。</li>
+    </ul>
+  </div>
+  <div class="table-wrap"><table class="mx">
+    <tr><th></th><th>Anthropic API（Claude API）</th><th>Amazon Bedrock</th><th>Google Vertex AI（Google managed）</th><th>Microsoft Foundry</th></tr>
+    <tr><td><b>推論の運用</b></td><td>Anthropic</td><td>AWS（Anthropic の担当者は推論基盤にアクセスできない）</td><td>Google（Agent Platform の一部）</td><td>Anthropic（Azure の基盤上か、Anthropic の基盤上かを選ぶ）</td></tr>
+    <tr><td><b>データの扱い</b></td><td>Anthropic の保持方針（ZDR の取り決めあり）</td><td>Amazon Bedrock が規定</td><td>Google Cloud が規定</td><td>Azure ホストでは保持するコンテンツは Azure 上。ただし本文を含まない運用データは Azure の外</td></tr>
+    <tr><td><b>場所の指定</b></td><td><code>inference_geo</code>（<code>us</code>／<code>global</code>）</td><td><span class="term" tabindex="0" data-tip="クラウドのデータセンターがある地域の単位。データを保管・処理する場所の要件に関わる">リージョン</span>のエンドポイントか推論プロファイル（US・EU・JP・AU）</td><td>global／multi-region（us・eu）／regional</td><td>Global Standard か US Data Zone Standard（Azure ホスト）</td></tr>
+    <tr><td><b>場所の固定の料金</b></td><td>US のみの推論は 1.1 倍（Claude 4.6 以降）</td><td>リージョンのエンドポイントは 10% 高い</td><td>multi-region・regional は 10% 高い。regional は Sonnet 4.6 以前のモデルだけ</td><td>料金表を参照</td></tr>
+    <tr><td><b>認証・請求</b></td><td>API キー、<span class="term" tabindex="0" data-tip="WIF（Workload Identity Federation）: 静的な API キーの代わりに、自社の IdP が発行する短命の OIDC トークンで Claude API に認証する仕組み">WIF</span></td><td><span class="term" tabindex="0" data-tip="IAM（Identity and Access Management）: 誰が何にアクセスできるかを管理する仕組み（クラウドの権限の設定など）">IAM</span>（サービスロール推奨）、AWS の請求</td><td>Google Cloud の認証情報、Google Cloud の請求</td><td>Azure の認証、Azure Marketplace</td></tr>
+    <tr><td><b>レート制限</b></td><td>Anthropic</td><td>AWS 側のクォータ（既定 200 万入力 <span class="term" tabindex="0" data-tip="TPM（Tokens Per Minute）: 1分あたりのトークン数の上限（クラウドのプラットフォームでの呼び方）">TPM</span> など）</td><td>Google Cloud が管理</td><td>—</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Claude in Amazon Bedrock</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview">Claude Models on Google Cloud</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed">Claude Models on Google Cloud (Google managed)</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry">Claude in Microsoft Foundry</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/data-residency">Data residency</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws">Claude Platform on AWS</a>（いずれも 2026-11-18 取得。料金・対応は変わることがある）</p>
+
+  <h2 id="features"><span class="num">03</span>機能の提供状況（設計に効くもの）</h2>
+  <p>クラウドが運用する提供では、Anthropic API で使える機能の一部が使えません。新しい機能は Anthropic API に先に出ることが多い、というのが試験ガイドのサンプル問題の前提でもあります。</p>
+  <div class="table-wrap"><table class="mx">
+    <tr><th>機能</th><th>Anthropic API</th><th>Bedrock（mantle）</th><th>Vertex AI（Google managed）</th><th>Foundry（Azure ホスト）</th></tr>
+    <tr><td>Messages API・プロンプトキャッシュ・thinking・ツール使用・citations・structured outputs</td><td class="yes">○</td><td class="yes">○</td><td class="yes">○</td><td class="yes">○</td></tr>
+    <tr><td>Claude Managed Agents</td><td class="yes">○（ベータ）</td><td class="no">×</td><td class="no">×</td><td class="no">×</td></tr>
+    <tr><td>Agent Skills</td><td class="yes">○</td><td class="no">×</td><td class="no">×</td><td class="no">×（Anthropic ホストなら○）</td></tr>
+    <tr><td>MCP connector・programmatic tool calling</td><td class="yes">○</td><td class="no">×</td><td class="no">×</td><td class="part">MCP connector は ○（ベータ）／PTC は ×</td></tr>
+    <tr><td>コード実行・Files API</td><td class="yes">○</td><td class="no">×</td><td class="no">×</td><td class="no">×</td></tr>
+    <tr><td>Message Batches API</td><td class="yes">○</td><td class="no">×</td><td class="no">×</td><td class="no">×</td></tr>
+    <tr><td>サーバー側のフォールバック（<code>fallbacks</code>）</td><td class="yes">○（ベータ）</td><td class="no">×（クライアント側で）</td><td class="no">×（クライアント側で）</td><td class="no">×（クライアント側で）</td></tr>
+  </table></div>
+  <p class="muted">各ページの「Features not supported」をもとにした抜粋です（2026-11-18 時点）。Foundry の MCP connector は、MCP connector のページの対応プラットフォームに Microsoft Foundry（ベータ）とあることによります。使う前に各機能のページの Availability を確かめてください。</p>
+  <p class="src">出典: 上の各サーフェスのページの Feature support ・ <a href="https://platform.claude.com/docs/en/managed-agents/overview">Claude Managed Agents overview</a>（対応プラットフォームは Claude API・Claude Platform on AWS・Claude Models on Google Cloud (Anthropic managed)） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a></p>
+
+  <h2 id="residency"><span class="num">04</span>データレジデンシーとデータの保管責任</h2>
+  <div class="table-wrap"><table>
+    <tr><th>やりたいこと</th><th>公式の仕組み</th></tr>
+    <tr><td>Anthropic API で推論を米国内に限る</td><td>リクエストごとに <code>inference_geo: "us"</code>、またはワークスペースの既定値。<code>allowed_inference_geos</code> で使える場所を制限。Claude 4.6 以降のモデルが対象で、料金は 1.1 倍</td></tr>
+    <tr><td>Managed Agents で場所を固定する</td><td>エージェントのモデル設定で <code>inference_geo</code> を固定し、セッション作成時に上書きできる</td></tr>
+    <tr><td>Bedrock・Vertex AI で場所を固定する</td><td><code>inference_geo</code> は使わない。エンドポイントの URL や推論プロファイルで決まる</td></tr>
+    <tr><td>Foundry で米国内に限る</td><td>Azure ホストの US Data Zone Standard の配置</td></tr>
+    <tr><td>データを保持させない</td><td>ZDR の取り決め。ただし ZDR は<strong>保持期間</strong>の話で、<strong>処理の場所</strong>は決めない。Managed Agents はセッションが状態を持つため ZDR・<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> の対象外（自分でホストする self-hosted Managed Agents は例外）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/data-residency">Data residency</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/overview">Claude Managed Agents overview</a> ・ 改訂版ガイド v1.1 7章 サンプル1の解説（ZDR は保持期間を定めるもので処理の場所ではない）</p>
+
+  <h2 id="runtimes"><span class="num">05</span>エージェントランタイム</h2>
+  <div class="rt">
+    <div class="card"><h3>Messages API のループ</h3><span class="own">ループ・状態・ツールの実行: 自分</span><ul>
+      <li>モデルを直接呼び、<code>tool_use</code> を受けて自分で実行し、結果を返すループを書く</li>
+      <li>どのデプロイ先でも使える。細かい制御ができる</li>
+      <li>会話の保存、再開、サンドボックス、compaction などは自分で用意する</li></ul></div>
+    <div class="card"><h3>Agent SDK／ヘッドレス Claude Code</h3><span class="own">ループ: Claude Code のハーネス ・ ホスト・状態: 自分</span><ul>
+      <li>Claude Code と同じツール・ループ・コンテキスト管理をライブラリとして使う。CLI では <code>claude -p</code> で非対話に実行</li>
+      <li>会話ごとに <code>claude</code> のサブプロセスが動き、シェル・作業ディレクトリ・セッションの記録をローカルディスクに持つ</li>
+      <li>コンテナの隔離、記録の外部保存（SessionStore）、スケールは自分の責任。Claude Code は Bedrock・Vertex AI・Foundry でも動く</li></ul></div>
+    <div class="card"><h3>Claude Managed Agents（ベータ）</h3><span class="own">ループ・セッション状態: Anthropic ・ サンドボックス: Anthropic か自分</span><ul>
+      <li>エージェント・環境・セッション・イベントの4つの概念。長時間・非同期の作業向け</li>
+      <li>会話の履歴・サンドボックスの状態・出力をサーバー側に保存し、止めても再開できる</li>
+      <li>サンドボックスはクラウド環境（既定）か self-hosted（ツールとファイルは自社の基盤、会話とツールの結果は Anthropic へ）</li>
+      <li>ZDR・HIPAA の対象外（self-hosted Managed Agents を除く）</li></ul></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/overview">Claude Managed Agents overview</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an agent environment</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK overview</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/hosting">Hosting the Agent SDK</a> ・ <a href="https://code.claude.com/docs/en/headless">Run Claude Code programmatically</a> ・ <a href="https://code.claude.com/docs/en/third-party-integrations">Claude Code: third-party integrations</a>（2026-11-18 取得）</p>
+
+  <h2 id="tradeoffs"><span class="num">06</span>ガイドが挙げる6つのトレードオフ</h2>
+  <div class="table-wrap"><table>
+    <tr><th>観点</th><th>Messages API のループ</th><th>Agent SDK／ヘッドレス Claude Code</th><th>Managed Agents</th></tr>
+    <tr><td><b>レイテンシ</b></td><td>自分の基盤とループの作りしだい。最も絞り込める</td><td>サブプロセスの起動の時間がある（事前に温めておける）</td><td>イベントの往復。長時間の非同期作業向きで、短い同期の応答には向かないことがある（一般知識）</td></tr>
+    <tr><td><b>機能の提供状況</b></td><td>デプロイ先で使える API の機能すべて</td><td>Claude Code の機能（ツール・フック・Skills・サブエージェント）</td><td>組み込みのツール・MCP・Skills・compaction・マルチエージェント。使えるデプロイ先が限られる</td></tr>
+    <tr><td><b>ホスティング</b></td><td>自分</td><td>自分（コンテナ・Kubernetes など）</td><td>Anthropic（self-hosted の選択肢あり）</td></tr>
+    <tr><td><b>セッション状態</b></td><td>自分で保存</td><td>ローカルディスク。複数台なら外部に保存</td><td>Anthropic のサーバー側に保存</td></tr>
+    <tr><td><b>サンドボックス</b></td><td>自分で用意（ツールの実行環境）</td><td>自分でコンテナの隔離・ネットワークの制限</td><td>セッションごとの隔離されたコンテナ（または自社のワーカー）</td></tr>
+    <tr><td><b>データの保管責任</b></td><td>自分のストレージ（ZDR を選べる）</td><td>自分のストレージ</td><td>履歴・ツールの結果は Anthropic が保存（削除は API で可）。self-hosted サンドボックスでもファイル以外は Anthropic に届く</td></tr>
+  </table></div>
+  <p class="src">観点の名前は改訂版ガイド v1.1。各セルは上の公式ページの記述を整理したもの（レイテンシの行は一般知識を含む）</p>
+
+  <h2 id="selector"><span class="num">07</span>制約から選ぶ（試してみる）</h2>
+  <p>当てはまる制約を選ぶと、候補と受け入れるべき代償が出ます（学習用の作例。実際は各ページの最新の対応状況で確かめます）。</p>
+  <div class="sel" id="surface-demo">
+    <label><input type="checkbox" data-k="cloud"> モデルへの入力を、自社が使うクラウド（AWS／Google Cloud／Azure）の運用の境界の中にとどめる義務がある</label>
+    <label><input type="checkbox" data-k="hosted"> エージェントのループとセッション状態を、自分たちで運用したくない</label>
+    <label><input type="checkbox" data-k="newest"> Anthropic の新機能（Skills、コード実行、新しいベータ）をすぐ使いたい</label>
+    <label><input type="checkbox" data-k="zdr"> ゼロデータ保持（ZDR）か HIPAA の対象であることが必須</label>
+    <label><input type="checkbox" data-k="tools"> エージェントのツールとファイルを、自社のネットワークの中で動かしたい</label>
+    <div class="res"><div><b class="h">デプロイ先</b><span id="sf-surface"></span></div><div><b class="h">ランタイム</b><span id="sf-runtime"></span></div></div>
+    <div class="tradeoff" id="sf-trade"></div>
+  </div>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>データレジデンシーの義務に「ZDR で対応する」 → 保持期間の話で、処理の場所は変わらない。</li>
+      <li>文書をクラウドに置いたまま、モデルの呼び出しだけ Anthropic API にする → モデルへの入力は境界の外に出る。</li>
+      <li>クラウドの提供を選んだのに、Managed Agents や Skills を前提に設計する → そのデプロイ先では使えないことがある。</li>
+      <li>Managed Agents の self-hosted サンドボックスで「データが社外に出ない」と考える → 会話の履歴とツールの結果は Anthropic に届く。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="05-value.html"><small>← 前へ</small>価値にもとづく判断</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（15問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+function decide() {
+  const v = {}; document.querySelectorAll('#surface-demo input').forEach(i => v[i.dataset.k] = i.checked);
+  let s, r, t = [];
+  if (v.cloud) {
+    s = '自社のクラウドが運用する提供（Bedrock／Vertex AI／Foundry の該当する配置）';
+    r = 'Messages API のループ、または自分でホストする Agent SDK／ヘッドレス Claude Code';
+    t.push('拘束条件はクラウドの境界。Managed Agents は使えないので、ループとセッション状態は自分で持つ。');
+    if (v.hosted) t.push('「ループを運用したくない」は満たせない。希望より義務が優先。');
+    if (v.newest) t.push('新機能（Skills・コード実行など）の提供は遅れる、または使えない。');
+    if (v.zdr) t.push('データの保持はクラウド側の規定に従う。クラウドの ZDR やコンプライアンスの条件を確かめる。');
+  } else {
+    s = 'Anthropic API（必要なら inference_geo で場所を指定）';
+    if (v.zdr) {
+      r = 'Messages API のループ、または自分でホストする Agent SDK';
+      t.push('Managed Agents は ZDR・HIPAA の対象外（self-hosted Managed Agents を除く）。ZDR が必須ならランタイムは自分で持つ。');
+      if (v.hosted) t.push('「ループを運用したくない」とぶつかる。self-hosted Managed Agents（アカウントチームへの申請が必要）を検討するか、運用を受け入れる。');
+    } else if (v.hosted) {
+      r = 'Claude Managed Agents' + (v.tools ? '（self-hosted サンドボックス）' : '（クラウド環境）');
+      t.push('ループとセッション状態は Anthropic が持つ。履歴とツールの結果は Anthropic に保存される（削除は API で可）。');
+      if (v.tools) t.push('self-hosted サンドボックスでは、ワーカーの運用・ハードニング・環境キーの管理が自分の責任になり、一部の機能（file／github_repository のリソースなど）を失う。');
+    } else {
+      r = v.tools ? '自分でホストする Agent SDK（自社ネットワーク内のコンテナ）' : 'Messages API のループ（細かい制御が要るとき）／Agent SDK';
+      t.push('ホスティング・セッション状態・サンドボックスは自分の責任。');
+    }
+    if (v.newest) t.push('新機能は Anthropic API に先に出ることが多いので、この希望とは合う。');
+  }
+  if (!Object.values(v).some(Boolean)) { s = '（制約を選んでください）'; r = '—'; t = ['迷ったら、まず一番固い制約（規制・レジデンシーの義務）を探します。']; }
+  document.getElementById('sf-surface').textContent = s;
+  document.getElementById('sf-runtime').textContent = r;
+  document.getElementById('sf-trade').innerHTML = '<b>受け入れる代償・注意</b><ul style="margin:4px 0 0">' + t.map(x => `<li>${x}</li>`).join('') + '</ul>';
+}
+document.querySelectorAll('#surface-demo input').forEach(i => i.addEventListener('change', decide));
+decide();
+</script>
+</body>
+</html>

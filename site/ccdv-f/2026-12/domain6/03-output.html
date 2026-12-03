@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>構造化出力と防御的パース | CCDV-F 新試験 分野6</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .levels { display: grid; gap: 8px; margin: 14px 0; }
+  .level { display: grid; grid-template-columns: 170px 1fr 120px; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .level .meter { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .level .meter i { display: block; height: 100%; background: var(--violet); }
+  @media (max-width: 680px) { .level { grid-template-columns: 1fr; } }
+  .pipe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 8px; }
+  .pipe div { text-align: center; font-size: 12.5px; padding: 8px 6px; border-radius: 10px; background: var(--surface); border: 1.5px solid var(--line); line-height: 1.45; transition: all .2s; }
+  .pipe div b { display: block; font-size: 15px; }
+  .pipe div.pass { border-color: var(--green); background: var(--green-soft); }
+  .pipe div.stop { border-color: var(--red); background: var(--red-soft); }
+  @media (max-width: 640px) { .pipe { grid-template-columns: 1fr 1fr; } }
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .cases { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cases button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .cases button.on { background: var(--violet); color: #fff; border-color: transparent; }
+  .verdict { font-size: 14px; border-radius: 10px; padding: 10px 14px; background: var(--surface-2); }
+  .fallback { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .fallback div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.55; }
+  .fallback b { display: block; color: var(--violet); }
+  @media (max-width: 760px) { .fallback { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野6</a> / 構造化出力と防御的パース</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-context.html">長時間実行セッションのコンテキスト管理</a>
+  <a href="02-prompt.html">プロンプトの改訂</a>
+  <a class="active" href="03-output.html">構造化出力と防御的パース</a>
+  <div class="toc">
+    <a href="#levels">形の保証の強さ</a>
+    <a href="#strict">厳格なスキーマ検証</a>
+    <a href="#invalid">それでも合わないとき</a>
+    <a href="#validate">応答の検証</a>
+    <a href="#fallback">自由形式テキストのフォールバック</a>
+  </div>
+  <a href="04-grounding.html">グラウンディングと出典の引用</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--violet)">SKILL 6-3 ・ 分野6（15%）</div>
+  <h1>構造化出力と防御的パース</h1>
+  <div class="callout">
+    <span class="label">改訂版試験ガイドの定義</span>
+    <p>厳格なスキーマ検証を伴う構造化出力、レスポンスの検証、自由形式テキストによる<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>の防御的パースを適用し、不正な形式や想定外のモデル出力から下流のコードを保護すること。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>下流が JSON を必ずパースできる必要 → <strong>structured outputs（応答）／ <code>strict: true</code>（ツールの入力）</strong></li>
+      <li>それでも <strong><code>stop_reason</code> を先に見る</strong>。<code>refusal</code>（HTTP 200）と <code>max_tokens</code> ではスキーマに合わないことがある</li>
+      <li>形は正しいのに値がおかしい → <strong>業務ルールの検証を自分のコードで</strong>（スキーマは型と必須項目しか守らない）</li>
+      <li>structured outputs が使えない（citations と併用など）→ <strong>行やタグで区切って出させ、失敗する前提でパース</strong>し、検証に落ちたら再試行か代わりの処理へ</li>
+      <li>モデルの出力を <code>eval</code> したり、SQL・シェルにそのまま埋め込んだりしない</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18。</p>
+
+  <h2 id="levels"><span class="num">01</span>形の保証の強さ</h2>
+  <div class="levels">
+    <div class="level"><b>プロンプトで頼む</b><span>「JSON で答えて」＋例。だいたい揃うが<strong>保証はない</strong>（構文エラー、項目の抜け）</span><div class="meter"><i style="width:35%"></i></div></div>
+    <div class="level"><b>タグで囲ませる</b><span><code>&lt;answer&gt;</code> の中だけ取り出す。文章から欲しい部分を切り出しやすい</span><div class="meter"><i style="width:55%"></i></div></div>
+    <div class="level"><b>strict tool use</b><span>ツールに <code>strict: true</code>。<strong>ツールの名前と入力</strong>がスキーマに合うことを保証</span><div class="meter"><i style="width:92%"></i></div></div>
+    <div class="level"><b>structured outputs</b><span><code>output_config.format</code>（<code>type: "json_schema"</code>）。制約付きデコードで<strong>応答そのもの</strong>がスキーマに合う</span><div class="meter"><i style="width:95%"></i></div></div>
+  </div>
+  <p>2つは併用でき、ツール呼び出しも最終の答えも形を保証したいエージェントに向きます。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">Strict tool use</a></p>
+
+  <h2 id="strict"><span class="num">02</span>厳格なスキーマ検証 <span class="tag-new">NEW</span></h2>
+  <p>改訂版は「<strong>厳格なスキーマ検証を伴う</strong>構造化出力」と明記しました。API が保証する部分と、<strong>自分のコードで検証する部分</strong>を分けて考えます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>API が受け付けるスキーマ</th><th>受け付けない（400）</th></tr>
+    <tr><td>基本型、<code>enum</code>、<code>const</code>、<code>anyOf</code>、<code>$ref</code>（内部）、<code>required</code>、<strong><code>additionalProperties: false</code>（必須）</strong>、一部の文字列形式（<code>date</code>・<code>email</code>・<code>uuid</code> など）、単純な正規表現</td><td>再帰的なスキーマ、<strong><code>minimum</code>・<code>maximum</code>・<code>minLength</code>・<code>maxLength</code></strong>、<code>minItems</code> の 0・1 以外、外部の <code>$ref</code>、後方参照や先読みを含む正規表現</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>SDK の変換</strong>（Pydantic・Zod の <code>messages.parse()</code> など）: 受け付けない制約を外して説明文に移し、<code>additionalProperties: false</code> を足して送る。<strong>受け取った後に元のスキーマ（制約を含む）で検証</strong>する。</li>
+    <li>つまり「<code>amount</code> は 0 以上」のような制約は、<strong>モデル側では保証されず、自分の検証で守る</strong>。</li>
+    <li>複雑さの上限: strict なツールは1リクエスト20個、省略可能なパラメータは合計24個、union 型は合計16個。超えると 400（"Schema is too complex for compilation"）。重要なツールだけ strict にする。</li>
+    <li>初めてのスキーマは文法のコンパイルで<strong>最初だけ遅い</strong>（24時間キャッシュ）。スキーマを変えると、プロンプトキャッシュも無効になる。</li>
+  </ul>
+  <pre><code><span class="c"># Python SDK の例（概略）</span>
+<span class="k">class</span> Refund(BaseModel):
+    order_id: str
+    amount: int = Field(ge=0)   <span class="c"># ge は API に送られず、受け取った後に検証される</span>
+    reason: Literal[<span class="s">"damaged"</span>, <span class="s">"late"</span>, <span class="s">"other"</span>]
+resp = client.messages.parse(model=<span class="s">"claude-sonnet-5-5"</span>, max_tokens=<span class="k">1024</span>,
+    messages=[...], output_format=Refund)</code></pre>
+  <p class="muted">SDK の引数名はバージョンや言語で異なります。仕組み（送る前の変換と受け取った後の検証）を押さえてください。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>（JSON Schema limitations / How SDK transformation works / Schema complexity limits / Grammar compilation and caching）</p>
+
+  <h2 id="invalid"><span class="num">03</span>それでもスキーマに合わないとき</h2>
+  <div class="table-wrap"><table>
+    <tr><th>状況</th><th>見分け方</th><th>対応</th></tr>
+    <tr><td><strong>拒否</strong></td><td><code>stop_reason: "refusal"</code>。<strong>HTTP 200</strong>。<code>stop_details.category</code> に分野（<code>cyber</code> など）</td><td>パースしない。途中の出力は捨てる。必要ならフォールバックのモデルで再試行（サーバー側の <code>fallbacks</code> や SDK のミドルウェア）</td></tr>
+    <tr><td><strong>途中で切れた</strong></td><td><code>stop_reason: "max_tokens"</code></td><td>不完全な JSON。<code>max_tokens</code> を増やして再試行</td></tr>
+    <tr><td><strong>enum の大文字小文字</strong></td><td>エラーも特別な <code>stop_reason</code> もなし</td><td>大文字小文字を区別せずに比べる。大文字小文字だけが違う値を作らない</td></tr>
+    <tr><td><strong>推論を書かせる項目</strong></td><td><code>reasoning_extraction</code> による拒否</td><td>「推論の過程」ではなく<strong>短い説明・根拠</strong>を求める項目にする</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>（Invalid outputs） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a></p>
+
+  <h2 id="validate"><span class="num">04</span>応答の検証（受け取ってから使うまで）</h2>
+  <div class="lab">
+    <div class="cases" id="cases"></div>
+    <div class="pipe" id="pipe">
+      <div><b>1</b>stop_reason を見る</div>
+      <div><b>2</b>ブロックを type で選ぶ</div>
+      <div><b>3</b>パース（例外を捕まえる）</div>
+      <div><b>4</b>スキーマで検証</div>
+      <div><b>5</b>業務ルールで検証</div>
+    </div>
+    <pre><code id="resp"></code></pre>
+    <div class="verdict" id="verdict"></div>
+  </div>
+  <ul>
+    <li><strong>ブロックは位置でなく <code>type</code> で選ぶ</strong>: thinking が既定でオンのモデルでは、先頭が <code>thinking</code> ブロックのことがある。<code>content[0].text</code> は壊れる。</li>
+    <li><strong>業務ルール</strong>: 金額の範囲、日付の前後、ID が実在するか、合計が合うか。スキーマでは守れない。</li>
+    <li><strong>出力を命令として実行しない</strong>: パラメータ化・許可リストを使う。<span class="muted">（一般的なセキュリティの原則）</span></li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（select content blocks by type）</p>
+
+  <section class="is-new">
+  <h2 id="fallback"><span class="num">05</span>自由形式テキストのフォールバックの防御的パース <span class="tag-new">NEW</span></h2>
+  <p>structured outputs を使えない・使わない場面では、モデルは<strong>自由形式のテキスト</strong>で答えます。改訂版は、その<strong>フォールバックを防御的にパースする</strong>ことを明記しました。</p>
+  <h3>structured outputs に頼れない主な場面</h3>
+  <ul>
+    <li><strong>citations と併用するとき</strong>: citations と <code>output_config.format</code> の併用は <strong>400</strong>。公式は「JSON だけを返して」と頼むと引用がほとんど付かないこともあると注意している。</li>
+    <li>拒否や <code>max_tokens</code> で、JSON の代わりに文章や途中までの JSON が返ったとき。</li>
+    <li>スキーマが複雑さの上限を超える、または使える機能に制約がある環境。</li>
+  </ul>
+  <div class="fallback">
+    <div><b>① 形を決めて頼む</b>1行1項目（<code>field: value</code>）やタグなど、<strong>機械的に区切れる形</strong>を指示する</div>
+    <div><b>② 寛容に読み、厳格に検証</b>前置きや余分な行は読み飛ばし、知らない項目は捨てる。取り出した値は型と業務ルールで検証</div>
+    <div><b>③ 欠けを確かめる</b>必須の項目がすべてあるか、引用が付いているか。<strong>API は保証しない</strong>前提で確認</div>
+    <div><b>④ 落ちたら決めた道へ</b>誤りを添えて再試行、既定値、人に回す、のどれかを<strong>事前に決めておく</strong>。黙って空のまま進めない</div>
+  </div>
+  <p>公式の例（citations で項目ごとに出典を付ける）: 「1行1項目、<code>field: value</code> の形で、各行に出典を付けて」と頼み、受け取ったら次のようにパースします。</p>
+  <ol>
+    <li>テキストブロックを順に連結し、改行で行に分ける。各ブロックの引用を、その文字を含む行にひも付ける。</li>
+    <li>コロンのない行は飛ばす。最初のコロンで項目名と値に分け、前後の空白を除く。知らない項目名の行（結びの一言など）は飛ばす。</li>
+    <li><strong>各項目に値と少なくとも1つの引用があるか確かめる</strong>（API はどちらも保証しない）。</li>
+  </ol>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「structured outputs だから必ずパースできる」と思い込み、<code>stop_reason</code> を見ずに <code>JSON.parse</code></li>
+      <li>自由形式の応答から、正規表現で「判断」（承認／却下など）を拾う → 公式は「それはツール呼び出しにすべきだったサイン」としている</li>
+      <li>パースに失敗したら同じリクエストを無限に再試行する（上限と代わりの処理を決める）</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a>（Get structured data with citations / Citations and structured outputs are incompatible） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a> ・ ②④の整理はこのノートによるもの</p>
+  </section>
+
+  <nav class="pager">
+    <a href="02-prompt.html"><small>← 前へ</small>プロンプトの改訂</a>
+    <a class="next" href="04-grounding.html"><small>次へ →</small>グラウンディングと出典の引用</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const CASES = [
+    { n: '正常', stop: -1, r: '{"stop_reason":"end_turn","content":[\n  {"type":"thinking","thinking":"","signature":"..."},\n  {"type":"text","text":"{\\"order_id\\":\\"A-1029\\",\\"amount\\":3200,\\"reason\\":\\"late\\"}"}]}',
+      v: 'すべて通過。thinking が先頭でも、type が text のブロックを選んだので取り出せました。' },
+    { n: '拒否', stop: 0, r: '{"stop_reason":"refusal","stop_details":{"category":"cyber",...},\n "content":[{"type":"text","text":"I can\'t help with..."}]}',
+      v: '1 で止める。<code>refusal</code> は HTTP 200 で返り、スキーマに合わないことがある。パースせず拒否として扱い、必要ならフォールバックへ。' },
+    { n: '途中で切れた', stop: 0, r: '{"stop_reason":"max_tokens","content":[{"type":"text",\n  "text":"{\\"order_id\\":\\"A-1029\\",\\"amou"}]}',
+      v: '1 で止める。<code>max_tokens</code> で切れた JSON は不完全。<code>max_tokens</code> を増やして再試行。' },
+    { n: '先頭が thinking', stop: 1, r: '{"stop_reason":"end_turn","content":[\n  {"type":"thinking","thinking":"","signature":"..."}, {"type":"text", ...}]}\n// コードが content[0].text を読んでいる',
+      v: '2 で失敗。位置で選ぶと thinking ブロックを読んでしまう。<code>type === "text"</code> のブロックを選ぶ。' },
+    { n: '自由形式に落ちた', stop: 2, r: '{"stop_reason":"end_turn","content":[{"type":"text",\n  "text":"確認しました。注文 A-1029 の返金額は3,200円で、理由は配送遅延です。"}]}',
+      v: '3 で失敗（structured outputs を使っていない経路）。例外を捕まえ、決めておいた道へ: 誤りを添えて再試行するか、行やタグで区切る形で頼み直す。' },
+    { n: '値がおかしい', stop: 4, r: '{"stop_reason":"end_turn","content":[{"type":"text",\n  "text":"{\\"order_id\\":\\"A-9999\\",\\"amount\\":-500,\\"reason\\":\\"late\\"}"}]}',
+      v: '5 で失敗。形は正しいが、注文 A-9999 は存在せず、金額が負。<code>minimum</code> は API に送られないので、<strong>自分のコードの検証</strong>で止める。' },
+  ];
+  const cases = document.getElementById('cases'), steps = document.querySelectorAll('#pipe div');
+  function show(c, btn) {
+    cases.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+    steps.forEach((s, i) => { s.className = c.stop === -1 || i < c.stop ? 'pass' : (i === c.stop ? 'stop' : ''); });
+    document.getElementById('resp').textContent = c.r;
+    document.getElementById('verdict').innerHTML = c.v;
+  }
+  CASES.forEach(c => { const b = document.createElement('button'); b.textContent = c.n; b.onclick = () => show(c, b); cases.appendChild(b); });
+  show(CASES[0], cases.querySelector('button'));
+})();
+</script>
+</body>
+</html>

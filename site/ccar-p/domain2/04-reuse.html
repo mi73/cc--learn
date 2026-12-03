@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロンプトの再利用 | CCAR-P 分野2</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .pfx { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .seg { display: flex; border-radius: 10px; overflow: hidden; margin: 10px 0; font-size: 13px; font-weight: 700; color: #fff; }
+  .seg div { padding: 10px 8px; text-align: center; transition: background .2s, opacity .2s; }
+  .seg .hit { background: var(--green); } .seg .miss { background: var(--red); } .seg .new { background: var(--ink-3); }
+  .pfx .opts label { display: block; font-size: 14px; margin: 4px 0; cursor: pointer; }
+  .pfx .msg { font-size: 14px; border-radius: 10px; padding: 10px 14px; background: var(--surface-2); margin-top: 8px; }
+
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .three .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .three .card p, .three .card ul { font-size: 13.5px; margin: 4px 0; }
+  @media (max-width: 760px) { .three { grid-template-columns: 1fr; } }
+
+  .levels { display: grid; gap: 6px; margin: 14px 0; }
+  .lvl { display: grid; grid-template-columns: 130px 1fr 150px; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .lvl b { color: var(--accent); }
+  .lvl .t { font-size: 12.5px; color: var(--ink-3); text-align: right; }
+  @media (max-width: 640px) { .lvl { grid-template-columns: 1fr; } .lvl .t { text-align: left; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野2</a> / プロンプトの再利用</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-models.html">モデルの選択</a>
+  <a href="02-prompts.html">プロンプトとガードレール</a>
+  <a href="03-context.html">コンテキストとトークン</a>
+  <a class="active" href="04-reuse.html">プロンプトの再利用</a>
+  <div class="toc">
+    <a href="#compare">3つの再利用の手段</a>
+    <a href="#prefix">キャッシュ前提の並び順</a>
+    <a href="#midconv">途中で指示を変えるとき</a>
+    <a href="#modular">モジュール型プロンプト</a>
+    <a href="#skills">Skills</a>
+  </div>
+  <a href="05-quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 2 ・ 目標 5</div>
+  <h1>プロンプトの再利用戦略</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <p>プロンプトの再利用戦略（キャッシング、モジュール型プロンプト、スキル）を実装する。</p>
+  </div>
+  <p>キャッシュの料金や書き方の基礎は <a href="../../ccdv-f/domain2/02-api.html#cache">CCDV-F 分野2: キャッシュ</a> と <a href="../../ccdv-f/domain5/04-cost.html#cache">CCDV-F 分野5: キャッシュとコスト</a> にあります。ここでは、<strong>何をどの手段で使い回すか</strong>という設計判断を扱います。</p>
+
+  <h2 id="compare"><span class="num">01</span>3つの再利用の手段</h2>
+  <div class="three">
+    <div class="card"><span class="pill green">キャッシング</span><h3>同じ前置きの計算を使い回す</h3><ul><li>効くもの: <strong>コストとレイテンシ</strong>（最初のトークンまでの時間）</li><li>単位: リクエストの<strong>先頭からの完全一致</strong></li><li>出力は変わらない</li></ul></div>
+    <div class="card"><span class="pill blue">モジュール型プロンプト</span><h3>部品を組み合わせる</h3><ul><li>効くもの: <strong>保守性と一貫性</strong></li><li>単位: 方針・口調・形式などの部品</li><li>複数のアプリで同じ方針を使う</li></ul></div>
+    <div class="card"><span class="pill violet">Skills</span><h3>専門知識を必要なときだけ読み込む</h3><ul><li>効くもの: <strong>コンテキストの節約と、手順の配布</strong></li><li>単位: <code>SKILL.md</code> ＋ スクリプト・資料のフォルダ</li><li>説明文に合う依頼のときだけ中身を読む</li></ul></div>
+  </div>
+
+  <h2 id="prefix"><span class="num">02</span>キャッシュ前提の並び順（実験）</h2>
+  <p>キャッシュは <strong><code>tools</code> → <code>system</code> → <code>messages</code></strong> の順で前置き（prefix）を作り、<strong>ある段が変わると、その段と後ろの段がすべて無効</strong>になります。ヒットには、印を付けたブロックまでが <strong>100% 同じ</strong>であることが必要です。次のリクエストで何が変わるかを選んでみてください。</p>
+  <div class="pfx">
+    <div class="opts" id="popts">
+      <label><input type="radio" name="chg" value="none" checked> 新しい利用者のメッセージを末尾に足すだけ</label>
+      <label><input type="radio" name="chg" value="time"> システムプロンプトの先頭に「現在時刻」を毎回入れている</label>
+      <label><input type="radio" name="chg" value="tool"> ツールの説明文を1語だけ直した</label>
+      <label><input type="radio" name="chg" value="speed"> 途中で <code>speed: "fast"</code> に切り替えた</label>
+      <label><input type="radio" name="chg" value="mid"> 途中から適用する指示を、mid-conversation の system メッセージとして末尾に足した</label>
+    </div>
+    <div class="seg" id="pseg"></div>
+    <div class="msg" id="pmsg" aria-live="polite"></div>
+  </div>
+  <p>公式の設計の要点:</p>
+  <ul>
+    <li>変わらないもの（ツールの定義・指示・背景・大きな文書）を<strong>前</strong>に、変わるもの（時刻・リクエストごとの文脈・新しいメッセージ）を<strong>後ろ</strong>に。ブレークポイントは「毎回同じ最後のブロック」に置く。</li>
+    <li>多ターンの会話は、まず<strong>自動キャッシュ</strong>（トップレベルに <code>cache_control</code> を1つ）から。変わる頻度の違う部分を分けたいときに明示のブレークポイント（最大4つ）。</li>
+    <li>寿命は既定 <strong>5 分</strong>（使うたびに無料で延長）。書き込みは 5 分で基本入力の 1.25 倍、<strong>1 時間</strong>なら 2 倍。読み取りは基本入力の 0.1 倍が標準だが、モデルで違う（Opus 5.5・Sonnet 5.5 は 0.05 倍、Fable 5.2 などは 0.025 倍）。</li>
+    <li>モデルごとに<strong>最小の長さ</strong>がある（現行の主なモデルは 512 トークン）。足りないと黙ってキャッシュされない。</li>
+    <li>キャッシュは<strong>ワークスペースごとに分離</strong>される。並列リクエストでは、最初の応答が始まってからでないとキャッシュが使えない。</li>
+    <li>ヒット率は <code>usage</code> の <code>cache_read_input_tokens</code> などで定期的に見る。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（How prompt caching works ／ Pricing ／ Automatic caching ／ Cache limitations ／ What invalidates the cache ／ Cache storage and sharing ／ Best practices）（2026-11-16 取得）</p>
+
+  <h2 id="midconv"><span class="num">03</span>会話の途中で指示を変えるとき</h2>
+  <p>セッションの途中で新しい指示が必要になったとき、トップレベルの <code>system</code> を書き換えると、そこから後ろのキャッシュがすべて無効になります。公式の <strong>mid-conversation system messages</strong> では、<code>messages</code> の中の、指示が効き始める位置に <code>{"role": "system"}</code> のメッセージを足します。前のキャッシュはそのままで、指示は利用者のテキストではなく<strong>システムの指示として</strong>扱われます。</p>
+  <ul>
+    <li>Managed Agents では <code>system.message</code> イベントを送る（そのターン以降に効く。エージェント自体の <code>system</code> はセッション中に変えられない）</li>
+    <li>途中でツールを足す・変える機能もある（ベータ）</li>
+    <li>対応モデルは現行の Fable・Opus・Sonnet・Haiku の主なモデル（詳細はページの一覧を確認）</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages">Mid-conversation system messages and tool changes</a>（2026-11-16 取得）</p>
+
+  <h2 id="modular"><span class="num">04</span>モジュール型プロンプト <span class="pill">一般知識</span></h2>
+  <p>部品に分けたプロンプトは、組織で方針をそろえ、変更を1か所で済ませるための設計です。Anthropic のドキュメントに「モジュール型プロンプト」という独立した解説はないため、以下は一般的な設計知識に、公式のキャッシュとプロンプトの原則を当てはめた整理です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>部品</th><th>例</th><th>置き場所（キャッシュとの関係）</th></tr>
+    <tr><td>共通の方針</td><td>会社の行動規範、断り方、個人情報の扱い</td><td>一番前（全アプリで同じなら共有しやすい）</td></tr>
+    <tr><td>業務ごとの指示</td><td>ローン窓口、保険の請求、社内ヘルプデスク</td><td>共通の方針の後ろ</td></tr>
+    <tr><td>例のセット</td><td>業務ごとの few-shot（3〜5個、多様に）</td><td>業務ごとの指示の後ろ。キャッシュがあるので多めに入れても安い</td></tr>
+    <tr><td>変わるデータ</td><td>検索した文書、利用者の入力、時刻</td><td>最後（キャッシュの外）</td></tr>
+  </table></div>
+  <p>部品の組み合わせが変わると前置きも変わるので、<strong>よく使う組み合わせを固定の順番で並べる</strong>とキャッシュが効きやすくなります。部品ごとにバージョンを付け、組み合わせを変えたら評価を回します（<a href="../domain4/02-ab.html">分野4: A/B テスト</a>）。公式のキャッシュのガイドも、キャッシュを使えば「1〜2個ではなく 20 個以上の多様な例」を入れて性能を上げられるとしています。</p>
+  <p class="src">出典: 部品の分け方は一般知識。キャッシュの順序と例の数は <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Optimizing for different use cases）</p>
+
+  <h2 id="skills"><span class="num">05</span>Skills（エージェントスキル）</h2>
+  <p>Skill は、<strong>指示・メタデータ・任意の資料（スクリプトやテンプレート）</strong>をまとめたフォルダです。<strong>段階的な開示（progressive disclosure）</strong>で、必要になるまで中身をコンテキストに入れません。</p>
+  <div class="levels">
+    <div class="lvl"><b>レベル1 メタデータ</b><span><code>name</code> と <code>description</code>。起動時にシステムプロンプトへ。<strong>何をするか・いつ使うかの両方</strong>を書く（これで呼ぶかが決まる）</span><span class="t">常に ／ 1つ約100トークン</span></div>
+    <div class="lvl"><b>レベル2 指示</b><span><code>SKILL.md</code> の本文。依頼が説明文に合ったときに読まれる。本文は 500 行未満が目安</span><span class="t">呼ばれたとき ／ 5K トークン未満</span></div>
+    <div class="lvl"><b>レベル3 資料・コード</b><span>参照ファイルは読んだときだけ、スクリプトは実行して<strong>出力だけ</strong>がコンテキストに入る</span><span class="t">必要なとき ／ 読むまで 0</span></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">共有の範囲</h3><ul style="margin:0;font-size:14px">
+      <li>Claude API: アップロードした Skill は<strong>ワークスペース全体</strong>で共有</li>
+      <li>Claude Code: 個人（<code>~/.claude/skills/</code>）か、プロジェクト（<code>.claude/skills/</code>）。プラグインでも配れる</li></ul></div>
+    <div class="card"><h3 style="margin-top:0">統制とリスク</h3><ul style="margin:0;font-size:14px">
+      <li>使うのは<strong>信頼できる出どころ</strong>（自作か Anthropic）だけ。悪意のある Skill は、ツールの呼び出しやコードで<strong>データを持ち出しうる</strong></li>
+      <li>外部の Skill は、同梱のファイルを<strong>すべて監査</strong>（想定外のネットワーク通信など）</li>
+      <li>Agent Skills は <strong><span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>・<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> の対象外</strong>（2026-11-16 時点）</li></ul></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a>（How Skills work ／ Security considerations ／ Sharing scope） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Skill authoring best practices</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a></p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>システムプロンプトの<strong>先頭にタイムスタンプやユーザー名</strong>を入れる → 毎回前置きが変わり、キャッシュがまったく効かない。</li>
+      <li>キャッシュのヒット率が低いのに、<strong>ツールの定義を動的に並べ替えて</strong>いる → ツールの段が変わると全段が無効。</li>
+      <li>Skill の <code>description</code> に「何をするか」だけ書く → <strong>いつ使うか</strong>がないと呼ばれない、または的外れに呼ばれる。</li>
+    </ul>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>毎回同じ長い前置き＋短い変わる入力で、<strong>コストとレイテンシの両方</strong>が問題 → 固定部分を前に置いて<strong>プロンプトキャッシング</strong>。</li>
+      <li>セッションの途中で指示を足したい → system を書き換えず、<strong>mid-conversation の system メッセージ</strong>を末尾に。</li>
+      <li>多くの専門手順を配りたいが、常にコンテキストに入れたくない → <strong>Skills</strong>（メタデータだけ常駐）。ただし出どころの監査と、ZDR／HIPAA の対象外であることに注意。</li>
+      <li>複数のアプリで方針をそろえたい → <strong>モジュール型</strong>の部品＋バージョン管理＋評価。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="03-context.html"><small>← 前へ</small>コンテキストとトークン</a>
+    <a class="next" href="05-quiz.html"><small>次へ →</small>確認問題（10問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const CH = {
+  none:  { s: ['hit', 'hit', 'hit', 'new'], m: 'tools・system・これまでの messages はすべてキャッシュから読まれ、新しいメッセージの分だけ通常の入力になります。理想的な形です。' },
+  time:  { s: ['hit', 'miss', 'miss', 'new'], m: 'system の段が毎回変わるので、system と messages のキャッシュが毎回無効になります。時刻は末尾（利用者のメッセージの側）に移します。' },
+  tool:  { s: ['miss', 'miss', 'miss', 'new'], m: 'ツールの定義（名前・説明・パラメータ）を変えると、キャッシュ全体が無効になります。ツールの定義は安定させ、変更はまとめて行います。' },
+  speed: { s: ['hit', 'miss', 'miss', 'new'], m: '標準と fast の切り替えは system と messages のキャッシュを無効にします（公式の一覧）。速度は会話の最初に決めておきます。' },
+  mid:   { s: ['hit', 'hit', 'hit', 'new'], m: '前のキャッシュはそのまま使えて、新しい指示はシステムの指示として効きます。トップレベルの system を書き換えるより有利です。' },
+};
+const L = ['tools', 'system', 'これまでの messages', '新しい部分'];
+function showC() {
+  const c = CH[document.querySelector('input[name=chg]:checked').value];
+  document.getElementById('pseg').innerHTML = c.s.map((k, i) => `<div class="${k}" style="flex:${[2, 2, 4, 1][i]}">${L[i]}<br>${k === 'hit' ? '✓ キャッシュ' : k === 'miss' ? '✕ 無効' : '通常の入力'}</div>`).join('');
+  document.getElementById('pmsg').textContent = c.m;
+}
+document.querySelectorAll('#popts input').forEach(i => i.addEventListener('change', showC));
+showC();
+</script>
+</body>
+</html>

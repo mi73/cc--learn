@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マルチエージェントと分解 | CCAR-P 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .three .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .three .card p { margin: 0; font-size: 14px; }
+  .three .ico { font-size: 24px; }
+  @media (max-width: 760px) { .three { grid-template-columns: 1fr; } }
+
+  .tokbar { display: grid; gap: 8px; margin: 12px 0; }
+  .tokbar .row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; font-size: 14px; }
+  .tokbar .t { height: 18px; border-radius: 6px; background: var(--surface-2); overflow: hidden; display: flex; }
+  .tokbar .t i { display: block; height: 100%; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .split .card h3 { margin-top: 0; font-size: 16px; }
+  .split ul { margin: 0; font-size: 14px; }
+  .split .ng { border-top: 4px solid var(--red); } .split .ok { border-top: 4px solid var(--green); }
+  @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+  /* 分解の練習 */
+  .sorter { display: grid; gap: 8px; margin: 14px 0; }
+  .sitem { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; }
+  .sitem .bt { display: flex; gap: 6px; }
+  .sitem button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sitem button:hover { border-color: var(--accent); }
+  .sitem .fb { grid-column: 1 / -1; font-size: 13.5px; display: none; border-radius: 8px; padding: 6px 10px; }
+  .sitem.done .fb { display: block; }
+  .sitem.ok .fb { background: var(--green-soft); } .sitem.ng .fb { background: var(--red-soft); }
+  @media (max-width: 640px) { .sitem { grid-template-columns: 1fr; } }
+
+  .orch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 14px 0; background: var(--surface); }
+  .orch > div { padding: 14px 16px; font-size: 14px; border-right: 1px solid var(--line); }
+  .orch > div:last-child { border-right: 0; }
+  .orch h3 { margin: 4px 0 6px; font-size: 16px; }
+  .orch .lim { font-size: 12.5px; color: var(--ink-3); margin-top: 8px; }
+  @media (max-width: 760px) { .orch { grid-template-columns: 1fr; } .orch > div { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野1</a> / マルチエージェントと分解</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-business.html">ビジネス課題と価値</a>
+  <a href="02-e2e.html">エンドツーエンドの設計</a>
+  <a href="03-patterns.html">パターンの選択</a>
+  <a class="active" href="04-multiagent.html">マルチエージェントと分解</a>
+  <div class="toc">
+    <a href="#when">いつ複数にするか</a>
+    <a href="#cost">払うコスト</a>
+    <a href="#decompose">分解の手法</a>
+    <a href="#practice">分け方の練習</a>
+    <a href="#verify">検証役のサブエージェント</a>
+    <a href="#managed">Managed Agents での実装</a>
+  </div>
+  <a href="05-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 1 ・ 目標 4・5</div>
+  <h1>マルチエージェントと、問題の分解</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <ul>
+      <li>マルチエージェントシステムとオーケストレーション戦略を設計する</li>
+      <li>複雑な問題解決のために分解の手法を適用する</li>
+    </ul>
+  </div>
+  <p>Anthropic のブログはマルチエージェントを「<strong>別々の会話コンテキストを持つ複数の LLM を、コードで協調させる</strong>構成」と定義します。指揮役（オーケストレーター）が計画し、サブエージェントが調べる、という形が代表です。強力ですが、<mark>単一エージェントで足りるなら単一エージェントのほうが良い</mark>、というのがブログの基本の立場です。</p>
+
+  <h2 id="when"><span class="num">01</span>いつ複数にするか（3つの場面）</h2>
+  <p>ブログは、複数のエージェントが単一より<strong>一貫して良い結果を出す場面は3つ</strong>だとし、それ以外では「調整のコストが利点を上回るのが普通」としています。</p>
+  <div class="three">
+    <div class="card"><span class="ico">🧹</span><h3>コンテキストの保護</h3><p>あるサブタスクの大量の情報（例: 数千トークンの注文履歴）が、ほかの判断の邪魔をする。サブエージェントが自分のきれいなコンテキストで処理し、<strong>要約だけ</strong>を返す。</p></div>
+    <div class="card"><span class="ico">🔀</span><h3>並列化</h3><p>独立した観点を同時に調べ、<strong>広い範囲を漏れなく</strong>探す。ブログは「主な利点は速さではなく網羅性」と強調する。</p></div>
+    <div class="card"><span class="ico">🎯</span><h3>専門化</h3><p>ツールが多すぎる（目安 20 個以上）、領域が混ざる、相反する振る舞い（共感的な対応と厳しいレビュー）を1つに詰め込んでいる、とき。</p></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 複数にする前に試すこと</span>
+    <ul>
+      <li>コンテキストが足りない → まず <strong>compaction</strong>（会話の要約）などのコンテキスト管理。ブログも「この制約は小さくなりつつある」としている。</li>
+      <li>ツールが 15〜20 個を超えた → まず <strong>Tool Search ツール</strong>（必要なツールだけをその場で読み込む）。ブログは「トークンを最大 85% 減らしつつ、ツール選びの正確さを上げられる」としている（<a href="../domain3/01-tools.html">分野3</a>）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems (and when not to)</a>（What is a multi-agent system? ／ A decision framework ／ Outgrowing single-agent architectures）</p>
+
+  <h2 id="cost"><span class="num">02</span>払うコスト</h2>
+  <p>ブログによると、マルチエージェントは<strong>同じタスクで単一エージェントの 3〜10 倍のトークン</strong>を使うことが多いです。理由は、各エージェントが自分のコンテキストを持つ（重複）、調整のメッセージ、引き継ぎのための要約です。並列にしても、計算の総量が増えるので<strong>全体の時間は単一より長くなることも多い</strong>とされています。</p>
+  <div class="tokbar" aria-label="トークン量の比較（イメージ）">
+    <div class="row"><span>単一エージェント</span><div class="t"><i style="width:10%;background:var(--green)"></i></div></div>
+    <div class="row"><span>マルチ（3倍）</span><div class="t"><i style="width:30%;background:var(--amber)"></i></div></div>
+    <div class="row"><span>マルチ（10倍）</span><div class="t"><i style="width:100%;background:var(--red)"></i></div></div>
+  </div>
+  <p>さらに、エージェントが増えるたびに<strong>壊れうる箇所・保守するプロンプト・予想外の挙動の元</strong>が増えます。ブログは、計画・実行・レビュー・反復を別々のエージェントにしたチームが「引き継ぎのたびに文脈を失い、実行より調整にトークンを使った」例を挙げています。</p>
+  <p class="src">出典: <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a>（The case for starting with a single agent ／ Parallelization）</p>
+
+  <h2 id="decompose"><span class="num">03</span>分解の手法: 「問題」ではなく「コンテキスト」で分ける</h2>
+  <p>マルチエージェントで一番大事な設計判断は<strong>仕事の分け方</strong>です。ブログは、<strong>問題中心（仕事の種類で分ける）ではなく、コンテキスト中心（文脈の境目で分ける）</strong>で分けるよう説きます。</p>
+  <div class="split">
+    <div class="card ng"><h3>✕ 問題中心の分解（逆効果になりやすい）</h3><ul>
+      <li>機能を書く役・テストを書く役・レビューする役に分ける</li>
+      <li>引き継ぎのたびに<strong>文脈が失われる</strong>（伝言ゲーム）</li>
+      <li>テストを書く役は、実装の判断の理由を知らない</li>
+    </ul></div>
+    <div class="card ok"><h3>✓ コンテキスト中心の分解（たいてい有効）</h3><ul>
+      <li>ある機能を担当するエージェントが、<strong>そのテストも書く</strong>（必要な文脈をもう持っている）</li>
+      <li><strong>文脈を本当に切り離せるときだけ</strong>分ける</li>
+    </ul></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>良い分け目（ブログ）</th><th>悪い分け目（ブログ）</th></tr>
+    <tr><td><strong>独立した調査の道筋</strong>（「アジアの市場動向」と「欧州の市場動向」）</td><td><strong>同じ仕事の順番の段階</strong>（同じ機能の計画・実装・テスト）</td></tr>
+    <tr><td><strong>きれいなインターフェースで分かれた部品</strong>（API の約束が決まったフロントとバック）</td><td><strong>密につながった部品</strong>（しょっちゅうやり取りが要る）</td></tr>
+    <tr><td><strong>ブラックボックスの検証</strong>（テストを実行して結果を報告するだけ）</td><td><strong>共有の状態が要る仕事</strong>（頻繁に理解をそろえる必要がある）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a>（Context-centric decomposition）</p>
+
+  <h2 id="practice"><span class="num">04</span>分け方の練習</h2>
+  <p>次の分け方は、別々のエージェントに分けるのが<strong>適切</strong>でしょうか。ボタンを押して確かめてください（作例）。</p>
+  <div class="sorter" id="sorter"></div>
+
+  <h2 id="verify"><span class="num">05</span>検証役のサブエージェント</h2>
+  <p>分野を問わずよく効くパターンとして、ブログは<strong>検証役のサブエージェント（verification subagent）</strong>を挙げます。メインのエージェントが仕事の単位を終えたら、<strong>検証する成果物・はっきりした合格基準・検証用のツール</strong>を渡して、検証役を立ち上げます。</p>
+  <ul>
+    <li>検証役は「なぜそう作ったか」を知る必要がない。<strong>基準を満たすかだけ</strong>を判断する → 伝言ゲームの問題を避けられる</li>
+    <li>能力の高い指揮役のモデルは、別の検証の段階なしに自分でサブエージェントの仕事を評価できるようになってきている</li>
+    <li>それでも、<strong>指揮役の能力が低いとき・検証に専用のツールが要るとき・検証のチェックポイントを明示的に強制したいとき</strong>には価値がある</li>
+  </ul>
+  <p class="src">出典: <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a>（The verification subagent pattern）</p>
+
+  <h2 id="managed"><span class="num">06</span>Claude Managed Agents での実装（ベータ）</h2>
+  <p>Managed Agents では、エージェントの定義の <code>multiagent</code> ブロックで、仕事を渡す方法を3つ選べます。<strong>どれを使えるかを決めるのは設計者、いつ使うかを決めるのはエージェント</strong>です。</p>
+  <div class="orch">
+    <div><span class="pill blue">subagents</span><h3>サブエージェントに委任</h3>
+      <p style="margin:0">エージェントが自分で委任し、各サブエージェントの報告を読む。<strong>報告のあとに追加で指示したい</strong>とき、独自のプロンプトとツールを持つ専門家が要るとき。</p>
+      <p class="lim">委任は<strong>1段まで</strong>。子スレッドは同時に<strong>25</strong>まで（待機中を含む）。登録できるエージェントは1つの一覧に<strong>20</strong>まで。</p></div>
+    <div><span class="pill violet">workflows</span><h3>動的ワークフロー</h3>
+      <p style="margin:0">エージェントが、多数のエージェントを段階ごとに動かして結果をまとめる<strong>プログラムを書き</strong>、サーバーが裏で実行する。公式は「複数のエージェントが要る仕事の大半」に向くとする（監査、移行、深い調査、相互チェック）。</p>
+      <p class="lim">全エージェントがトークンを使うので<strong>セッションの予算（session budget）</strong>で上限をかける。いつ使うかをシステムプロンプトに書く。</p></div>
+    <div><span class="pill green">advisor</span><h3>アドバイザー</h3>
+      <p style="margin:0">1つのエージェントが作業を続けながら、計画や最終レビューなど<strong>要所だけ上位モデルに相談</strong>する。</p>
+      <p class="lim">相談できるのは主スレッドだけ。料金はアドバイザーのモデルの単価。長いセッションの後半ほど入力トークンが増える。</p></div>
+  </div>
+  <p>ほかに設計で効く点:</p>
+  <ul>
+    <li>全エージェントは<strong>同じサンドボックス・ファイルシステム・保管庫（vault）の認証情報</strong>を共有するが、会話の履歴はスレッドごとに分かれる。</li>
+    <li>MCP サーバーは<strong>エージェントごと</strong>に宣言する。アクセスを絞るには、そのエージェントの定義に必要なサーバーだけを書く（その場で定義される inline のエージェントでは絞れないので、登録したエージェントだけに限る設定がある）。</li>
+    <li>公式のシステムプロンプトの例: 「契約書が数件を超えたらワークフローで並列に読む。1〜2件なら自分で読む」のように、<strong>使う場面と使わない場面</strong>を書く。1つのエージェントが失敗しても全体を失敗にしない、時間の上限、といった指示も書ける。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Hand work to other agents ／ Delegate to subagents ／ Connect agents to MCP servers ／ Tell the agent when to use a run ／ Give the session an advisor）。数値は 2026-11-16 取得時点</p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「役割ごとにエージェントを作れば品質が上がる」と考えて、計画・実装・テスト・レビューを分ける → 調整のトークンが実作業を上回る。</li>
+      <li>並列化を<strong>速さ</strong>のために入れる → 主な利点は網羅性。全体の時間とトークンはむしろ増えうる。</li>
+      <li>サブエージェントの結果を<strong>そのまま全部</strong>指揮役に戻す → コンテキストを守るという目的がなくなる。必要な要約だけ返す。</li>
+    </ul>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>マルチエージェントにする理由を<strong>コンテキストの保護・並列化・専門化</strong>のどれかで説明できるか。どれにも当たらないなら単一エージェント。</li>
+      <li>ツールが多すぎる問題には、エージェントを分ける前に <strong>Tool Search</strong>。コンテキストの圧迫には、まず <strong>compaction</strong>。</li>
+      <li>分けるなら<strong>コンテキストの境目</strong>で。同じ機能の段階は同じエージェントに。</li>
+      <li>コストの管理: マルチエージェントは<strong>3〜10 倍のトークン</strong>。予算（session budget）と使う場面の指示で抑える。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="03-patterns.html"><small>← 前へ</small>パターンの選択</a>
+    <a class="next" href="05-quiz.html"><small>次へ →</small>確認問題（12問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const ITEMS = [
+  { t: '市場調査: 「北米」「欧州」「アジア」の動向を、それぞれ別のサブエージェントが調べ、指揮役がまとめる', ok: true, e: '独立した調査の道筋で、共有の文脈がいらない。並列化で網羅性が上がる良い分け目です。' },
+  { t: '1つの機能について「設計する役」「実装する役」「テストを書く役」を別のエージェントにする', ok: false, e: '同じ仕事の順番の段階で、文脈を大量に共有します。引き継ぎで情報が落ちる伝言ゲームになりやすい分け方です。' },
+  { t: '実装が終わった成果物に対して、テストを実行して合否だけを報告する検証役を立てる', ok: true, e: 'ブラックボックスの検証は、実装の経緯を知らなくてよいので文脈の受け渡しが最小です。' },
+  { t: '顧客サポートで、数千トークンの注文履歴を読む処理を別エージェントにし、要点（状態と日付）だけを返す', ok: true, e: 'コンテキストの保護の典型例。メインのエージェントの文脈が汚れません。' },
+  { t: '同じ在庫データを読み書きし、互いの更新を頻繁に確かめる必要がある2つの処理を、別エージェントにする', ok: false, e: '共有の状態が要り、頻繁に理解をそろえる必要がある仕事は、同じエージェントに残すべきです。' },
+];
+const box = document.getElementById('sorter');
+ITEMS.forEach(it => {
+  const el = document.createElement('div');
+  el.className = 'sitem';
+  el.innerHTML = `<span>${it.t}</span><span class="bt"><button data-v="1">分けてよい</button><button data-v="0">分けないほうがよい</button></span><div class="fb"></div>`;
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const right = (b.dataset.v === '1') === it.ok;
+    el.classList.remove('ok', 'ng'); el.classList.add('done', right ? 'ok' : 'ng');
+    el.querySelector('.fb').innerHTML = `<b>${right ? '✓ そのとおり' : '✕ ちがいます'}</b>（${it.ok ? '分けてよい' : '分けないほうがよい'}）: ${it.e}`;
+  }));
+  box.appendChild(el);
+});
+</script>
+</body>
+</html>

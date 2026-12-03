@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>強制・ハンドオフ・フック | CCAR-F 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .spectrum { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); margin: 16px 0; }
+  .spectrum > div { padding: 16px 18px; }
+  .spectrum .prob { background: var(--amber-soft); } .spectrum .det { background: var(--green-soft); }
+  .spectrum h4 { margin: 0 0 6px; font-size: 15px; } .spectrum .prob h4 { color: var(--amber); } .spectrum .det h4 { color: var(--green); }
+  .spectrum ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .spectrum { grid-template-columns: 1fr; } }
+
+  /* ゲートのシミュレーター */
+  .gate { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .gate .ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .gate button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .gate button.on { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+  .gate button.run { background: var(--accent); color: #fff; border: 0; font-weight: 600; }
+  .dots { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; margin: 10px 0; }
+  .dots i { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
+  .dots i.ok { background: var(--green); } .dots i.ng { background: var(--red); } .dots i.blk { background: var(--blue); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .legend .l-ok::before { background: var(--green); } .legend .l-ng::before { background: var(--red); } .legend .l-blk::before { background: var(--blue); }
+  .gate .out { font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; margin-top: 8px; }
+
+  .hookflow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr; align-items: center; margin: 18px 0; }
+  .hookflow .b { border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.55; text-align: center; border: 1.5px solid var(--line); background: var(--surface); }
+  .hookflow .b b { display: block; font-size: 14px; }
+  .hookflow .pre { border-color: var(--red); } .hookflow .pre b { color: var(--red); }
+  .hookflow .post { border-color: var(--violet); } .hookflow .post b { color: var(--violet); }
+  .hookflow .a { text-align: center; color: var(--ink-3); }
+  @media (max-width: 760px) { .hookflow { grid-template-columns: 1fr; } .hookflow .a { transform: rotate(90deg); } }
+
+  .norm { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin: 12px 0; }
+  .norm pre { margin: 0; font-size: 12.5px; }
+  .norm .mid { text-align: center; color: var(--violet); font-weight: 800; font-size: 20px; }
+  @media (max-width: 700px) { .norm { grid-template-columns: 1fr; } .norm .mid { transform: rotate(90deg); } }
+
+  .handoff { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 12px 0; }
+  .handoff div { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .handoff div b { display: block; font-size: 12px; color: var(--accent); letter-spacing: .05em; }
+
+  .split3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .split3 div { background: var(--blue-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  @media (max-width: 640px) { .split3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野1</a> / 強制・ハンドオフ・フック</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-agent-loop.html">1.1 エージェントループ</a>
+  <a href="02-multi-agent.html">1.2–1.3 マルチエージェント</a>
+  <a class="active" href="03-enforcement-hooks.html">1.4–1.5 強制・ハンドオフ・フック</a>
+  <div class="toc">
+    <a href="#why">プロンプトとコードの違い</a>
+    <a href="#gate">前提条件のゲート</a>
+    <a href="#multi">複数の用件を分ける</a>
+    <a href="#handoff">構造化されたハンドオフ</a>
+    <a href="#hooks">フックの2つの使い方</a>
+    <a href="#post">PostToolUse で正規化</a>
+    <a href="#pre">PreToolUse でポリシーを強制</a>
+  </div>
+  <a href="04-decomposition.html">1.6 タスク分解</a>
+  <a href="05-sessions.html">1.7 セッション管理</a>
+  <a href="06-quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 1.4 ・ 1.5 ・ 分野1 エージェントアーキテクチャとオーケストレーション</div>
+  <h1>強制とハンドオフ、Agent SDK のフック</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>1.4</strong> 強制とハンドオフのパターンを用いて複数ステップのワークフローを実装する。<br><strong>1.5</strong> ツール呼び出しのインターセプトとデータ正規化のために Agent SDK のフックを適用する。</p>
+    <p class="muted" style="margin-bottom:0">主な知識: プログラムによる強制（フック・前提条件ゲート）とプロンプトの違い、決定論的な遵守が必要なときプロンプトだけでは失敗率がゼロにならない、構造化されたハンドオフ、PostToolUse による結果の変換、送信前の呼び出しのインターセプト。<br>主なスキル: <code>get_customer</code> が検証済み ID を返すまで <code>process_refund</code> をブロック、複数の用件の分解と並列調査、ハンドオフサマリー、不均一なデータの正規化、$500 超の返金をブロックしてエスカレーションへ、確実な遵守にはフックを選ぶ。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 1.4・1.5、8章 演習1）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ1 カスタマーサポート</span></p>
+
+  <h2 id="why"><span class="num">01</span>プロンプトの指示 と プログラムによる強制</h2>
+  <div class="spectrum">
+    <div class="prob"><h4>プロンプトの指示（確率的）</h4><ul><li>「返金の前に必ず本人確認をすること」とシステムプロンプトに書く</li><li>few-shot の例で正しい順番を見せる</li><li>ほとんどの場合は従うが、<strong>失敗率はゼロにならない</strong></li><li>向いている: 口調、優先順位、判断の目安</li></ul></div>
+    <div class="det"><h4>プログラムによる強制（決定論的）</h4><ul><li>フック・前提条件のゲートを<strong>コードで</strong>書く</li><li>条件を満たさない呼び出しは<strong>実行されない</strong></li><li>モデルの気まぐれに左右されない</li><li>向いている: お金、本人確認、法令、不可逆な操作</li></ul></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「<strong>必ず</strong>」「金銭に関わる」「ポリシーで禁止」という条件が出てきたら、<strong>フックや前提条件ゲート</strong>を選びます。プロンプトを強める・例を増やす・大きなモデルに替える、はどれも確率的なままです。逆に、口調や説明の仕方のような「だいたい守れれば良い」ことにフックは大げさです。</p>
+  </div>
+
+  <h2 id="gate"><span class="num">02</span>前提条件のゲート（本人確認の前に返金させない）</h2>
+  <p>下は<strong>説明用のシミュレーション</strong>です（失敗の割合は架空）。「プロンプトだけ」では、まれに本人確認を飛ばした返金が起きます。「ゲートあり」では、確認前の <code>process_refund</code> は必ず止まり、Claude には理由が返ります。</p>
+  <div class="gate">
+    <div class="ctrl">
+      <button id="m-prompt" class="on">プロンプトだけ</button>
+      <button id="m-gate">前提条件ゲートあり</button>
+      <button class="run" id="g-run">200件流す ▶</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="legend"><span class="l-ok">確認してから返金</span><span class="l-ng">確認を飛ばして返金（事故）</span><span class="l-blk">ゲートが止めて、確認からやり直し</span></div>
+    <div class="out" id="g-out">モードを選んで「200件流す」を押してください。</div>
+  </div>
+<pre><code><span class="c"># セッションごとの状態。get_customer が検証済み ID を返したら記録する</span>
+verified = {}
+
+<span class="k">async def</span> remember_customer(input_data, tool_use_id, context):       <span class="c"># PostToolUse</span>
+    resp = input_data[<span class="s">"tool_response"</span>]
+    <span class="k">if</span> is_verified(resp):
+        verified[input_data[<span class="s">"session_id"</span>]] = customer_id_of(resp)
+    <span class="k">return</span> {}
+
+<span class="k">async def</span> require_verified(input_data, tool_use_id, context):       <span class="c"># PreToolUse</span>
+    <span class="k">if</span> input_data[<span class="s">"session_id"</span>] <span class="k">not in</span> verified:
+        <span class="k">return</span> {<span class="s">"hookSpecificOutput"</span>: {
+            <span class="s">"hookEventName"</span>: input_data[<span class="s">"hook_event_name"</span>],
+            <span class="s">"permissionDecision"</span>: <span class="s">"deny"</span>,
+            <span class="s">"permissionDecisionReason"</span>: <span class="s">"先に get_customer で本人確認してください"</span>}}
+    <span class="k">return</span> {}
+
+hooks = {
+  <span class="s">"PostToolUse"</span>: [HookMatcher(matcher=<span class="s">"mcp__support__get_customer"</span>, hooks=[remember_customer])],
+  <span class="s">"PreToolUse"</span>:  [HookMatcher(matcher=<span class="s">"mcp__support__(lookup_order|process_refund)"</span>,
+                              hooks=[require_verified])],
+}</code></pre>
+  <p class="muted">MCP ツールのマッチャーは <code>mcp__&lt;サーバー名&gt;__&lt;ツール名&gt;</code> の形です。<code>is_verified</code>・<code>customer_id_of</code> は自分で書く関数（架空）。ゲートは、ツールのサーバー側（<code>process_refund</code> の中で検証済みトークンを要求する）に置いても構いません。大事なのは<strong>コードで</strong>止めることです。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/hooks">Control execution with hooks（Agent SDK）</a></p>
+
+  <h2 id="multi"><span class="num">03</span>複数の用件を含むリクエストを分ける</h2>
+  <p>「先月の二重請求を返してほしい。あと配送先も変えたい。ポイントが付いていないのも気になる」のような依頼は、<strong>個別の用件に分解</strong>し、共有のコンテキスト（同じ顧客 ID・同じ注文履歴）を使って<strong>それぞれを並列に調べ</strong>、最後に<strong>1つにまとまった回答</strong>にします。</p>
+  <div class="split3">
+    <div><b>① 二重請求</b><br>請求履歴を確認 → 返金の可否</div>
+    <div><b>② 配送先の変更</b><br>出荷状況を確認 → 変更できるか</div>
+    <div><b>③ ポイント未付与</b><br>付与ルールと履歴を確認</div>
+  </div>
+  <p>1つ目だけ答えて終わる、3つを混ぜて曖昧に答える、が典型的な失敗です（演習1でもテスト項目になっています）。</p>
+
+  <h2 id="handoff"><span class="num">04</span>構造化されたハンドオフ（人間へのエスカレーション）</h2>
+  <p>人間の担当者は<strong>会話の記録を読めない</strong>前提で、引き継ぎに必要なことを決まった形でまとめて渡します。</p>
+  <div class="handoff">
+    <div><b>顧客 ID</b>C-77（本人確認済み）</div>
+    <div><b>用件と根本原因</b>二重請求。決済の再試行で同じ請求が2回確定</div>
+    <div><b>金額</b>返金希望 $640（自動処理の上限 $500 を超える）</div>
+    <div><b>実施済みの対応</b>請求履歴の確認、重複の特定</div>
+    <div><b>推奨アクション</b>$640 の返金を承認し、決済の再試行設定を確認</div>
+  </div>
+<pre><code>escalate_to_human({
+  <span class="k">"customer_id"</span>: <span class="s">"C-77"</span>, <span class="k">"root_cause"</span>: <span class="s">"決済の再試行による二重請求"</span>,
+  <span class="k">"refund_amount"</span>: <span class="s">640</span>, <span class="k">"actions_taken"</span>: [<span class="s">"請求履歴を確認"</span>, <span class="s">"重複を特定"</span>],
+  <span class="k">"recommended_action"</span>: <span class="s">"返金の承認"</span>
+})</code></pre>
+  <p class="muted">エスカレーションすべき<strong>タイミング</strong>（ポリシーの空白・顧客の希望・進展がない）の判断は<a href="../domain5/02-escalation-errors.html#triggers">分野5 エスカレーションとエラー伝播</a>の範囲です。ここでは「引き継ぐときの形」を押さえます。</p>
+
+  <h2 id="hooks"><span class="num">05</span>フックの2つの使い方</h2>
+  <p>Agent SDK のフックは、ループの決まった時点で<strong>あなたのアプリのプロセスで</strong>動く<span class="term" tabindex="0" data-tip="処理が終わったときなどに呼び出されるよう、前もって登録しておく関数や URL">コールバック</span>です。コンテキストを消費しません。</p>
+  <div class="hookflow">
+    <div class="b"><b>Claude</b>ツール呼び出しを決める</div>
+    <div class="a">→</div>
+    <div class="b pre"><b>PreToolUse</b>送信される呼び出しを<strong>止める・書き換える</strong></div>
+    <div class="a">→</div>
+    <div class="b"><b>ツール実行</b>MCP・組み込み</div>
+    <div class="a">→</div>
+    <div class="b post"><b>PostToolUse</b>結果を Claude が読む<strong>前に変換</strong>する</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>イベント</th><th>主な戻り値（<code>hookSpecificOutput</code> の中）</th><th>試験での使いどころ</th></tr>
+    <tr><td><code>PreToolUse</code></td><td><code>permissionDecision</code>（<code>allow</code>／<code>deny</code>／<code>ask</code>／<code>defer</code>）、<code>permissionDecisionReason</code>（Claude に伝わる理由）、<code>updatedInput</code>（入力の書き換え）</td><td>しきい値を超える返金のブロック、前提条件のゲート</td></tr>
+    <tr><td><code>PostToolUse</code></td><td><code>updatedToolOutput</code>（結果を置き換える）、<code>additionalContext</code>（結果に情報を足す）</td><td>形式のばらばらなデータの正規化</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ 現行ドキュメントでの注意点</span>
+    <ul>
+      <li>結果の置き換えは、以前は MCP ツール専用の <code>updatedMCPToolOutput</code> でした。現在は組み込みツールにも効く <code>updatedToolOutput</code> が推奨です。</li>
+      <li><code>PostToolUse</code> は<strong>ツールが成功した後</strong>に動きます（失敗は <code>PostToolUseFailure</code>）。</li>
+      <li>コールバック自体が例外を出すと、既定では<strong>操作はそのまま進みます</strong>。ガードとして使うなら、マッチャーに <code>onFailure: "block"</code>（Python は <code>on_failure="block"</code>）を付けると、失敗時に止められます（新しめの SDK が必要）。</li>
+      <li>複数の <code>PreToolUse</code> フックの判断が食い違うと、<code>deny</code> が最優先です。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/hooks">Control execution with hooks（Agent SDK）</a> ・ <a href="https://code.claude.com/docs/en/hooks">Hooks reference（PostToolUse decision control）</a></p>
+
+  <h2 id="post"><span class="num">06</span>PostToolUse で、ばらばらな形式を正規化する</h2>
+  <p>MCP サーバーが3つあり、日時と状態の書き方がそれぞれ違うとします。エージェントが毎回読み解くと、取り違えや無駄な推論が起きます。<strong>Claude が読む前に、フックで1つの形にそろえます。</strong></p>
+  <div class="norm">
+<pre><code><span class="c">// 注文 API</span>   {<span class="k">"created"</span>: <span class="s">1767225600</span>, <span class="k">"st"</span>: <span class="s">3</span>}
+<span class="c">// 配送 API</span>   {<span class="k">"shipped_at"</span>: <span class="s">"2026-01-01T09:00:00+09:00"</span>}
+<span class="c">// 請求 API</span>   {<span class="k">"date"</span>: <span class="s">"01/02/2026"</span>, <span class="k">"status"</span>: <span class="s">"200"</span>}</code></pre>
+    <div class="mid">→</div>
+<pre><code>{<span class="k">"created_at"</span>: <span class="s">"2026-01-01T00:00:00Z"</span>,
+ <span class="k">"status"</span>: <span class="s">"shipped"</span>}
+<span class="c">// すべて ISO 8601（UTC）と意味のある状態名に</span></code></pre>
+  </div>
+<pre><code><span class="k">async def</span> normalize(input_data, tool_use_id, context):           <span class="c"># PostToolUse</span>
+    fixed = to_common_shape(input_data[<span class="s">"tool_response"</span>])  <span class="c"># Unix 秒・各種日付・数値コードを変換</span>
+    <span class="k">return</span> {<span class="s">"hookSpecificOutput"</span>: {
+        <span class="s">"hookEventName"</span>: input_data[<span class="s">"hook_event_name"</span>],
+        <span class="s">"updatedToolOutput"</span>: fixed}}        <span class="c"># 古い SDK では updatedMCPToolOutput</span>
+
+hooks = {<span class="s">"PostToolUse"</span>: [HookMatcher(matcher=<span class="s">"^mcp__"</span>, hooks=[normalize])]}</code></pre>
+  <p class="muted"><code>to_common_shape</code> は自分で書く変換関数（架空）。置き換える値は、そのツールの出力の形に合わせる必要があります。</p>
+
+  <h2 id="pre"><span class="num">07</span>PreToolUse でポリシーを強制する（$500 を超える返金）</h2>
+<pre><code><span class="k">async def</span> refund_limit(input_data, tool_use_id, context):         <span class="c"># PreToolUse</span>
+    amount = input_data[<span class="s">"tool_input"</span>].get(<span class="s">"amount"</span>, <span class="s">0</span>)
+    <span class="k">if</span> amount &gt; <span class="s">500</span>:
+        <span class="k">return</span> {<span class="s">"hookSpecificOutput"</span>: {
+            <span class="s">"hookEventName"</span>: input_data[<span class="s">"hook_event_name"</span>],
+            <span class="s">"permissionDecision"</span>: <span class="s">"deny"</span>,
+            <span class="s">"permissionDecisionReason"</span>:
+              <span class="s">"$500 を超える返金は自動処理できません。escalate_to_human で引き継いでください。"</span>}}
+    <span class="k">return</span> {}
+
+hooks = {<span class="s">"PreToolUse"</span>: [HookMatcher(matcher=<span class="s">"mcp__support__process_refund"</span>, hooks=[refund_limit])]}</code></pre>
+  <p>拒否されると、ツールは実行されず、Claude には <code>permissionDecisionReason</code> がツール結果として届きます。理由に<strong>代わりの道（エスカレーション）</strong>を書いておくと、Claude はそちらに進めます。</p>
+  <div class="callout trap">
+    <span class="label">✕ よくある誤答</span>
+    <ul>
+      <li>「システムプロンプトに『$500 を超える返金はしない』と太字で書く」→ 確率的。金銭に関わるルールには足りない</li>
+      <li>「返金後にフックで検知して取り消す」→ 不可逆な操作は<strong>実行前</strong>に止める</li>
+      <li>「<code>process_refund</code> ツールを外す」→ 正当な返金までできなくなる。<strong>条件付き</strong>で止めるのが正解</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-multi-agent.html"><small>← 前へ</small>1.2–1.3 マルチエージェント</a>
+    <a class="next" href="04-decomposition.html"><small>次へ →</small>1.6 タスク分解</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+let mode = 'prompt';
+const dots = document.getElementById('dots'), out = document.getElementById('g-out');
+function setMode(m) {
+  mode = m;
+  document.getElementById('m-prompt').classList.toggle('on', m === 'prompt');
+  document.getElementById('m-gate').classList.toggle('on', m === 'gate');
+}
+document.getElementById('m-prompt').onclick = () => setMode('prompt');
+document.getElementById('m-gate').onclick = () => setMode('gate');
+document.getElementById('g-run').onclick = () => {
+  dots.innerHTML = '';
+  let ok = 0, ng = 0, blk = 0;
+  for (let i = 0; i < 200; i++) {
+    const skip = Math.random() < 0.03; // 説明用: モデルがまれに本人確認を飛ばす
+    const d = document.createElement('i');
+    if (!skip) { d.className = 'ok'; ok++; }
+    else if (mode === 'prompt') { d.className = 'ng'; ng++; }
+    else { d.className = 'blk'; blk++; }
+    dots.appendChild(d);
+  }
+  out.innerHTML = mode === 'prompt'
+    ? `確認してから返金 ${ok} 件 ／ <b style="color:var(--red)">確認を飛ばした返金 ${ng} 件</b>。プロンプトを強めても、この数はゼロが保証されません。`
+    : `確認してから返金 ${ok} 件 ／ <b style="color:var(--blue)">ゲートが止めた ${blk} 件</b>（Claude は理由を受け取り、本人確認からやり直す）。事故は <b>0 件</b>。`;
+};
+</script>
+</body>
+</html>

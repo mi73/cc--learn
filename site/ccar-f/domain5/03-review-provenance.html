@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人によるレビューと情報の出所 | CCAR-F 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* 集計が隠すもの */
+  .hide { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .hide .overall { font-size: 34px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+  .hide .seg { display: none; margin-top: 12px; }
+  .hide.on .seg { display: block; }
+  .hide .row { display: grid; grid-template-columns: 210px 1fr 60px; gap: 10px; align-items: center; font-size: 14px; margin: 5px 0; }
+  .hide .track { height: 12px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .hide .track i { display: block; height: 100%; }
+  .hide button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .hide button:hover { border-color: var(--blue); color: var(--blue); }
+  @media (max-width: 640px) { .hide .row { grid-template-columns: 1fr 60px; } .hide .track { grid-column: 1 / -1; } }
+
+  /* しきい値のキャリブレーション */
+  .cal { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .cal input[type=range] { width: 100%; }
+  .cal .bins { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; align-items: end; height: 120px; margin: 10px 0 4px; }
+  .cal .bin { display: flex; flex-direction: column-reverse; height: 100%; }
+  .cal .bin i { display: block; } .cal .bin .c { background: var(--green); } .cal .bin .w { background: var(--red); }
+  .cal .bin.rev { opacity: .35; }
+  .cal .axis { display: grid; grid-template-columns: repeat(10, 1fr); font-size: 11px; color: var(--ink-3); text-align: center; }
+  .cal .kpi { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+  .cal .kpi b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .cal .kpi small { display: block; font-size: 12.5px; color: var(--ink-3); }
+
+  .route { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .route > div { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .route b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .route .auto { background: var(--green-soft); } .route .samp { background: var(--blue-soft); } .route .hum { background: var(--amber-soft); }
+  @media (max-width: 720px) { .route { grid-template-columns: 1fr; } }
+
+  /* 主張と情報源 */
+  .chain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .chain > div { border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .chain h4 { margin: 0 0 6px; font-size: 14px; }
+  .chain .lost { background: var(--red-soft); } .chain .kept { background: var(--green-soft); }
+  .chain code { white-space: normal; font-size: 11.5px; }
+  @media (max-width: 720px) { .chain { grid-template-columns: 1fr; } }
+
+  .conflict { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .conflict > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .conflict .v { font-size: 22px; font-weight: 800; color: var(--accent); }
+  @media (max-width: 640px) { .conflict { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野5</a> / 人のレビューと情報の出所</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-context.html">コンテキストの管理 <small>5.1・5.4</small></a>
+  <a href="02-escalation-errors.html">エスカレーションとエラー伝播 <small>5.2・5.3</small></a>
+  <a class="active" href="03-review-provenance.html">人のレビューと情報の出所 <small>5.5・5.6</small></a>
+  <div class="toc">
+    <a href="#aggregate">全体の精度が隠すもの</a>
+    <a href="#calibrate">確信度のキャリブレーション</a>
+    <a href="#sampling">層化無作為抽出</a>
+    <a href="#routing">人に回すものを選ぶ</a>
+    <a href="#claims">主張と情報源の対応づけ</a>
+    <a href="#conflict">矛盾する値の扱い</a>
+    <a href="#time">日付を必ず持たせる</a>
+    <a href="#report">レポートの構造</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">分野4 プロンプトと構造化出力 <small>20%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 5.5 ・ 5.6</div>
+  <h1>人によるレビューのワークフローと、情報の出所</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>5.5</strong> 人によるレビューのワークフローと確信度のキャリブレーションを設計する。<br>
+    <strong>5.6</strong> 複数の情報源の統合において、情報の出所を保持し不確実性に対処する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野5、8章 演習3・4）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ6 構造化データ抽出</span> <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span></p>
+
+  <h2 id="aggregate"><span class="num">01</span>全体の精度が隠すもの</h2>
+  <p>「全体で 97% 正しい」から人のレビューを減らそう、と考えるのは危険です。<strong>特定の文書の種類やフィールド</strong>だけが極端に悪いことがあります。</p>
+  <div class="hide" id="hide">
+    <div class="overall">97.1%</div><div class="muted">抽出の全体の精度（ラベル付きの検証セット 5,000件）</div>
+    <div class="seg" id="seg"></div>
+    <p style="margin:12px 0 0"><button id="hide-btn">文書の種類・フィールドごとに分ける</button></p>
+  </div>
+  <p class="muted">※ 数値はこのページ用の架空の例です。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>確信度の高い抽出を自動化する（人のレビューを減らす）前に、<strong>文書の種類ごと・フィールドごとに精度を分析</strong>し、すべてのセグメントで一貫していることを確かめる。</p>
+  </div>
+
+  <h2 id="calibrate"><span class="num">02</span>フィールド単位の確信度を、ラベル付きデータでキャリブレーションする</h2>
+  <p>モデルに<strong>フィールドごとの確信度</strong>を出させ、それを<strong>ラベル付きの検証セット</strong>と突き合わせて、自動で通すしきい値を決めます。自己申告の確信度は、そのままでは当てになりません（<a href="02-escalation-errors.html#signals">5.2</a>）。実際の正解率と照らして初めて使えます。この「確信度と実際の正解率の対応をとる作業」がキャリブレーション（較正）です。</p>
+  <div class="cal">
+    <label for="th">自動で通すしきい値（これ以上は人が見ない）: <b id="th-v"></b></label>
+    <input type="range" id="th" min="0" max="9" value="7" step="1">
+    <div class="bins" id="bins"></div>
+    <div class="axis" id="axis"></div>
+    <div class="kpi">
+      <div><b id="k-auto"></b><small>自動で通る割合</small></div>
+      <div><b id="k-err"></b><small>自動で通った中の誤り率</small></div>
+      <div><b id="k-rev"></b><small>人のレビューに回る件数（1,000件あたり）</small></div>
+    </div>
+    <p class="muted" style="margin:8px 0 0">棒グラフ: 確信度の帯ごとの件数（緑＝正しい、赤＝誤り）。薄い棒は人のレビューに回る。数値は架空の検証セット。</p>
+  </div>
+  <p>確信度が高い帯でも誤りが残っていることに注目してください。しきい値は「<strong>自動で通したものの誤り率</strong>」が許容範囲になるように、レビュー担当者の人数と相談して決めます。</p>
+
+  <h2 id="sampling"><span class="num">03</span>層化無作為抽出で、自動化した後も測り続ける</h2>
+  <ul>
+    <li>自動で通している<strong>確信度の高い抽出</strong>からも、一部を無作為に抜いて人が確かめる。誤り率を継続して測れ、<strong>新しい誤りのパターン</strong>（新しい書式の請求書など）に気づける。</li>
+    <li>ただの無作為抽出だと、件数の多い種類ばかりが選ばれる。<strong>文書の種類・フィールドの層ごと</strong>に抜く（層化）と、少数の種類の問題も見える。</li>
+  </ul>
+
+  <h2 id="routing"><span class="num">04</span>人に回すものを選ぶ</h2>
+  <div class="route">
+    <div class="auto"><b>✓ 自動で通す</b>キャリブレーション済みの確信度がしきい値以上で、精度が検証されたセグメント</div>
+    <div class="samp"><b>🎲 抜き取りで確認</b>自動で通したものから、層ごとに一定の割合</div>
+    <div class="hum"><b>👤 人のレビュー</b>確信度が低い／元の文書が曖昧・矛盾している（<code>conflict_detected</code>）／検証で落ちた</div>
+  </div>
+  <p>レビュー担当者の時間は限られています。<strong>誤りの可能性が高いもの</strong>に優先して使います。</p>
+  <p class="src">出典: 試験ガイド 6章 タスク 5.5、8章 演習3 ・ 評価の作り方は <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a></p>
+
+  <h2 id="claims"><span class="num">05</span>主張と情報源の対応づけを、最後まで保つ（5.6）</h2>
+  <div class="chain">
+    <div class="lost"><h4>✕ 要約で出所が消える</h4>検索エージェント:「市場は年 18% 成長（出典 A）」<br>→ 統合:「市場は急成長している」<br>→ レポート: 出典なし</div>
+    <div class="kept"><h4>✓ 構造化して渡す</h4><code>{"claim":"市場は年18%成長","source_url":"https://…","doc":"○○白書 2026","excerpt":"…年平均18.2%…","published":"2026-04"}</code></div>
+    <div class="kept"><h4>✓ 統合でも保つ</h4>統合エージェントは、主張と出所の対応を<strong>保持してマージ</strong>する。圧縮しても、どの主張がどの情報源かは落とさない</div>
+  </div>
+  <p>サブエージェントには、<strong>情報源の URL・文書名・関連する抜粋</strong>を含む構造化された出力を求めます。Anthropic の記事も、大きな出力はサブエージェントが外部に保存し、コーディネーターには軽い参照だけを渡すことで、多段の処理での情報の欠落（伝言ゲーム）を防げるとしています。</p>
+  <div class="callout tip">
+    <span class="label">✓ API の Citations</span>
+    <p>Claude API の citations 機能を使うと、回答の各部分に文書のどこを引用したか（<code>cited_text</code>）が付きます。引用元の文書の範囲を指すことが保証されます。なお citations は structured outputs（<code>output_config.format</code>）と同時には使えません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a> ・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> ・ 試験ガイド 6章 タスク 5.6、8章 演習4</p>
+
+  <h2 id="conflict"><span class="num">06</span>矛盾する値は、どちらかを選ばずに両方を残す</h2>
+  <div class="conflict">
+    <div><div class="v">32%</div>A 社の業界調査（2025年 実施、回答 1,200 社）</div>
+    <div><div class="v">47%</div>B 研究所の報告（2026年 実施、大企業のみ 300 社）</div>
+  </div>
+<pre><code>{ "metric": "生成 AI を業務で使う企業の割合",
+  "values": [ { "value": 0.32, "source": "A 社 業界調査", "collected": "2025", "scope": "全規模 1,200社" },
+              { "value": 0.47, "source": "B 研究所",     "collected": "2026", "scope": "大企業 300社" } ],
+  "conflict_note": "調査の時期と対象が違う。単純な矛盾ではない可能性" }</code></pre>
+  <ul>
+    <li>文書の分析は、矛盾する値を<strong>含めて注記したまま完了</strong>させ、どう整合させるかは<strong>コーディネーターに判断させる</strong>。</li>
+    <li>信頼できる情報源どうしの矛盾で、一方を恣意的に選ばない。<strong>出所を付けて両方を示す</strong>。</li>
+  </ul>
+
+  <h2 id="time"><span class="num">07</span>日付を必ず持たせる</h2>
+  <p>上の例のように、<strong>時期の違い</strong>は矛盾に見えます（2025年の32%と2026年の47%は、成長として説明できるかもしれない）。サブエージェントの構造化出力に<strong>公開日またはデータの収集日</strong>を必須で含めさせると、時間の差を矛盾と取り違えずに済みます。</p>
+
+  <h2 id="report"><span class="num">08</span>レポートの構造</h2>
+  <div class="table-wrap"><table>
+    <tr><th>やること</th><th>具体例</th></tr>
+    <tr><td><strong>確立した発見と、異論のある発見を分ける</strong></td><td>「確立している」「見解が分かれる」の節を作り、元の情報源での位置づけ（予備的な結果、査読済み など）と方法論を残す</td></tr>
+    <tr><td><strong>内容に合った表現</strong>を使う</td><td>財務データは<strong>表</strong>、ニュースは<strong>文章</strong>、技術的な発見は<strong>構造化されたリスト</strong>。すべてを同じ形式にそろえない</td></tr>
+    <tr><td><span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の注記</td><td>どこが十分に裏付けられ、どこに情報源が足りないか（<a href="02-escalation-errors.html#coverage">5.3</a>）</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>要約の段階で出典が消える → サブエージェントに<strong>主張と情報源の対応（URL・文書名・抜粋）</strong>を構造化して出させ、統合でも保持させる。</li>
+      <li>信頼できる2つの情報源の数値が違う → <strong>どちらも出所つきで残し、矛盾を注記</strong>。勝手に平均したり選んだりしない。</li>
+      <li>年ごとの違いを矛盾と誤解する → <strong>公開日・収集日</strong>を出力に必須にする。</li>
+      <li>レビューを減らす前に → <strong>種類・フィールドごとの精度</strong>を確かめる。確信度は<strong>ラベル付きの検証セットでキャリブレーション</strong>。自動化後も<strong>層化抽出</strong>で測り続ける。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-escalation-errors.html"><small>← 前へ</small>エスカレーションとエラー伝播</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// 集計が隠すもの
+const SEG = [
+  ['請求書 / 取引先名', 99.4], ['請求書 / 合計金額', 98.9], ['領収書 / 日付', 98.1],
+  ['請求書 / 支払期日', 97.6], ['契約書 / 当事者名', 96.8], ['手書きの納品書 / 数量', 71.5], ['契約書 / 自動更新の条項', 64.0],
+];
+document.getElementById('seg').innerHTML = SEG.map(([n, v]) => `<div class="row"><span>${n}</span><div class="track"><i style="width:${v}%;background:${v >= 95 ? 'var(--green)' : 'var(--red)'}"></i></div><span>${v}%</span></div>`).join('')
+  + '<p style="font-size:14px;margin:10px 0 0">件数の多い請求書が全体の数字を押し上げ、<strong>手書きの納品書</strong>と<strong>契約の自動更新条項</strong>の低さが隠れていました。ここを自動化すると誤りがそのまま下流に流れます。</p>';
+document.getElementById('hide-btn').addEventListener('click', () => {
+  const on = document.getElementById('hide').classList.toggle('on');
+  document.getElementById('hide-btn').textContent = on ? '全体の数字だけに戻す' : '文書の種類・フィールドごとに分ける';
+});
+// キャリブレーション（架空の検証セット 1,000件）
+const BINS = [[10, 14], [14, 16], [20, 15], [30, 14], [42, 12], [60, 11], [85, 10], [130, 8], [190, 5], [255, 3]]; // [正, 誤]
+const total = BINS.reduce((s, [c, w]) => s + c + w, 0), mx = Math.max(...BINS.map(([c, w]) => c + w));
+document.getElementById('axis').innerHTML = BINS.map((_, i) => `<span>${(i / 10).toFixed(1)}</span>`).join('');
+function cal() {
+  const t = +document.getElementById('th').value;
+  document.getElementById('th-v').textContent = (t / 10).toFixed(1) + ' 以上';
+  document.getElementById('bins').innerHTML = BINS.map(([c, w], i) => `<div class="bin ${i < t ? 'rev' : ''}" title="${(i / 10).toFixed(1)}〜: 正 ${c} 誤 ${w}"><i class="c" style="height:${c / mx * 100}%"></i><i class="w" style="height:${w / mx * 100}%"></i></div>`).join('');
+  const auto = BINS.slice(t), ac = auto.reduce((s, [c, w]) => s + c + w, 0), aw = auto.reduce((s, [, w]) => s + w, 0);
+  document.getElementById('k-auto').textContent = Math.round(ac / total * 100) + '%';
+  document.getElementById('k-err').textContent = ac ? (aw / ac * 100).toFixed(1) + '%' : '—';
+  document.getElementById('k-rev').textContent = Math.round((total - ac) / total * 1000) + ' 件';
+}
+document.getElementById('th').addEventListener('input', cal);
+cal();
+</script>
+</body>
+</html>

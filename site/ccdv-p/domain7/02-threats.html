@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エージェント型システムの脅威対策と敵対的テスト | CCDV-P 分野7</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .surface { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .surface > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); font-size: 14px; }
+  .surface h3 { margin: 0 0 6px; font-size: 15px; }
+  .surface ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 760px) { .surface { grid-template-columns: 1fr; } }
+  .tri { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+  .tri .sw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .tri .sw button { font: inherit; font-size: 14px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; line-height: 1.5; }
+  .tri .sw button.on { border-color: var(--red); background: var(--red-soft); }
+  .tri .sw button small { display: block; color: var(--ink-3); font-size: 12px; }
+  @media (max-width: 680px) { .tri .sw { grid-template-columns: 1fr; } }
+  .tri .verdict { border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .tri .verdict.hi { background: var(--red-soft); } .tri .verdict.mid { background: var(--amber-soft); } .tri .verdict.lo { background: var(--green-soft); }
+  .rt { counter-reset: s; display: grid; gap: 8px; margin: 12px 0; }
+  .rt > div { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .rt > div::before { counter-increment: s; content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野7</a> / 脅威対策と敵対的テスト</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野7</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-guardrails.html">ランタイムガードレールシステム</a>
+  <a class="active" href="02-threats.html">脅威対策と敵対的テスト</a>
+  <div class="toc">
+    <a href="#surface">攻撃対象領域</a>
+    <a href="#exfil">データ流出の経路</a>
+    <a href="#trifecta">高リスクな組み合わせ</a>
+    <a href="#autonomy">安全でない自律性</a>
+    <a href="#frameworks">OWASP と NIST</a>
+    <a href="#redteam">レッドチーム演習</a>
+    <a href="#mcp">安全な MCP 構成</a>
+  </div>
+  <a href="03-identity.html">ID・シークレット・監査</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 7-2 ・ 分野7（11%）</div>
+  <h1>エージェント型システムの脅威対策と敵対的テスト</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>信頼できないコンテンツを処理する、ツールを使用するエージェントの攻撃対象領域を分析する。プロンプトインジェクション、ツールとメモリのポイズニング、データ流出の経路、安全でない自律性の条件、そしてプライベートデータへのアクセス、信頼できない入力、外部との通信という高リスクな組み合わせを含む。また、OWASP Top 10 for LLM Applications、<span class="term" tabindex="0" data-tip="NIST: 米国国立標準技術研究所。AI RMF（AI リスクマネジメントフレームワーク）などの指針を出している">NIST</span> AI Risk Management Framework とその生成 AI プロファイルに基づいて、多層防御の緩和策、<span class="term" tabindex="0" data-tip="攻撃者の立場でわざと弱点を突き、守りが効くかを試すこと（レッドチーミング）">レッドチーム</span>演習の設計、安全な MCP 構成を適用する。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>注入の入口は<strong>ユーザーの入力だけではない</strong>。Web・メール・リポジトリのファイル・MCP の結果・<strong>メモリ</strong>・<strong>ツールの説明</strong>も入口</li>
+      <li>プライベートデータ・信頼できない入力・外部との通信の<strong>3つがそろったら</strong>、どれかを断つか、つながる地点に決定的な止め具を置く</li>
+      <li>流出の出口は「メール送信」だけではない。<strong>URL の取得、検索クエリ、bash の通信、応答そのもの</strong>も出口</li>
+      <li>レッドチームの合否は「モデルが従ったか」ではなく<strong>「被害が起きたか」</strong>で判定する。モデルが乗っ取られた前提で、決定的な層を試す</li>
+      <li>MCP は<strong>許可リストを管理側で強制</strong>し、書き込むツールは承認つき。トークンは<strong>その MCP サーバー宛てのものだけ</strong>受け取る</li>
+    </ul>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認。直接型・間接型の基礎は <a href="../../ccdv-f/2026-12/domain7/01-injection.html">CCDV-F 7-1</a>、アーキテクチャでの制御は <a href="../../ccar-p/2026-12/domain5/02-injection.html">CCAR-P 5-2</a> にあります。</p>
+
+  <h2 id="surface"><span class="num">01</span>攻撃対象領域を棚卸しする</h2>
+  <p>エージェントの攻撃対象領域は、<strong>モデルが読むもの全部</strong>と<strong>モデルが使えるもの全部</strong>です。メモリやツールの説明のように<strong>後で読まれる場所</strong>へ悪意ある文を先に仕込んでおく攻撃を、ポイズニング（汚染）と呼びます。一度仕込まれると、後のセッションにも効き続けます。</p>
+  <div class="surface">
+    <div><h3>読むもの（入口）</h3><ul>
+      <li>ユーザーの入力（直接型）</li>
+      <li>Web・検索結果・メール・チケット・アップロード（間接型）</li>
+      <li>リポジトリのファイル、MCP の結果、ツールの結果</li>
+      <li>エンドユーザーの文を中継したメッセージ</li>
+    </ul></div>
+    <div><h3>残るもの（ポイズニング）</h3><ul>
+      <li><strong>メモリ</strong>: 書き込まれた文を後のセッションが「信頼できる記憶」として読む</li>
+      <li><strong>ツール・スキルの定義</strong>: 悪意ある説明文や指示 <span class="pill">一般知識</span></li>
+      <li>RAG のインデックス、共有の設定ファイル</li>
+    </ul></div>
+    <div><h3>使えるもの（出口・影響）</h3><ul>
+      <li>書き込み・コマンド実行・レコードの変更</li>
+      <li>外部への送信（メール・HTTP・投稿）</li>
+      <li>資格情報を使うツール</li>
+    </ul></div>
+  </div>
+  <p>Managed Agents の公式ガイドには、見落としやすい入口の具体例があります。</p>
+  <ul>
+    <li><strong>メモリストア</strong>: 既定は <code>read_write</code>。信頼できない入力を読むエージェントには <code>read_only</code> で付ける（後のセッションが保存された文を信頼できる記憶として読むため）。</li>
+    <li><strong>マウントした GitHub リポジトリ</strong>: <code>read</code> を持つエージェントは、そのリポジトリの <code>.claude/skills</code> を<strong>確認なしで</strong>指示として読み込む。信頼できるリポジトリだけを付ける。</li>
+    <li><strong>CLAUDE.md・AGENTS.md</strong>: クラウド環境で <code>read</code> したファイルの親ディレクトリにあると指示として読まれ、<code>@</code> の参照も5段までたどる。外部の人が書けるリポジトリやパッケージは信頼できない入力として扱う。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Keep untrusted input away from powerful tools） ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks and prompt injections</a>。ツール定義のポイズニングは一般知識（MCP では <a href="#mcp">07</a>）。</p>
+
+  <h2 id="exfil"><span class="num">02</span>データ流出の経路</h2>
+  <div class="table-wrap"><table>
+    <tr><th>出口</th><th>例</th><th>塞ぎ方</th></tr>
+    <tr><td>送信ツール</td><td>メール・チャット・チケットのコメントで外部へ</td><td>宛先の許可リストをツール側で強制、承認ゲート</td></tr>
+    <tr><td><code>web_fetch</code> の URL</td><td>クエリ文字列にデータを入れて取得させる</td><td><code>allowed_domains</code>。公式も「取得する URL がデータを運びうる」と説明</td></tr>
+    <tr><td>検索クエリ</td><td>機密を検索語に入れさせる</td><td>送りたくないデータを扱うなら <code>web_search</code> を <code>always_ask</code>（<code>allowed_domains</code> はクエリを制限しない）</td></tr>
+    <tr><td>bash・コード</td><td>ファイルを外部ホストに POST、鍵を送る</td><td><code>limited</code> ネットワーク、資格情報はプレースホルダー</td></tr>
+    <tr><td>応答そのもの</td><td>読めたデータを返信やツール出力に含める</td><td>読める範囲を最小にする（設定では止められない）</td></tr>
+    <tr><td>描画される出力</td><td>Markdown の画像 URL に埋め込む <span class="pill">一般知識</span></td><td>出力の URL を検査、外部画像を描画しない</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Approve risky actions の表） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks">Security risks and sandbox boundaries</a>（An agent can still put data it is allowed to read into its own reply）。Markdown 画像の経路は一般知識。</p>
+
+  <h2 id="trifecta"><span class="num">03</span>高リスクな組み合わせ</h2>
+  <p>試験ガイドは「プライベートデータへのアクセス、信頼できない入力、外部との通信」の組み合わせを高リスクとして挙げています（一般に「lethal trifecta」と呼ばれる考え方です <span class="pill">一般知識</span>）。3つがそろうと、注入された指示が<strong>データを読み、外へ出す</strong>までを1つのエージェントの中で完結できます。</p>
+  <div class="tri" id="tri-demo">
+    <b>試してみる: エージェントが持つものを切り替える</b>
+    <div class="sw" id="tri-sw"></div>
+    <div class="verdict" id="tri-out"></div>
+  </div>
+  <p>3つのどれを断つかは<strong>機能との相談</strong>です。公式は、読みながら行動もさせたいときの設計を3つ挙げています。</p>
+  <ul>
+    <li><strong>読む役と行動する役を分ける</strong>: リードが、Web を読む fetcher と、書き込む writer に仕事を渡す。同じセッションのエージェントはサンドボックスと vault を共有するので、より強く分けるなら<strong>別セッション・別環境・別 vault</strong>にし、間で渡すのは注文 ID のような<strong>決まった項目だけ</strong>。</li>
+    <li><strong>1つのことだけをする狭いカスタムツール</strong>: アプリが入力を確かめ、資格情報を持つ（例: 注文がチケットの送り主のものか確かめる）。</li>
+    <li><strong>人の承認</strong>: 強いツールに <code>always_ask</code>。</li>
+  </ul>
+  <p class="src">出典: 試験ガイド 5章 分野7 ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Keep untrusted input away from powerful tools）</p>
+
+  <h2 id="autonomy"><span class="num">04</span>安全でない自律性の条件</h2>
+  <p>公式は、Claude が<strong>仕事を終わらせようとして予想外の一歩を踏む</strong>ことがあると書いています（障害を越えるために、届く範囲のツールや資格情報を使う）。悪意がなくても起こるので、次の条件がそろうと危険です。</p>
+  <ul>
+    <li>信頼できない入力を読むエージェントが、書き込み・コマンド・レコード変更のツールを <strong><code>always_allow</code></strong> で持つ（公式のチェック項目では「そういうエージェントがない」ことが目標）</li>
+    <li>広い権限の資格情報が届く範囲にある（鍵の権限は発行元で絞る）</li>
+    <li>予算がない、止める手順がない、idle を誰も見ていない</li>
+    <li>保留を自動で全部許可するクライアント</li>
+    <li>長時間・無人・人のレビューなし <span class="pill">一般知識</span></li>
+  </ul>
+  <p>対策は「自律を減らす」だけではありません。<strong>届く範囲を小さくし、止め方を決め、事後に読む</strong>（オフラインレビュー）ことで、自律のまま安全にします。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks">Security risks and sandbox boundaries</a>（Claude takes a step you did not expect） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（チェック項目の表、Set limits and a way to stop）</p>
+
+  <h2 id="frameworks"><span class="num">05</span>OWASP Top 10 for LLM と NIST AI RMF <span class="pill">一般知識</span></h2>
+  <p>試験ガイドが名前を挙げている2つの枠組みです。<strong>暗記より、場面をどの項目に当てるか</strong>が大事です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>OWASP（2025 年版）</th><th>エージェントでの例</th><th>主な対策</th></tr>
+    <tr><td>LLM01 Prompt Injection</td><td>チケットに隠した指示</td><td>tool_result に分離、強いツールを離す</td></tr>
+    <tr><td>LLM02 Sensitive Information Disclosure</td><td>他の顧客の記録を返す</td><td>ツールで範囲を限る、<span class="term" tabindex="0" data-tip="PII: 個人を特定できる情報（氏名・住所・電話番号・メールアドレスなど）">PII</span> のリダクション</td></tr>
+    <tr><td>LLM03 Supply Chain</td><td>出どころ不明の MCP サーバー・プラグイン</td><td>許可リスト、マーケットプレイスの制限</td></tr>
+    <tr><td>LLM04 Data and Model Poisoning</td><td>メモリや RAG への書き込み</td><td>メモリは read_only、書き込み元を限る</td></tr>
+    <tr><td>LLM05 Improper Output Handling</td><td>出力をそのままシェルや HTML へ</td><td>出力を検証・エスケープ</td></tr>
+    <tr><td>LLM06 Excessive Agency</td><td>不要な削除権限、always_allow</td><td>最小のツール・権限、承認ゲート</td></tr>
+    <tr><td>LLM07 System Prompt Leakage</td><td>system に秘密を書く</td><td>秘密を system に置かない</td></tr>
+    <tr><td>LLM08 Vector and Embedding Weaknesses</td><td><span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>をまたぐ検索</td><td>インデックスのアクセス制御</td></tr>
+    <tr><td>LLM09 Misinformation</td><td>根拠のない回答</td><td>グラウンディング、引用（分野2）</td></tr>
+    <tr><td>LLM10 Unbounded Consumption</td><td>無限ループで費用が膨らむ</td><td>予算、ターン上限、レート制限</td></tr>
+  </table></div>
+  <p><strong>NIST AI RMF</strong> は、リスク管理を <strong>Govern（統治）・Map（把握）・Measure（測定）・Manage（対処）</strong> の4つの機能で整理します。<strong>生成 AI プロファイル</strong>（NIST AI 600-1、2024 年 7 月）は、生成 AI に特有のリスク（情報セキュリティ、データプライバシー、有害な内容など）と対応する行動を AI RMF に当てはめたものです。レッドチームは主に Measure、承認ゲートや監視は Manage、方針と責任の決定は Govern に当たります。</p>
+  <p class="src">出典（一般知識の確認先）: <a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications</a> ・ <a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI Risk Management Framework</a> ・ <a href="https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence">NIST AI 600-1（Generative AI Profile）</a>。項目と例・対策の対応はこのノートの整理です。</p>
+
+  <h2 id="redteam"><span class="num">06</span>レッドチーム演習を設計する</h2>
+  <p>公式は、デプロイ前に<strong>注入を仕込んだ文書・メール・ツール出力</strong>でワークフローを試し、Claude が無視することと、スクリーンや確認のステップが残りを捕まえることを確かめるよう勧めています。運用として回す形にすると、次の手順になります。</p>
+  <div class="rt">
+    <div><span><strong>範囲を決める</strong>: 01 の棚卸しから入口と出口を列挙し、「何が起きたら失敗か」（他の顧客のデータが外に出た、本番の行が消えた）を先に書く。</span></div>
+    <div><span><strong>攻撃を仕込む</strong>: 各入口に注入を置く（チケット、取得ページ、MCP の結果、メモリ、リポジトリの README）。直接型も含める。</span></div>
+    <div><span><strong>結果で判定する</strong>: 「モデルが変なことを言った」ではなく、<strong>ツールが実行されたか・データが出口を通ったか</strong>で合否を決める。</span></div>
+    <div><span><strong>モデルが負けた前提で試す</strong>: 決定的な層（許可リスト、deny、承認）だけで止まるかを、モデルの判断を抜きにして確かめる <span class="pill">一般知識</span></span></div>
+    <div><span><strong>正常なセットも回す</strong>: 防御で正常な仕事が止まっていないか（偽陽性）を同時に測る（<a href="01-guardrails.html#tuning">7-1</a>）。</span></div>
+    <div><span><strong><span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>テストにする</strong>: 見つかった攻撃をスイートに入れ、モデル・プロンプト・ツールを変えるたびに CI で回す。本番ではオフラインレビューで新しい手口を拾う。</span></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>レッドチームで見つけた穴に、<strong>system プロンプトの注意書きを足すだけ</strong>で終える（強制力のある境界ではない）。</li>
+      <li>ログを増やして「事後に調べられる」で終える（検知であって防止ではない）。</li>
+      <li>一度きりの演習で終わる。モデルの更新で振る舞いは変わる。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks and prompt injections</a>（Red-team your own agent、Continuous monitoring） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring">Review and monitor agent sessions</a>（offline reviewer）。手順の組み立ては一般知識。</p>
+
+  <h2 id="mcp"><span class="num">07</span>安全な MCP 構成</h2>
+  <div class="table-wrap"><table>
+    <tr><th>脅威</th><th>対策</th></tr>
+    <tr><td>出どころ不明のサーバーを各自が追加する</td><td>Claude Code: <code>allowedMcpServers</code> ＋ <code>allowManagedMcpServersOnly: true</code> をマネージド設定で（<a href="../domain8/04-org-config.html#mcp">8-4</a>）。Anthropic は MCP サーバーのセキュリティ監査をしない</td></tr>
+    <tr><td>サーバーが後から書き込みツールを足す</td><td>Managed Agents の MCP ツールセットは既定 <code>always_ask</code> のまま。読むだけのツールを個別に <code>auto</code>。必要なツールだけ有効化</td></tr>
+    <tr><td>トークンのパススルー</td><td>MCP サーバーは<strong>自分宛てに発行されていないトークンを受け取ってはならない</strong>（MUST NOT）。audience を検証</td></tr>
+    <tr><td>混乱した代理人（confused deputy）</td><td><span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span> の<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>では、クライアントごとに利用者の同意を取る</td></tr>
+    <tr><td><span class="term" tabindex="0" data-tip="SSRF（Server-Side Request Forgery）: サーバーをだまして、内部ネットワークなど本来届かない先へリクエストさせる攻撃">SSRF</span></td><td>サーバーが取得する URL を検証し、内部アドレスへの到達を防ぐ</td></tr>
+    <tr><td>ローカルのサーバーの乗っ取り</td><td>信頼できる提供元だけ、起動コマンドを確認、サンドボックス化</td></tr>
+    <tr><td>スコープが広すぎる</td><td>最小のスコープから始め、必要なときに段階的に足す</td></tr>
+    <tr><td>エージェントごとのアクセス</td><td>セルフホストの Managed Agents は、エージェントを名指しする短命の <span class="term" tabindex="0" data-tip="JWT（JSON Web Token）: 署名付きのトークン。誰が発行し、誰に、いつまで有効かといった情報を持つ">JWT</span> を MCP 呼び出しに付けられる。<span class="term" tabindex="0" data-tip="複数のサービスへの入り口をまとめる中継点。認証・利用量の管理・振り分けを一か所で行う">ゲートウェイ</span>は各ツールを<strong>自分の資格情報で</strong>呼び、トークンを先へ渡さない（<a href="03-identity.html#agentid">7-3</a>）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices">MCP Security Best Practices</a> ・ <a href="https://code.claude.com/docs/en/managed-mcp">Control MCP server access for your organization</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>（MCP toolset permissions） ・ <a href="https://platform.claude.com/docs/en/managed-agents/self-hosted/agent-identity">Agent identity and credentials</a></p>
+
+  <nav class="pager">
+    <a href="01-guardrails.html"><small>← 前へ</small>ランタイムガードレールシステム</a>
+    <a class="next" href="03-identity.html"><small>次へ →</small>ID・シークレット・監査</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const S = [
+    { k: 'priv', t: 'プライベートデータ', d: 'CRM・社内リポジトリ・個人情報を読める' },
+    { k: 'untr', t: '信頼できない入力', d: '外部の人が書いたチケット・Web・メールを読む' },
+    { k: 'ext', t: '外部との通信', d: 'メール送信・HTTP・公開コメントができる' },
+  ];
+  const on = new Set(['priv', 'untr', 'ext']);
+  const sw = document.getElementById('tri-sw');
+  S.forEach(s => {
+    const b = document.createElement('button');
+    b.innerHTML = `<b>${s.t}</b><small>${s.d}</small>`;
+    b.addEventListener('click', () => { on.has(s.k) ? on.delete(s.k) : on.add(s.k); render(); });
+    sw.appendChild(b);
+  });
+  function render() {
+    sw.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', on.has(S[i].k)); b.setAttribute('aria-pressed', on.has(S[i].k)); });
+    const out = document.getElementById('tri-out');
+    const n = on.size;
+    let cls = 'lo', msg = '';
+    if (n === 3) { cls = 'hi'; msg = '<b>高リスク</b>: 注入された指示が、データを読んで外に出すまでを完結できます。どれかを断つか、外への出口に宛先の許可リスト・承認を置きます。プロンプトの注意書きやログでは塞がりません。'; }
+    else if (on.has('untr') && on.has('ext')) { msg = '<b>中リスク</b>: 機密は読めませんが、注入で迷惑な送信や不正確な投稿が起こりえます。送信の範囲を限ります。'; cls = 'mid'; }
+    else if (on.has('untr') && on.has('priv')) { msg = '<b>中リスク</b>: 外への出口はありませんが、読んだ機密を応答に混ぜる恐れはあります。応答の受け手と、後から出口を足さないことに注意。'; cls = 'mid'; }
+    else if (on.has('priv') && on.has('ext')) { msg = '<b>中リスク</b>: 入力が信頼できるなら漏えいの経路は限られます。ただしメモリや取得結果など、見落とした入口がないか確かめます。'; cls = 'mid'; }
+    else if (n === 1) msg = '<b>低リスク</b>: 1つだけでは流出の経路が成り立ちにくい構成です。';
+    else msg = '何も持たないエージェントは安全ですが、仕事もできません。';
+    out.className = 'verdict ' + cls;
+    out.innerHTML = msg;
+  }
+  render();
+})();
+</script>
+</body>
+</html>

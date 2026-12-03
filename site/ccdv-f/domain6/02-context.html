@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンテキストエンジニアリング | CCDV-F 分野6</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  /* コンテキストウィンドウのシミュレーター */
+  .sim { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .sim .bar { display: flex; height: 34px; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); margin: 10px 0 6px; }
+  .sim .bar span { display: block; height: 100%; transition: width .35s; min-width: 0; }
+  .seg-sys { background: var(--blue); } .seg-msg { background: var(--green); } .seg-tool { background: var(--amber); } .seg-sum { background: var(--violet); }
+  .sim .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-2); }
+  .sim .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .sim .meter { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .sim .meter b { color: var(--ink); }
+  .sim .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .sim .btns button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .sim .btns button:hover { border-color: var(--violet); color: var(--violet); }
+  .sim .btns button.primary { background: var(--violet); color: #fff; border-color: transparent; }
+  .sim .log { margin-top: 12px; font-size: 13.5px; min-height: 3.2em; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .sim .rot { font-size: 12.5px; margin-top: 4px; }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14.5px; }
+  .vs .a { background: var(--amber-soft); } .vs .b { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+
+  /* サブエージェントの図 */
+  .iso { display: grid; grid-template-columns: 1fr 60px 1fr; align-items: center; gap: 0; margin: 16px 0; }
+  .iso .box { border-radius: 14px; padding: 14px 16px; font-size: 14px; }
+  .iso .main { background: var(--violet-soft); }
+  .iso .sub { background: var(--surface); border: 2px dashed var(--line); }
+  .iso .box h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .iso .mid { text-align: center; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  .iso .mid b { display: block; font-size: 18px; color: var(--violet); }
+  @media (max-width: 640px) { .iso { grid-template-columns: 1fr; } .iso .mid { padding: 6px 0; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野6</a> / コンテキストエンジニアリング</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-prompt.html">プロンプトエンジニアリング <small>4.6%</small></a>
+  <a class="active" href="02-context.html">コンテキストエンジニアリング <small>3.8%</small></a>
+  <div class="toc">
+    <a href="#rot">文脈は有限の資源</a>
+    <a href="#jit">必要なときに取りに行く</a>
+    <a href="#bloat">肥大化を防ぐ</a>
+    <a href="#drift">ドリフトを防ぐ</a>
+    <a href="#memory">メモリ（メモを外に残す）</a>
+    <a href="#isolate">サブエージェントで分ける</a>
+  </div>
+  <a href="03-output.html">出力の処理 <small>2.6%</small></a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+  <a href="../domain8/index.html">分野8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--violet)">SKILL 6-1 ・ 配点 3.8%</div>
+  <h1>コンテキストエンジニアリング</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude アプリケーションのコンテキストとメモリの管理手法。コンテキストウィンドウの管理、コンテキストの<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>と肥大化の防止（ツール出力の刈り込み、コンパクション）、サブエージェントまたは複数ステップのエージェントワークフローによるコンテキストの分離。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16。コンテキストウィンドウに何が数えられるか・サイズ（多くの現行モデルで 1M）は<a href="../domain5/01-llm-basics.html#context">分野5</a>、API 側と Claude Code 側のセッション管理の操作は<a href="../domain2/04-design.html#session">分野2 セッションハイジーン</a>で扱いました。</p>
+
+  <h2 id="rot"><span class="num">01</span>文脈は「有限の資源」</h2>
+  <p>Anthropic は、プロンプトエンジニアリングの次の段階を<strong>コンテキストエンジニアリング</strong>と呼んでいます。プロンプトの書き方だけでなく、system・ツール・MCP・外部データ・会話履歴を含めて、<strong>推論のたびに「どのトークンを入れるか」を選び続ける</strong>作業です。</p>
+  <ul>
+    <li><strong>context rot</strong>: トークンが増えるほど、文脈の中の情報を正確に思い出す力が下がる。どのモデルでも起きる。</li>
+    <li>理由の一つは仕組みにある。Transformer では各トークンが他の全トークンに注意を向けるので、n トークンなら n² の関係があり、長くなるほど注意が薄まる（<strong>注意の予算</strong>）。</li>
+    <li>崖のように突然落ちるのではなく、<strong>なだらかに</strong>精度が下がる。</li>
+    <li>指針は「<strong>望む結果の可能性を最大にする、最小で信号の強いトークンの集合</strong>」を見つけること。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 「1M 入るから全部入れる」は誤り</span>
+    <p>公式の Context windows のページも「文脈は多ければよいわけではない」とし、<strong>何を入れるかの選別</strong>が空き容量と同じくらい大事だとしています。キャッシュした部分もウィンドウを占めます（料金が下がるだけ）。</p>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a></p>
+
+  <h2 id="jit"><span class="num">02</span>必要なときに取りに行く（just in time）</h2>
+  <div class="vs">
+    <div class="a"><b>事前に全部読み込む</b>埋め込み検索などで、推論の前に関連しそうな情報を集めて入れる。<strong>速い</strong>が、古くなったり、関係ない情報で埋まったりする。</div>
+    <div class="b"><b>必要なときに取りに行く</b>ファイルパス・保存したクエリ・URL などの<strong>軽い参照だけ</strong>を持ち、ツールで必要な分だけ読む。<strong>遅い</strong>が、文脈が絞れる。</div>
+  </div>
+  <ul>
+    <li>Claude Code は<strong>混合型</strong>: <code>CLAUDE.md</code> は最初から入れ、ファイルは glob や grep で必要なときに探して読む。大きなデータも <code>head</code>・<code>tail</code> で一部だけ見る。</li>
+    <li>フォルダの階層・ファイル名・タイムスタンプ自体が「どう使うか」の手がかりになる（<strong>段階的な開示</strong>）。</li>
+    <li>ツールは<strong>トークン効率のよい結果</strong>を返すように作る（ページ送り・絞り込み・要約。詳しくは<a href="../domain8/01-tools.html#results">分野8</a>）。</li>
+    <li>迷ったら「<strong>うまくいく一番簡単なこと</strong>をする」が公式の助言。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Context retrieval and agentic search）</p>
+
+  <h2 id="bloat"><span class="num">03</span>肥大化を防ぐ（ツール出力の刈り込み・コンパクション）</h2>
+  <h3>試してみる: エージェントの文脈が埋まっていく</h3>
+  <div class="sim" id="sim">
+    <div class="meter"><span>コンテキストウィンドウ（説明用に 200k とした模型）</span><span><b id="m-used">0</b> / 200,000 トークン</span></div>
+    <div class="bar" id="bar"><span class="seg-sys" id="b-sys"></span><span class="seg-sum" id="b-sum"></span><span class="seg-msg" id="b-msg"></span><span class="seg-tool" id="b-tool"></span></div>
+    <div class="legend"><span><i class="seg-sys"></i>system・ツール定義</span><span><i class="seg-sum"></i>要約</span><span><i class="seg-msg"></i>会話</span><span><i class="seg-tool"></i>ツール結果</span></div>
+    <div class="rot" id="rot-demo"></div>
+    <div class="btns">
+      <button class="primary" id="a-step">ツールを3回使う</button>
+      <button id="a-sub">調べ物をサブエージェントに任せる</button>
+      <button id="a-clear">ツール結果を消す（context editing）</button>
+      <button id="a-compact">コンパクションする</button>
+      <button id="a-reset">リセット</button>
+    </div>
+    <div class="log" id="log">「ツールを3回使う」を押して、エージェントを動かしてみましょう。</div>
+  </div>
+  <p class="muted">数値は仕組みを見せるための模型です（実際の削減量はタスクによります）。</p>
+
+  <h3>ツール結果の刈り込み（context editing）</h3>
+  <p>読み終わった古いツール結果（ファイルの中身、検索結果）は、もう要らないことが多い。公式は「最も安全で軽いコンパクション」と呼んでいます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設定（<code>clear_tool_uses_20250919</code>）</th><th>既定</th><th>意味</th></tr>
+    <tr><td><code>trigger</code></td><td>入力 100,000 トークン</td><td>これを超えたら消し始める（<code>tool_uses</code> の回数でも指定可）</td></tr>
+    <tr><td><code>keep</code></td><td>3回分</td><td>最近のツール呼び出しと結果を何組残すか。古いものから消える</td></tr>
+    <tr><td><code>clear_at_least</code></td><td>なし</td><td>1回に最低これだけ消す。消せないなら適用しない（キャッシュを壊す価値があるかの判断）</td></tr>
+    <tr><td><code>exclude_tools</code></td><td>なし</td><td>決して消さないツール</td></tr>
+    <tr><td><code>clear_tool_inputs</code></td><td><code>false</code></td><td>ツールの呼び出しパラメータも消すか</td></tr>
+  </table></div>
+  <ul>
+    <li>ベータ（ヘッダー <code>context-management-2025-06-27</code>）。<strong>サーバー側</strong>でプロンプトが Claude に届く前に適用され、アプリ側の履歴はそのまま。消した結果は「削除された」という置き換えの文になる。</li>
+    <li>thinking ブロックを消す <code>clear_thinking_20251015</code> もある（併用するときはこちらを先に書く）。</li>
+    <li><strong>キャッシュとの関係</strong>: ツール結果を消すと、その位置からキャッシュが無効になる。だから <code>clear_at_least</code> で「まとめて消す」。</li>
+  </ul>
+
+  <h3>コンパクション（要約して置き換える）</h3>
+  <ul>
+    <li>上限に近づいた会話の<strong>古いターンを要約に置き換え</strong>、要約から続ける。公式は長い会話・エージェントの<strong>主な戦略</strong>と位置づけている（context editing は細かく制御したいとき用）。</li>
+    <li><strong>サーバー側コンパクション</strong>は Claude が要約を書くので、自分で要約のコードを書かなくてよい。2種類（どちらもベータ）:
+      <ul>
+        <li><strong>オンデマンド</strong>（公式のおすすめ）: アプリが要約を頼むタイミングを決め、返ってきたブロックを履歴の先頭に置き換える。直近のターンをそのまま残す・バックグラウンドで作るも可。</li>
+        <li><strong>しきい値</strong>: 入力トークンが設定値に達したら API が自動で要約する。普通のリクエストに1つパラメータを足すだけ。</li>
+      </ul>
+    </li>
+    <li><strong>要約しすぎに注意</strong>: 後で大事だと分かる細かな情報が消えることがある。自前で要約するなら、まず<strong>再現率</strong>（取りこぼさない）を最大にし、次に<strong>適合率</strong>（余計なものを削る）を上げる。</li>
+  </ul>
+
+  <h3>ツールが多すぎるときの4つの手</h3>
+  <div class="table-wrap"><table>
+    <tr><th>手段</th><th>減らすもの</th><th>向いている場面</th></tr>
+    <tr><td>Tool search</td><td>最初に読み込むツール定義</td><td>ツールが10個以上あり、毎回は使わない（<code>defer_loading: true</code>）</td></tr>
+    <tr><td>Programmatic tool calling</td><td><code>tool_result</code> の往復</td><td>一連の呼び出しを1つのスクリプトにまとめられる。途中結果が履歴に入らない</td></tr>
+    <tr><td>Prompt caching</td><td>ツール定義の<strong>料金</strong>（トークン数は減らない）</td><td>ツール定義が固定</td></tr>
+    <tr><td>Context editing</td><td>履歴の古い <code>tool_result</code></td><td>長い会話で、序盤の結果がもう不要</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Context editing</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/compaction">Compaction overview</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">Manage tool context</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Compaction）</p>
+
+  <h2 id="drift"><span class="num">04</span>ドリフトを防ぐ</h2>
+  <p>ここでいう<strong>ドリフト</strong>は、長い会話やエージェントの作業の途中で、序盤の指示や目的から振る舞いがずれていくことです。<span class="muted">（この用語の定義は公式ドキュメントでは確認できませんでした。一般的な意味で説明しています）</span></p>
+  <ul>
+    <li><strong>原因になりやすいこと</strong>: 古いツール結果で文脈が埋まる（context rot）／コンパクションで序盤の細かな指示が要約から落ちる／途中で矛盾する指示が入る。</li>
+    <li><strong>ずっと守らせたいルールは、要約されない場所に置く</strong>: API なら system プロンプト。Claude Code ならプロジェクトの <code>CLAUDE.md</code>（コンパクションの後にディスクから読み直される）。会話の途中で伝えただけの指示や、<code>paths:</code> 付きのルールは要約に含まれて消えることがある。</li>
+    <li><strong>途中で思い出させる</strong>: 長い会話では、以前 prefill で入れていたような「念押し」を user ターンに入れる。ツール経由や、コンパクション時に入れる方法もある（公式の prefill からの移行の案内）。</li>
+    <li><strong>状態は外に書き出す</strong>: 進捗は自由形式のメモ（<code>progress.txt</code>）、テストの状態などは構造化した形式（<code>tests.json</code>）、履歴は git。新しいウィンドウでは、それを読んでから再開させる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/context-window">Explore the context window（What survives compaction）</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Context hydration / Workflows across multiple context windows / State management）</p>
+
+  <h2 id="memory"><span class="num">05</span>メモリ（メモを文脈の外に残す）</h2>
+  <p><strong>構造化されたメモ取り</strong>（エージェント的メモリ）: エージェントが定期的にメモを文脈の外に書き、後で読み戻す方法。To-Do リストや <code>NOTES.md</code> のような単純な形で、何十回ものツール呼び出しをまたいで進捗を保てます。</p>
+  <ul>
+    <li>API の<strong>メモリツール</strong>（<code>{"type": "memory_20250818", "name": "memory"}</code>）: Claude が <code>/memories</code> ディレクトリのファイルの作成・読み書き・削除を<strong>依頼</strong>し、<strong>アプリが実行する</strong>（クライアント側）。保存先とデータの保持はアプリが決める。</li>
+    <li>Claude はタスクの前に自動でメモリを確認する。別の会話でも、同じツール定義と同じ保存先なら続きから再開できる。</li>
+    <li>セキュリティ: ハンドラーは <code>/memories</code> の外のパスを<strong>必ず拒否</strong>する（パストラバーサル対策）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Structured note-taking）</p>
+
+  <h2 id="isolate"><span class="num">06</span>サブエージェントで文脈を分ける</h2>
+  <div class="iso">
+    <div class="box main"><h4>メインのエージェント</h4>全体の計画を持ち、結果をまとめて判断する。<strong>文脈には要約だけ</strong>が入る。</div>
+    <div class="mid"><b>⇄</b>依頼／<br>要約だけ返す</div>
+    <div class="box sub"><h4>サブエージェント（自分の文脈）</h4>何万トークンも使って深く調べてよい。返すのは<strong>1,000〜2,000トークン程度の要約</strong>。</div>
+  </div>
+  <ul>
+    <li>Claude Code のサブエージェントは、<strong>自分のコンテキストウィンドウ</strong>・専用のシステムプロンプト・使えるツール・権限を持つ。検索結果やログでメインの会話があふれるときに使う。</li>
+    <li>ツールを絞って制約を強制したり、安いモデル（Haiku）に回してコストを下げたりもできる。</li>
+    <li>サブエージェントの <code>description</code> も文脈を使うので短く。詳しい指示はサブエージェント側のシステムプロンプトへ。</li>
+    <li><strong>使いすぎに注意</strong>: Opus 4.6 や Opus 5 は、grep 1回で済むことにもサブエージェントを使いがち。必要なときだけ使うよう指示する。</li>
+    <li>サブエージェントやエージェントの設計そのものは<a href="../domain1/index.html">分野1</a>の範囲。</li>
+  </ul>
+  <h3>3つの手法の選び方</h3>
+  <div class="table-wrap"><table>
+    <tr><th>手法</th><th>向いているタスク</th></tr>
+    <tr><td>コンパクション</td><td>やり取りが多く、<strong>会話の流れ</strong>を保ちたい</td></tr>
+    <tr><td>構造化されたメモ</td><td>はっきりした区切り（マイルストーン）がある<strong>反復的な開発</strong></td></tr>
+    <tr><td>マルチエージェント</td><td><strong>並行して調べる</strong>価値がある複雑な調査・分析</td></tr>
+  </table></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>長く動くエージェントの後半で精度が落ちる。古いツール結果が大量に残っている → <strong>古いツール結果を消す／コンパクション</strong>（より大きなウィンドウのモデルに替える、ではない）</li>
+      <li>広いコードベースの調査でメインの文脈があふれる → <strong>サブエージェントに調べさせ、要約だけ受け取る</strong></li>
+      <li>何時間もかかる作業を、ウィンドウをまたいで続けたい → <strong>進捗のメモ・テストの状態・git を外に残し</strong>、新しいウィンドウで読ませる</li>
+      <li>コンパクションの後にプロジェクトの決まりを守らなくなった → 決まりを<strong>要約されない場所</strong>（system、プロジェクトの CLAUDE.md）に置く</li>
+      <li>ツールが50個あって定義だけで文脈を圧迫 → <strong>Tool search</strong>（キャッシュは料金が下がるだけで、文脈は減らない）</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Sub-agent architectures） ・ <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Subagent orchestration）</p>
+
+  <nav class="pager">
+    <a href="01-prompt.html"><small>← 前へ</small>プロンプトエンジニアリング</a>
+    <a class="next" href="03-output.html"><small>次へ →</small>出力の処理</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// コンテキストウィンドウの模型（単位: トークン）
+const MAX = 200000;
+const s = { sys: 12000, sum: 0, msg: 4000, tool: 0, calls: 0 };
+const $ = id => document.getElementById(id);
+function log(t) { $('log').innerHTML = t; }
+function draw() {
+  const used = s.sys + s.sum + s.msg + s.tool;
+  ['sys', 'sum', 'msg', 'tool'].forEach(k => $('b-' + k).style.width = (s[k] / MAX * 100) + '%');
+  $('m-used').textContent = used.toLocaleString();
+  const r = used / MAX;
+  $('rot-demo').innerHTML = r > 0.75 ? '<span style="color:var(--red)">● 文脈の大半が古いツール結果。重要な指示を思い出しにくくなっている（context rot）</span>'
+    : r > 0.45 ? '<span style="color:var(--amber)">● 文脈が大きくなってきた。精度がなだらかに下がり始める</span>'
+    : '<span style="color:var(--green)">● 余裕あり</span>';
+  return used;
+}
+$('a-step').onclick = () => {
+  const add = 3 * 14000 + 1500;
+  if (draw() + add > MAX) { log('<b style="color:var(--red)">これ以上入りません。</b>入力だけで上限を超えると API は 400（prompt is too long）を返します。ツール結果を消すか、コンパクションしましょう。'); return; }
+  s.tool += 3 * 14000; s.msg += 1500; s.calls += 3; draw();
+  log(`ツールを3回使い、ファイルの中身や検索結果が約 42,000 トークン入りました（累計 ${s.calls} 回）。`);
+};
+$('a-sub').onclick = () => {
+  s.msg += 1800; draw();
+  log('サブエージェントは<b>自分の文脈で</b>何万トークンも読み、返してきたのは約 1,800 トークンの要約だけ。メインの文脈はほとんど増えません。');
+};
+$('a-clear').onclick = () => {
+  if (s.tool === 0) { log('消せるツール結果がありません。'); return; }
+  const keep = Math.min(s.tool, 3 * 14000), cleared = s.tool - keep;
+  if (cleared === 0) { log('直近3回分（keep: 3）しかないので、何も消しません。'); return; }
+  s.tool = keep; s.msg += 300; draw();
+  log(`古いツール結果を約 ${cleared.toLocaleString()} トークン消し、「削除された」という短い置き換えの文にしました。直近3回分は残っています。<br><span class="muted">この位置からプロンプトキャッシュは無効になります。</span>`);
+};
+$('a-compact').onclick = () => {
+  if (s.tool + s.msg < 10000) { log('まだ要約するほどの履歴がありません。'); return; }
+  s.sum = 6000; s.tool = 0; s.msg = 1000; draw();
+  log('古いターンを Claude が要約し、約 6,000 トークンの要約に置き換えました。system とツール定義はそのまま。<br><span class="muted">要約に入らなかった細かな指示は失われることがあります。</span>');
+};
+$('a-reset').onclick = () => { Object.assign(s, { sys: 12000, sum: 0, msg: 4000, tool: 0, calls: 0 }); draw(); log('リセットしました。'); };
+draw();
+</script>
+</body>
+</html>

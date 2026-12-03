@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>テレメトリと計装 | CCDV-P 分野3</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .src3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .src3 .card { padding: 14px 16px; font-size: 13.5px; }
+  .src3 .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .src3 .card ul { margin: 6px 0 0; padding-left: 18px; }
+  @media (max-width: 860px) { .src3 { grid-template-columns: 1fr; } }
+
+  /* スパンの木 */
+  .spantree { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .spantree .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .spantree .tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .spantree .tabs button.on { border-color: var(--teal); background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .srow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+  .srow:hover { background: var(--surface-2); } .srow.sel { background: var(--teal-soft); }
+  .srow .nm { font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow .nm small { font-family: var(--font); color: var(--ink-3); margin-left: 6px; }
+  .srow .bar { position: relative; height: 12px; }
+  .srow .bar i { position: absolute; top: 0; height: 12px; border-radius: 4px; }
+  .sdet { margin-top: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); padding: 10px 14px; font-size: 13.5px; min-height: 3em; }
+  .sdet code { font-size: 12px; }
+  @media (max-width: 640px) { .srow { grid-template-columns: 1fr; } }
+
+  /* キャッシュ診断の練習 */
+  .cachelab { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .cachelab .pair2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cachelab pre { margin: 0; font-size: 12px; line-height: 1.6; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cachelab .hd { font-size: 12.5px; color: var(--ink-3); font-weight: 700; margin-bottom: 4px; }
+  .cachelab .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cachelab .opts button { font: inherit; font-size: 13px; font-family: var(--mono); padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .cachelab .opts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .cachelab .opts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .cachelab .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .cachelab .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+  .cachelab .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  @media (max-width: 700px) { .cachelab .pair2 { grid-template-columns: 1fr; } }
+
+  /* コンテンツキャプチャの設計 */
+  .planner { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .planner label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0; cursor: pointer; }
+  .planner label input { margin-top: 5px; }
+  .planner .out { margin-top: 12px; border-radius: 12px; background: var(--teal-soft); padding: 12px 16px; font-size: 14px; }
+  .planner .out b.k { color: var(--teal); display: block; margin-bottom: 4px; }
+  .planner .out ul { margin: 4px 0 0; padding-left: 20px; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+  /* 長いコード名で横にはみ出さないように */
+  .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+  .grid > *, .card { min-width: 0; }
+
+  /* ---- コラム: スパンとは ---- */
+  .column { background: var(--surface); border: 1.5px solid var(--teal); border-radius: 18px; padding: 6px 22px 18px; margin: 24px 0 8px; }
+  .column > h2 { margin-top: 16px; }
+  .column > h2 .num { background: var(--teal); color: #fff; }
+  .column h3 { font-size: 16px; margin: 22px 0 8px; }
+  .analogy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  @media (max-width: 760px) { .analogy { grid-template-columns: 1fr; } }
+  .analogy > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .analogy b { display: block; color: var(--teal); }
+  .analogy small { display: block; color: var(--ink-3); margin-top: 4px; }
+  .wf { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 8px; background: var(--bg); margin: 12px 0; overflow-x: auto; }
+  .wf .axis { display: grid; grid-template-columns: 230px 1fr; font: 11px/1.4 var(--mono); color: var(--ink-3); margin-bottom: 4px; min-width: 520px; }
+  .wf .axis div:last-child { display: flex; justify-content: space-between; }
+  .wf .row { display: grid; grid-template-columns: 230px 1fr; align-items: center; min-width: 520px; padding: 3px 0; border-top: 1px dashed var(--line); }
+  .wf .nm { font: 12px/1.35 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf .nm small { display: block; font: 10.5px/1.2 var(--mono); color: var(--ink-3); }
+  .wf .lane { position: relative; height: 18px; }
+  .wf .lane i { position: absolute; top: 3px; height: 12px; border-radius: 4px; background: var(--c); }
+  .wf-note { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 13.5px; }
+  @media (max-width: 760px) { .wf-note { grid-template-columns: 1fr; } }
+  .wf-note > div { border-left: 3px solid var(--teal); padding: 2px 10px; color: var(--ink-2); }
+  .bg-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; font-size: 13.5px; }
+  .bg-flow .hop { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 150px; }
+  .bg-flow .hop b { display: block; font-size: 13.5px; }
+  .bg-flow .hop code { font-size: 11.5px; }
+  .bg-flow .ar { color: var(--teal); font-weight: 800; }
+  .tp { font: 13px/1.6 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; overflow-x: auto; white-space: nowrap; }
+  .tp span { padding: 1px 3px; border-radius: 4px; }
+  .tp .v { background: var(--surface-2); } .tp .t { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  .tp .p { background: color-mix(in srgb, var(--teal) 22%, transparent); } .tp .f { background: color-mix(in srgb, var(--amber) 22%, transparent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野3</a> / テレメトリと計装</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-telemetry.html">テレメトリと計装</a>
+  <div class="toc">
+    <a href="#what-span">コラム: スパンとは</a>
+    <a href="#baggage" style="padding-left:22px">baggage</a>
+    <a href="#sources">計装の3つの入口</a>
+    <a href="#tree">スパンの木</a>
+    <a href="#tokens">トークンとコストの数え方</a>
+    <a href="#cache">キャッシュの診断</a>
+    <a href="#cachelab">キャッシュ診断の練習</a>
+    <a href="#grounding">根拠と推論をたどる</a>
+    <a href="#privacy">コンテンツキャプチャとプライバシー</a>
+    <a href="#events">構造化ログイベントと相関</a>
+  </div>
+  <a href="02-monitoring.html">モニタリングとアラート</a>
+  <a href="03-trace-analysis.html">大規模なトレース分析</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 3-1 ・ 分野3（12%）</div>
+  <h1>テレメトリと計装</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>デバッグ可能性とプライバシーの要件のもとで、本番環境の Claude システムに計装の手法を適用する。エージェントループとツール呼び出しの分散トレース、トークンとコストの<span class="term" tabindex="0" data-tip="時系列で集める数値の指標（リクエスト数、エラー率、レイテンシなど）">メトリクス</span>、キャッシュパフォーマンスの診断、グラウンディングと推論のトレーサビリティ、構造化ログイベント、ゼロデータ保持（<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>）などのプライバシー制約のもとでのコンテンツキャプチャの構成を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Telemetry and Instrumentation ／ 基礎（OTel の有効化、スパンの親子、<code>stop_reason</code>）は <a href="../../ccdv-f/2026-12/domain4/02-diagnosis.html#trace">CCDV-F 4-2 トレース分析</a>で確認してください。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>使っている面（自前のアプリ・Managed Agents・Claude Code / Agent SDK）に合った<strong>計装の入口</strong>を選び、1つの依頼を<strong>1本のトレース</strong>につなぐ。</li>
+      <li>トークンとコストを<strong>二重に数えない</strong>。<code>input_tokens</code> にキャッシュが入るかは出どころで違う。請求の照合はスパンではなく使用量の API で。</li>
+      <li>キャッシュが効かない原因を、推測ではなく <strong><code>cache_miss_reason</code></strong> で特定する。</li>
+      <li>ZDR・<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span>・社内規程のもとで、<strong>どこまで中身を記録するか</strong>（content mode、<code>OTEL_LOG_*</code>、ID の付け方）を決める。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ OpenTelemetry のエクスポートは API・SDK・Claude Code のいずれもベータです。</p>
+
+
+  <section class="column" aria-labelledby="what-span">
+  <h2 id="what-span"><span class="num">コラム</span>スパンとは</h2>
+  <p>このページでは「スパン」という言葉が何度も出てきます。先に、スパンが何で、どう読むのかを押さえておきます。<span class="pill">一般知識</span> の部分は OpenTelemetry（OTel）と W3C の一般的な仕様で、Claude 固有の話ではありません。</p>
+
+  <h3>一言で: 処理1つぶんの記録</h3>
+  <p><strong>スパン（span）</strong>は、1つの処理（API の呼び出し1回、ツールの実行1回、モデルの実行1回など）について、「何を、いつからいつまで、どんな結果で行ったか」を残した記録です。1つの依頼に関わったスパンを<strong>親子の木</strong>にまとめたものを<strong>トレース（trace）</strong>と呼びます。宅配便の追跡にたとえると、次のようになります。</p>
+  <div class="analogy">
+    <div><b>トレース ＝ 荷物1個の追跡</b>伝票番号（trace ID）で、集荷から配達までの全部をひとまとめにする。<small>1つの依頼の全体</small></div>
+    <div><b>スパン ＝ 各拠点での1件の記録</b>「〇〇営業所で 10:02〜10:15 仕分け、完了」。どの拠点が遅れたかが分かる。<small>1つの処理</small></div>
+    <div><b>親子 ＝ どの作業の中で行ったか</b>「配送センターでの作業」の中に「仕分け」「積み込み」がある。<small>入れ子の関係</small></div>
+  </div>
+
+  <h3>図の読み方（ウォーターフォール）</h3>
+  <p>トレースのビューアは、スパンを次のような横棒で並べます。下は、このページの<a href="#tree">スパンの木</a>の1つ目の例を簡単にしたものです（時間は学習用の架空の値）。</p>
+  <div class="wf" role="img" aria-label="スパンのウォーターフォール図。自分のスパンの中に SDK と API のスパンが入れ子になっている">
+    <div class="axis"><div>スパン（字下げ＝親子）</div><div><span>0 秒</span><span>1</span><span>2</span><span>3</span><span>4 秒</span></div></div>
+    <div class="row"><div class="nm">answer_question<small>アプリ自身のスパン</small></div><div class="lane"><i style="--c:var(--ink-3);left:0;width:100%"></i></div></div>
+    <div class="row"><div class="nm">&nbsp;&nbsp;anthropic.messages.create<small>&nbsp;&nbsp;SDK・CLIENT（1回目）</small></div><div class="lane"><i style="--c:var(--teal);left:2%;width:44%"></i></div></div>
+    <div class="row"><div class="nm">&nbsp;&nbsp;&nbsp;&nbsp;anthropic.messages.create<small>&nbsp;&nbsp;&nbsp;&nbsp;API・SERVER（同じ依頼の API 側）</small></div><div class="lane"><i style="--c:var(--blue);left:3%;width:42%"></i></div></div>
+    <div class="row"><div class="nm">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;anthropic.model_request<small>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;API・モデルの実行</small></div><div class="lane"><i style="--c:var(--blue);left:5%;width:38%"></i></div></div>
+    <div class="row"><div class="nm">&nbsp;&nbsp;anthropic.custom_tool_use<small>&nbsp;&nbsp;SDK・アプリの中のツール</small></div><div class="lane"><i style="--c:var(--amber);left:47%;width:14%"></i></div></div>
+    <div class="row"><div class="nm">&nbsp;&nbsp;anthropic.messages.create<small>&nbsp;&nbsp;SDK・CLIENT（2回目）</small></div><div class="lane"><i style="--c:var(--teal);left:63%;width:36%"></i></div></div>
+  </div>
+  <div class="wf-note">
+    <div><b>横の長さ</b>＝かかった時間。一番長い棒から見ると、遅い場所が分かる。</div>
+    <div><b>字下げ</b>＝親子。子は親の時間の中に入る。SDK の CLIENT の中に、同じ依頼の API の SERVER が入る。</div>
+    <div><b>棒のすき間</b>＝どのスパンにも記録されていない時間（アプリの処理、待ち）。</div>
+  </div>
+
+  <h3>1つのスパンが持っているもの</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>項目</th><th>中身</th><th>Claude のスパンでの例</th></tr></thead>
+    <tbody>
+      <tr><td>trace ID</td><td>どのトレースに属するか（全スパンで共通）<span class="pill">一般知識</span></td><td>SDK と API のスパンが同じ trace ID を持てば、1本のトレースになる</td></tr>
+      <tr><td>span ID ／ 親の span ID</td><td>自分の ID と、親の ID。親子の木はこれで組み立てる<span class="pill">一般知識</span></td><td>重複して届いたスパンは trace ID ＋ span ID で1件にする（<a href="#tokens">03</a>）</td></tr>
+      <tr><td>名前</td><td>何の処理か</td><td><code>anthropic.messages.create</code>、<code>anthropic.model_request</code>、<code>claude_code.interaction</code></td></tr>
+      <tr><td>種類（kind）</td><td>CLIENT（呼び出す側）、SERVER（受ける側）、INTERNAL（内部の処理）など<span class="pill">一般知識</span></td><td>同じ名前の SDK のスパンは CLIENT、API のスパンは SERVER。kind で見分ける</td></tr>
+      <tr><td>開始・終了の時刻</td><td>かかった時間が分かる</td><td>ストリーミングなら <code>gen_ai.response.time_to_first_chunk</code> で最初の差分までの時間も</td></tr>
+      <tr><td>状態</td><td>成功か失敗か、失敗の種類</td><td><code>error.type</code>（例: ツールの失敗）</td></tr>
+      <tr><td>属性</td><td>処理の詳細をキーと値で</td><td><code>gen_ai.response.model</code>、<code>anthropic.message.stop_reason</code>、トークンの使用量</td></tr>
+      <tr><td>中身（設定しだい）</td><td>プロンプトや応答の本文</td><td>Full content のときだけ <code>gen_ai.input.messages</code> ／ <code>gen_ai.output.messages</code>（<a href="#privacy">07</a>）</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>メトリクス・ログとの違い</h3>
+  <p><span class="term" tabindex="0" data-tip="ログ・メトリクス・トレースから、システムの中で何が起きているかを外から分かるようにすること（可観測性）">オブザーバビリティ</span>では、性質の違う3種類のデータを組み合わせます<span class="pill">一般知識</span>。スパンは「1つの依頼が、どこを通って、どこで時間を使ったか」を見るためのものです。</p>
+  <div class="analogy">
+    <div><b>メトリクス</b>数の推移。全体の傾向とアラートに向く。個々の依頼は追えない。<small>例: <code>claude_code.token.usage</code>、<code>claude_code.cost.usage</code></small></div>
+    <div><b>ログイベント</b>1件の出来事の記録。「何が起きたか」を細かく残す。<small>例: <code>claude_code.api_error</code>、<code>claude_code.tool_result</code>（<a href="#events">08</a>）</small></div>
+    <div><b>トレース（スパン）</b>1つの依頼の中の経路・親子・時間。どの段が遅い・失敗したかを切り分ける。<small>例: <code>claude_code.interaction</code> の下の <code>llm_request</code> と <code>tool</code></small></div>
+  </div>
+
+  <h3>離れたスパンがつながる仕組み</h3>
+  <p>アプリ・API・MCP サーバーのように別々の場所で作られたスパンは、<strong>親の情報を次の呼び出し先に渡す</strong>ことで1本のトレースになります。渡し方の標準が W3C の <code>traceparent</code> ヘッダーです<span class="pill">一般知識</span>。</p>
+  <div class="tp"><span class="v">00</span>-<span class="t">4bf92f3577b34da6a3ce929d0e0e4736</span>-<span class="p">00f067aa0ba902b7</span>-<span class="f">01</span></div>
+  <p class="muted">左から、版（<code>00</code>）、trace ID（32桁）、呼び出し元のスパンの ID（16桁。受け取った側はこれを親にする）、フラグ（<code>01</code> ＝ 記録する対象、sampled）。値は W3C の仕様の例です。</p>
+  <ul>
+    <li>Claude の場合、SDK がこのヘッダーを書き、API が読んで、API のスパンを SDK のスパンの子にします。MCP コネクタでは API が <code>params._meta</code> に入れて MCP サーバーへ、Claude Code は <code>TRACEPARENT</code> 環境変数で Bash のサブプロセスへ渡します（<a href="#tree">02</a>）。</li>
+    <li>フラグが「記録しない」だと、API はその依頼のスパンを出しません。アプリ側で間引くと、API 側の詳細も一緒に消えます（<a href="03-trace-analysis.html">大規模なトレース分析</a>のサンプリング）。</li>
+  </ul>
+
+  <h3 id="baggage">traceparent と一緒に運ばれる「baggage」</h3>
+  <p><strong>baggage（バゲージ）</strong>は、<code>traceparent</code> と同じように呼び出し先へ順々に引き継がれる、<strong>アプリが決めたキーと値</strong>のためのヘッダーです<span class="pill">一般知識</span>。宅配のたとえなら、<code>traceparent</code> が伝票番号で、baggage は荷物に貼った付箋（「A 社あて」「急ぎ」）にあたります。付箋は、次の拠点に渡るたびに荷物と一緒についていきます。</p>
+  <div class="tp">baggage: <span class="p">user.id=u_8f3a2c</span>,<span class="f">tenant=acme</span></div>
+  <p class="muted">値は学習用の例。キーと値の組を <code>,</code> で区切って並べます。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th><code>traceparent</code></th><th><code>baggage</code></th></tr></thead>
+    <tbody>
+      <tr><td>運ぶもの</td><td>trace ID と呼び出し元のスパンの ID（決まった形式）</td><td>任意のキーと値（ユーザー ID、<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>など）</td></tr>
+      <tr><td>目的</td><td>スパンを1本のトレースにつなぐ</td><td>下流にも「誰の・どのテナントの依頼か」を知らせる</td></tr>
+      <tr><td>記録されるか</td><td>つなぐために必ず使われる</td><td><strong>運ぶだけ</strong>。スパンの属性に残すかは受け取る側しだい<span class="pill">一般知識</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="bg-flow" role="img" aria-label="baggage がアプリから Claude API に渡り、API のスパンに user.id が載る流れ">
+    <div class="hop"><b>アプリ</b>baggage に <code>user.id</code> を入れて SDK を呼ぶ</div><span class="ar">→</span>
+    <div class="hop"><b>Claude API</b><code>traceparent</code> と <code>baggage</code> を読む</div><span class="ar">→</span>
+    <div class="hop"><b>API のスパン</b><code>user.id</code> が載る。ユーザーごとに追える</div>
+  </div>
+  <ul>
+    <li>Claude では、baggage で送った <code>user.id</code> が API のスパンに載ります。ユーザーごとの使用量やエラーを、API 側のトレースでも追えるようになります（<a href="#tokens">03</a>）。</li>
+    <li><code>user.id</code> は<strong>不透明な ID</strong>（データベースのキーなど、それだけでは誰か分からない値）にします。<strong>メールアドレスを含む値は API が捨てます</strong>（<a href="#privacy">07</a>）。</li>
+    <li>baggage は呼び出し先が外部のサービスでもそのまま渡り、途中の全員に見えます。秘密や個人情報は入れません。毎回のリクエストに付くので、値は短くします<span class="pill">一般知識</span>。</li>
+  </ul>
+  <div class="callout exam"><span class="label">◎ 試験で問われる判断</span><p>「ユーザーごとの使用量を API のトレースでも追いたい」→ baggage で不透明な <code>user.id</code> を送る。メールアドレスを送る案、会話の ID（<code>conversation_id</code>）に個人情報を入れる案は誤り。</p></div>
+
+  <div class="callout trap"><span class="label">✕ よくある誤解</span><ul>
+    <li><strong>子の時間を足すと親になる</strong> → ならない。子どうしが並列で重なったり、どのスパンにもない待ち時間があったりする<span class="pill">一般知識</span>。</li>
+    <li><strong>スパンのトークン数を全部足せば使用量</strong> → 同じ使用量が親子のスパン（SDK と API、依頼とモデルの実行）に重ねて載るので、2〜3倍になる（<a href="#tokens">03</a>）。</li>
+    <li><strong>スパンは請求の記録</strong> → ちがう。送信は<span class="term" tabindex="0" data-tip="できる限りは行うが、確実さは保証しないこと（失われたり重複したりすることがある）">ベストエフォート</span>で、失われたスパンは再送されない。請求の照合は使用量・コストの API で行う。</li>
+    <li><strong>スパンにはプロンプトも残っている</strong> → 既定では構造（ID・時間・状態・トークン数）だけ。中身は設定したときだけ（<a href="#privacy">07</a>）。</li>
+  </ul></div>
+  <p class="src">出典: <a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry: Traces</a>（スパン・トレース・span kind）・ <a href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a>（traceparent の形式と例の値）・ <a href="https://www.w3.org/TR/baggage/">W3C Baggage</a>・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a> ・ <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">OpenTelemetry span reference</a>（2026-12-02 確認）。ウォーターフォールの時間は学習用の架空の値。</p>
+  </section>
+
+  <h2 id="sources"><span class="num">01</span>計装の3つの入口</h2>
+  <p>Claude の<span class="term" tabindex="0" data-tip="動いているシステムから集める計測データ（ログ・メトリクス・トレースなど）">テレメトリ</span>は、どこで動いているかで入口が違います。<strong>組み合わせて使う</strong>のが基本です。</p>
+  <div class="src3">
+    <div class="card" style="border-top:4px solid var(--teal)"><h3>① Anthropic SDK のトレース</h3>
+      アプリの中の SDK が <code>CLIENT</code> スパンを出す。設定はコード（tracer provider を登録）。権限は不要。
+      <ul><li>tool runner が動かすクライアントツール（<code>anthropic.custom_tool_use</code>）</li><li>ファイルのアップロードなど、ほかの API 呼び出し</li><li>Managed Agents のセルフホストのサンドボックスのツール</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><h3>② Claude API のトレース</h3>
+      API が <code>SERVER</code> スパンを出し、Console で登録した<strong>送信先</strong>へ送る。Admin 権限が必要。どのクライアントでも対象になる。
+      <ul><li>1回の依頼の中のモデル実行ごとの <code>anthropic.model_request</code></li><li>API が動かすサーバーツール・MCP コネクタのツール</li><li>Managed Agents のターン（<code>anthropic.session.turn</code>）</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--violet)"><h3>③ Claude Code / Agent SDK</h3>
+      CLI に組み込みの OTel。環境変数で設定（<code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code>＋エクスポーター）。<strong>メトリクス・ログイベント・トレース</strong>の3種類。
+      <ul><li>トレースは <code>CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1</code> も必要</li><li>Agent SDK は CLI を子プロセスで動かすので、同じデータが出る</li></ul></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>面</th><th>まず使うもの</th><th>覚えておく点</th></tr>
+    <tr><td>自前のアプリ（Messages API）</td><td>① ＋ ②（両方で、SDK と API のスパンが1本のトレースにそろう）</td><td>② はクラウドでは Claude Platform と Claude Platform on AWS のみ。OpenAI 互換の<span class="term" tabindex="0" data-tip="API などで、リクエストを送る先の URL">エンドポイント</span>への依頼にはスパンが出ない</td></tr>
+    <tr><td>Managed Agents</td><td>② ＋ Console の<strong>セッションビューア</strong>（タイムライン・トランスクリプト・Inspector）、セッションの <code>usage</code></td><td>スレッドは <code>gen_ai.conversation.id</code>、セッション全体は <code>anthropic.session.id</code> でまとめる。Managed Agents は ZDR の対象外</td></tr>
+    <tr><td>Claude Code / Agent SDK</td><td>③</td><td>Agent SDK では <code>console</code> エクスポーターを使わない（標準出力が SDK のメッセージの通り道のため）。エクスポートの失敗は既定で黙って捨てられる → <code>CLAUDE_CODE_OTEL_DIAG_STDERR=1</code> で表に出す</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（比較表）・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry/api">Set up API tracing</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk">Set up SDK tracing</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/observability">Agent SDK Observability</a> ・ <a href="https://code.claude.com/docs/en/monitoring-usage">Claude Code Monitoring</a>（2026-11-18 確認）</p>
+
+  <h2 id="tree"><span class="num">02</span>スパンの木（クリックで中身）</h2>
+  <p>公式の例をもとに、2つの典型的なトレースの形を再現しました（属性の値は学習用の架空の例）。スパンをクリックすると、そのスパンで<strong>何が分かるか</strong>が出ます。</p>
+  <div class="spantree" id="tree-demo">
+    <div class="tabs" id="tree-tabs"></div>
+    <div id="tree-rows"></div>
+    <div class="sdet" id="tree-det">スパンをクリックしてください。</div>
+  </div>
+  <ul>
+    <li><strong>つなぐしくみ</strong>: API は W3C の <code>traceparent</code> ヘッダーから親を読む。SDK は自分の propagator でこのヘッダーを書くので、<strong>自分のスパンの中で SDK を呼ぶ</strong>だけでつながる。sampled フラグがオフなら、API はその依頼のスパンを出さない。</li>
+    <li>MCP コネクタ経由のツール呼び出しでは、API が <code>tools/call</code> の <code>params._meta</code> に <code>traceparent</code> を入れて MCP サーバーへ渡す。<strong>MCP サーバー側のスパンも同じトレースにぶら下げられる</strong>。</li>
+    <li>Claude Code は Bash のサブプロセスに <code>TRACEPARENT</code> 環境変数を渡す。Agent SDK と <code>claude -p</code> は、呼び出し元の <code>TRACEPARENT</code> を読んで、自分の <code>claude_code.interaction</code> を呼び出し元のスパンの子にする（対話モードは読まない）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Example traces）・ <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">OpenTelemetry span reference</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry/api">Set up API tracing</a>（Connect API spans to your own traces、MCP）・ <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Traces、Span hierarchy）</p>
+
+  <h2 id="tokens"><span class="num">03</span>トークンとコストの数え方</h2>
+  <p>同じ使用量が、親子の複数のスパンに載っています。全部足すと2〜3倍に膨らみます。公式のルールは次のとおりです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>場面</th><th>足すもの</th><th>足さないもの</th></tr>
+    <tr><td>SDK のスパンだけ</td><td><code>anthropic.messages.create</code>（CLIENT）。コンパクションがあれば <code>anthropic.usage.compaction.*</code> も足す</td><td>—</td></tr>
+    <tr><td>SDK と API の両方がある依頼</td><td><strong>API 側</strong>だけ（同じ名前なので kind で区別: SDK は <code>CLIENT</code>、API は <code>SERVER</code>）</td><td>SDK 側の同じ依頼</td></tr>
+    <tr><td>API のスパン（Messages API）</td><td><code>anthropic.messages.create</code> か、その子の <code>anthropic.model_request</code> の<strong>どちらか一方</strong>。コンパクションは <code>anthropic.compaction</code> を足す</td><td>両方を足すこと</td></tr>
+    <tr><td>API のスパン（Managed Agents）</td><td><code>anthropic.model_request</code> と <code>anthropic.session.outcome_evaluation</code></td><td>ターンのスパン</td></tr>
+    <tr><td>同じスパンが2回届いた</td><td>trace ID ＋ span ID で1件にする（配信は at least once）</td><td>—</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 「input_tokens」の意味が出どころで違う</span>
+    <ul>
+      <li><strong>API・SDK のスパン</strong>の <code>gen_ai.usage.input_tokens</code> は、キャッシュの読み書きを<strong>含む</strong>（GenAI の規約どおり）。キャッシュの属性を足すと二重になる。</li>
+      <li><strong>Messages API の応答</strong>の <code>usage.input_tokens</code> と、<strong>Claude Code</strong>の <code>input_tokens</code>（<code>api_request</code> イベント、<code>llm_request</code> スパン、<code>claude_code.token.usage</code> の <code>input</code>）は、キャッシュを<strong>含まない</strong>。合計は <code>input</code> ＋ <code>cacheRead</code> ＋ <code>cacheCreation</code>。</li>
+      <li>同じダッシュボードに両方を混ぜると、キャッシュの効いている<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>ほど数字がずれます。</li>
+    </ul>
+  </div>
+  <div class="grid two">
+    <div class="card"><span class="pill blue">スパンは請求の記録ではない</span><p style="font-size:14px;margin:8px 0 0">エクスポートは<strong>ベストエフォート</strong>で、失われたスパンは再送されない。sampled フラグをオフにした依頼にはスパンがない。キーごとの使用量（漏れたキーの発見など）は <strong>Usage and Cost Analytics API</strong> を <code>api_key_id</code> で集計する（スパンのない依頼も数える。反映は通常4時間以内）。</p></div>
+    <div class="card"><span class="pill amber">コストのメトリクスは近似</span><p style="font-size:14px;margin:8px 0 0">Claude Code の <code>claude_code.cost.usage</code> は近似値で、正式な請求は別。<code>skill.name</code>・<code>plugin.name</code>・<code>agent.name</code> で支出の内訳を出せる。Managed Agents はセッションの <code>usage.list_cost</code>（公開価格での累計）と、上限は<strong>セッションの予算</strong>で強制する。</p></div>
+  </div>
+  <ul>
+    <li><span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>のモデルが応答した依頼では、そのスパンの使用量は<strong>応答したモデルの分だけ</strong>。<code>gen_ai.response.model</code> が依頼したモデルと違う値になる。</li>
+    <li>テナント・機能ごとのコストは、自分のスパンに付けた属性（テナント ID など）と結合して出す。<code>user.id</code> は W3C の <code>baggage</code>（<a href="#baggage">コラム</a>）で送ると API のスパンに載る（後述のとおりメールアドレスは不可）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Counting tokens、Note）・ <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">Span reference</a>（Token usage、<code>gen_ai.response.model</code>）・ <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Token counter、Cost monitoring、Map input tokens）・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a></p>
+
+  <h2 id="cache"><span class="num">04</span>キャッシュの診断</h2>
+  <p>プロンプトキャッシュは、<strong>プレフィックスがバイト単位で同じ</strong>ときだけ効きます。システムプロンプトに時刻を入れた、ツールの順番が変わった、過去のメッセージを書き換えた——どれも黙ってキャッシュを壊します。これまでは <code>cache_read_input_tokens</code> が 0 になる、という結果しか見えませんでした。</p>
+  <p><strong>Cache diagnostics</strong> は、依頼に <code>diagnostics</code> オブジェクトを付け、前の応答の <code>id</code> を <code>previous_message_id</code> に入れると、API が2つの依頼を比べて<strong>最初に食い違った場所</strong>を返します（Claude API のみ。SDK では beta の名前空間）。</p>
+  <div class="table-wrap"><table>
+    <tr><th><code>cache_miss_reason.type</code></th><th>意味</th><th>直し方</th></tr>
+    <tr><td><code>model_changed</code></td><td>モデルが違う（ルーター、<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/B テスト</span>、フォールバック）。キャッシュはモデルごと</td><td>キャッシュする会話の中ではモデルを固定</td></tr>
+    <tr><td><code>system_changed</code></td><td>システムプロンプトが違う（時刻・リクエスト ID の差し込みが典型）</td><td>システムプロンプトを固定の定数にし、変わる値はユーザーメッセージへ</td></tr>
+    <tr><td><code>tools_changed</code></td><td>ツールの追加・削除・並べ替え、スキーマの JSON の並びが毎回違う</td><td>毎回同じ順番、キーを並べ替えた決まった直列化</td></tr>
+    <tr><td><code>messages_changed</code></td><td>過去のメッセージが追記ではなく変更・削除・並べ替えされた（履歴の切り詰め、再直列化）</td><td>履歴は追記のみ。アシスタントの内容とツール結果はそのまま返す</td></tr>
+    <tr><td><code>previous_message_not_found</code></td><td>比べる記録がない（前の依頼に <code>diagnostics</code> がない、別のワークスペース、時間が空きすぎ）。<strong>依頼が変わった証拠ではない</strong></td><td>毎ターン <code>diagnostics</code> を付け、間隔を空けない</td></tr>
+    <tr><td><code>unavailable</code></td><td>比較できなかった（<code>tool_choice</code>・<code>thinking</code>・<code>output_config</code>・beta ヘッダーなどが変わった、比較できる範囲より深い変更）</td><td>キャッシュする会話の中では、プロンプトに影響するパラメータを固定</td></tr>
+  </table></div>
+  <div class="table-wrap"><table>
+    <tr><th><code>diagnostics</code> の結果</th><th>キャッシュ読み取り</th><th>読み方</th></tr>
+    <tr><td><code>null</code></td><td>多い</td><td>キャッシュが効いた</td></tr>
+    <tr><td><code>null</code></td><td>少ない・0</td><td>依頼は同じ。<strong>期限切れ</strong>か、<strong>最小の長さ未満</strong>で読む項目がなかった</td></tr>
+    <tr><td><code>*_changed</code></td><td>少ない・0</td><td>依頼が変わった。<code>type</code> の原因を直す</td></tr>
+    <tr><td><code>*_changed</code></td><td>多い</td><td>まれ。後ろのほうが変わったが、前のブレークポイントは当たった。直す価値はあるが影響は小さい</td></tr>
+    <tr><td><code>{"cache_miss_reason": null}</code></td><td>—</td><td>比較がまだ終わっていない。<strong>判断を保留</strong>し、次のターンを見る</td></tr>
+  </table></div>
+  <ul>
+    <li>返るのは<strong>最初の食い違いだけ</strong>。直したら、その後ろに別の原因が隠れていないか、もう一度確かめる。</li>
+    <li><code>*_changed</code> には <code>cache_missed_input_tokens</code>（失ったプレフィックスの大きさの目安）が付く。バイト長からの推定なので、<strong>請求の数字としては使わない</strong>。</li>
+    <li>保存されるのはハッシュとトークン数の推定（指紋）だけで、プロンプトの本文は保存されない。ZDR の対象（qualified）。診断は依頼を止めたり失敗させたりしない。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（Cache miss reason types、Reading diagnostics alongside usage、Limitations）・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（2026-11-18 確認）</p>
+
+  <h2 id="cachelab"><span class="num">05</span>🔍 キャッシュ診断の練習</h2>
+  <p>2つの連続した依頼（架空・簡略化）と応答を比べて、<code>cache_miss_reason</code> がどれになるかを当ててください。</p>
+  <div class="cachelab" id="cache-demo">
+    <div id="cl-desc" style="font-size:14.5px;margin-bottom:10px"></div>
+    <div class="pair2">
+      <div><div class="hd">前の依頼（ターン N）</div><pre id="cl-a"></pre></div>
+      <div><div class="hd">今の依頼（ターン N+1）と応答</div><pre id="cl-b"></pre></div>
+    </div>
+    <div class="opts" id="cl-opts"></div>
+    <div class="fb" id="cl-fb"></div>
+    <div class="nav"><span id="cl-prog"></span><button id="cl-next">次へ ▶</button></div>
+  </div>
+
+  <h2 id="grounding"><span class="num">06</span>根拠と推論をたどる（トレーサビリティ）</h2>
+  <p>「この答えは何を根拠にしたか」「どう考えてこのツールを選んだか」を後から追えるようにするのが、グラウンディングと推論のトレーサビリティです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>知りたいこと</th><th>どこに残るか</th><th>条件</th></tr>
+    <tr><td>モデルに<strong>何が渡ったか</strong>（取得した文書・ツールの結果）</td><td>リクエストのスパンの <code>gen_ai.input.messages</code>、ツールのスパンの <code>gen_ai.tool.call.arguments</code> と <code>anthropic.tool_result.content</code></td><td>Full content のとき</td></tr>
+    <tr><td>答えの<strong>どの部分がどの資料に基づくか</strong></td><td>citations（応答の引用）、検索結果を <code>search_result</code> ブロックで渡すと出典付きで引用される</td><td>アプリが引用を有効にしているとき</td></tr>
+    <tr><td>モデルの<strong>推論</strong></td><td>thinking ブロック（スパンでは <code>reasoning</code> パートになり、署名は除かれる。Managed Agents のスパンには入らない）。<code>display: "summarized"</code> で要約を読める</td><td>Full content のとき</td></tr>
+    <tr><td>どのモデルが答えたか、どこで止まったか</td><td><code>gen_ai.response.model</code>、<code>anthropic.message.stop_reason</code></td><td>どちらの content mode でも</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴: 推論を本文に書かせて記録しようとする</span>
+    <p>「理由を全部、出力のテキストに書き出して」と求めると、<code>reasoning_extraction</code> のカテゴリで<strong>拒否</strong>されることがあります。推論は thinking ブロックで受け取り、本文には短い説明や根拠の要約を求めます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/opentelemetry/spans">Span reference</a>（Content attributes、tool spans）・ <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Keep reasoning in thinking blocks）</p>
+
+  <h2 id="privacy"><span class="num">07</span>コンテンツキャプチャとプライバシー</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../../ccar-p/2026-12/domain5/05-compliance.html#what-regs">コラム「データ保持・規制の略語」</a>（CCAR-P 5-5）を読むと分かりやすくなります。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--teal)"><h3 style="margin-top:0">API・SDK: content mode</h3>
+      <ul style="font-size:14px;margin:0">
+        <li><strong>Metadata only</strong>（既定、SDK では <code>metadata_only</code>）: ID・時間・状態・トークン数と、自分で付けた名前（エージェント・ツール・MCP サーバーの名前と説明）</li>
+        <li><strong>Full content</strong>（<code>content</code>）: プロンプトと応答も入る。失敗・遅さの理由が読め、本番のトレースから評価を作れる</li>
+        <li>1スパンの中身は既定 0.75 MB まで。超えると切り詰めて <code>anthropic.content.truncated=true</code></li>
+      </ul></div>
+    <div class="card" style="border-top:4px solid var(--violet)"><h3 style="margin-top:0">Claude Code / Agent SDK: 個別のスイッチ</h3>
+      <ul style="font-size:14px;margin:0">
+        <li>既定は構造だけ（時間・モデル名・ツール名）</li>
+        <li><code>OTEL_LOG_USER_PROMPTS</code>・<code>OTEL_LOG_TOOL_DETAILS</code>・<code>OTEL_LOG_TOOL_CONTENT</code> で必要なものだけ足す</li>
+        <li><code>OTEL_LOG_RAW_API_BODIES</code> は会話の履歴全体を出す。<strong>ほかのすべての許可を含む</strong>扱い</li>
+        <li>公式: 保存先が承認されていない限り設定しない</li>
+      </ul></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>制約</th><th>公式の扱い</th></tr>
+    <tr><td><strong>ZDR</strong></td><td>Messages API では Full content も使える（API はエクスポートする中身を、送り終えるまでメモリにだけ置く）。ただし送った先の監視基盤が、<strong>その基盤の保持・アクセス設定で保存する</strong>。ZDR は第三者の連携先を対象にしない。Managed Agents は ZDR の対象外</td></tr>
+    <tr><td><strong>HIPAA・<span class="term" tabindex="0" data-tip="FERPA: 米国の、学生の教育記録の保護を定めた法律">FERPA</span>・K-12</strong> のデータ取り扱いの制限がある組織</td><td>API の送信先は content mode にかかわらず<strong>メタデータだけ</strong>を送る（SDK のスパンは対象外なので、アプリ側で設定を守る）</td></tr>
+    <tr><td>エンドユーザーの識別</td><td><code>user.id</code> は不透明な ID（データベースのキーなど）にする。<strong>メールアドレスを含む値は API が捨てる</strong>。SDK の <code>conversation_id</code> は両方のモードで送られるので、個人情報や秘密を入れない</td></tr>
+    <tr><td>Claude Code を API キーで使う ZDR</td><td>メトリクスのログを有効にすると、使用統計などの生産性データは ZDR の例外として保持されうる</td></tr>
+  </table></div>
+  <div class="callout tip">
+    <span class="label">✓ 公式の実例: 中身を見ずに判断のパターンを見る</span>
+    <p>Anthropic の Research システムは、本番の完全なトレースで「当たり前の情報が見つからない」原因（検索語・情報源・ツールの失敗）を突き止めました。一方で、<strong>個々の会話の中身は監視せず</strong>、エージェントの判断のパターンと連携の構造を監視してプライバシーを守ったとしています。</p>
+  </div>
+  <h3>🧭 記録の設計を試す</h3>
+  <p>条件を選ぶと、構成の一例が出ます（このサイトの整理。公式の推奨の組み合わせではありません）。</p>
+  <div class="planner" id="plan-demo">
+    <label><input type="checkbox" data-k="zdr"> 組織は ZDR の契約を結んでいる</label>
+    <label><input type="checkbox" data-k="hipaa"> HIPAA のデータ取り扱いの制限がある</label>
+    <label><input type="checkbox" data-k="approved"> 監視基盤は、プロンプトと応答を保存することが社内で承認されている</label>
+    <label><input type="checkbox" data-k="evals"> 本番のトレースから評価セットを作りたい</label>
+    <label><input type="checkbox" data-k="ma"> Managed Agents を使っている</label>
+    <div class="out" id="plan-out"></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Content modes、Content limits）・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk">Set up SDK tracing</a>（Configure the SDK、Identify your end users）・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（What ZDR covers / does not cover）・ <a href="https://code.claude.com/docs/en/agent-sdk/observability">Agent SDK Observability</a>（Control sensitive data）・ <a href="https://www.anthropic.com/research/multi-agent-research-system">How we built our multi-agent research system</a></p>
+
+  <h2 id="events"><span class="num">08</span>構造化ログイベントと相関</h2>
+  <p>Claude Code / Agent SDK のログイベントは、トレースより軽く、<strong>集計しやすい</strong>のが利点です。障害の監視でよく使うものを挙げます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>イベント</th><th>使いどころ</th></tr>
+    <tr><td><code>claude_code.api_request</code></td><td>モデル・コスト・時間・トークン（キャッシュ別）・<code>request_id</code>・<code>effort</code>・<code>query_source</code></td></tr>
+    <tr><td><code>claude_code.api_error</code></td><td>リトライを<strong>使い切った後に1回だけ</strong>出る（途中の再試行は出ない）。<code>attempt</code> で回数</td></tr>
+    <tr><td><code>claude_code.api_retries_exhausted</code></td><td>2回以上試して失敗したとき。<code>total_attempts</code>・<code>total_retry_duration_ms</code></td></tr>
+    <tr><td><code>claude_code.api_refusal</code></td><td><code>stop_reason: "refusal"</code>。HTTP 200 なので <code>api_error</code> には出ない。<code>server_fallback_hop</code> でフォールバックが拾ったかが分かる</td></tr>
+    <tr><td><code>claude_code.tool_result</code></td><td><code>success</code>・<code>duration_ms</code>・<code>error_type</code>。拒否されたツールは出ない（<code>tool_decision</code> を見る）</td></tr>
+    <tr><td><code>claude_code.compaction</code></td><td><code>pre_tokens</code>・<code>post_tokens</code>・成否。長いセッションで「指示を忘れた」ときの手がかり</td></tr>
+    <tr><td><code>claude_code.subagent_completed</code></td><td>サブエージェントごとのツール使用回数・時間・<code>model_swapped</code></td></tr>
+  </table></div>
+  <ul>
+    <li><strong>相関のキー</strong>: 1つのプロンプトから出たイベントは <code>prompt.id</code> でまとまる。API の応答とは <code>request_id</code>（<code>request-id</code> ヘッダーの値）で結ぶ。タイムアウトなどでサーバーの ID がないときは <code>client_request_id</code>。</li>
+    <li><code>TRACEPARENT</code> を渡した Agent SDK / <code>-p</code> の実行では、ログのレコードにも <code>trace_id</code>・<code>span_id</code> が付き、<strong>イベントとスパンを結合</strong>できる。</li>
+    <li>メトリクスのカーディナリティ（属性の種類の多さ）は <code>OTEL_METRICS_INCLUDE_*</code> で調整する。細かくするほど分析はしやすいが、保存のコストが上がる。</li>
+    <li>短い処理では、送信前のバッファが捨てられることがある。エクスポートの間隔を短くし、プロセスをきれいに終わらせる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Claude Code Monitoring</a>（Events、Event correlation attributes、Metrics cardinality control、Detect retry exhaustion）・ <a href="https://code.claude.com/docs/en/agent-sdk/observability">Agent SDK Observability</a>（Flush telemetry、Link traces）・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（request-id）</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 前へ</small>分野3の目次と要点</a>
+    <a class="next" href="02-monitoring.html"><small>次へ →</small>モニタリングとアラート</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- スパンの木（公式の例をもとにした架空の値） ----
+const TREES = {
+  msg: { name: 'Messages API ＋ tool runner', rows: [
+    { n: 'answer_question', k: '自分のスパン', d: 0, s: 0, w: 100, c: 'var(--ink-3)', t: 'アプリが始めたスパン。この中で SDK を呼ぶので、下のスパンがすべてこの子になります。テナント ID などの自分の属性はここに付けます。' },
+    { n: 'anthropic.messages.tool_runner', k: 'SDK', d: 1, s: 1, w: 98, c: 'var(--teal)', t: 'SDK の tool runner のループ全体。ループを終わらせた失敗があれば <code>error.type</code>。' },
+    { n: 'anthropic.messages.create', k: 'SDK CLIENT', d: 2, s: 2, w: 44, c: 'var(--teal)', t: '1回目の依頼（SDK 側）。<b>API 側にも同じ名前の SERVER スパンがある</b>ので、トークンを数えるときは片方だけ。' },
+    { n: 'anthropic.messages.create', k: 'API SERVER', d: 3, s: 3, w: 42, c: 'var(--blue)', t: '1回目の依頼（API 側）。<code>anthropic.request.id</code>、<code>gen_ai.response.model</code>、<code>anthropic.message.stop_reason = tool_use</code>、使用量。Full content なら <code>gen_ai.input.messages</code> / <code>gen_ai.output.messages</code>。' },
+    { n: 'anthropic.model_request', k: 'API', d: 4, s: 4, w: 14, c: 'var(--blue)', t: '1回の依頼の中の1回目のモデル実行。サーバーツール（web_search）を呼ぶと決めた。' },
+    { n: 'anthropic.tool_use web_search', k: 'API', d: 4, s: 19, w: 12, c: 'var(--amber)', t: 'API が動かしたサーバーツール。失敗なら <code>error.type = tool_error</code>。<b>サーバーツールの使用回数は依頼のスパンには載らず、このツールのスパンで数えます。</b>' },
+    { n: 'anthropic.model_request', k: 'API', d: 4, s: 32, w: 12, c: 'var(--blue)', t: '2回目のモデル実行。クライアントツール get_weather を呼ぶことにしたので、1回目の依頼はここで終わる。' },
+    { n: 'anthropic.custom_tool_use get_weather', k: 'SDK', d: 2, s: 47, w: 14, c: 'var(--amber)', t: 'tool runner がアプリの中で動かしたツール（SDK のスパン）。<b>API のトレースだけでは見えません</b>。引数は <code>gen_ai.tool.call.arguments</code>、結果は <code>anthropic.tool_result.content</code>（Full content のとき）。' },
+    { n: 'anthropic.messages.create', k: 'SDK CLIENT', d: 2, s: 63, w: 36, c: 'var(--teal)', t: '2回目の依頼（ツールの結果を返す）。' },
+    { n: 'anthropic.messages.create', k: 'API SERVER', d: 3, s: 64, w: 34, c: 'var(--blue)', t: '最終回答。<code>stop_reason = end_turn</code>。ストリーミングなら <code>gen_ai.response.time_to_first_chunk</code>（最初の差分までの秒数）が付く。' },
+  ]},
+  ma: { name: 'Managed Agents のセッション', rows: [
+    { n: 'POST /chat', k: '自分のスパン', d: 0, s: 0, w: 100, c: 'var(--ink-3)', t: 'ユーザーからの依頼を受けたアプリのスパン。' },
+    { n: 'anthropic.sessions.events.send', k: 'SDK → API', d: 1, s: 2, w: 6, c: 'var(--teal)', t: 'ユーザーのメッセージをセッションに送る。このリクエストが始めたターンは、このスパンの子になります。' },
+    { n: 'anthropic.session.turn', k: 'API', d: 2, s: 8, w: 52, c: 'var(--blue)', t: 'エージェントの1ターン。<code>anthropic.session.turn.stop_reason = requires_action</code>（カスタムツールの結果待ち）。スレッドは <code>gen_ai.conversation.id</code>、セッション全体は <code>anthropic.session.id</code>。' },
+    { n: 'anthropic.model_request', k: 'API', d: 3, s: 9, w: 14, c: 'var(--blue)', t: 'ターンの中のモデル実行。<b>Managed Agents のトークンはこのスパン（と outcome_evaluation）を足す</b>。' },
+    { n: 'anthropic.tool_use bash', k: 'API', d: 3, s: 24, w: 16, c: 'var(--amber)', t: 'API 側のサンドボックスで動いた bash。セッションビューアの Inspector の Tools タブでも、失敗回数と中央値の時間が見られます。' },
+    { n: 'anthropic.model_request', k: 'API', d: 3, s: 41, w: 18, c: 'var(--blue)', t: 'カスタムツール list_issues を呼ぶと決めた。ターンが終わる。' },
+    { n: 'anthropic.custom_tool_use list_issues', k: 'SDK', d: 1, s: 61, w: 10, c: 'var(--amber)', t: 'アプリ側で動かしたカスタムツール（SDK のスパン）。結果は events.send で返す。' },
+    { n: 'anthropic.session.turn', k: 'API', d: 2, s: 73, w: 26, c: 'var(--blue)', t: 'ツールの結果を受けた2回目のターン。別のトレースから送ると、<b>セッションのスパンは複数のトレースに分かれる</b>ので、ID でまとめます。' },
+  ]},
+  cc: { name: 'Claude Code / Agent SDK', rows: [
+    { n: 'your_job', k: '呼び出し元', d: 0, s: 0, w: 100, c: 'var(--ink-3)', t: 'Agent SDK を呼んだアプリのスパン。SDK が <code>TRACEPARENT</code> を子プロセスに渡すので、下がこの子になります。' },
+    { n: 'claude_code.interaction', k: 'CLI', d: 1, s: 1, w: 98, c: 'var(--violet)', t: '1ターン（プロンプトから応答まで）。<code>session.id</code> が付く。プロンプトの本文は <code>OTEL_LOG_USER_PROMPTS=1</code> のときだけ。' },
+    { n: 'claude_code.llm_request', k: 'CLI', d: 2, s: 2, w: 16, c: 'var(--blue)', t: 'API 呼び出し。モデル名・レイテンシ・トークン数。<b>ここの input_tokens はキャッシュを含みません</b>。' },
+    { n: 'claude_code.tool  Agent', k: 'CLI', d: 2, s: 20, w: 50, c: 'var(--amber)', t: 'Agent ツールでサブエージェントを起動。<b>サブエージェントのスパンはこの下に入れ子</b>になり、委任の連鎖が1本のトレースで見えます。' },
+    { n: 'claude_code.tool.blocked_on_user', k: 'CLI', d: 3, s: 20, w: 3, c: 'var(--ink-3)', t: '権限の判断を待った時間。長ければ「承認待ちで止まっていた」と分かります。' },
+    { n: 'claude_code.llm_request（サブエージェント）', k: 'CLI', d: 3, s: 24, w: 14, c: 'var(--blue)', t: 'サブエージェントのモデル呼び出し。' },
+    { n: 'claude_code.tool  Bash（サブエージェント）', k: 'CLI', d: 3, s: 40, w: 28, c: 'var(--amber)', t: 'サブエージェントの Bash。Bash の子プロセスにも <code>TRACEPARENT</code> が渡るので、スクリプトが出すスパンもこの下につながります。' },
+    { n: 'claude_code.llm_request', k: 'CLI', d: 2, s: 74, w: 24, c: 'var(--blue)', t: '最終応答。' },
+  ]},
+};
+let curTree = 'msg';
+function drawTree() {
+  document.getElementById('tree-tabs').innerHTML = Object.entries(TREES).map(([k, v]) => `<button data-k="${k}" class="${k === curTree ? 'on' : ''}">${v.name}</button>`).join('');
+  document.querySelectorAll('#tree-tabs button').forEach(b => b.onclick = () => { curTree = b.dataset.k; drawTree(); document.getElementById('tree-det').textContent = 'スパンをクリックしてください。'; });
+  const rows = TREES[curTree].rows;
+  const box = document.getElementById('tree-rows');
+  box.innerHTML = rows.map((r, i) => `<div class="srow" data-i="${i}"><span class="nm" style="padding-left:${r.d * 14}px">${r.n}<small>${r.k}</small></span><span class="bar"><i style="left:${r.s}%;width:${r.w}%;background:${r.c}"></i></span></div>`).join('');
+  box.querySelectorAll('.srow').forEach(el => el.onclick = () => {
+    box.querySelectorAll('.srow').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+    const r = rows[+el.dataset.i];
+    document.getElementById('tree-det').innerHTML = `<b style="font-family:var(--mono);font-size:12.5px">${r.n}</b>（${r.k}）<br>${r.t}`;
+  });
+}
+drawTree();
+
+// ---- キャッシュ診断の練習（架空の例） ----
+const CR = ['model_changed', 'system_changed', 'tools_changed', 'messages_changed', 'previous_message_not_found', 'unavailable'];
+const CC = [
+  { d: 'サポート用のチャット。毎ターン、システムプロンプトの先頭に「現在時刻」を入れている。',
+    a: 'model: claude-sonnet-5-5\nsystem: "現在時刻 10:42:07。あなたは…"\ntools: [search, get_order]\nmessages: [u1, a1]\ndiagnostics: {previous_message_id: null}',
+    b: 'model: claude-sonnet-5-5\nsystem: "現在時刻 10:42:31。あなたは…"\ntools: [search, get_order]\nmessages: [u1, a1, u2]\ndiagnostics: {previous_message_id: "msg_A"}\n→ usage.cache_read_input_tokens: 0',
+    r: 1, e: '<b>system_changed</b>。時刻が変わるたびにシステムプロンプトのバイト列が変わり、プレフィックスが一致しません。システムプロンプトは固定の定数にし、時刻は今回のユーザーメッセージに入れます。' },
+  { d: '使えるツールを、ユーザーの権限に合わせて毎回作り直している。並び順は辞書の順に任せている。',
+    a: 'model: claude-sonnet-5-5\nsystem: (同じ)\ntools: [get_order, search, refund]\nmessages: [u1]',
+    b: 'model: claude-sonnet-5-5\nsystem: (同じ)\ntools: [search, refund, get_order]\nmessages: [u1, a1, u2]\n→ cache_read: 0',
+    r: 2, e: '<b>tools_changed</b>。ツールの中身が同じでも、並べ替えや直列化の違いでプレフィックスが変わります。毎回同じ順番、キーを並べ替えた決まった直列化にします。' },
+  { d: 'コストを抑えるため、会話が長くなったら古いターンを2つ消してから送っている。',
+    a: 'messages: [u1, a1, u2, a2, u3, a3]',
+    b: 'messages: [u2, a2, u3, a3, u4]\n→ cache_read: 0',
+    r: 3, e: '<b>messages_changed</b>。追記ではなく、前のメッセージを削除しました。履歴は追記のみにし、長さの対処はコンパクションやコンテキスト編集など、キャッシュとの付き合い方を考えた方法で行います（<code>model</code>・<code>system</code>・<code>tools</code> は同じなので、ほかの型ではありません）。' },
+  { d: 'A/B テストのルーターが、会話の途中でも依頼ごとにモデルを選び直している。',
+    a: 'model: claude-sonnet-5-5\nsystem: (同じ)\ntools: (同じ)',
+    b: 'model: claude-haiku-5-5\nsystem: (同じ)\ntools: (同じ)\n→ cache_read: 0',
+    r: 0, e: '<b>model_changed</b>。キャッシュはモデルごとです。キャッシュする会話の中ではモデルを固定し、振り分けは会話の単位で行います。' },
+  { d: '新しく診断を入れたばかり。前のターンは古いコードから送られていた。',
+    a: '（diagnostics オブジェクトなし）\nmodel: claude-sonnet-5-5',
+    b: 'diagnostics: {previous_message_id: "msg_old"}\n→ cache_read: 0',
+    r: 4, e: '<b>previous_message_not_found</b>。比べる指紋が保存されていません。<b>依頼が変わった証拠ではない</b>ので、ここから「プロンプトが壊れた」と結論しません。毎ターン diagnostics を付けます。' },
+  { d: '途中のターンから、思考を有効にした（thinking の設定を変えた）。モデル・システム・ツールは同じ。',
+    a: 'model, system, tools: (同じ)\nthinking: なし',
+    b: 'model, system, tools: (同じ)\nthinking: {type: "adaptive"}\n→ cache_read: 0',
+    r: 5, e: '<b>unavailable</b>。<code>model</code>・<code>system</code>・<code>tools</code> は同じでも、<code>thinking</code> や <code>tool_choice</code> などプロンプトに影響するパラメータが変わると、比較が作られません。会話の中ではこれらを固定します。' },
+];
+let ci = 0, cdone = false, cscore = 0;
+function clShow() {
+  const k = CC[ci]; cdone = false;
+  document.getElementById('cl-desc').innerHTML = `<b>ケース ${ci + 1}：</b>${k.d}`;
+  document.getElementById('cl-a').textContent = k.a;
+  document.getElementById('cl-b').textContent = k.b;
+  const box = document.getElementById('cl-opts');
+  box.innerHTML = CR.map((m, j) => `<button data-j="${j}">${m}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (cdone) return; cdone = true;
+    const j = +b.dataset.j, ok = j === k.r; if (ok) cscore++;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.r) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    document.getElementById('cl-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
+    document.getElementById('cl-prog').textContent = `${ci + 1} / ${CC.length} ・ 正解 ${cscore}`;
+  });
+  document.getElementById('cl-fb').innerHTML = '';
+  document.getElementById('cl-prog').textContent = `${ci + 1} / ${CC.length} ・ 正解 ${cscore}`;
+  document.getElementById('cl-next').textContent = ci === CC.length - 1 ? '最初から ↺' : '次へ ▶';
+}
+document.getElementById('cl-next').onclick = () => { if (ci === CC.length - 1) { ci = 0; cscore = 0; } else ci++; clShow(); };
+clShow();
+
+// ---- 記録の設計（このサイトの整理） ----
+function plan() {
+  const v = {};
+  document.querySelectorAll('#plan-demo input').forEach(i => v[i.dataset.k] = i.checked);
+  const out = [];
+  let mode;
+  if (v.hipaa) { mode = 'Metadata only（API の送信先は、制限のある組織ではどのみちメタデータだけ）'; out.push('SDK のスパンは自動では制限されないので、アプリの SDK 設定も <code>metadata_only</code> のままにする。'); }
+  else if (v.approved) { mode = v.evals ? 'Full content（評価づくりに使う）' : 'Full content も選べる（必要な範囲で）'; out.push('保存先の保持期間とアクセス権を、組織の要件に合わせる。中身が大きいときの上限（既定 0.75 MB）と切り詰めの印も確認。'); }
+  else { mode = 'Metadata only（既定のまま）'; if (v.evals) out.push('評価のための中身が要るなら、承認済みの別の保存先・サンプリングした一部だけ、など範囲を区切って検討する。'); }
+  if (v.zdr) out.push('ZDR でも Messages API の Full content は使えるが、送り先の監視基盤が保存する。ZDR は第三者の連携先を対象にしないので、そこが保存してよいかを先に決める。');
+  if (v.ma) out.push('Managed Agents は ZDR の対象外（セッションのトランスクリプトは削除するまで残る）。調査はセッションビューアと <code>anthropic.session.id</code> でまとめたスパンで。');
+  out.push('エンドユーザーは <code>baggage</code> の <code>user.id</code> に不透明な ID で付ける（メールアドレスは API が捨てる）。<code>conversation_id</code> にも個人情報を入れない。');
+  out.push('Claude Code / Agent SDK は <code>OTEL_LOG_*</code> を必要なものだけ。<code>OTEL_LOG_RAW_API_BODIES</code> はすべての許可を含む扱いなので、承認がなければ使わない。');
+  document.getElementById('plan-out').innerHTML = `<b class="k">content mode: ${mode}</b><ul>${out.map(x => `<li>${x}</li>`).join('')}</ul>`;
+}
+document.querySelectorAll('#plan-demo input').forEach(i => i.onchange = plan);
+plan();
+</script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定のライフサイクルと劣化 | CCAO-F 新試験 分野5</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .stack { display: grid; gap: 8px; margin: 18px 0; }
+  .stack .ly { display: grid; grid-template-columns: 200px 1fr 1fr; gap: 14px; align-items: start; border-radius: 12px; padding: 12px 16px; font-size: 14px; border-left: 6px solid var(--line); background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stack .ly b { font-size: 15px; display: block; }
+  .stack .ly small { color: var(--ink-3); }
+  .stack .inst { border-left-color: var(--violet); } .stack .inst b { color: var(--violet); }
+  .stack .know { border-left-color: var(--blue); } .stack .know b { color: var(--blue); }
+  .stack .skill { border-left-color: var(--green); } .stack .skill b { color: var(--green); }
+  .stack .mem { border-left-color: var(--amber); } .stack .mem b { color: var(--amber); }
+  .stack .head { background: var(--surface-2); border-left-color: var(--surface-2); font-size: 12.5px; color: var(--ink-3); font-weight: 700; padding: 8px 16px; }
+  @media (max-width: 700px) { .stack .ly { grid-template-columns: 1fr; gap: 4px; } .stack .head { display: none; } }
+
+  /* 診断ツール */
+  .diag { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .diag .syms { display: grid; gap: 6px; }
+  .diag .syms button { font: inherit; text-align: left; font-size: 14px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .diag .syms button.on { border-color: var(--green); background: var(--green-soft); font-weight: 600; }
+  .diag .res { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; }
+  .diag .res .lyr { display: inline-block; font-weight: 800; padding: 1px 10px; border-radius: 6px; margin-right: 6px; font-size: 13px; }
+  .lyr.i { background: var(--violet-soft); color: var(--violet); } .lyr.k { background: var(--blue-soft); color: var(--blue); }
+  .lyr.s { background: var(--green-soft); color: var(--green); } .lyr.m { background: var(--amber-soft); color: var(--amber); }
+  .lyr.x { background: var(--red-soft); color: var(--red); }
+
+  .changed { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .changed .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .changed ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .changed { grid-template-columns: 1fr; } }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 8px; margin: 14px 0; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0; font-size: 14.5px; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 8px; background: var(--green-soft); color: var(--green); font-weight: 800; display: grid; place-items: center; }
+
+  .memt td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .check { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .check h4 { margin: 12px 0 4px; font-size: 14px; color: var(--green); } .check h4:first-child { margin-top: 0; }
+  .check label { display: grid; grid-template-columns: 22px 1fr; gap: 6px; font-size: 14px; padding: 3px 0; cursor: pointer; }
+  .check input { margin-top: 5px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野5</a> / 設定のライフサイクルと劣化</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-project-config.html">Project の設定</a>
+  <a href="02-connectors-knowledge.html">コネクタとナレッジの管理</a>
+  <a href="03-persistent-instructions.html">永続的な指示の設計</a>
+  <a class="active" href="04-lifecycle.html">設定のライフサイクルと劣化</a>
+  <div class="toc">
+    <a href="#why">なぜ劣化するのか</a>
+    <a href="#map">4つの層と症状</a>
+    <a href="#diag">診断ツール</a>
+    <a href="#changed">「変わったもの」から疑う</a>
+    <a href="#fix">層ごとの直し方</a>
+    <a href="#review">定期見直し</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow" style="color:var(--green)">スキル 5.4 ・ 分野5 設定とナレッジ管理（15%）</div>
+  <h1>設定のライフサイクルと劣化 <span class="tag-new">NEW</span></h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>出力品質が変化した既存の Claude の設定を評価し、劣化の原因となっているレイヤーを特定して性能を回復させること。評価の対象には、指示、ナレッジの鮮度、Skill のバージョン、蓄積されたメモリが含まれます。</p>
+    <p class="src" style="margin-bottom:0">出典: 試験ガイド v1.1（2026-12-07 発効）「5. 出題範囲の概要」分野5 ／ 確認日 2026-11-18 ／ 旧 v1.0 の 5.4「Claude の設定、ナレッジソース、指示に情報を反映し、維持、更新する」の続き。<strong>「劣化の原因の層を特定する」スキルとしては v1.1 で新設</strong>。改訂版のサンプル問題2がこの形</p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>症状から、<strong>4つの層</strong>（指示・ナレッジの鮮度・Skill のバージョン・蓄積されたメモリ）のどれが原因かを言えるか</li>
+      <li>「<strong>変えていない層は、変化の原因になりにくい</strong>」と考えて候補を絞れるか</li>
+      <li>症状が2つあるとき、<strong>原因の層も2つ</strong>ありうると気づけるか</li>
+      <li>いきなりモデルや effort を替えず、<strong>原因の層を直す</strong>選択肢を選べるか</li>
+    </ul>
+  </div>
+
+  <h2 id="why"><span class="num">01</span>なぜ劣化するのか</h2>
+  <p>一度うまく動いた設定も、時間とともに品質が変わります。設定そのものは同じでも、<strong>周りの事実</strong>が変わったり、<strong>記憶が積み重なったり</strong>するからです。</p>
+  <ul>
+    <li>アップロードしたファイルは<strong>その時点のコピー</strong>。料金表や組織図が変わっても、Claude は自分では気づけない。</li>
+    <li>メモリは会話から<strong>自動で増えていく</strong>。古い事実や、別の作業の記憶も残る。</li>
+    <li>共有されたスキルは、作成者が更新すると<strong>次に使うときから新しい版</strong>になる。自分が何もしていなくても手順が変わることがある。</li>
+    <li>指示は、継ぎ足しを重ねると<strong>古い決まりと新しい決まりが矛盾</strong>しやすい。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（共有したスキルの更新） ・ <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory</a>（メモリは会話の中で話題ごとに更新される）。「その時点のコピー」は<a href="02-connectors-knowledge.html#upload">前のページ</a>参照</p>
+
+  <h2 id="map"><span class="num">02</span>4つの層と、それぞれの症状</h2>
+  <div class="stack">
+    <div class="ly head"><span>層</span><span>典型的な症状（兆候）</span><span>変わるきっかけ</span></div>
+    <div class="ly inst"><span><b>指示</b><small>Project・アカウント・組織</small></span><span>形式・口調・決まりが守られない。新しいルールに合わない。指示どうしの矛盾で挙動が揺れる</span><span>誰かが指示を編集した／継ぎ足しで矛盾した／組織の指示が変わった</span></div>
+    <div class="ly know"><span><b>ナレッジの鮮度</b><small>アップロード・コネクタ</small></span><span><strong>廃止された</strong>価格・規程・担当者を引用する。新旧の資料で答えが揺れる</span><span>現実が変わったのに資料が古い／旧版を消さずに新版を足した／元の文書へのアクセス権が外れた</span></div>
+    <div class="ly skill"><span><b>Skill のバージョン</b><small>作業の手順書</small></span><span>特定の作業（その Skill を使う作業）だけ書式や手順が変わった。Skill が使われなくなった</span><span>作成者が共有のスキルを更新した／組織で新しい版が承認された／自分で編集した</span></div>
+    <div class="ly mem"><span><b>蓄積されたメモリ</b><small>アカウント・Project</small></span><span>異動した人の名前など<strong>古い個人的な事実</strong>を使う。<strong>別の顧客や案件の用語</strong>が混ざる</span><span>会話から記憶が増えた／Project を分けずに複数の案件をこなした</span></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 改訂版のサンプル問題2の考え方</span>
+    <p>サンプル問題2の解説は、症状を2つの層に分けています。<strong>廃止された価格表の引用は古いナレッジ</strong>の兆候、<strong>別の顧客の用語は作業の流れをまたいで蓄積したメモリ</strong>の兆候。指示と Skill は変わっていないので変化の説明にならず、モデルや effort を替えても「最新で正しく分けられたナレッジに基づいているか」は直らない、としています。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1「7. サンプル問題」サンプル2の解説（要約） ・ 表の整理はノート作成者による</p>
+
+  <h2 id="diag"><span class="num">03</span>診断ツール：症状を選んでください</h2>
+  <div class="diag" id="diag-demo">
+    <div class="syms"></div>
+    <div class="res" id="diag-res">症状を選ぶと、疑う層と直し方が出ます（ノート作成者が公式の記載とサンプル問題2の考え方をもとに作成）。</div>
+  </div>
+
+  <h2 id="changed"><span class="num">04</span>「変わったもの」から疑う</h2>
+  <p>出力が<strong>変わった</strong>なら、原因も何かが<strong>変わった</strong>層にあるはずです。最初に「何を変えたか・何が変わりうるか」を確かめます。</p>
+  <div class="changed">
+    <div class="card"><h4>自分たちが変えなくても変わるもの</h4><ul>
+      <li><strong>ナレッジの鮮度</strong>：現実の価格・規程・組織は動く</li>
+      <li><strong>メモリ</strong>：使うたびに増える</li>
+      <li><strong>共有の Skill</strong>：作成者の更新で新しい版になる</li>
+      <li><strong>コネクタの元の文書</strong>：中身やアクセス権が変わる</li>
+    </ul></div>
+    <div class="card"><h4>誰かが変えたときだけ変わるもの</h4><ul>
+      <li><strong>Project の指示</strong>：編集の履歴・担当者に確認</li>
+      <li><strong>自分の Skill</strong>：自分で編集したか</li>
+      <li><strong>組織の指示</strong>：管理者に確認（メンバーからは見えない）</li>
+    </ul></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「最近おかしい」→ すぐに<strong>上位のモデルに替える・effort を上げる</strong>。推論の質は変わっても、古いナレッジや混ざった記憶は直らない。</li>
+      <li>「指示がゆるいから」→ <strong>変えていない指示</strong>を厳しく書き直す。原因でない層をいじると、新しい矛盾を生む。</li>
+      <li>症状が2つあるのに、<strong>1つの原因で片づける</strong>。</li>
+      <li>一度に全部の層を直す。どれが効いたか分からなくなる。</li>
+    </ul>
+  </div>
+
+  <h2 id="fix"><span class="num">05</span>層ごとの直し方と確かめ方</h2>
+  <div class="table-wrap"><table>
+    <tr><th>層</th><th>直し方</th></tr>
+    <tr><td><span class="lyr i">指示</span></td><td>全体を読み直し、古い決まり・矛盾・その回だけの注文を取り除く。公式も「古くなった指示を取り除くと、回答が焦点の合ったものになる」としている。組織の指示とぶつかっていないかも確認</td></tr>
+    <tr><td><span class="lyr k">ナレッジ</span></td><td>廃止された資料・旧版を<strong>削除してから</strong>現行版を入れる。よく変わる文書はコネクタ（Drive）で同期。元の文書のアクセス権を確認</td></tr>
+    <tr><td><span class="lyr s">Skill</span></td><td>いつ・どの版に変わったかを確かめる（共有のスキルは作成者に、組織のスキルは管理者に）。自分のスキルなら大きな変更のたびに試す。使われないときは description（いつ使うか）を見直す</td></tr>
+    <tr><td><span class="lyr m">メモリ</span></td><td>メモリの管理画面で該当する話題を<strong>編集・削除</strong>する。会話で「〇〇は忘れて」と伝えてもよい。案件ごとに Project を分け、必要なら「Use account memory」をオフ</td></tr>
+  </table></div>
+  <h3>メモリの「止め方」の違い</h3>
+  <div class="table-wrap"><table class="memt">
+    <tr><th>方法</th><th>何が起きるか</th><th>向いている場面</th></tr>
+    <tr><td>個別の記憶を編集・削除</td><td>その話題だけ直る</td><td>古い事実・混ざった記憶を直す（まずこれ）</td></tr>
+    <tr><td>一時停止</td><td>使わず・残さず。既存の記憶は保持</td><td>しばらく使わせたくない</td></tr>
+    <tr><td>リセット</td><td>Project のメモリも含めてすべて削除。元に戻せない</td><td>一からやり直したい</td></tr>
+    <tr><td>このチャットだけオフ</td><td>そのチャットでは使わず・残さない。履歴には残る</td><td>1件だけ前提を持ち込みたくない</td></tr>
+    <tr><td>シークレットチャット</td><td>履歴にもメモリにも残らない（Project の中では使えない）</td><td>記憶にも履歴にも残したくない</td></tr>
+  </table></div>
+  <ol class="steps">
+    <li><div><strong>症状を書き出す。</strong>いつから・どの作業で・何が違うか。症状が複数なら分けて考える。</div></li>
+    <li><div><strong>変わった層を探す。</strong>編集の有無、資料の日付、メモリの中身、Skill の版。</div></li>
+    <li><div><strong>原因の層を1つずつ直す。</strong></div></li>
+    <li><div><strong>新しい会話で確かめる。</strong>症状が出た依頼を、種類を変えて何問か試す。</div></li>
+    <li><div><strong>再発を防ぐ。</strong>誰がいつ見直すかを決める（次の節）。</div></li>
+  </ol>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/14546867-set-organization-instructions">Set organization instructions</a> ・ <a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills">How to create custom skills</a> ・ <a href="https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context">Use Claude's chat search and memory</a> ・ <a href="https://support.claude.com/en/articles/12260368-use-incognito-chats">Use incognito chats</a>（2026-11-18 確認）。手順の整理はノート作成者による</p>
+
+  <h2 id="review"><span class="num">06</span>定期見直しチェックリスト</h2>
+  <p>月に1回など、決まったタイミングで見直す想定です（ノート作成者が公式の記事をもとに作成。チェックはこのページの中だけで、保存されません）。</p>
+  <div class="check">
+    <h4>指示</h4>
+    <label><input type="checkbox"><span>通して読み、矛盾や古い決まりがない</span></label>
+    <label><input type="checkbox"><span>その回だけの注文が紛れ込んでいない</span></label>
+    <h4>ナレッジの鮮度</h4>
+    <label><input type="checkbox"><span>廃止・旧版の資料を削除し、現行版だけが入っている</span></label>
+    <label><input type="checkbox"><span>よく変わる文書はコネクタで同期している。元の文書のアクセス権がある</span></label>
+    <h4>Skill のバージョン</h4>
+    <label><input type="checkbox"><span>使っている Skill の版と、最近の変更の有無を把握している</span></label>
+    <label><input type="checkbox"><span>変更後に、その Skill を使う作業を試した</span></label>
+    <h4>蓄積されたメモリ</h4>
+    <label><input type="checkbox"><span>メモリの中身を確認し、古い・誤った・別の案件の記憶を直した</span></label>
+    <label><input type="checkbox"><span>案件ごとに Project が分かれている</span></label>
+  </div>
+
+  <nav class="pager">
+    <a href="03-persistent-instructions.html"><small>← 前へ</small>永続的な指示の設計</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（10問）</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+(() => {
+  const N = { i: '指示', k: 'ナレッジの鮮度', s: 'Skill のバージョン', m: '蓄積されたメモリ', x: '設定の層ではない' };
+  const D = [
+    { t: '去年廃止した料金プランで見積もりを書くようになった', l: ['k'], f: 'ナレッジに古い料金表が残っているか、新旧が両方ある。古い版を削除して現行版だけにする。' },
+    { t: 'A社の提案書に、B社の案件の用語が出てくる', l: ['m'], f: '作業の流れをまたいで記憶が積み重なっている。該当するメモリを削除し、案件ごとに Project を分ける（必要なら Use account memory をオフ）。' },
+    { t: '異動した前任の部長の名前で宛名を書く', l: ['m', 'k'], f: 'まずメモリに古い事実が残っていないかを確認して編集・削除。組織図などの資料がナレッジにあれば、その鮮度も確認。' },
+    { t: '誰も指示を変えていないのに、月次レポートの章立てだけが先週から変わった', l: ['s'], f: '月次レポートの作業で使う Skill が更新された可能性。共有のスキルなら作成者に、組織のスキルなら管理者に変更を確認する。' },
+    { t: '先月チームの誰かが Project の指示に追記してから、口調がばらつく', l: ['i'], f: '指示の継ぎ足しで決まりが矛盾している。全体を読み直して矛盾を消し、新しい会話で試す。' },
+    { t: 'Drive の資料について急に「見つからない」と答える', l: ['k'], f: '元の文書の共有設定が変わり、本人のアクセス権が外れた可能性。Drive 側の共有を確認する（Claude は本人の権限を引き継ぐ）。' },
+    { t: '1回の依頼の中の計算が、ときどき間違っている（以前から）', l: ['x'], f: '設定の劣化ではなく、やり方の問題。正確な計算はコード実行に回す（分野2・分野4）。「変わった」のでなく「最初から」なら、設定の層以外も疑う。' },
+  ];
+  const syms = document.querySelector('#diag-demo .syms'), res = document.getElementById('diag-res');
+  D.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.textContent = d.t;
+    b.addEventListener('click', () => {
+      syms.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      res.innerHTML = '疑う層: ' + d.l.map(k => `<span class="lyr ${k}">${N[k]}</span>`).join('') + `<p style="margin:8px 0 0">${d.f}</p>`;
+    });
+    syms.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

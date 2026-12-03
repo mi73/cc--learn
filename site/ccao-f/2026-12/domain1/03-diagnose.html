@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロンプトの診断と反復改善 | CCAO-F 新試験 分野1</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+</style>
+<style>
+  .gaps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .gap { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 12px; padding: 12px 16px; }
+  .gap b { display: block; font-size: 16px; color: var(--c); }
+  .gap .sym { font-size: 13.5px; color: var(--ink-2); margin: 4px 0; }
+  .gap .fix { font-size: 13.5px; background: var(--surface-2); border-radius: 8px; padding: 4px 10px; }
+  @media (max-width: 640px) { .gaps { grid-template-columns: 1fr; } }
+
+  .drill { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .drill .scene { font-size: 15px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; min-height: 84px; }
+  .drill .scene small { display: block; color: var(--ink-3); font-size: 12.5px; margin-bottom: 4px; }
+  .drill .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .drill .choices button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; color: var(--ink); }
+  .drill .choices button:hover:not(:disabled) { border-color: var(--blue); }
+  .drill .choices button.ok { border-color: var(--green); background: var(--green-soft); }
+  .drill .choices button.ng { border-color: var(--red); background: var(--red-soft); }
+  .drill .fb { font-size: 14.5px; min-height: 48px; }
+  .drill .nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .drill .nav button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; border: 0; background: var(--blue); color: #fff; cursor: pointer; }
+  @media (max-width: 560px) { .drill .choices { grid-template-columns: 1fr; } }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 8px; margin: 14px 0; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 14px 10px 50px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 0; font-size: 14.5px; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+
+  .fb3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .fb3 div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .fb3 b { display: block; color: var(--accent); font-size: 15px; }
+  @media (max-width: 640px) { .fb3 { grid-template-columns: 1fr; } }
+
+  .tree { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .tree .q { font-weight: 700; font-size: 15px; margin: 4px 0 8px; }
+  .tree .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tree .opts button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  .tree .opts button:hover { border-color: var(--blue); }
+  .tree .ans { margin-top: 10px; border-radius: 12px; padding: 12px 16px; background: var(--blue-soft); font-size: 14.5px; }
+  .tree .ans b { font-size: 16.5px; }
+  .tree .trail { font-size: 12.5px; color: var(--ink-3); margin-bottom: 6px; }
+  .tree .back { font: inherit; font-size: 13px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野1</a> / プロンプトの診断と反復改善</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-prompt.html">プロンプトの構築</a>
+  <a href="02-decompose.html">タスクの分解と順序付け</a>
+  <a class="active" href="03-diagnose.html">プロンプトの診断と反復改善</a>
+  <div class="toc">
+    <a href="#gaps">4つの仕様の不足</a>
+    <a href="#drill">演習: 原因を当てる</a>
+    <a href="#procedure">診断の手順</a>
+    <a href="#feedback">伝わるフィードバック</a>
+    <a href="#decide">続ける・やり直す・変える</a>
+    <a href="#table">症状の早見表</a>
+    <a href="#keep">効いた方法を残す</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="eyebrow">分野1 ・ スキル3（15%） <span class="tag-moved">移動</span> 旧 分野7 から</div>
+  <h1>プロンプトの診断と反復改善</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>期待どおりの結果が得られないプロンプトとその出力を分析して不備の原因を仕様の不足として特定し、反復して改善するか、やり直すか、アプローチを変えるかを判断すること。仕様の不足には、コンテキストの欠如、曖昧な指示、制約の欠落、タスクの種類に合わない戦略が含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野1 プロンプトの診断と反復改善</p>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ v1.0 では 分野1 の「反復的な改良」と、分野7「トラブルシューティングと最適化」の「問題の特定・診断・解決」「フィードバックにもとづく調整」に分かれていた内容です。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>出力の症状を読み、原因を<strong>4つの仕様の不足</strong>のどれかとして言い当てられるか。</li>
+      <li>原因に合った<strong>最小限の直し方</strong>を選べるか（いきなりモデルや機能を替えない）。</li>
+      <li>同じ会話で直し続けるか、<strong>やり直す</strong>か、<strong>アプローチを変える</strong>かを選べるか。</li>
+    </ul>
+  </div>
+
+  <h2 id="gaps"><span class="num">01</span>原因は「仕様の不足」</h2>
+  <p>改訂版ガイドは、期待外れの出力の原因を<strong>依頼の仕様が足りなかった</strong>ことに求めます。足りなかったものは、次の4種類です。</p>
+  <div class="gaps">
+    <div class="gap" style="--c:var(--blue)"><b>コンテキストの欠如</b><div class="sym">症状: 一般論ばかり。自社・読み手に合わない。前提を取り違える。</div><div class="fix">直し方: 読み手・目的・社内の事情・元資料を足す</div></div>
+    <div class="gap" style="--c:var(--violet)"><b>曖昧な指示</b><div class="sym">症状: 解釈が毎回ぶれる。求めた範囲と違うことをする。</div><div class="fix">直し方: 何を・どこまで・どんな形でを、具体的な言葉にする</div></div>
+    <div class="gap" style="--c:var(--amber)"><b>制約の欠落</b><div class="sym">症状: 長すぎる。禁止の表現を使う。資料にないことを足す。</div><div class="fix">直し方: 長さ・使ってよい資料・守る決まり・分からないときの扱いを書く</div></div>
+    <div class="gap" style="--c:var(--red)"><b>タスクに合わない戦略</b><div class="sym">症状: 最新の事実がない。計算が合わない。ブレストで似た案ばかり。</div><div class="fix">直し方: タスクの種類に合う頼み方・機能に変える（検索、コード実行、広げてから絞る）</div></div>
+  </div>
+  <p>ヘルプセンターも、役に立たない回答への対策として「依頼をはっきり書く」「背景をできるだけ入れる」「複雑な依頼は手順に分ける」「フィードバックを返す」を挙げています。</p>
+  <p class="src">出典: 試験ガイド v1.1 分野1 ・ <a href="https://support.claude.com/en/articles/7996857-my-prompt-isn-t-giving-me-a-helpful-answer">My prompt isn't giving me a helpful answer</a>。症状と直し方の例はこのノートの作成者による整理。</p>
+
+  <h2 id="drill"><span class="num">02</span>演習: 症状から原因を当てる</h2>
+  <p>場面を読んで、いちばん当てはまる仕様の不足を選びます。</p>
+  <div class="drill" id="drill-demo">
+    <div class="scene" id="drill-scene"></div>
+    <div class="choices" id="drill-choices"></div>
+    <div class="fb" id="drill-fb"></div>
+    <div class="nav"><span class="muted" id="drill-pos"></span><button id="drill-next">次の場面 →</button></div>
+  </div>
+  <p class="muted">場面はこのノートで作成した架空のものです。</p>
+
+  <h2 id="procedure"><span class="num">03</span>診断の手順</h2>
+  <ol class="steps">
+    <li><strong>依頼と出力を並べる。</strong>期待と違うのはどこか（内容・範囲・形式・事実）を一文で言う。</li>
+    <li><strong>どの部品が欠けていたかを探す。</strong>読み手？ 範囲？ 長さ？ 根拠の資料？ そもそもの頼み方？</li>
+    <li><strong>4つの仕様の不足のどれかに当てはめる。</strong>原因が言えれば、直し方が決まる。</li>
+    <li><strong>原因に合う最小限の直しを入れる。</strong>一度にいくつも変えない。</li>
+    <li><strong>結果を見て、続ける・やり直す・変えるを決める。</strong>（下の05）</li>
+  </ol>
+  <div class="callout tip">
+    <span class="label">✓ 1回に1つずつ変える</span>
+    <p>口調・長さ・構成を一度に全部変えると、どの変更が効いたのか分かりません。大きな問題から1つずつ直すと、次に同じ作業をするときに効く指示が分かります（一般的な改善の考え方。公式のスキル作成ガイドも、変更のたびに試すことをすすめています）。</p>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills">How to create custom skills</a>（Test incrementally）。手順はこのノートの作成者による整理。</p>
+
+  <h2 id="feedback"><span class="num">04</span>伝わるフィードバック</h2>
+  <p>見極めた結果を次の依頼に反映するのが、AI Fluency の <strong>Description（伝える）と Discernment（見極める）のくり返し</strong>です。返すときは3点をそろえます。</p>
+  <div class="fb3">
+    <div><b>① どこが</b>「全体的に」ではなく「2段落目の料金の説明が」</div>
+    <div><b>② どう違うか</b>「専門用語が多く、新入社員には難しい」</div>
+    <div><b>③ どうしてほしいか</b>「用語は1文で説明を添え、400字以内に。ほかは変えない」</div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>✕ 伝わりにくい</th><th>✓ 伝わる</th></tr>
+    <tr><td>もっと良くして</td><td>結論を冒頭に。理由: 役員は最初の3行しか読まない</td></tr>
+    <tr><td>なんか違う</td><td>表の「効果」列を金額に。根拠の行番号を添えて</td></tr>
+    <tr><td>やり直して</td><td>2段落目だけを半分の長さに。ほかは変えないで</td></tr>
+  </table></div>
+  <p>思考（Thinking）を使った回答では、回答の上の「Thinking」を開くと、どう結論に至ったかの要約を見られます。まちがった前提に気づく手がかりになります。</p>
+  <p class="src">出典: <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>（The Description-Discernment loop） ・ <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings</a>（View Claude's thought process）。例文はこのノートで作成。</p>
+
+  <h2 id="decide"><span class="num">05</span>続ける・やり直す・アプローチを変える</h2>
+  <p>改訂版ガイドは「反復して改善するか、やり直すか、アプローチを変えるか」の判断を明記しました。質問に答えて決めましょう。</p>
+  <div class="tree" id="tree-demo"></div>
+  <div class="table-wrap"><table>
+    <tr><th>判断</th><th>向いている場面</th><th>やり方</th></tr>
+    <tr><td><strong>反復して改善</strong></td><td>おおむね良く、一部だけ直したい</td><td>同じ会話で、範囲を限ったフィードバック</td></tr>
+    <tr><td><strong>やり直す</strong></td><td>最初の依頼が根本的にずれていた／会話が長くなり、古い指示や誤りに引きずられて直らない</td><td>依頼を書き直して送る（前のメッセージの編集でもよい）。こじれたら要点をまとめて新しい会話へ</td></tr>
+    <tr><td><strong>アプローチを変える</strong></td><td>頼み方ではなく、戦略や道具が合っていない</td><td>最新情報 → 検索・Research／正確な計算 → コード実行／大きすぎる → 分解／くり返す → Project・Skill</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ モデルや effort を上げても、仕様の不足は直らない</span>
+    <p>上位のモデルや高い effort は推論を深くしますが、<strong>書かれていない前提や制約</strong>を補ってはくれません。出力が悪いとき、まず疑うのは依頼の中身です（分野3）。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1 分野1 ・ <a href="https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them">What are artifacts and how do I use them?</a>（メッセージの編集で別の版を作れる） ・ <a href="https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans">How large is the context window on paid Claude plans?</a>。分かれ道はこのノートの作成者による整理。</p>
+
+  <h2 id="table"><span class="num">06</span>症状の早見表</h2>
+  <div class="table-wrap"><table>
+    <tr><th>症状</th><th>仕様の不足</th><th>まず試すこと</th></tr>
+    <tr><td>一般論ばかりで自社に合わない</td><td>コンテキストの欠如</td><td>会社・読み手・目的・元資料を足す</td></tr>
+    <tr><td>短すぎる・範囲が狭い</td><td>曖昧な指示</td><td>ほしい量・範囲・構成をはっきり書く</td></tr>
+    <tr><td>形式が毎回ばらばら</td><td>曖昧な指示／制約の欠落</td><td>見出し・表・字数を指定し、短い例を見せる</td></tr>
+    <tr><td>資料にないことを書き足す</td><td>制約の欠落</td><td>「資料だけを使い、ないことは『不明』と書く」</td></tr>
+    <tr><td>最近の出来事を知らない・古い</td><td>タスクに合わない戦略</td><td>ウェブ検索や Research を使う／最新の資料を渡す</td></tr>
+    <tr><td>大量の数字の集計が合わない</td><td>タスクに合わない戦略</td><td>コード実行で計算させ、元データで検算する</td></tr>
+    <tr><td>ブレストで似た案ばかり</td><td>タスクに合わない戦略</td><td>数と多様さを指定し、制約はあとでかける</td></tr>
+    <tr><td>「メールを送りました」と言うのに届いていない</td><td>（能力の取り違え）</td><td>コネクタがつながっているか確かめる。つながっていなければ送れない</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8114518-claude-s-response-to-my-prompt-is-too-brief">Claude's response to my prompt is too brief</a> ・ <a href="https://support.claude.com/en/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on">Claude is providing incorrect or misleading responses</a> ・ <a href="https://support.claude.com/en/articles/8241188-claude-is-producing-links-that-don-t-work-and-falsely-claiming-that-it-has-sent-emails-or-produced-external-documents-what-s-going-on">Claude is producing links that don't work…</a>。仕様の不足への当てはめはこのノートの整理。</p>
+
+  <h2 id="keep"><span class="num">07</span>効いた方法を残す</h2>
+  <p>同じ直しを毎回しているなら、それは<strong>設定に移すべきサイン</strong>です（設計は分野5）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>毎回言っていること</th><th>残す場所</th></tr>
+    <tr><td>「です・ます調で」「結論から」（この業務では毎回）</td><td>Project の指示</td></tr>
+    <tr><td>「この用語集に合わせて」「この過去の良い例のように」</td><td>Project のナレッジ</td></tr>
+    <tr><td>「月次レポートはこの章立てで」（作業の手順）</td><td>Skill</td></tr>
+    <tr><td>「私は営業部の課長です」（自分についての前提）</td><td>個人の設定・メモリ</td></tr>
+  </table></div>
+  <p class="muted">回答の評価ボタン（👍👎）は Anthropic への製品のフィードバックです。目の前の出力を直したいなら、会話の中で伝えます。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/10185728-understanding-claude-s-personalization-features">Understanding Claude's personalization features</a> ・ <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are Skills?</a></p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>出力が悪いと、依頼を見直す前に<strong>モデルを替える</strong>。</li>
+      <li>「やり直して」だけを何度も送る（何が足りないかを伝えていない）。</li>
+      <li>こじれた長い会話で直し続け、古い前提に引きずられる。</li>
+      <li>Claude に「自信はありますか」と聞き、高いと答えたので採用する（自己申告の確信度は正確さの指標にならない）。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-decompose.html"><small>← 前へ</small>タスクの分解と順序付け</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（11問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const GAPS = ['コンテキストの欠如', '曖昧な指示', '制約の欠落', 'タスクに合わない戦略'];
+  const SCENES = [
+    { t: '広報担当者が「プレスリリースを書いて」とだけ頼んだら、どの会社にも当てはまる一般的な文章が返ってきた。', a: 0, e: '会社・製品・読み手・発表の目的など、Claude が知らない事情が書かれていません。コンテキストを足します。' },
+    { t: '「いい感じに短くまとめて」と頼んだら、1回目は3行、2回目は1ページと、毎回長さが違う。', a: 1, e: '「いい感じに」「短く」は人によって意味が変わります。何行・何字かを具体的に書きます。' },
+    { t: '社内規程の質問に答えさせたら、規程に書かれていない一般的な労務の知識が混ざった。', a: 2, e: '「添付の規程だけを使い、書かれていないことは『記載なし』と書く」という制約が欠けています。' },
+    { t: '「昨日発表された業界の統計をまとめて」と頼んだが、検索を使っておらず、古い数字が出てきた。', a: 3, e: '最新の情報が要るタスクなのに、検索を使わない戦略で頼んでいます。ウェブ検索や Research に変えます。' },
+    { t: '1万行の売上データの合計と前年比を、文章だけで答えさせたら、数字が元データと合わない。', a: 3, e: '正確な計算が必要なタスクには、コード実行で計算させる戦略が合います。結果は元データで検算します。' },
+    { t: '新任の部長向けの説明資料を頼んだのに、部署の内部でしか通じない略語だらけで返ってきた。', a: 0, e: '読み手が新任で社内の略語を知らない、という事情が伝わっていません。読み手のコンテキストを足します。' },
+    { t: '取引先へのお知らせを頼んだら、社外に出してはいけない社内の検討経緯まで書かれていた。', a: 2, e: '「社外向けなので、社内の検討経緯は書かない」という守るべき決まりが欠けていました。' },
+    { t: '新規事業の案を出させたら、どれも似たような定番の案ばかりだった。最初から予算と期間の条件を細かく付けていた。', a: 3, e: 'ブレストは、数と多様さを求めて広げてから条件で絞るのが合う戦略です。最初から厳しい条件をかけると、ありきたりな案に偏ります。' },
+  ];
+  let di = 0, answered = false;
+  function showScene() {
+    const s = SCENES[di]; answered = false;
+    document.getElementById('drill-scene').innerHTML = '<small>場面 ' + (di + 1) + '</small>' + s.t;
+    document.getElementById('drill-fb').innerHTML = '';
+    document.getElementById('drill-pos').textContent = (di + 1) + ' / ' + SCENES.length;
+    const box = document.getElementById('drill-choices'); box.innerHTML = '';
+    GAPS.forEach((g, j) => {
+      const b = document.createElement('button'); b.textContent = g;
+      b.addEventListener('click', () => {
+        if (answered) return; answered = true;
+        box.querySelectorAll('button').forEach((x, k) => { x.disabled = true; if (k === s.a) x.classList.add('ok'); });
+        if (j !== s.a) b.classList.add('ng');
+        document.getElementById('drill-fb').innerHTML = (j === s.a ? '<b style="color:var(--green)">✓ そのとおり。</b> ' : '<b style="color:var(--red)">✕ ちがいます。</b> 正しくは「' + GAPS[s.a] + '」。') + s.e;
+      });
+      box.appendChild(b);
+    });
+  }
+  document.getElementById('drill-next').addEventListener('click', () => { di = (di + 1) % SCENES.length; showScene(); });
+  showScene();
+
+  const TREE = {
+    start: { q: '出力は、おおむね目的に合っていますか？', o: [['はい、一部だけ違う', 'R:iterate'], ['いいえ、大きくずれている', 'why']] },
+    why: { q: 'ずれの原因はどこにありそうですか？', o: [['依頼の書き方（前提・範囲・制約が足りない）', 'long'], ['戦略や道具（検索が要る、計算が要る、大きすぎる）', 'R:change']] },
+    long: { q: '会話は長くなり、同じ誤りに何度も戻っていますか？', o: [['いいえ、まだ短い', 'R:rewrite'], ['はい、こじれている', 'R:restart']] },
+  };
+  const RES = {
+    iterate: ['反復して改善', '同じ会話で、どこを・どう・なぜの3点をそろえたフィードバックを返します。直す範囲を限り、「ほかは変えないで」と添えます。'],
+    rewrite: ['依頼を書き直す（やり直す）', '欠けていた仕様（コンテキスト・明確さ・制約）を足した依頼を送り直します。前のメッセージを編集すると、前の結果を残したまま別の版を試せます。'],
+    restart: ['新しい会話でやり直す', '決まったこと・残りの作業を要約させ、直した依頼と一緒に新しい会話で始めます。長い会話の古い前提に引きずられなくなります。'],
+    change: ['アプローチを変える', '頼み方を磨いても直りません。最新情報には検索や Research、正確な計算にはコード実行、大きな成果物には分解、くり返す作業には Project や Skill に切り替えます。'],
+  };
+  const tree = document.getElementById('tree-demo'); let trail = [];
+  function node(key) {
+    if (key.startsWith('R:')) {
+      const r = RES[key.slice(2)];
+      tree.innerHTML = '<div class="trail">' + trail.join(' → ') + '</div><div class="ans">判断: <b>' + r[0] + '</b><br>' + r[1] + '</div><button class="back">↺ 最初から</button>';
+      tree.querySelector('.back').addEventListener('click', () => { trail = []; node('start'); });
+      return;
+    }
+    const n = TREE[key];
+    tree.innerHTML = (trail.length ? '<div class="trail">' + trail.join(' → ') + '</div>' : '') + '<div class="q">' + n.q + '</div><div class="opts"></div>';
+    n.o.forEach(([label, next]) => {
+      const b = document.createElement('button'); b.textContent = label;
+      b.addEventListener('click', () => { trail.push(label); node(next); });
+      tree.querySelector('.opts').appendChild(b);
+    });
+  }
+  node('start');
+</script>
+</body>
+</html>
