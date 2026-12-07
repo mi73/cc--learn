@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>モニタリングとアラート | CCDV-P 分野3</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../assets/style.css">
 <style>
   :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
   @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
@@ -256,6 +24,32 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .calc .res b { display: block; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
   .calc .verdict { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
   @media (max-width: 700px) { .calc .in, .calc .res { grid-template-columns: 1fr; } }
+  .calc label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; margin: 1px 0 2px; }
+  .calc label b { color: var(--ink); }
+  .b-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 12px; font-size: 13px; }
+  .b-flow span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .b-flow small { color: var(--ink-3); }
+  .b-flow i { font-style: normal; color: var(--ink-3); }
+  .b-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .b-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .b-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .b-presets button.on { border-color: var(--teal); background: var(--teal-soft); }
+  .b-pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 12px; min-height: 1.4em; }
+  .b-calc { font-size: 13.5px; margin: 14px 0 0; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-variant-numeric: tabular-nums; }
+  .b-calc ol { margin: 0; padding-left: 20px; }
+  .b-chart { margin: 14px 0 0; }
+  .b-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; }
+  .b-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .b-legend .sw { width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--line); }
+  .b-legend .pt { width: 4px; height: 14px; border-radius: 2px; background: var(--ink); }
+  .b-track { position: relative; height: 34px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .b-track .z { position: absolute; top: 0; bottom: 0; }
+  .b-track .ln { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
+  .b-track .pt { position: absolute; top: 5px; width: 4px; height: 22px; margin-left: -2px; background: var(--ink); border-radius: 2px; transition: left .15s; }
+  .b-axis { position: relative; height: 18px; font: 11px/1.6 var(--mono); color: var(--ink-3); }
+  .b-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .b-axis span:first-child { transform: none; } .b-axis span:last-child { transform: translateX(-100%); }
+  .b-read { font-size: 13px; color: var(--ink-2); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 
   .alab { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); margin: 16px 0; }
   .alab .rule { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; margin: 8px 0 10px; line-height: 1.7; }
@@ -381,19 +175,45 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 
   <h2 id="budget"><span class="num">03</span>エラーバジェットとバーンレート <span class="pill">一般知識</span></h2>
   <p><strong>バーンレート</strong>は「エラーバジェットを、SLO の期間ちょうどで使い切る速さ」を 1 とした倍率です。バーンレート = 観測した失敗率 ÷（1 − SLO）。たとえば 28日の SLO でバーンレート 14 なら、2日で予算が尽きます。</p>
+  <p>下の計算機で試します。場面は「チャットの完了率に SLO を決めてある。直近1時間の失敗率が分かったとき、当番を呼ぶか・チケットにするか・何もしないか」です。次の順で判定します。</p>
+  <div class="b-flow" aria-label="バーンレートの判定の順番">
+    <span>① 予算を出す<br><small>エラーバジェット ＝ 100% − SLO</small></span><i>→</i>
+    <span>② 倍率を出す<br><small>バーンレート ＝ 失敗率 ÷ 予算</small></span><i>→</i>
+    <span>③ 目安の線と比べる<br><small>14.4 ／ 6 ／ 1</small></span><i>→</i>
+    <span>ページ ／ チケット ／ 何もしない</span>
+  </div>
+  <p><strong>まず下の「例」を順に押して</strong>、図と判定がどう変わるかを見てください。そのあと、つまみを自由に動かします。</p>
   <div class="calc" id="burn-demo">
+    <div class="b-presets" id="b-presets">
+      <b>例:</b>
+      <button type="button" data-p="0">1. 予算の範囲内</button>
+      <button type="button" data-p="1">2. チケット</button>
+      <button type="button" data-p="2">3. 期間だけ 7日に</button>
+      <button type="button" data-p="3">4. SLO だけ 99.9% に</button>
+      <button type="button" data-p="4">5. すぐページ</button>
+    </div>
+    <p class="b-pnote" id="b-pnote" aria-live="polite"></p>
     <div class="in">
-      <div><label>SLO（完了率） <span class="v" id="b-slo-v"></span></label><input type="range" id="b-slo" min="0" max="5" step="1" value="2"></div>
-      <div><label>SLO の期間 <span class="v" id="b-win-v"></span></label><input type="range" id="b-win" min="7" max="30" step="1" value="28"></div>
-      <div><label>直近1時間の失敗率 <span class="v" id="b-err-v"></span></label><input type="range" id="b-err" min="0" max="60" step="1" value="12"></div>
+      <div><label for="b-slo">SLO（完了率） <span class="v" id="b-slo-v"></span><small>目標の割合。高いほど、許される失敗（予算）が小さい</small></label><input type="range" id="b-slo" min="0" max="5" step="1" value="2"></div>
+      <div><label for="b-win">SLO の期間 <span class="v" id="b-win-v"></span><small>バーンレートは変わらず、予算が尽きるまでの時間だけが変わる</small></label><input type="range" id="b-win" min="7" max="30" step="1" value="28"></div>
+      <div><label for="b-err">直近1時間の失敗率 <span class="v" id="b-err-v"></span><small>いま観測している失敗の割合。この速さが続くと仮定する</small></label><input type="range" id="b-err" min="0" max="60" step="1" value="12"></div>
+    </div>
+    <div class="b-calc" id="b-calc"></div>
+    <div class="b-chart">
+      <div class="b-legend"><span><i class="pt"></i>いまのバーンレート</span><span><i class="sw" style="background:var(--green-soft)"></i>1 未満: 予算の範囲内</span><span><i class="sw" style="background:var(--blue-soft)"></i>1〜6: チケット</span><span><i class="sw" style="background:var(--amber-soft)"></i>6〜14.4: 6時間続けばページ</span><span><i class="sw" style="background:var(--red-soft)"></i>14.4 以上: ページ</span></div>
+      <div class="b-track" aria-hidden="true"><i class="z" id="b-z1"></i><i class="z" id="b-z2"></i><i class="z" id="b-z3"></i><i class="z" id="b-z4"></i><i class="ln" id="b-l1"></i><i class="ln" id="b-l2"></i><i class="ln" id="b-l3"></i><i class="pt" id="b-pt"></i></div>
+      <div class="b-axis" aria-hidden="true" id="b-axis"></div>
+      <p class="b-read" id="b-read"></p>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 0">読み方: 横軸はバーンレート（倍、目盛りは対数で 0.1〜100）。<strong>黒い印がどの色の領域にあるか</strong>で、知らせ方の強さが決まります。右へ行くほど予算を速く使っています。</p>
     </div>
     <div class="res">
       <div>バーンレート<b id="b-rate"></b></div>
       <div>この速さが続くと予算が尽きるまで<b id="b-left"></b></div>
       <div>1時間で消費する予算<b id="b-hour"></b></div>
     </div>
-    <div class="verdict" id="b-verdict"></div>
+    <div class="verdict" id="b-verdict" aria-live="polite"></div>
   </div>
+  <p class="muted" style="font-size:13px">計算は、直近1時間の失敗率がそのまま続くと仮定した単純な式です。本番では、長い窓と短い窓の両方で超えているかを確かめてから鳴らします（下の「マルチウィンドウ」）。目安の倍率 14.4・6・1 は下の SRE Workbook の値です<span class="pill">一般知識</span>。例の数字は架空です。</p>
   <ul>
     <li>よく知られた目安（Google の SRE Workbook）: <strong>1時間で予算の 2%</strong>（バーンレート 14.4）や <strong>6時間で 5%</strong>（同 6）を消費したら呼び出し（ページ）、<strong>3日で 10%</strong>（同 1）ならチケット。長い窓と短い窓の<strong>両方</strong>が超えたときだけ鳴らすと、誤報と回復後の鳴りっぱなしを減らせる（マルチウィンドウ）。</li>
     <li>LLM では、品質の SLI は<strong>サンプル数が少ない</strong>ことが多い。1時間に 20 件しか採点しないなら、1件の不合格で 5% 動く。窓を長めにする、最小件数を条件にする。</li>
@@ -412,12 +232,18 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Alerting and segmentation、Detect retry exhaustion）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（spend cap、retry-after）・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>。原則の列は一般知識。</p>
 
   <h2 id="alab"><span class="num">05</span>🔔 アラートを判定する練習</h2>
-  <p>提案されたアラートの定義（架空）を読んで、どう扱うのが適切か選んでください。</p>
+  <p>提案されたアラートの定義（架空）を読んで、どう扱うのが適切か選んでください。全 6 問で、選ぶと正誤と理由が出ます。<a href="#alerts">04</a> の原則を、次の順に当てはめると選びやすくなります。</p>
+  <div class="b-flow" aria-label="アラートを判定する順番">
+    <span>① 定義は正しいか<br><small>見逃し（200 の失敗）や誤報（件数・閾値 0）がないか → なければ「定義を直す」</small></span><i>→</i>
+    <span>② 利用者が感じる症状か<br><small>原因側の指標なら、ページにしない</small></span><i>→</i>
+    <span>③ 人が今すぐ動けるか<br><small>動ければ<a href="#term-page">ページ</a>、急がなければチケット、調査用ならダッシュボード</small></span>
+  </div>
   <div class="alab" id="alert-demo">
     <div id="al-desc"></div>
     <div class="rule" id="al-rule"></div>
     <div class="opts" id="al-opts"></div>
     <div class="fb" id="al-fb"></div>
+    <div class="fb" id="al-sum" aria-live="polite"></div>
     <div class="nav"><span id="al-prog"></span><button id="al-next">次へ ▶</button></div>
   </div>
 
@@ -431,7 +257,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <div><b>レイテンシ</b>最初のトークンまで・全体の p50 / <span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>、モデル・<code>effort</code> 別</div>
     <div><b>キャッシュ</b>読み取りの割合 = キャッシュ読み取り ÷ 入力の合計。<code>cache_miss_reason</code> の内訳（<a href="01-telemetry.html#cache">3-1</a>）</div>
     <div><b>ツールとエージェント</b>ツールごとの失敗率・時間、1タスクあたりのターン数、コンパクションの回数</div>
-    <div><b>トークンとコスト</b>テナント・機能・モデル・<code>skill.name</code>・<code>agent.name</code> ごと。1タスクあたりのコスト</div>
+    <div><b>トークンとコスト</b>テナント・機能・モデル・<code>skill.name</code>・<code>agent.name</code> ごと。1タスクあたりのコスト。自作のエージェントやサードパーティのプラグインの名前は既定で <code>"custom"</code>・<code>"third-party"</code> になるので、名前で分けるなら <code>OTEL_LOG_TOOL_DETAILS=1</code>（<a href="01-telemetry.html#tokens">3-1</a>）</div>
     <div><b>品質</b>オンライン評価の合格率、フィードバック、モデル（<code>gen_ai.response.model</code>）別</div>
     <div><b>変更の印</b>プロンプト・モデル・索引・設定のデプロイ時刻を重ねて表示（ドリフトの切り分けに使う）</div>
   </div>
@@ -474,10 +300,10 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <tr><td>コストの急増・トークンの異常な消費</td><td>テナント・機能・モデル・キー別の内訳。1タスクあたりのトークン</td><td>Claude Code の公式が挙げる代表的なアラート: コストのスパイク、異常なトークン消費、特定のユーザーからの大量のセッション</td></tr>
     <tr><td>漏れた API キー</td><td>キーごとの使用量</td><td>Usage and Cost Analytics API を <code>api_key_id</code> で集計（スパンのない依頼も数える）。スパンは完全な記録ではない</td></tr>
     <tr><td>エージェントの暴走（ループ）</td><td>1セッションのターン数・ツール呼び出し数・コスト</td><td>Agent SDK の <code>max_turns</code>・<code>max_budget_usd</code>、Managed Agents の<strong>セッションの予算</strong>（自分でポーリングして止めるより予算を設定する）</td></tr>
-    <tr><td>急な流量の増加による 429</td><td><span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span>・<span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span> の上限より下でも 429</td><td>急な増加を制限する<strong>ランプ制限</strong>がある。キャッシュから読んだトークンはレート制限にもランプ制限にも数えない</td></tr>
-    <tr><td>支出の上限</td><td><code>retry-after</code> のない 429</td><td>待っても回復しない。上限を見直す</td></tr>
+    <tr><td>急な流量の増加による 429</td><td><span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span>・<span class="term" tabindex="0" data-tip="OTPM（Output Tokens Per Minute）: 1分あたりの出力トークン数のレート制限">OTPM</span> の上限より下でも 429</td><td>急な増加を制限する<strong>ランプ制限</strong>がある（<code>error.details.error_code</code> が <code>ramp_limit_exceeded</code>、<code>retry-after</code> あり。Batches API は対象外）。キャッシュから読んだトークンはレート制限にもランプ制限にも数えない</td></tr>
+    <tr><td>支出の上限</td><td><code>retry-after</code> のない 429（<code>enforced_spend_limit_reached</code>）</td><td>待っても回復しない。上限を見直す</td></tr>
   </table></div>
-  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Alerting and segmentation）・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Note）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a>（Enforce a spend limit）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Cache-aware ITPM、ramp limit、spend cap）（2026-11-18 確認）</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Alerting and segmentation）・ <a href="https://platform.claude.com/docs/en/manage-claude/opentelemetry">OpenTelemetry tracing for the Claude API</a>（Note）・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a>（Enforce a spend limit）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Cache-aware ITPM、ramp limit、spend cap）（2026-11-18 確認。error_code・名前の伏せ方は 2026-12-04 確認）</p>
 
   <nav class="pager">
     <a href="01-telemetry.html"><small>← 前へ</small>テレメトリと計装</a>
@@ -501,13 +327,42 @@ function burn() {
   const hoursLeft = rate > 0 ? (win * 24) / rate : Infinity;
   document.getElementById('b-left').textContent = rate > 0 ? (hoursLeft >= 48 ? (hoursLeft / 24).toFixed(1) + ' 日' : hoursLeft.toFixed(1) + ' 時間') : '尽きない';
   document.getElementById('b-hour').textContent = rate > 0 ? (rate / (win * 24) * 100).toFixed(2) + '%' : '0%';
+  // 計算の内訳
+  const f2 = x => (Math.round(x * 100) / 100).toString();
+  document.getElementById('b-calc').innerHTML = `<ol><li>予算 ＝ 100% − ${slo}% ＝ <b>${f2(budget)}%</b>（${win}日間で許される失敗の割合）</li><li>バーンレート ＝ 失敗率 ${err.toFixed(1)}% ÷ 予算 ${f2(budget)}% ＝ <b>${rate.toFixed(1)} 倍</b></li><li>目安の線（14.4 ／ 6 ／ 1）と比べる → 下の図と判定</li></ol>`;
+  // 図（対数目盛り 0.1〜100）
+  const pos = x => (Math.log10(Math.max(0.1, Math.min(100, x))) + 1) / 3 * 100;
+  const th = [1, 6, 14.4];
+  const zs = [[0, pos(1), 'var(--green-soft)'], [pos(1), pos(6), 'var(--blue-soft)'], [pos(6), pos(14.4), 'var(--amber-soft)'], [pos(14.4), 100, 'var(--red-soft)']];
+  zs.forEach((z, i) => { const e = document.getElementById('b-z' + (i + 1)); e.style.left = z[0] + '%'; e.style.width = (z[1] - z[0]) + '%'; e.style.background = z[2]; });
+  th.forEach((t, i) => { document.getElementById('b-l' + (i + 1)).style.left = pos(t) + '%'; });
+  document.getElementById('b-pt').style.left = Math.min(99.4, Math.max(0.6, pos(rate))) + '%';
+  document.getElementById('b-axis').innerHTML = [0.1, 1, 6, 14.4, 100].map(t => `<span style="left:${pos(t)}%">${t}${t === 100 ? ' 倍' : ''}</span>`).join('');
+  document.getElementById('b-read').textContent = `いま: ${rate.toFixed(1)} 倍` + (rate > 100 ? '（100 倍を超えるので右端に表示）' : rate < 0.1 ? '（0.1 倍未満なので左端に表示）' : '') + ` ／ この速さが続くと、${win}日分の予算が ${document.getElementById('b-left').textContent}${rate > 0 ? 'で尽きる' : ''}`;
   const v = document.getElementById('b-verdict');
-  if (rate >= 14.4) { v.style.background = 'var(--red-soft)'; v.innerHTML = '<b>呼び出し（ページ）の水準</b>: 1時間で予算の約 2% 以上を消費する速さです（短い窓でも続いているか確かめてから鳴らす）。'; }
-  else if (rate >= 6) { v.style.background = 'var(--amber-soft)'; v.innerHTML = '<b>6時間続けばページの水準</b>: 6時間で予算の約 5% を消費する速さです。'; }
-  else if (rate >= 1) { v.style.background = 'var(--blue-soft)'; v.innerHTML = '<b>チケットの水準</b>: 期間の終わりより前に予算を使い切る速さです。数日続くなら対応を計画します。'; }
-  else { v.style.background = 'var(--green-soft)'; v.innerHTML = '<b>予算の範囲内</b>: この速さなら期間内に予算を使い切りません。'; }
+  const nx = t => `<br><span style="font-size:13.5px"><b>次にやること</b>: ${t}</span>`;
+  if (rate >= 14.4) { v.style.background = 'var(--red-soft)'; v.innerHTML = '<b>呼び出し（ページ）の水準</b>: 1時間で予算の約 2% 以上を消費する速さです（短い窓でも続いているか確かめてから鳴らす）。' + nx('当番を呼び出します。短い窓（5分など）でもまだ超えているかを確かめ、<a href="#dash">ダッシュボード</a>の変更の印や stop_reason の内訳で原因の候補を探します。'); }
+  else if (rate >= 6) { v.style.background = 'var(--amber-soft)'; v.innerHTML = '<b>6時間続けばページの水準</b>: 6時間で予算の約 5% を消費する速さです。' + nx('6時間の窓でもこの速さが続いているかを見ます。続いていればページします。'); }
+  else if (rate >= 1) { v.style.background = 'var(--blue-soft)'; v.innerHTML = '<b>チケットの水準</b>: 期間の終わりより前に予算を使い切る速さです。数日続くなら対応を計画します。' + nx('チケットにして、営業時間内に原因を調べます。夜中に人を呼ぶ必要はありません。'); }
+  else { v.style.background = 'var(--green-soft)'; v.innerHTML = '<b>予算の範囲内</b>: この速さなら期間内に予算を使い切りません。' + nx('通知はしません。ダッシュボードで推移を見るだけです。'); }
 }
-['b-slo', 'b-win', 'b-err'].forEach(id => document.getElementById(id).oninput = burn);
+// 例: [SLO の段（0〜5）, 期間（日）, 失敗率×10, 見るところ]
+const BP = [
+  [2, 28, 3, 'SLO 99.5% の予算は 0.5%。失敗率 0.3% はその 0.6 倍なので、期間内に予算は尽きません。'],
+  [2, 28, 10, '失敗率 1.0% は予算 0.5% の 2 倍。28日分の予算が 14日で尽きる速さなので、チケットにします。'],
+  [2, 7, 10, '例2と同じ SLO・失敗率で、期間だけ 7日に。バーンレートは同じ 2 倍のまま、尽きるまでの時間だけが 3.5日に縮みます。'],
+  [3, 28, 10, '例2と同じ失敗率 1.0% で、SLO だけ 99.9% に。予算が 0.1% と 1/5 になり、バーンレートは例2の 5 倍の 10 倍に跳ね上がります。'],
+  [3, 28, 15, 'SLO 99.9% で失敗率 1.5%。バーンレート 15 倍で 14.4 を超え、すぐ当番を呼ぶ水準です。'],
+];
+const bBtns = document.querySelectorAll('#b-presets button');
+bBtns.forEach(btn => btn.addEventListener('click', () => {
+  const p = BP[+btn.dataset.p];
+  ['b-slo', 'b-win', 'b-err'].forEach((id, i) => { document.getElementById(id).value = p[i]; });
+  bBtns.forEach(x => x.classList.toggle('on', x === btn));
+  document.getElementById('b-pnote').textContent = p[3];
+  burn();
+}));
+['b-slo', 'b-win', 'b-err'].forEach(id => document.getElementById(id).oninput = () => { bBtns.forEach(x => x.classList.remove('on')); document.getElementById('b-pnote').textContent = ''; burn(); });
 burn();
 
 // ---- アラートを判定する練習（架空の例） ----
@@ -539,7 +394,9 @@ function alShow() {
     box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
     document.getElementById('al-fb').innerHTML = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
     document.getElementById('al-prog').textContent = `${ai + 1} / ${AC.length} ・ 正解 ${ascore}`;
+    if (ai === AC.length - 1) document.getElementById('al-sum').innerHTML = `<div style="border-top:1px dashed var(--line);padding-top:8px"><b>結果: ${AC.length} 問中 ${ascore} 問正解。</b>${ascore === AC.length ? 'アラートの原則を当てはめられています。' : '間違えた問題は、<a href="#alerts">04 の表</a>のどの原則に当たるかを見直してから「最初から」で解き直します。'}</div>`;
   });
+  document.getElementById('al-sum').innerHTML = '';
   document.getElementById('al-fb').innerHTML = '';
   document.getElementById('al-prog').textContent = `${ai + 1} / ${AC.length} ・ 正解 ${ascore}`;
   document.getElementById('al-next').textContent = ai === AC.length - 1 ? '最初から ↺' : '次へ ▶';

@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude と人の役割分担 | CCAR-P 新試験 分野1</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../../assets/style.css">
 <style>
   .axes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
   .axis { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
@@ -257,8 +25,24 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .judge .seg button.on { background: var(--accent); color: #fff; }
   .judge .out { margin-top: 12px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
   .judge .out b { font-size: 16.5px; }
-  .judge select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+  .judge .row small { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
   @media (max-width: 640px) { .judge .row { grid-template-columns: 1fr; } }
+  .jd-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: 13.5px; }
+  .jd-order span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .jd-order i { font-style: normal; color: var(--ink-3); }
+  .jd-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .jd-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .jd-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .jd-presets button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .jd-pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; min-height: 1.4em; }
+  .jd-sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 12px 0 0; }
+  .jd-map { display: grid; grid-template-columns: 72px 1fr 1fr; gap: 4px; margin: 12px 0 4px; font-size: 12.5px; }
+  .jd-map .hd { color: var(--ink-3); font-weight: 700; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .jd-map .cell { border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg); color: var(--ink-2); line-height: 1.45; }
+  .jd-map .cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); color: var(--ink); font-weight: 700; }
+  .jd-map.acc .cell { opacity: .45; }
+  .jd-map-note { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+  .judge .path { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
 </style>
 </head>
 <body>
@@ -297,7 +81,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 </aside>
 
 <main><div class="content">
-  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
   <div class="eyebrow" style="color:var(--accent)">DOMAIN 1 ・ スキル 1</div>
   <h1>Claude と人の間のタスクの割り当て</h1>
   <div class="callout">
@@ -334,13 +118,27 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   <p class="src">出典: <a href="https://www.anthropic.com/news/our-framework-for-developing-safe-and-trustworthy-agents">Our framework for developing safe and trustworthy agents</a>（Keeping humans in control while enabling agent autonomy） ・ 3つの割り当ての名前は改訂版ガイド v1.1</p>
 
   <h2 id="judge"><span class="num">03</span>判定してみる</h2>
-  <p>業務の部品を選ぶか、3つの物差しを自分で切り替えてください。割り当ての目安と、その根拠の言い方が出ます（学習用の作例。実際は組織の規程とリスクの評価で決めます）。</p>
+  <p>場面は「業務プロセスの部品を1つずつ見て、Claude に任せるか、協働にするか、人に残すかを決める」です。判定は次の順で考えます（学習用の作例。実際は組織の規程とリスクの評価で決めます）。</p>
+  <div class="jd-order" aria-label="判定の順番">
+    <span>① 説明責任<br><small>規程・法で人の判断が要るなら、決定は人に残す</small></span><i>→ 要らなければ</i>
+    <span>② 可逆性 × 影響の大きさ<br><small>下の 2×2 の表のどのマスかで決める</small></span>
+  </div>
+  <p><strong>まず下の「例」を順に押して</strong>、表のマスと結論がどう変わるかを見てください。そのあと、3つの物差しを自分で切り替えます。</p>
   <div class="judge" id="judge-demo">
-    <div class="row"><span>例を選ぶ</span><select id="jd-ex"></select></div>
-    <div class="row"><span>間違えたら<strong>元に戻せる</strong>か</span><span class="seg" data-k="rev"><button data-v="1">戻せる</button><button data-v="0">戻せない</button></span></div>
-    <div class="row"><span>間違えたときの<strong>影響</strong></span><span class="seg" data-k="stk"><button data-v="0">小さい</button><button data-v="1">大きい</button></span></div>
-    <div class="row"><span>規程・法で<strong>人の判断</strong>が求められるか</span><span class="seg" data-k="acc"><button data-v="0">いいえ</button><button data-v="1">はい</button></span></div>
-    <div class="out" id="jd-out"></div>
+    <div class="jd-presets" id="jd-presets"><b>例:</b></div>
+    <p class="jd-pnote" id="jd-pnote" aria-live="polite"></p>
+    <div class="jd-sub">3つの物差し</div>
+    <div class="row"><span>間違えたら<strong>元に戻せる</strong>か<small>可逆性。下書き・履歴のある更新は戻せる。送信・送金・即時の請求は戻せない</small></span><span class="seg" data-k="rev" role="group" aria-label="可逆性"><button type="button" data-v="1">戻せる</button><button type="button" data-v="0">戻せない</button></span></div>
+    <div class="row"><span>間違えたときの<strong>影響</strong><small>影響の大きさ。金額・人数・健康・法的な効果。1件は小さくても大量に繰り返すなら大きい</small></span><span class="seg" data-k="stk" role="group" aria-label="影響の大きさ"><button type="button" data-v="0">小さい</button><button type="button" data-v="1">大きい</button></span></div>
+    <div class="row"><span>規程・法で<strong>人の判断</strong>が求められるか<small>説明責任。融資の可否・診断・懲戒など、「人が判断した」ことが要る決定</small></span><span class="seg" data-k="acc" role="group" aria-label="説明責任"><button type="button" data-v="0">いいえ</button><button type="button" data-v="1">はい</button></span></div>
+    <div class="jd-sub">② 可逆性 × 影響の大きさ（今の位置を枠で示します）</div>
+    <div class="jd-map" id="jd-map" aria-hidden="true">
+      <span></span><span class="hd">戻せる</span><span class="hd">戻せない</span>
+      <span class="hd">影響 小</span><span class="cell" data-c="10">Claude に任せる</span><span class="cell" data-c="00">任せる＋コードの制約</span>
+      <span class="hd">影響 大</span><span class="cell" data-c="11">任せる＋事後の確認</span><span class="cell" data-c="01">人の承認ゲートの後に実行</span>
+    </div>
+    <p class="jd-map-note" id="jd-map-note"></p>
+    <div class="out" id="jd-out" aria-live="polite"></div>
   </div>
 
   <h2 id="example"><span class="num">04</span>業務の分解の例（保険金の請求）</h2>
@@ -392,35 +190,57 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 </div>
 <script>
 const EX = [
-  { n: '（自分で切り替える）' },
-  { n: '問い合わせメールの分類', rev: 1, stk: 0, acc: 0 },
-  { n: '連絡先住所の変更（変更履歴あり）', rev: 1, stk: 0, acc: 0 },
-  { n: '料金プランの変更（即時に日割り請求）', rev: 0, stk: 1, acc: 0 },
-  { n: '融資の可否の決定', rev: 0, stk: 1, acc: 1 },
-  { n: '診療記録からの退院サマリーの下書き', rev: 1, stk: 1, acc: 1 },
-  { n: '定型の受付完了メールの送信', rev: 0, stk: 0, acc: 0 },
+  { n: '問い合わせメールの分類', rev: 1, stk: 0, acc: 0, note: '戻せて影響も小さい、一番任せやすい部品です。' },
+  { n: '連絡先住所の変更（履歴あり）', rev: 1, stk: 0, acc: 0, note: '変更履歴があるので戻せます。次の「定型の受付完了メール」とは可逆性だけが違います。' },
+  { n: '定型の受付完了メール', rev: 0, stk: 0, acc: 0, note: '送ったら戻せないが1件の影響は小さい。人のレビューではなくコードの制約で守るマスです。' },
+  { n: '料金プランの変更（即時に日割り請求）', rev: 0, stk: 1, acc: 0, note: '1つ前の例とは影響の大きさだけが違います。それだけで人の承認ゲートが要るマスに移ります。' },
+  { n: '融資の可否の決定', rev: 0, stk: 1, acc: 1, note: '説明責任が人にあるので、①の段階で「決定は人」が決まります。表のマスより優先です。' },
+  { n: '退院サマリーの下書き', rev: 1, stk: 1, acc: 1, note: '下書きなので戻せますが、説明責任は人（医師）にあります。Claude は準備まで、決定は人です。' },
 ];
 const st = { rev: 1, stk: 0, acc: 0 };
-const sel = document.getElementById('jd-ex'), out = document.getElementById('jd-out');
-sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.n}</option>`).join('');
+const out = document.getElementById('jd-out'), pbox = document.getElementById('jd-presets'), pnote = document.getElementById('jd-pnote');
+pbox.insertAdjacentHTML('beforeend', EX.map((e, i) => `<button type="button" data-i="${i}">${i + 1}. ${e.n}</button>`).join(''));
+const pbtns = pbox.querySelectorAll('button');
+const word = { rev: ['戻せない', '戻せる'], stk: ['小さい', '大きい'], acc: ['いいえ', 'はい'] };
 function judge() {
-  document.querySelectorAll('#judge-demo .seg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === st[s.dataset.k])));
-  let cls, title, why;
+  document.querySelectorAll('#judge-demo .seg').forEach(s => s.querySelectorAll('button').forEach(b => { const on = +b.dataset.v === st[s.dataset.k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
+  const map = document.getElementById('jd-map');
+  map.classList.toggle('acc', !!st.acc);
+  map.querySelectorAll('.cell').forEach(c => c.classList.toggle('on', c.dataset.c === '' + st.rev + st.stk));
+  document.getElementById('jd-map-note').textContent = st.acc ? '説明責任が人にあるので、表のマスより①が優先します（表は参考に薄く表示）。' : '説明責任は人に限られないので、表のマスで決まります。';
+  let cls, title, why, next;
   if (st.acc) { cls = 'var(--amber-soft)'; title = '協働（Claude が根拠つきで準備 → 人が決める）';
-    why = '規程や法で人の判断が求められるので、決定は人に残す。Claude は材料の整理・案・根拠の提示で作業時間を減らす。' + (st.rev ? '' : ' 実行の前に、コードで止まる承認ゲートを置く。'); }
+    why = '規程や法で人の判断が求められるので、決定は人に残す。Claude は材料の整理・案・根拠の提示で作業時間を減らす。' + (st.rev ? '' : ' 実行の前に、コードで止まる承認ゲートを置く。');
+    next = '人が中身を見て判断できるよう、根拠と代替案を並べて渡す形にする（答えを転記するだけの形にしない）。'; }
   else if (!st.rev && st.stk) { cls = 'var(--red-soft)'; title = '人の承認ゲートの後に実行';
-    why = '取り消せず影響も大きいので、実行の直前に決定的なゲートを置く。案の作成までは Claude に任せてよい。'; }
+    why = '取り消せず影響も大きいので、実行の直前に決定的なゲートを置く。案の作成までは Claude に任せてよい。';
+    next = '取り消せないツールの呼び出しをアプリ側で保留し、人の承認を待つ（プロンプトに「確認すること」と書くだけにしない）。'; }
   else if (!st.rev && !st.stk) { cls = 'var(--green-soft)'; title = 'Claude に任せる（決定的な制約つき）';
-    why = '取り消せないが1件の影響は小さい。1件ずつの人のレビューより、宛先の許可リスト・テンプレート・件数の上限などのコードの制約で守る。'; }
+    why = '取り消せないが1件の影響は小さい。1件ずつの人のレビューより、宛先の許可リスト・テンプレート・件数の上限などのコードの制約で守る。';
+    next = '制約をツールの実装に入れる（宛先・テンプレート・件数の上限）。'; }
   else if (st.rev && st.stk) { cls = 'var(--amber-soft)'; title = 'Claude に任せる＋事後の確認（抜き取り・監査）';
-    why = '戻せるので実行前に止める必要は薄いが、影響は大きい。監査ログ・抜き取りの確認・異常の検知で早く見つけて戻せるようにする。'; }
+    why = '戻せるので実行前に止める必要は薄いが、影響は大きい。監査ログ・抜き取りの確認・異常の検知で早く見つけて戻せるようにする。';
+    next = '監査ログと抜き取りの確認の仕組みを用意する。'; }
   else { cls = 'var(--green-soft)'; title = 'Claude に任せる';
-    why = '戻せて影響も小さい。ゲートを置くと遅延だけが増える。ログに残せば十分。'; }
+    why = '戻せて影響も小さい。ゲートを置くと遅延だけが増える。ログに残せば十分。';
+    next = 'ゲートは置かず、ログに残す。'; }
+  const path = st.acc ? '① 説明責任「はい」→ ここで決定は人に決まる'
+    : `① 説明責任「いいえ」→ ② 可逆性「${word.rev[st.rev]}」× 影響「${word.stk[st.stk]}」`;
   out.style.background = cls;
-  out.innerHTML = `<b>${title}</b><p style="margin:6px 0 0">${why}</p>`;
+  out.innerHTML = `<p class="path">判定の道筋: ${path}</p><b>結論: ${title}</b><p style="margin:6px 0 0">${why}</p><p style="margin:6px 0 0"><b style="font-size:inherit">次にやること</b>: ${next}</p>`;
 }
-document.querySelectorAll('#judge-demo .seg button').forEach(b => b.addEventListener('click', () => { st[b.parentElement.dataset.k] = +b.dataset.v; sel.value = 0; judge(); }));
-sel.addEventListener('change', () => { const e = EX[+sel.value]; if ('rev' in e) { st.rev = e.rev; st.stk = e.stk; st.acc = e.acc; } judge(); });
+document.querySelectorAll('#judge-demo .seg button').forEach(b => b.addEventListener('click', () => {
+  st[b.parentElement.dataset.k] = +b.dataset.v;
+  pbtns.forEach(x => x.classList.remove('on')); pnote.textContent = '';
+  judge();
+}));
+pbtns.forEach(b => b.addEventListener('click', () => {
+  const e = EX[+b.dataset.i];
+  st.rev = e.rev; st.stk = e.stk; st.acc = e.acc;
+  pbtns.forEach(x => x.classList.toggle('on', x === b));
+  pnote.textContent = '例: ' + e.n + ' — ' + e.note;
+  judge();
+}));
 judge();
 </script>
 </body>

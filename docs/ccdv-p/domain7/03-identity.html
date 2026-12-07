@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大規模環境での ID、シークレット、監査 | CCDV-P 分野7</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../assets/style.css">
 <style>
   :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
   @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
@@ -250,6 +18,32 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .lab input[type=range] { width: 100%; accent-color: var(--teal); }
   .lab .res { background: var(--teal-soft); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 8px; }
   @media (max-width: 640px) { .lab .row { grid-template-columns: 1fr 60px; } .lab .row span:first-child { grid-column: 1 / -1; } }
+  .lab .row label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  .lab .row b { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .lab .row label { grid-column: 1 / -1; } .lab .row input { grid-column: 1; } }
+  .tt-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; align-items: center; }
+  .tt-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .tt-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .tt-presets button.on { border-color: var(--teal); background: var(--teal-soft); }
+  .tt-pnote { font-size: 13px; color: var(--ink-3); margin: 0 0 6px; min-height: 1em; }
+  .tt-chart { margin: 12px 0 4px; font-size: 12.5px; }
+  .tt-r { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4.5em; gap: 8px; align-items: center; margin: 5px 0; }
+  .tt-r > span { color: var(--ink-2); }
+  .tt-r > em { font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .tt-tr { position: relative; height: 14px; background: var(--surface-2); border-radius: 99px; }
+  .tt-b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .15s; min-width: 3px; }
+  .tt-b.r { background: var(--teal); } .tt-b.j { background: var(--blue); } .tt-b.m { background: var(--ink); }
+  .tt-b.win { box-shadow: 0 0 0 2px var(--amber); }
+  .tt-floor { position: absolute; left: 0; top: -2px; bottom: -2px; width: 3px; background: var(--amber-soft); border: 1px solid var(--amber); border-radius: 2px; z-index: 1; }
+  .tt-ax > div { position: relative; height: 16px; font: 11px/1.4 var(--mono); color: var(--ink-3); }
+  .tt-ax > div span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .tt-ax > div span:first-child { transform: none; } .tt-ax > div span:last-child { transform: translateX(-100%); }
+  .tt-read { font-size: 12.5px; color: var(--ink-2); margin: 4px 0 0; }
+  @media (max-width: 640px) { .tt-r { grid-template-columns: 6.5em minmax(0, 1fr) 4em; gap: 6px; } }
+  .ch-intro { font-size: 13.5px; color: var(--ink-2); margin: 0 0 4px; }
+  .ch-prog { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 6px; }
+  .picks button.seen:not(.on) { border-color: var(--teal); }
+  .picks button.seen:not(.on)::before { content: '✓ '; color: var(--teal); }
   .picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .picks button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
   .picks button.on { background: var(--teal); color: #fff; border-color: transparent; }
@@ -306,7 +100,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
       <li>CI やクラウドのワークロードに静的な API キーを置かない → <strong>ワークロード ID フェデレーション（<span class="term" tabindex="0" data-tip="WIF（Workload Identity Federation）: 静的な API キーの代わりに、自社の IdP が発行する短命の OIDC トークンで Claude API に認証する仕組み">WIF</span>）</strong>で、IdP（ID プロバイダー。GitHub Actions の <span class="term" tabindex="0" data-tip="OIDC（OpenID Connect）: OAuth の上に、相手が誰かを確かめる仕組みを足した標準">OIDC</span> やクラウドのメタデータサーバーなど、ワークロードの身元を証明する JWT を発行する側。<a href="#wif">02</a>）の JWT を短命のトークンに交換する</li>
       <li>WIF に移ったのに API キーが使われ続ける → <strong><code>ANTHROPIC_API_KEY</code> が優先順位で上</strong>。すべての注入元から外してから鍵を削除する</li>
       <li>「どのワークロードが何をしたか」を追いたい → 鍵を共有せず、ワークロードごとに<strong>名前のあるサービスアカウント</strong></li>
-      <li>エージェントに秘密を見せない → vault・<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>で<strong>境界の外で注入</strong>。コードにはプレースホルダー</li>
+      <li>エージェントに秘密を見せない → <span class="term" tabindex="0" data-tip="Vault（ボールト、金庫）: 外部サービスの認証情報（API キー・トークン）をしまう保管庫。Managed Agents では、エンドユーザーごとに作ってセッションに渡す。秘密の値はエージェントのサンドボックスやプロンプトに入らず、使うときだけ境界の外でリクエストに差し込まれる">vault</span>・<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>で<strong>境界の外で注入</strong>。コードにはプレースホルダー</li>
       <li>監査ログは<strong>誰の権限で・何を・どう判断されたか</strong>（許可・保留・拒否、承認者）を残し、秘密は残さない。履歴を消す前に自分の保管先へ</li>
     </ul>
   </div>
@@ -357,10 +151,26 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workload-identity-federation">Workload Identity Federation</a>（Concepts、How it works、Credential precedence、Migrate from API keys、Token lifetime and refresh） ・ <a href="https://code.claude.com/docs/en/github-actions">Claude Code GitHub Actions</a>（Set up for an organization） ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Set limits and a way to stop）</p>
 
   <h3 id="ttl">試してみる: 発行されるトークンの寿命</h3>
+  <p>場面: ワークロードが IdP の JWT を交換して、短命のアクセストークンを受け取ります。上の「寿命」の決まり（ルールの上限と、JWT の残り寿命の2倍の<strong>短いほう</strong>。ただし最低 60 秒）で、何秒のトークンが出るかを確かめます。まず例を押して、どちらが決め手になるかを見てください。</p>
   <div class="lab" id="ttl-demo">
-    <div class="row"><span>ルールの token_lifetime_seconds</span><input type="range" id="tt-rule" min="60" max="7200" step="60" value="3600" aria-label="ルールの寿命"><b id="tt-rule-v"></b></div>
-    <div class="row"><span>提示した IdP JWT の残り寿命</span><input type="range" id="tt-jwt" min="10" max="7200" step="10" value="600" aria-label="JWT の残り寿命"><b id="tt-jwt-v"></b></div>
-    <div class="res" id="tt-out"></div>
+    <div class="tt-presets" id="tt-presets">
+      <b>例:</b>
+      <button type="button" data-r="3600" data-j="600">1. 既定のルール・JWT は残り10分</button>
+      <button type="button" data-r="3600" data-j="7200">2. JWT がたっぷり残っている</button>
+      <button type="button" data-r="900" data-j="7200">3. ルールを15分に短くした</button>
+      <button type="button" data-r="3600" data-j="20">4. JWT が期限切れ寸前</button>
+    </div>
+    <p class="tt-pnote" id="tt-pnote" aria-live="polite"></p>
+    <div class="row"><label for="tt-rule">ルールの token_lifetime_seconds<small>フェデレーションルールに書く上限（既定 3,600 秒）</small></label><input type="range" id="tt-rule" min="60" max="7200" step="60" value="3600"><b id="tt-rule-v"></b></div>
+    <div class="row"><label for="tt-jwt">提示した IdP JWT の残り寿命<small>交換に出した JWT が、あと何秒有効か</small></label><input type="range" id="tt-jwt" min="10" max="7200" step="10" value="600"><b id="tt-jwt-v"></b></div>
+    <div class="tt-chart" aria-hidden="true">
+      <div class="tt-r"><span>ルールの上限</span><div class="tt-tr"><i class="tt-b r" id="tt-b-rule"></i></div><em id="tt-l-rule"></em></div>
+      <div class="tt-r"><span>JWT の残り × 2</span><div class="tt-tr"><i class="tt-b j" id="tt-b-jwt"></i></div><em id="tt-l-jwt"></em></div>
+      <div class="tt-r"><span>発行される寿命</span><div class="tt-tr"><i class="tt-floor"></i><i class="tt-b m" id="tt-b-min"></i></div><em id="tt-l-min"></em></div>
+      <div class="tt-r tt-ax"><span></span><div><span style="left:0%">0</span><span style="left:25%">1時間</span><span style="left:50%">2時間</span><span style="left:75%">3時間</span><span style="left:100%">4時間</span></div><em></em></div>
+    </div>
+    <p class="tt-read">読み方: 上の2本のうち<strong>短いほう</strong>が、3本目（発行される寿命）になります。60 秒より短くなる場合は 60 秒に切り上げます（3本目の左端の薄い部分が下限の 60 秒）。</p>
+    <div class="res" id="tt-out" aria-live="polite"></div>
   </div>
 
   <h2 id="secrets"><span class="num">03</span>認証情報とシークレットの管理</h2>
@@ -410,8 +220,10 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 
   <h3 id="chooser">試してみる: この場面の資格情報は？</h3>
   <div class="lab" id="chooser-demo">
+    <p class="ch-intro">場面を1つ選ぶと、使う資格情報と理由が出ます。押す前に、<strong>静的な鍵を置かずに済むか（WIF）→ 管理用か、モデルを呼ぶ用か → エージェントに秘密を見せずに済むか</strong>の順に自分で考えてから答えを見てください。</p>
     <div class="picks" id="ch-picks"></div>
-    <div class="ans" id="ch-out"></div>
+    <p class="ch-prog" id="ch-prog"></p>
+    <div class="ans" id="ch-out" aria-live="polite"></div>
   </div>
 
   <nav class="pager">
@@ -424,13 +236,36 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 (() => {
   const r = document.getElementById('tt-rule'), j = document.getElementById('tt-jwt');
   const fmt = s => s >= 60 ? `${Math.round(s / 60)}分` : `${s}秒`;
-  function calc() {
+  const $ = id => document.getElementById(id);
+  const MAXS = 14400; // 図の右端 = 4時間
+  const pct = s => Math.min(100, s / MAXS * 100) + '%';
+  const btns = document.querySelectorAll('#tt-presets button');
+  const NOTE = {
+    '3600-600': 'JWT の残り 10分 × 2 ＝ 20分が、ルールの 60分より短いので、JWT 側が決め手です。',
+    '3600-7200': 'JWT の残り × 2 ＝ 4時間より、ルールの 60分が短いので、ルール側が決め手です。',
+    '900-7200': '例2とルールだけが違います。ルールを短くすると、そのまま発行される寿命も短くなります。',
+    '3600-20': 'JWT の残り 20秒 × 2 ＝ 40秒は下限より短いので、60秒に切り上げられます。'
+  };
+  btns.forEach(btn => btn.addEventListener('click', () => {
+    r.value = btn.dataset.r; j.value = btn.dataset.j;
+    btns.forEach(x => x.classList.toggle('on', x === btn));
+    $('tt-pnote').textContent = NOTE[btn.dataset.r + '-' + btn.dataset.j];
+    calc();
+  }));
+  function calc(e) {
+    if (e) { btns.forEach(x => x.classList.remove('on')); $('tt-pnote').textContent = ''; }
     const rule = +r.value, jwt = +j.value;
     const minted = Math.max(60, Math.min(rule, jwt * 2));
-    document.getElementById('tt-rule-v').textContent = fmt(rule);
-    document.getElementById('tt-jwt-v').textContent = fmt(jwt);
+    $('tt-rule-v').textContent = fmt(rule);
+    $('tt-jwt-v').textContent = fmt(jwt);
     const by = minted === 60 && Math.min(rule, jwt * 2) < 60 ? '下限の 60 秒' : (rule <= jwt * 2 ? 'ルールの上限' : 'JWT の残り寿命 × 2');
-    document.getElementById('tt-out').innerHTML = `発行されるトークンの寿命は <b>${fmt(minted)}</b>（決め手: ${by}）。SDK は期限の 120 秒前に更新を試み、30 秒前の更新に失敗するとエラーにします。上流の ID より長く生き残らないための仕組みです。`;
+    $('tt-b-rule').style.width = pct(rule); $('tt-b-jwt').style.width = pct(jwt * 2); $('tt-b-min').style.width = pct(minted);
+    $('tt-l-rule').textContent = fmt(rule); $('tt-l-jwt').textContent = fmt(jwt * 2); $('tt-l-min').textContent = fmt(minted);
+    $('tt-b-rule').classList.toggle('win', by === 'ルールの上限');
+    $('tt-b-jwt').classList.toggle('win', by === 'JWT の残り寿命 × 2');
+    const cmp = `ルールの上限 ${fmt(rule)} と、JWT の残り × 2 ＝ ${fmt(jwt * 2)} を比べ、短いほうの ${fmt(Math.min(rule, jwt * 2))}` + (by === '下限の 60 秒' ? '。60 秒より短いので下限に切り上げ。' : '。');
+    const refresh = minted > 120 ? `SDK は期限の 120 秒前（発行から約 ${fmt(minted - 120)} 後）に更新を試み、` : 'SDK は期限の 120 秒前に更新を試みるので、この寿命では受け取ってすぐ更新の時期に入ります。';
+    $('tt-out').innerHTML = `発行されるトークンの寿命は <b>${fmt(minted)}</b>（決め手: <b>${by}</b>）。<br><small>${cmp}</small><br>${refresh}30 秒前の更新に失敗するとエラーにします。上流の ID より長く生き残らないための仕組みです。`;
   }
   r.addEventListener('input', calc); j.addEventListener('input', calc); calc();
 })();
@@ -445,10 +280,21 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     { q: 'MCP サーバーがエージェントごとに権限を変えたい', a: '<b class="k">エージェントを名指しする短命の JWT</b>（セルフホスト）。受け手は署名・iss・aud・exp・typ を確かめ、agent_id で判断。ゲートウェイは自分の資格情報でツールを呼ぶ。' },
     { q: '監査のために全社の操作履歴を取る', a: '<b class="k">Compliance API</b>。Activity Feed だけなら Admin API キーでも読める。チャットやセッションまでなら Compliance Access Key。' },
   ];
+  // 詳しく読む節（場面ごと）
+  const L = ['#wif', '#wif', '#agentid', '#secrets', '#secrets', '#secrets', '#agentid', '#audit'];
+  const LN = { '#wif': '02 WIF', '#secrets': '03 シークレットの管理', '#agentid': '01 エージェントの ID', '#audit': '05 監査ログ' };
   const picks = document.getElementById('ch-picks');
-  C.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.q; b.onclick = () => pick(i); picks.appendChild(b); });
-  function pick(i) { picks.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i)); document.getElementById('ch-out').innerHTML = C[i].a; }
-  pick(0);
+  const seen = new Set();
+  C.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c.q; b.onclick = () => pick(i); picks.appendChild(b); });
+  function prog() { document.getElementById('ch-prog').textContent = `見た場面 ${seen.size} / ${C.length}` + (seen.size === C.length ? '（全部見ました）' : ''); }
+  function pick(i) {
+    seen.add(i);
+    picks.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('seen', seen.has(k)); });
+    document.getElementById('ch-out').innerHTML = `<small class="muted">場面: ${C[i].q}</small><br>${C[i].a}<br><small>詳しく: <a href="${L[i]}">${LN[L[i]]}</a></small>`;
+    prog();
+  }
+  document.getElementById('ch-out').textContent = '場面を選んでください。';
+  prog();
 })();
 </script>
 </body>

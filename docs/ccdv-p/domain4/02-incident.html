@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>インシデント対応と学習ループ | CCDV-P 分野4</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../assets/style.css">
 <style>
   :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
   @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
@@ -262,6 +30,15 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .sim .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
   .sim .meter { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin-bottom: 6px; }
   .sim .meter span b { font-variant-numeric: tabular-nums; }
+  .sim .cap { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 4px 0 4px; }
+  .sim .nav button:disabled { opacity: .45; cursor: default; }
+  .sim-phases { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 0 12px; padding: 0; counter-reset: ph; }
+  .sim-phases li { font-size: 12px; text-align: center; padding: 5px 4px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-3); min-width: 0; overflow-wrap: anywhere; }
+  .sim-phases li.cur { border-color: var(--teal); color: var(--ink); font-weight: 700; }
+  .sim-phases li.r2 { background: var(--green-soft); color: var(--ink); } .sim-phases li.r1 { background: var(--amber-soft); color: var(--ink); } .sim-phases li.r0 { background: var(--red-soft); color: var(--ink); }
+  .sim .others { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+  .sim .others li { margin: 3px 0; }
+  .sim .sum { margin-top: 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13.5px; }
 
   .loop3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
   .loop3 .card { padding: 14px 16px; font-size: 13.5px; }
@@ -356,13 +133,14 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <tr><td>自分の変更（プロンプト・設定・ツール）の後の品質の回帰</td><td>直前の版に<strong>ロールバック</strong>。段階的に出していたなら新しい版の割合を 0 に</td><td>本番で原因を探りながらプロンプトを書き直し続ける</td></tr>
     <tr><td>上流の停止・過負荷（500・529 の多発）</td><td>指数<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>＋ゆらぎ、<span class="term" tabindex="0" data-tip="失敗が続く呼び出し先への送信をいったん止め、障害が連鎖するのを防ぐ仕組み。しばらくしたら少しずつ再開する">サーキットブレーカー</span>で呼び出しを抑える、別のモデル・<span class="term" tabindex="0" data-tip="クラウドのデータセンターがある地域の単位。データを保管・処理する場所の要件に関わる">リージョン</span>・プラットフォームへのフォールバック（機能の差に注意）、急がない処理はキューに貯める</td><td>即座に再試行を連打して負荷を増やす</td></tr>
     <tr><td>レート制限の 429</td><td><code>retry-after</code> に従う、同時に送る数を絞る、優先度の低い処理を後回し・バッチへ。キャッシュから読んだトークンはレート制限に数えない</td><td>上限を気にせず再試行の回数だけ増やす</td></tr>
-    <tr><td>支出の上限の 429（<code>retry-after</code> なし）</td><td>上限やティアの見直し。待っても回復しない</td><td>再試行を続ける</td></tr>
+    <tr><td>ramp 制限の 429（<code>error_code: ramp_limit_exceeded</code>、上限より下でも起きる）</td><td><code>retry-after</code> 以上待つ。成功する量で保ち、1分に1段ずつ戻す。一括の処理は低い速度で始めて均す（Batches API は対象外）</td><td>止めた処理を回復と同時に一斉に流し直す</td></tr>
+    <tr><td>支出の上限の 429（<code>retry-after</code> なし、<code>enforced_spend_limit_reached</code>）</td><td>上限やティアの見直し。待っても回復しない</td><td>再試行を続ける</td></tr>
     <tr><td>正当な利用での拒否の急増</td><td>フォールバック（サーバー側の <code>fallbacks</code>、または SDK のミドルウェア。<strong>同じ依頼に両方は使わない</strong>）を<strong>すべての経路</strong>で有効に。原因がプロンプトの変更ならロールバック</td><td>同じモデルへ同じ依頼を再送する</td></tr>
     <tr><td>特定のツール・MCP サーバーの障害</td><td>そのツールを一時的に外す・読み取り専用にする、エラーを <code>is_error</code> で返してエージェントに別の手を取らせる</td><td>エラーを空の結果にして隠す</td></tr>
     <tr><td>エージェントの暴走（ループ・使いすぎ）</td><td><code>max_turns</code>・<code>max_budget_usd</code>、Managed Agents のセッションの予算、対象のデプロイを止める</td><td>上限なしで動かし続ける</td></tr>
     <tr><td>どれでも直らない・時間がかかる</td><td><strong>機能の縮退</strong>: 機能を一時停止して案内を出す、人の対応に回す、安全な定型の応答にする</td><td>誤った回答を出し続ける</td></tr>
   </table></div>
-  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a> ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（retry-after、spend cap、cache-aware <span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span>）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Server-side fallback、Client-side fallback、Common pitfalls）・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a>（Enforce a spend limit）。回復性のパターンの設計は分野2。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a> ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（retry-after、spend cap、cache-aware <span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span>、Ramp limits。ramp 制限と error_code は 2026-12-04 確認）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Server-side fallback、Client-side fallback、Common pitfalls）・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/session-observability">Inspect sessions and track usage</a>（Enforce a spend limit）。回復性のパターンの設計は分野2。</p>
 
   <h2 id="rollback"><span class="num">04</span>ロールバックの判断</h2>
   <div class="grid two">
@@ -402,13 +180,17 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <span class="label">用語: 「ページが鳴る」とは <span class="pill">一般知識</span></span>
     <p style="margin-bottom:0"><strong>ページ（page）</strong>は、アラートで<strong>当番の担当者をその場で呼び出す</strong>ことです（電話やプッシュ通知など。語源はポケベルの pager で、Web の「ページ」とは関係ありません）。「ページが鳴る」は、担当者が呼び出された、という意味です。チケットやダッシュボードの表示との使い分けは <a href="../domain3/02-monitoring.html#term-page">分野3 3-2 の用語の説明</a>。</p>
   </div>
+  <p><strong>進め方</strong>: 場面ごとに、状況の文と「ダッシュボード・ログ」を読み、行動を1つ選びます。選ぶと全部の選択肢の色と理由が出ます。4つの場面は <a href="#cycle">01 の流れ</a>（トリアージ → 緩和 → 連絡 → 学習）の順に進みます。最善の手は 2点、まずまずは 1点、悪化させる手は 0点です。</p>
   <div class="sim" id="sim-demo">
-    <div class="meter"><span>得点 <b id="sim-score">0</b></span><span>場面 <b id="sim-step">1</b> / <b id="sim-total"></b></span></div>
+    <ol class="sim-phases" id="sim-phases" aria-label="場面の流れ"></ol>
+    <div class="meter"><span>得点 <b id="sim-score">0</b> / <b id="sim-max"></b> 点</span><span>場面 <b id="sim-step">1</b> / <b id="sim-total"></b></span></div>
     <div class="clock" id="sim-clock"></div>
     <div class="sit" id="sim-sit"></div>
+    <div class="cap">ダッシュボード・ログ（架空）</div>
     <div class="board" id="sim-board"></div>
+    <div class="cap" id="sim-q"></div>
     <div class="ch" id="sim-ch"></div>
-    <div class="fb" id="sim-fb"></div>
+    <div class="fb" id="sim-fb" aria-live="polite"></div>
     <div class="nav"><span id="sim-end"></span><button id="sim-next" disabled>次の場面へ ▶</button></div>
   </div>
 
@@ -482,14 +264,28 @@ const SIM = [
       ['プロンプトの変更を禁止し、今後は v30 を固定で使い続ける', 0, '改善の手段そのものを失います。変更を安全に出す仕組み（評価ゲート・段階的な展開）を作るのが筋です。'],
     ] },
 ];
+// 場面ごとの段階・問い・見直す節（表示用）
+const PH = [
+  { p: '① トリアージ', q: 'この時点で、まず何をしますか？', h: '#triage', hn: '02 トリアージ' },
+  { p: '② 緩和', q: '利用者への影響を止めるために、どの手を選びますか？', h: '#mitigate', hn: '03 緩和の選択肢・04 ロールバック' },
+  { p: '③ 連絡', q: '利用者に、どう伝えますか？', h: '#comms', hn: '05 コミュニケーション' },
+  { p: '④ 学習', q: '再発を防ぐ改善策として、最も効くものはどれですか？', h: '#learn', hn: '07 学習ループ' },
+];
 let si = 0, sscore = 0, sdone = false;
+const sres = []; // 各場面で取った点
+const mark = p => p === 2 ? '✓ 最善' : p === 1 ? '△ まずまず' : '✕ 悪化';
 document.getElementById('sim-total').textContent = SIM.length;
+document.getElementById('sim-max').textContent = SIM.length * 2;
+function simPhases() {
+  document.getElementById('sim-phases').innerHTML = SIM.map((k, n) => `<li class="${sres[n] !== undefined ? 'r' + sres[n] : ''}${n === si ? ' cur' : ''}">${PH[n].p}<br><small>${k.t}</small></li>`).join('');
+}
 function simShow() {
   const k = SIM[si]; sdone = false;
   document.getElementById('sim-step').textContent = si + 1;
-  document.getElementById('sim-clock').textContent = k.t;
+  document.getElementById('sim-clock').textContent = k.t + ' ・ ' + PH[si].p;
   document.getElementById('sim-sit').textContent = k.s;
   document.getElementById('sim-board').textContent = k.b;
+  document.getElementById('sim-q').textContent = PH[si].q;
   document.getElementById('sim-fb').innerHTML = '';
   document.getElementById('sim-end').textContent = '';
   const nx = document.getElementById('sim-next'); nx.disabled = true; nx.textContent = si === SIM.length - 1 ? '最初から ↺' : '次の場面へ ▶';
@@ -497,16 +293,24 @@ function simShow() {
   box.innerHTML = k.c.map((c, j) => `<button data-j="${j}">${c[0]}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (sdone) return; sdone = true;
-    const c = k.c[+b.dataset.j]; sscore += c[1];
+    const ci = +b.dataset.j, c = k.c[ci]; sscore += c[1]; sres[si] = c[1];
     box.querySelectorAll('button').forEach(x => { const cc = k.c[+x.dataset.j]; x.disabled = true; if (cc[1] === 2) x.classList.add('best'); });
     if (c[1] === 0) b.classList.add('ng'); else if (c[1] === 1) b.classList.add('ok2');
-    document.getElementById('sim-fb').innerHTML = (c[1] === 2 ? '✓ ' : c[1] === 1 ? '△ ' : '✕ ') + c[2];
+    const others = k.c.map((cc, j) => j === ci ? '' : `<li><b>${mark(cc[1])}</b>「${cc[0]}」— ${cc[2]}</li>`).filter(Boolean).join('');
+    document.getElementById('sim-fb').innerHTML = `<b>あなたの選択: ${mark(c[1])}（${c[1]}点）</b> ${c[2]}<div class="cap" style="margin-top:8px">ほかの選択肢</div><ul class="others">${others}</ul>`;
     document.getElementById('sim-score').textContent = sscore;
     nx.disabled = false;
-    if (si === SIM.length - 1) document.getElementById('sim-end').textContent = `終了: ${sscore} / ${SIM.length * 2} 点`;
+    simPhases();
+    if (si === SIM.length - 1) {
+      document.getElementById('sim-end').textContent = `終了: ${sscore} / ${SIM.length * 2} 点`;
+      const weak = PH.filter((_, n) => sres[n] !== 2).map(p => `<a href="${p.h}">${p.hn}</a>`);
+      document.getElementById('sim-fb').innerHTML += `<div class="sum"><b>結果: ${sscore} / ${SIM.length * 2} 点</b><br>` +
+        (weak.length ? `<b>次にやること</b>: 最善を選べなかった段階の節を読み直してください → ${weak.join('、')}。そのあと「最初から」でもう一度。` : 'すべて最善です。流れ（影響を止める → 連絡 → 仕組みを直す）を <a href="quiz.html">確認問題</a>で確かめましょう。') + '</div>';
+    }
   });
+  simPhases();
 }
-document.getElementById('sim-next').onclick = () => { if (si === SIM.length - 1) { si = 0; sscore = 0; document.getElementById('sim-score').textContent = 0; } else si++; simShow(); };
+document.getElementById('sim-next').onclick = () => { if (si === SIM.length - 1) { si = 0; sscore = 0; sres.length = 0; document.getElementById('sim-score').textContent = 0; } else si++; simShow(); };
 simShow();
 </script>
 </body>

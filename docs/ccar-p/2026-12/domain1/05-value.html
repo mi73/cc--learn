@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>価値にもとづくアーキテクチャの判断 | CCAR-P 新試験 分野1</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../../assets/style.css">
 <style>
   .pillars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
   .pillars div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; line-height: 1.55; }
@@ -253,6 +21,24 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .board .sum .over b { color: var(--red); } .board .sum .ok b { color: var(--green); }
   .board .msg { margin-top: 10px; font-size: 14px; border-radius: 10px; padding: 10px 14px; background: var(--blue-soft); }
   @media (max-width: 640px) { .board .sum { grid-template-columns: 1fr; } }
+  .board td label { cursor: pointer; }
+  .bd-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: 13.5px; }
+  .bd-order span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .bd-order i { font-style: normal; color: var(--ink-3); }
+  .bd-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .bd-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .bd-presets button, .bd-reset { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .bd-presets button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .bd-pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; min-height: 1.4em; }
+  .gauge { position: relative; height: 10px; border-radius: 99px; background: var(--line); margin: 6px 0 2px; overflow: hidden; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--green); transition: width .15s; }
+  .board .sum .over .gauge i { background: var(--red); }
+  .gauge s { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+  .board .sum small { display: block; font-size: 11.5px; color: var(--ink-3); }
+  .bd-checks { display: grid; gap: 6px; margin-top: 12px; }
+  .bd-ck { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; font-size: 13.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .bd-ck .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: var(--ink-3); }
+  .bd-ck.ok .ic { background: var(--green); } .bd-ck.ng .ic { background: var(--red); } .bd-ck.hold .ic { background: var(--amber); } .bd-ck.skip { opacity: .6; }
 </style>
 </head>
 <body>
@@ -290,7 +76,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 </aside>
 
 <main><div class="content">
-  <div class="version-bar new"><span><b>改定後（2026-12-07〜）の試験</b>に対応した版です。</span><a href="../../index.html">改定前（〜12/6）の版 →</a></div>
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
   <div class="eyebrow" style="color:var(--accent)">DOMAIN 1 ・ スキル 5</div>
   <h1>価値にもとづくアーキテクチャの判断</h1>
   <div class="callout">
@@ -329,13 +115,33 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
 
   <h2 id="board"><span class="num">03</span>上限の中で選ぶ（試してみる）</h2>
   <p>サポート窓口の改善案です（作例。数値は説明用の仮のもの）。目的は<strong>自己解決率</strong>。上限は月 200 万円と p95 で 4 秒です。案を組み合わせて、上限の中で自己解決率が一番高くなる組み合わせを探してください。</p>
+  <p>判定は、<a href="#ceiling">02</a> のとおり「制約 → 目的」の順です。</p>
+  <div class="bd-order" aria-label="判定の順番">
+    <span>① 予算の上限<br><small>月 200 万円以内か</small></span><i>→</i>
+    <span>② レイテンシの上限<br><small>p95 4.0 秒以内か</small></span><i>→ 両方満たせば</i>
+    <span>③ 目的<br><small>自己解決率が上限の中で最大か</small></span>
+  </div>
+  <p><strong>まず下の「例」を順に押して</strong>、ゲージと判定がどう変わるかを見てください。そのあと、表のチェックを自由に付け外しします。</p>
   <div class="board" id="board-demo">
+    <div class="bd-presets" id="bd-presets"><b>例:</b></div>
+    <p class="bd-pnote" id="bd-pnote" aria-live="polite"></p>
     <div class="ceil"><span>予算の上限: <b>月 200 万円</b></span><span>レイテンシの上限: <b>p95 4.0 秒</b></span><span>土台: 自己解決率 50%・月 80 万円・p95 2.0 秒</span></div>
     <div class="table-wrap"><table>
       <thead><tr><th></th><th>案</th><th>自己解決率</th><th>月の費用</th><th>p95 の増加</th></tr></thead>
       <tbody id="bd-rows"></tbody>
     </table></div>
-    <div class="sum"><div id="bd-v"><span>自己解決率</span><b></b></div><div id="bd-c"><span>月の費用</span><b></b></div><div id="bd-l"><span>p95</span><b></b></div></div>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 8px">案の効果は単純に足し算します（作例の簡略化。実際は案どうしが影響し合います）。</p>
+    <button type="button" class="bd-reset" id="bd-reset">↺ すべて外す（土台に戻す）</button>
+    <div class="sum">
+      <div id="bd-c"><span>月の費用</span><b></b><div class="gauge" aria-hidden="true"><i></i><s></s></div><small>黒い線 ＝ 上限 200 万円（目盛りは 0〜350 万円）</small></div>
+      <div id="bd-l"><span>p95</span><b></b><div class="gauge" aria-hidden="true"><i></i><s></s></div><small>黒い線 ＝ 上限 4.0 秒（目盛りは 0〜8 秒）</small></div>
+      <div id="bd-v"><span>自己解決率（目的）</span><b></b><small id="bd-vbest"></small></div>
+    </div>
+    <div class="bd-checks" aria-live="polite">
+      <div class="bd-ck" id="bd-ck1"><span class="ic"></span><div></div></div>
+      <div class="bd-ck" id="bd-ck2"><span class="ic"></span><div></div></div>
+      <div class="bd-ck" id="bd-ck3"><span class="ic"></span><div></div></div>
+    </div>
     <div class="msg" id="bd-msg"></div>
   </div>
 
@@ -374,22 +180,54 @@ const P = [
 ];
 const on = P.map(() => false);
 const rows = document.getElementById('bd-rows');
-rows.innerHTML = P.map((p, i) => `<tr><td><input type="checkbox" data-i="${i}" aria-label="${p.n}"></td><td>${p.n}</td><td>+${p.v} pt</td><td>${p.c >= 0 ? '+' : ''}${p.c} 万円</td><td>${p.l >= 0 ? '+' : ''}${p.l} 秒</td></tr>`).join('');
+rows.innerHTML = P.map((p, i) => `<tr><td><input type="checkbox" id="bd-x${i}" data-i="${i}"></td><td><label for="bd-x${i}">${p.n}</label></td><td>+${p.v} pt</td><td>${p.c >= 0 ? '+' : ''}${p.c} 万円</td><td>${p.l >= 0 ? '+' : ''}${p.l} 秒</td></tr>`).join('');
+const PR = [
+  { n: '全部入れる', on: [0, 1, 2, 3, 4, 5], note: '自己解決率は一番高くなりますが、予算もレイテンシも上限を破ります。' },
+  { n: '成果が一番大きい1案だけ', on: [5], note: 'マルチエージェントは +10pt と単独では最大ですが、p95 が上限を超えます。' },
+  { n: '一番安い案だけ', on: [3], note: 'キャッシュだけ。上限は楽に満たしますが、目的の自己解決率は 50% のまま動きません。' },
+  { n: '効く3案（キャッシュなし）', on: [0, 2, 4], note: '検証・ルーティング・注文照会。予算は収まるのに、p95 がわずかに上限を超えます。' },
+  { n: '4 にキャッシュを足す', on: [0, 2, 3, 4], note: '例4との違いはキャッシュ1つだけ。浮いた時間で p95 が上限の内側に戻ります。' },
+];
+const pbox = document.getElementById('bd-presets'), pnote = document.getElementById('bd-pnote');
+pbox.insertAdjacentHTML('beforeend', PR.map((p, i) => `<button type="button" data-i="${i}">${i + 1}. ${p.n}</button>`).join(''));
+const pbtns = pbox.querySelectorAll('button');
+const boxes = rows.querySelectorAll('input');
+const ck = (id, cls, icon, html) => { const e = document.getElementById(id); e.className = 'bd-ck ' + cls; e.querySelector('.ic').textContent = icon; e.lastElementChild.innerHTML = html; };
+// 上限の中での最大値を総当たりで求める（選択に関係しないので1回だけ）
+let best = 0;
+for (let m = 0; m < 1 << P.length; m++) { let bv = 50, bc = 80, bl = 2.0; P.forEach((p, i) => { if (m >> i & 1) { bv += p.v; bc += p.c; bl += p.l; } }); if (bc <= 200 && bl <= 4.0 + 1e-9) best = Math.max(best, bv); }
 function calc() {
   let v = 50, c = 80, l = 2.0;
   P.forEach((p, i) => { if (on[i]) { v += p.v; c += p.c; l += p.l; } });
+  l = Math.round(l * 10) / 10;
   const okC = c <= 200, okL = l <= 4.0 + 1e-9;
-  const set = (id, val, ok) => { const el = document.getElementById(id); el.className = ok ? 'ok' : 'over'; el.querySelector('b').textContent = val; };
-  set('bd-v', v + '%', true); set('bd-c', c + ' 万円', okC); set('bd-l', l.toFixed(1) + ' 秒', okL);
-  // 上限の中での最大値を総当たりで求める
-  let best = 0;
-  for (let m = 0; m < 1 << P.length; m++) { let bv = 50, bc = 80, bl = 2.0; P.forEach((p, i) => { if (m >> i & 1) { bv += p.v; bc += p.c; bl += p.l; } }); if (bc <= 200 && bl <= 4.0 + 1e-9) best = Math.max(best, bv); }
+  const set = (id, val, ok, ratio, lim) => { const el = document.getElementById(id); el.className = ok ? 'ok' : 'over'; el.querySelector('b').textContent = val; if (ratio !== undefined) { el.querySelector('.gauge i').style.width = Math.min(100, Math.max(0, ratio * 100)) + '%'; el.querySelector('.gauge s').style.left = lim * 100 + '%'; } };
+  set('bd-c', c + ' 万円', okC, c / 350, 200 / 350); set('bd-l', l.toFixed(1) + ' 秒', okL, l / 8, 4 / 8); set('bd-v', v + '%', true);
+  document.getElementById('bd-vbest').textContent = '土台 50% ／ 上限の中の最大 ' + best + '%';
+  ck('bd-ck1', okC ? 'ok' : 'ng', okC ? '✓' : '✕', `<b>① 予算: ${okC ? '満たす' : '破る'}</b> — 月 ${c} 万円 と 上限 200 万円 を比べます。` + (okC ? `残り ${200 - c} 万円。` : `${c - 200} 万円 超過。`));
+  ck('bd-ck2', okL ? 'ok' : 'ng', okL ? '✓' : '✕', `<b>② レイテンシ: ${okL ? '満たす' : '破る'}</b> — p95 ${l.toFixed(1)} 秒 と 上限 4.0 秒 を比べます。` + (okL ? `残り ${(4 - l).toFixed(1)} 秒。` : `${(l - 4).toFixed(1)} 秒 超過。`));
   const msg = document.getElementById('bd-msg');
-  if (!okC || !okL) msg.innerHTML = '上限を破っています（' + (!okC ? '予算' : '') + (!okC && !okL ? '・' : '') + (!okL ? 'レイテンシ' : '') + '）。成果が大きくても、この組み合わせは選べません。';
-  else if (v === best) msg.innerHTML = '✓ 上限の中で自己解決率が最大（' + best + '%）の組み合わせです。キャッシュで浮いた費用と時間を、効く案に回せたかがポイントです。';
-  else msg.innerHTML = '上限は満たしています。まだ自己解決率を上げられます（上限の中の最大は ' + best + '%）。';
+  if (!okC || !okL) {
+    ck('bd-ck3', 'hold skip', '–', `<b>③ 目的: 比べない</b> — 自己解決率は ${v}% ですが、上限を破る組み合わせは候補から外れます。`);
+    msg.innerHTML = '<b>結論: 選べない</b>。成果が大きくても、上限を1つでも破る組み合わせは候補から外します。<br><b>次にやること</b>: 上限を破っている案（費用や遅延の大きい案）を外すか、費用と時間を浮かせる案と組み合わせる。';
+  } else if (v === best) {
+    ck('bd-ck3', 'ok', '✓', `<b>③ 目的: 最大</b> — 自己解決率 ${v}% は、上限の中の最大 ${best}% と同じです。`);
+    msg.innerHTML = '<b>結論: この組み合わせを選ぶ</b>。キャッシュで浮いた費用と時間を、効く案に回せたかがポイントです。';
+  } else {
+    ck('bd-ck3', 'hold', '↑', `<b>③ 目的: まだ上げられる</b> — 自己解決率 ${v}% と、上限の中の最大 ${best}% を比べます。`);
+    msg.innerHTML = '<b>結論: 上限は満たすが、最善ではない</b>。<br><b>次にやること</b>: 残りの予算と時間で足せる案を探す。費用も時間も減らす案がないか表を見直す。';
+  }
 }
-rows.querySelectorAll('input').forEach(x => x.addEventListener('change', () => { on[+x.dataset.i] = x.checked; calc(); }));
+function sync() { boxes.forEach(x => { on[+x.dataset.i] = x.checked; }); calc(); }
+boxes.forEach(x => x.addEventListener('change', () => { pbtns.forEach(b => b.classList.remove('on')); pnote.textContent = ''; sync(); }));
+pbtns.forEach(b => b.addEventListener('click', () => {
+  const p = PR[+b.dataset.i];
+  boxes.forEach(x => { x.checked = p.on.includes(+x.dataset.i); });
+  pbtns.forEach(x => x.classList.toggle('on', x === b));
+  pnote.textContent = '例: ' + p.n + ' — ' + p.note;
+  sync();
+}));
+document.getElementById('bd-reset').addEventListener('click', () => { boxes.forEach(x => { x.checked = false; }); pbtns.forEach(b => b.classList.remove('on')); pnote.textContent = ''; sync(); });
 calc();
 </script>
 </body>

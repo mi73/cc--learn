@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>バッチ処理とマルチパスレビュー | CCAR-F 分野4</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../assets/style.css">
 <style>
   .fit { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
   .fit .card h4 { margin: 0 0 6px; font-size: 15px; }
@@ -254,6 +22,20 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .timeline .w { background: var(--amber); } .timeline .p { background: var(--blue); } .timeline .b { background: var(--green); }
   .timeline .slaline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); }
   .calc .res { font-size: 15px; margin: 8px 0 0; }
+  .calc .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 4px; }
+  .calc .presets > b { font-size: 13.5px; }
+  .calc .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .calc .presets button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .calc .pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 12px; min-height: 1em; }
+  .calc label small { display: block; font-size: 11.5px; color: var(--ink-3); margin: 1px 0 3px; }
+  .calc .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 16px 0 0; }
+  .calc .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .calc .legend i.ln { width: 3px; background: var(--red); }
+  .calc .timeline { margin-top: 8px; }
+  .tl-axis { position: relative; height: 18px; font-size: 11.5px; color: var(--ink-3); }
+  .tl-axis span { position: absolute; top: 0; white-space: nowrap; }
+  .tl-axis .sla { transform: translateX(-50%); color: var(--red); font-weight: 700; }
+  .calc .read { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 0; }
   .calc .res b { font-size: 22px; color: var(--accent); }
   @media (max-width: 640px) { .calc .in { grid-template-columns: 1fr; } }
 
@@ -345,18 +127,31 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   <div class="callout tip">
     <span class="label">✓ 現行ドキュメントの書き方</span>
     <p>現行ドキュメントの「バッチにできるもの」には、ツールの定義（サーバーツールを含む）やマルチターンの会話（過去のやり取りを messages に入れたもの）が並んでいます。つまり<strong>リクエストにツールや履歴を含めることはできる</strong>が、<strong>あなたの側でツールを実行して結果を返すループ</strong>は、バッチの外で次のリクエストとして送る必要があります。抽出のようにツールを「出力の形」として使い、1回で終わる処理はバッチに向いています。</p>
+    <p>一方で、<strong>サーバーツール</strong>（Web 検索・Web フェッチ・コード実行・MCP コネクタ・tool search など）は、バッチの中でも同期の Messages API と同じ<strong>サーバー側のループ</strong>で動きます。ターンが終わらずに <code>stop_reason: "pause_turn"</code> で返ってきたら、止まったアシスタントの内容を次のリクエスト（バッチでも同期でもよい）で送って続けます。ガイドの「マルチターンのツール呼び出しに対応しない」は、<strong>アプリの側で実行するツール</strong>の話として読みます（2026-12-04 確認）。</p>
   </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop">Batch processing — Server tools and the agentic loop</a>（2026-12-04 確認）</p>
 
   <h2 id="sla"><span class="num">04</span>試す: SLA から送信の間隔を計算する</h2>
   <p>文書は随時届き、一定の間隔でまとめてバッチを送ります。<strong>送信の直後に届いた文書</strong>が一番待たされます（次の送信まで待つ＋処理の最大時間）。</p>
   <div class="calc">
-    <div class="in">
-      <div><label for="c-sla">約束している SLA（時間）</label><input id="c-sla" type="number" value="30" min="1"></div>
-      <div><label for="c-proc">バッチ処理の最大時間（時間）</label><input id="c-proc" type="number" value="24" min="1"></div>
-      <div><label for="c-buf">取り込み・後処理などの余裕（時間）</label><input id="c-buf" type="number" value="2" min="0"></div>
+    <div class="presets" id="c-presets">
+      <b>例:</b>
+      <button type="button" data-v="30,24,2" data-n="試験ガイドの例。余裕を2時間とると、間隔は4時間です。">1. ガイドの例（SLA 30h）</button>
+      <button type="button" data-v="30,24,0" data-n="例1との違いは余裕だけ。計算上の上限（30 − 24 ＝ 6時間）になりますが、取り込みや後処理の時間を見ていません。">2. 余裕なし</button>
+      <button type="button" data-v="48,24,2" data-n="SLA に余裕があると、間隔を長くとれます（送る回数が減る）。">3. SLA 48h</button>
+      <button type="button" data-v="24,24,2" data-n="処理の最大時間だけで SLA に届きます。バッチでは約束を守れません。">4. SLA 24h</button>
     </div>
-    <div class="timeline" id="tl"></div>
-    <p class="res" id="c-res"></p>
+    <p class="pnote" id="c-pnote" aria-live="polite"></p>
+    <div class="in">
+      <div><label for="c-sla">約束している SLA（時間）<small>文書が届いてから結果を返すまでの約束</small></label><input id="c-sla" type="number" value="30" min="1"></div>
+      <div><label for="c-proc">バッチ処理の最大時間（時間）<small>バッチは最大でこの時間かかると見る</small></label><input id="c-proc" type="number" value="24" min="1"></div>
+      <div><label for="c-buf">取り込み・後処理などの余裕（時間）<small>送る準備や結果の取り込みにかかる分</small></label><input id="c-buf" type="number" value="2" min="0"></div>
+    </div>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--amber)"></i>次の送信まで待つ（＝送信の間隔）</span><span><i style="background:var(--blue)"></i>バッチ処理</span><span><i style="background:var(--green)"></i>余裕</span><span><i class="ln"></i>SLA の期限</span></div>
+    <div class="timeline" id="tl" aria-hidden="true"></div>
+    <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+    <p class="read">読み方: 送信の直後に届いた文書の待ち時間を、左（届いた時刻）から右へ並べた図です。色の帯の右端が赤い線より左にあれば、SLA を守れます。</p>
+    <p class="res" id="c-res" aria-live="polite"></p>
   </div>
   <p>試験ガイドの例は「24時間のバッチ処理で30時間の SLA を守るために、<strong>4時間の間隔</strong>で送る」です。計算上の上限（30−24＝6時間）から、取り込みや後処理の余裕を引いて決めます（例では2時間）。</p>
   <p class="muted">※ ガイドは 4時間の内訳を説明していません。余裕を2時間とみる読み方は、このノートでの解釈です。</p>
@@ -443,6 +238,7 @@ function calc() {
   const w = sla - proc - buf;
   const total = Math.max(sla, proc + buf + Math.max(w, 0)) * 1.08 || 1;
   const pct = h => (h / total * 100) + '%';
+  $('tl-axis').innerHTML = `<span style="left:0">0h（届いた時刻）</span><span class="sla" style="left:${Math.min(Math.max(sla / total * 100, 12), 88)}%">SLA ${sla}h</span>`;
   if (w <= 0) {
     $('tl').innerHTML = `<i class="p" style="left:0;width:${pct(proc)}">処理 ${proc}h</i><i class="b" style="left:${pct(proc)};width:${pct(buf)}">余裕 ${buf}h</i><span class="slaline" style="left:${pct(sla)}"></span>`;
     $('c-res').innerHTML = '✕ 処理の最大時間と余裕だけで SLA を超えます。バッチ API では保証できないので、同期 API（またはその併用）を検討します。';
@@ -451,8 +247,15 @@ function calc() {
   $('tl').innerHTML = `<i class="w" style="left:0;width:${pct(w)}">次の送信まで ${w}h</i><i class="p" style="left:${pct(w)};width:${pct(proc)}">処理 最大 ${proc}h</i><i class="b" style="left:${pct(w + proc)};width:${pct(buf)}">余裕 ${buf}h</i><span class="slaline" style="left:${pct(sla)}" title="SLA"></span>`;
   $('c-res').innerHTML = `送信の間隔は <b>${w} 時間</b>以内（${sla} − ${proc} − ${buf}）。赤い線が SLA。1日に ${Math.ceil(24 / w)} 回以上送る計算です。`;
 }
-['c-sla', 'c-proc', 'c-buf'].forEach(id => $(id).addEventListener('input', calc));
-calc();
+const cBtns = document.querySelectorAll('#c-presets button');
+['c-sla', 'c-proc', 'c-buf'].forEach(id => $(id).addEventListener('input', () => { cBtns.forEach(x => x.classList.remove('on')); $('c-pnote').textContent = ''; calc(); }));
+cBtns.forEach(b => b.addEventListener('click', () => {
+  const [a, p, f] = b.dataset.v.split(',');
+  $('c-sla').value = a; $('c-proc').value = p; $('c-buf').value = f;
+  cBtns.forEach(x => x.classList.toggle('on', x === b)); $('c-pnote').textContent = b.dataset.n;
+  calc();
+}));
+cBtns[0].click();
 </script>
 </body>
 </html>

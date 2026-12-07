@@ -4,239 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude サービスの信頼性エンジニアリング | CCDV-P 分野2</title>
-<style>
-/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
-/* Claude Certified 学習サイト 共通スタイル
-   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
-
-:root {
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f3f1ea;
-  --ink: #1f1e1b;
-  --ink-2: #5b5a55;
-  --ink-3: #8a8880;
-  --line: #e4e1d6;
-  --accent: #c96442;        /* clay */
-  --accent-soft: #f6e3da;
-  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
-  --green: #3d7a4f;  --green-soft: #e2f0e5;
-  --amber: #a86b12;  --amber-soft: #fbefd9;
-  --red: #b23b3b;    --red-soft: #f8e1e1;
-  --violet: #6a4fa3; --violet-soft: #ece6f6;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
-  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
-    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
-    --accent: #e08a68; --accent-soft: #3d2a22;
-    --blue: #7fa9d8; --blue-soft: #1f2c3b;
-    --green: #7cbf8d; --green-soft: #1f3226;
-    --amber: #e0ac5a; --amber-soft: #3a2e1a;
-    --red: #e08585; --red-soft: #3b2222;
-    --violet: #b39ce0; --violet-soft: #2c2540;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-  }
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 16px; line-height: 1.85;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--blue); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-code, kbd {
-  font-family: var(--mono); font-size: .86em;
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
-}
-pre {
-  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
-  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
-  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
-}
-pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
-pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
-
-/* ---------- レイアウト ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 20; height: 56px;
-  display: flex; align-items: center; gap: 14px; padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
-}
-.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.topbar .brand span { color: var(--accent); }
-.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
-.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
-.topbar .crumbs a:hover { color: var(--accent); }
-
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
-.sidenav {
-  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
-  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
-}
-.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
-.sidenav a {
-  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
-  color: var(--ink-2); text-decoration: none; line-height: 1.5;
-}
-.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
-.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
-
-main { padding: 36px 48px 96px; min-width: 0; }
-.content { max-width: 860px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  main { padding: 24px 18px 72px; }
-}
-
-/* ---------- 見出しとテキスト ---------- */
-h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
-h2 {
-  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
-  display: flex; align-items: baseline; gap: 10px;
-}
-h2 .num {
-  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-  padding: 2px 9px; border-radius: 99px; flex: none;
-}
-h3 { font-size: 17.5px; margin: 32px 0 8px; }
-p { margin: 10px 0; }
-.lead { font-size: 17px; color: var(--ink-2); }
-.muted { color: var(--ink-3); font-size: 14px; }
-ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
-hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
-strong { font-weight: 700; }
-mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
-
-/* ---------- 汎用の部品 ---------- */
-.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
-  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
-  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
-}
-.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
-.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
-.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
-.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px 20px; box-shadow: var(--shadow);
-}
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-
-/* 囲み（注意・ヒント・試験・落とし穴・出典） */
-.callout {
-  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
-  border: 1px solid var(--line); background: var(--surface); position: relative;
-}
-.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
-.callout.exam { background: var(--blue-soft); border-color: transparent; }
-.callout.exam > .label { color: var(--blue); }
-.callout.trap { background: var(--red-soft); border-color: transparent; }
-.callout.trap > .label { color: var(--red); }
-.callout.warn { background: var(--amber-soft); border-color: transparent; }
-.callout.warn > .label { color: var(--amber); }
-.callout.tip { background: var(--green-soft); border-color: transparent; }
-.callout.tip > .label { color: var(--green); }
-.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-
-/* 表 */
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
-th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
-
-/* 配点バー */
-.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
-.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
-.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-
-/* 出典 */
-.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-.src a { color: var(--ink-3); }
-.src a:hover { color: var(--accent); }
-
-/* ページ送り */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
-.pager a {
-  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
-  text-decoration: none; color: var(--ink); background: var(--surface);
-}
-.pager a:hover { border-color: var(--accent); }
-.pager small { display: block; color: var(--ink-3); font-size: 12px; }
-.pager .next { text-align: right; grid-column: 2; }
-
-/* 折りたたみ */
-details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
-details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
-details.fold > summary::before { content: "▸ "; color: var(--accent); }
-details.fold[open] > summary::before { content: "▾ "; }
-details.fold > div { padding: 0 18px 14px; }
-
-/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
-/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
-.tag-new, .tag-moved, .tag-up {
-  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
-}
-.tag-new { background: #d6336c; color: #fff; }
-.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
-.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
-.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
-section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
-
-.version-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
-}
-.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
-.version-bar.new { background: color-mix(in srgb, #d6336c 8%, var(--surface)); border: 1px solid color-mix(in srgb, #d6336c 35%, transparent); }
-.version-bar b { color: var(--ink); }
-.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
-@media print { .version-bar { display: none; } }
-
-/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
-@media (max-width: 640px) {
-  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
-  .opt code, .q code { white-space: normal !important; }
-  .opt > * { min-width: 0; }
-}
-
-/* ---------- 用語の注釈（ツールチップ） ---------- */
-/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
-.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
-.term:hover::after, .term:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
-  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
-  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
-  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
-}
-@media (max-width: 640px), (hover: none) {
-  .term:hover:not(:focus)::after { content: none; }
-  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
-}
-@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
-</style>
+<link rel="stylesheet" href="../../assets/style.css">
 <style>
   :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
   .cls td:first-child { white-space: nowrap; font-weight: 600; }
@@ -256,6 +24,24 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .lab .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
   .lab .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
   .lab .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  .lab .nav button:disabled { opacity: .45; cursor: default; }
+  .lab .acts button:disabled { cursor: default; }
+  .lab .acts button .tag { margin-right: 4px; }
+  /* 練習・部品の前の「進め方」 */
+  .flow-q { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: 13.5px; }
+  .flow-q span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .flow-q i { font-style: normal; color: var(--ink-3); }
+  .q-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 14px; }
+  .q-dots { display: flex; gap: 4px; }
+  .q-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); }
+  .q-dots i.cur { border: 2px solid var(--ink-2); }
+  .q-dots i.ok { background: var(--green); border-color: var(--green); }
+  .q-dots i.ng { background: var(--red); border-color: var(--red); }
+  .q-lbl { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 8px 0 2px; }
+  .lab .fb .why { display: block; margin-top: 4px; }
+  .lab .fb .key { display: block; margin-top: 4px; padding: 6px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 13.5px; }
+  .q-sum { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 14px; background: var(--bg); border: 1px solid var(--line); }
+  .q-sum ul { margin: 4px 0; padding-left: 1.2em; }
 
   .cb { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
   .cb .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -268,6 +54,21 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
   .cb .btns button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
   .cb .meter { font-size: 13.5px; margin-bottom: 8px; }
   .cb .log { font-family: var(--mono); font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; line-height: 1.7; max-height: 190px; overflow: auto; }
+  .cb .log:empty::before { content: "（まだ何も起きていません）"; color: var(--ink-3); }
+  .cb .st small { display: block; font-size: 11.5px; margin-top: 4px; color: var(--ink-3); }
+  .cb-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; align-items: center; }
+  .cb-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .cb-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .cb-presets button.on { border-color: var(--p-teal); background: color-mix(in srgb, var(--p-teal) 12%, var(--surface)); }
+  .cb-pnote { font-size: 13px; color: var(--ink-2); margin: -4px 0 10px; min-height: 1.2em; }
+  .cb-sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 10px 0 4px; }
+  .cb-win { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12.5px; color: var(--ink-2); margin: 4px 0 8px; }
+  .cb-slots { display: flex; gap: 3px; }
+  .cb-lg { display: inline-flex; align-items: center; gap: 4px; }
+  .cb-slots i, .cb-lg i { width: 18px; height: 18px; border-radius: 4px; border: 1px dashed var(--line); font: 700 11px/16px var(--mono); font-style: normal; text-align: center; color: #fff; }
+  .cb-slots i.s, .cb-lg i.s { background: var(--green); border: 1px solid var(--green); }
+  .cb-slots i.f, .cb-lg i.f { background: var(--red); border: 1px solid var(--red); }
+  .cb-next { font-size: 13.5px; margin: 0 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--bg); border-left: 4px solid var(--p-teal); }
 
   .ladder { display: grid; gap: 6px; margin: 14px 0; }
   .ladder .rung { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
@@ -337,7 +138,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <tr><th>止まり方</th><th>見分け方</th><th>正しい扱い</th></tr>
     <tr><td>レート制限</td><td>429 <code>rate_limit_error</code>、<code>retry-after</code> あり</td><td><span class="tag wait">待って再試行</span> <code>retry-after</code> 以上待つ。同時の送信を絞る</td></tr>
     <tr><td>ramp 制限</td><td>429、<code>error.details.error_code</code> が <code>ramp_limit_exceeded</code></td><td><span class="tag wait">待って再試行</span> 成功する量で保ち、<strong>1分に1段</strong>ずつ増やす。一括の処理は低い速度で始めて均す</td></tr>
-    <tr><td>月の支出上限（ティア）</td><td>429 だが <strong><code>retry-after</code> なし</strong></td><td><span class="tag fix">待っても直らない</span> SDK の自動再試行も失敗し続ける。上限を見直す</td></tr>
+    <tr><td>月の支出上限（ティア）</td><td>429 だが <strong><code>retry-after</code> なし</strong>、<code>error.details.error_code</code> が <code>enforced_spend_limit_reached</code></td><td><span class="tag fix">待っても直らない</span> SDK の自動再試行も失敗し続ける。上限を見直す</td></tr>
     <tr><td>自分で決めた支出上限</td><td><strong>400</strong> <code>invalid_request_error</code>（"You have reached your specified … limits"）</td><td><span class="tag fix">直す</span> 上限を上げるか外す</td></tr>
     <tr><td>過負荷・内部エラー</td><td>529 <code>overloaded_error</code>、500 <code>api_error</code></td><td><span class="tag wait">待って再試行</span> 指数バックオフ。続くならブレーカーと劣化モード（Claude を呼ばずに機能を絞って応える状態。段階は <a href="#degrade">05</a>）</td></tr>
     <tr><td>出力の上限</td><td>200、<code>stop_reason: "max_tokens"</code></td><td><span class="tag trunc">切れた応答</span> 同じ設定で再送しても同じく切れる。上限を上げるか、続きを生成する</td></tr>
@@ -348,14 +149,24 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <span class="label">✕ よくある落とし穴: すべてを1本の再試行の経路に流す</span>
     <p>レート制限・出力の上限・拒否を同じ「失敗したら別のモデルへ再送」で扱うと、上限で切れた応答はフォールバック先でも切れ（短い応答が集中する）、拒否は課金されながら繰り返され、429 は再送でさらに悪化します。<strong>止まり方で分岐する</strong>のが根本の直し方です。</p>
   </div>
-  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（HTTP errors）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Reaching your spend cap ／ Setting your own spend limit ／ Ramp limits）・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Stop reason values ／ Stop reasons versus errors）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（What a refusal looks like）（2026-11-18 確認）</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（HTTP errors）・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Reaching your spend cap ／ Setting your own spend limit ／ Ramp limits）・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Stop reason values ／ Stop reasons versus errors）・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（What a refusal looks like）（2026-11-18 確認。<code>enforced_spend_limit_reached</code> は 2026-12-04 確認）</p>
 
   <h2 id="routelab"><span class="num">02</span>🔀 振り分けの練習</h2>
-  <p>届いた応答を見て、どの処理経路に回すかを選んでください（自作の練習）。</p>
+  <p>Claude を使ういくつかのサービスのログから、うまくいかなかった応答を6件集めました。1件ずつ見て、<a href="#classify">01</a> の表のどの処理経路に回すかを選んでください（自作の練習）。</p>
+  <div class="flow-q" aria-label="進め方">
+    <span>① 応答を見る<br><small>HTTP のステータス、<code>stop_reason</code>、<code>error_code</code>、<code>retry-after</code></small></span><i>→</i>
+    <span>② 状況を読む<br><small>いつから・何回・別のモデルではどうか</small></span><i>→</i>
+    <span>③ 4つの経路から1つ選ぶ<br><small>決め手と理由が出る。「次へ」で次のケース</small></span>
+  </div>
+  <p class="muted" style="font-size:13px">迷ったら <a href="#classify">01 の表</a>の「見分け方」の列と見比べてください。選択肢の色の札は、表の「正しい扱い」の札と同じです。</p>
   <div class="lab" id="route-demo">
+    <div class="q-hd"><b id="rt-no"></b><span class="q-dots" id="rt-dots" aria-hidden="true"></span></div>
+    <div class="q-lbl">届いた応答</div>
     <div id="rt-case"></div>
+    <div class="q-lbl">どの経路に回しますか</div>
     <div class="acts" id="rt-acts"></div>
-    <div class="fb" id="rt-fb"></div>
+    <div class="fb" id="rt-fb" aria-live="polite"></div>
+    <div id="rt-sum"></div>
     <div class="nav"><span id="rt-prog"></span><button id="rt-next">次へ ▶</button></div>
   </div>
 
@@ -385,21 +196,37 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <li><strong>半開（half-open）</strong>: 時間が経ったら少しだけ試す。成功すれば閉に、失敗すれば開に戻る。</li>
   </ul>
   <p>何を「失敗」と数えるかが Claude 特有の設計点です。<strong>529・500・タイムアウト</strong>は依存先の不調として数え、<strong>400・拒否・出力の上限</strong>はリクエストの問題なので数えません。429 は、ブレーカーではなくスロットリング（<a href="02-throughput.html#queue">2-2</a>）で扱うのが一般的です。</p>
+  <p>下の部品で試します。場面は「要約 API の前にブレーカーを置いた。Claude からの応答が1件ずつ届く」です。ボタン1回で、応答が1件届くか、時間が30秒進みます。<strong>まず「例」を順に押して</strong>、状態・失敗の数・記録がどう変わるかを見てください。そのあと、ボタンを自由に押します。</p>
   <div class="cb" id="cb-demo">
-    <div class="states">
-      <div class="st closed" id="cb-closed"><b>閉</b>通常どおり Claude を呼ぶ</div>
-      <div class="st open" id="cb-open"><b>開</b>呼ばずに劣化モードへ</div>
-      <div class="st half" id="cb-half"><b>半開</b>1件だけ試す</div>
+    <div class="cb-presets" id="cb-presets">
+      <b>例:</b>
+      <button type="button" data-p="trip">1. 529 が続いて開く</button>
+      <button type="button" data-p="ignore">2. 400 と refusal は数えない</button>
+      <button type="button" data-p="recover">3. 半開で試して閉に戻る</button>
+      <button type="button" data-p="reopen">4. 半開で失敗して再び開く</button>
     </div>
+    <p class="cb-pnote" id="cb-pnote" aria-live="polite"></p>
+    <div class="states">
+      <div class="st closed" id="cb-closed"><b>閉</b>通常どおり Claude を呼ぶ<small>→ 直近10件中 失敗5件で「開」へ</small></div>
+      <div class="st open" id="cb-open"><b>開</b>呼ばずに劣化モードへ<small>→ 30秒たつと「半開」へ</small></div>
+      <div class="st half" id="cb-half"><b>半開</b>1件だけ試す<small>→ 成功なら「閉」、失敗なら「開」へ</small></div>
+    </div>
+    <div class="cb-win"><span>直近の判定対象（最大10件）:</span><span class="cb-slots" id="cb-slots" aria-hidden="true"></span><span class="cb-lg"><i class="s">✓</i>成功</span><span class="cb-lg"><i class="f">✕</i>失敗に数えたもの</span></div>
     <div class="meter" id="cb-meter"></div>
+    <p class="cb-next" id="cb-next" aria-live="polite"></p>
+    <div class="cb-sub">応答を1件届ける</div>
     <div class="btns">
       <button data-ev="ok">✓ 成功（200 end_turn）</button>
       <button data-ev="529">✕ 529 overloaded</button>
       <button data-ev="400">✕ 400 invalid_request</button>
       <button data-ev="refusal">◇ 200 refusal</button>
+    </div>
+    <div class="cb-sub">時間・操作</div>
+    <div class="btns">
       <button data-ev="time">⏱ 30秒経過</button>
       <button data-ev="reset">↺ リセット</button>
     </div>
+    <div class="cb-sub">記録（新しいものが下）</div>
     <div class="log" id="cb-log"></div>
   </div>
   <p class="src">出典: ブレーカーの状態遷移は SRE の一般知識です。部品は自作の簡略版（しきい値: 直近の判定対象10件中5件の失敗、開の時間30秒）。</p>
@@ -436,7 +263,7 @@ section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transpar
     <tr><td>サーバー側のツール（コード実行・Web 検索・Web 取得・アドバイザー）</td><td class="yes">○</td><td class="no">✕</td></tr>
     <tr><td>Agent Skills、MCP コネクター、プログラムによるツール呼び出し</td><td class="yes">○</td><td class="no">✕</td></tr>
     <tr><td>Message Batches など一部の<span class="term" tabindex="0" data-tip="API などで、リクエストを送る先の URL">エンドポイント</span></td><td class="yes">○</td><td class="no">✕</td></tr>
-    <tr><td>Claude Managed Agents</td><td class="yes">○（ベータ）</td><td class="no">✕</td></tr>
+    <tr><td>Claude Managed Agents</td><td class="yes">○（ベータ）</td><td class="no">△（ベータ。AWS が運用する別の提供で、bedrock-mantle の Messages API とはクライアントも設定も別）</td></tr>
     <tr><td>サーバー側のフォールバック（<code>fallbacks</code>）</td><td class="yes">○（ベータ）</td><td class="no">✕（クライアント側で）</td></tr>
   </table></div>
   <ul>
@@ -467,24 +294,53 @@ const RC = [
   { out: 'HTTP 529\n{"type":"error","error":{"type":"overloaded_error",...}}', ctx: '全利用者で同時に発生。数分おきに波がある。', a: 0, e: '過負荷は一時的なので、指数バックオフ＋ゆらぎで再試行します。続くならブレーカーを開いて劣化モードへ。' },
   { out: 'HTTP 200\n{"stop_reason":"model_context_window_exceeded", ...}', ctx: '200 ターンを超えた長いエージェントのセッションで発生。', a: 2, e: '応答が文脈の上限で切れました。切れたものとして扱い、圧縮やコンテキスト編集で入力を減らします（分野1 1-4）。' },
 ];
-let ri = 0, rdone = false, rscore = 0;
+// 選択肢の札（01 の表の「正しい扱い」の札と同じ色）
+const RTAG = [['wait', '待って再試行'], ['fix', '直す'], ['trunc', '切れた応答'], ['alt', '別の経路']];
+// 決め手（どこを見れば経路が決まるか）
+const RK = [
+  '429 で <code>error_code</code> が <code>ramp_limit_exceeded</code>、<code>retry-after</code> あり。一斉に送り始めた直後',
+  'HTTP 200 で <code>stop_reason: "max_tokens"</code>。別のモデルでも同じ位置で切れる',
+  'HTTP 200 で <code>stop_reason: "refusal"</code>。同じモデルへの再送で結果が変わらない',
+  '429 なのに <code>retry-after</code> が無い。ある時点から全時間帯で失敗し続ける',
+  '529 <code>overloaded_error</code>。全員に同時に起き、波がある（一時的）',
+  'HTTP 200 で <code>stop_reason: "model_context_window_exceeded"</code>。長いセッション',
+];
+let ri = 0, rdone = false, rscore = 0, rres = [];
+const $r = id => document.getElementById(id);
+function rtDots() {
+  $r('rt-dots').innerHTML = RC.map((_, i) => `<i class="${rres[i] === true ? 'ok' : rres[i] === false ? 'ng' : ''}${i === ri ? ' cur' : ''}"></i>`).join('');
+  $r('rt-prog').textContent = `答えた数 ${rres.filter(x => x !== undefined).length} / ${RC.length} ・ 正解 ${rscore}`;
+}
 function rtShow() {
   const k = RC[ri]; rdone = false;
-  document.getElementById('rt-case').innerHTML = `<pre><code>${k.out.replace(/</g, '&lt;')}</code></pre><p class="ctx">${k.ctx}</p>`;
-  const box = document.getElementById('rt-acts');
-  box.innerHTML = RT.map((o, j) => `<button data-j="${j}">${o}</button>`).join('');
+  $r('rt-no').textContent = `ケース ${ri + 1} / ${RC.length}`;
+  $r('rt-case').innerHTML = `<pre><code>${k.out.replace(/</g, '&lt;')}</code></pre><p class="ctx"><b>状況:</b> ${k.ctx}</p>`;
+  const box = $r('rt-acts');
+  box.innerHTML = RT.map((o, j) => `<button data-j="${j}"><span class="tag ${RTAG[j][0]}">${RTAG[j][1]}</span>${o}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (rdone) return; rdone = true;
     const j = +b.dataset.j, ok = j === k.a; if (ok) rscore++;
+    rres[ri] = ok;
     box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
-    document.getElementById('rt-fb').textContent = (ok ? '✓ 正解　' : '✕ 惜しい　') + k.e;
-    document.getElementById('rt-prog').textContent = `${ri + 1} / ${RC.length} ・ 正解 ${rscore}`;
+    $r('rt-fb').innerHTML = (ok ? '<b>✓ 正解</b>' : `<b>✕ 不正解</b>　正解は「${RT[k.a]}」です。`) +
+      `<span class="key"><b>決め手:</b> ${RK[ri]}</span><span class="why">${k.e}</span>`;
+    rtDots();
+    $r('rt-next').disabled = false;
+    if (ri === RC.length - 1) rtSummary();
   });
-  document.getElementById('rt-fb').textContent = '';
-  document.getElementById('rt-prog').textContent = `${ri + 1} / ${RC.length} ・ 正解 ${rscore}`;
-  document.getElementById('rt-next').textContent = ri === RC.length - 1 ? '最初から ↺' : '次へ ▶';
+  $r('rt-fb').innerHTML = '';
+  $r('rt-sum').innerHTML = '';
+  $r('rt-next').disabled = true;
+  $r('rt-next').textContent = ri === RC.length - 1 ? '最初から ↺' : '次へ ▶';
+  rtDots();
 }
-document.getElementById('rt-next').onclick = () => { if (ri === RC.length - 1) { ri = 0; rscore = 0; } else ri++; rtShow(); };
+function rtSummary() {
+  const miss = RC.map((k, i) => rres[i] === false ? `<li>ケース ${i + 1}（正解: ${RT[k.a]}）</li>` : '').join('');
+  $r('rt-sum').innerHTML = `<div class="q-sum"><b>結果: ${RC.length}問中 ${rscore}問 正解</b>` +
+    (miss ? `<br>間違えたケース:<ul>${miss}</ul><b>次にやること:</b> <a href="#classify">01 の表</a>で、間違えたケースの「見分け方」をもう一度確かめ、「最初から」で解き直してください。`
+          : '<br>全問正解です。<b>次にやること:</b> <a href="#retry">03</a> で、再試行そのものが障害を増やさない設計を確かめましょう。') + '</div>';
+}
+$r('rt-next').onclick = () => { if (ri === RC.length - 1) { ri = 0; rscore = 0; rres = []; } else ri++; rtShow(); };
 rtShow();
 
 // ---- サーキットブレーカー（自作の簡略版） ----
@@ -495,11 +351,18 @@ rtShow();
   function render() {
     ['closed', 'open', 'half'].forEach(s => document.getElementById('cb-' + s).classList.toggle('on', s === state));
     const f = win.filter(x => !x).length;
+    document.getElementById('cb-slots').innerHTML = Array.from({ length: WIN }, (_, i) => i < win.length ? (win[i] ? '<i class="s">✓</i>' : '<i class="f">✕</i>') : '<i></i>').join('');
     document.getElementById('cb-meter').innerHTML = `状態: <b>${name[state]}</b> ／ 直近の判定対象 ${win.length} 件中 失敗 <b>${f}</b> 件（しきい値 ${TH}） ／ 経過 ${clock} 秒` + (state === 'open' ? ` ／ 半開まで あと ${Math.max(0, OPEN_SEC - (clock - openedAt))} 秒` : '');
-    document.getElementById('cb-log').innerHTML = log.slice(-12).map(l => `<div>${l}</div>`).join('');
+    document.getElementById('cb-next').innerHTML = '<b>次に起きること:</b> ' + (
+      state === 'closed' ? `あと <b>${Math.max(0, TH - f)}</b> 件の失敗（529 など）で「開」になります。400 と refusal は数えません。`
+      : state === 'open' ? 'Claude は呼ばれず、届いたリクエストはすぐ劣化モードで応えます。「⏱ 30秒経過」を押すと「半開」になります。'
+      : '次に届く1件だけ Claude に送ります。成功なら「閉」に戻り、失敗なら再び「開」になります。');
+    const lg = document.getElementById('cb-log');
+    lg.innerHTML = log.slice(-12).map(l => `<div>${l}</div>`).join('');
+    lg.scrollTop = lg.scrollHeight;
   }
   function ev(e) {
-    if (e === 'reset') { state = 'closed'; win = []; clock = 0; log.length = 0; render(); return; }
+    if (e === 'reset') { state = 'closed'; win = []; clock = 0; openedAt = 0; log.length = 0; render(); return; }
     if (e === 'time') { clock += 30; if (state === 'open' && clock - openedAt >= OPEN_SEC) { state = 'half'; log.push('⏱ 時間が経ったので半開へ。次の1件だけ Claude に送る'); } else log.push('⏱ 30秒経過'); render(); return; }
     if (state === 'open') { log.push(`→ 開いているので Claude を呼ばず、すぐ劣化モードで応答（${e} は届かない）`); render(); return; }
     if (e === '400' || e === 'refusal') { log.push(`${e === '400' ? '400' : 'refusal'}: リクエストの問題なので失敗に数えない（${e === '400' ? '直す' : '別の経路へ'}）`); render(); return; }
@@ -514,7 +377,25 @@ rtShow();
     if (win.filter(x => !x).length >= TH) { state = 'open'; openedAt = clock; log.push('⚡ しきい値を超えた → 開く。30秒は Claude を呼ばない'); }
     render();
   }
-  document.querySelectorAll('#cb-demo .btns button').forEach(b => b.addEventListener('click', () => ev(b.dataset.ev)));
+  // 例: リセットしてから、決まった順に応答を届ける
+  const F5 = ['529', '529', '529', '529', '529'];
+  const P = {
+    trip: [['ok', ...F5, '529'], '成功1件のあと 529 が5件。5件目でしきい値（10件中5件）に達して「開」になります。最後の 529 は Claude に届かず、すぐ劣化モードで応えています。'],
+    ignore: [['400', '400', 'refusal', 'refusal', '529', '529'], 'エラーが6件届いても、失敗に数えるのは 529 の2件だけ。400 と refusal はリクエストの問題なので、「閉」のままです。'],
+    recover: [[...F5, 'time', 'ok'], '「開」から30秒で「半開」になり、試しの1件が成功したので「閉」に戻りました。失敗の数は 0 からやり直しです。'],
+    reopen: [[...F5, 'time', '529'], '例3と同じ流れで、試しの1件だけが 529。再び「開」になり、さらに30秒は Claude を呼びません。']
+  };
+  const pbtns = document.querySelectorAll('#cb-presets button');
+  pbtns.forEach(b => b.addEventListener('click', () => {
+    const p = P[b.dataset.p];
+    ev('reset'); p[0].forEach(ev);
+    pbtns.forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('cb-pnote').textContent = p[1];
+  }));
+  document.querySelectorAll('#cb-demo .btns button').forEach(b => b.addEventListener('click', () => {
+    pbtns.forEach(x => x.classList.remove('on')); document.getElementById('cb-pnote').textContent = '';
+    ev(b.dataset.ev);
+  }));
   render();
 })();
 </script>
