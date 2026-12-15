@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認証と認可 | CCAR-P 分野3</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 16px 0; }
+  .hop { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-right: 22px; position: relative; font-size: 13.5px; }
+  .hop:last-child { margin-right: 0; }
+  .hop:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 40%; color: var(--ink-3); }
+  .hop b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .hop .q { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--ink-2); }
+  @media (max-width: 760px) { .hops { grid-template-columns: 1fr; gap: 8px; } .hop { margin-right: 0; } .hop::after { display: none; } }
+
+  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .ctrl .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .ctrl .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 760px) { .ctrl { grid-template-columns: 1fr; } }
+
+  .gap { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .gap .scn { font-size: 14.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+  .gap label { display: grid; grid-template-columns: 22px 1fr; gap: 6px; font-size: 14px; margin: 6px 0; cursor: pointer; }
+  .gap button { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; border: 0; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; margin-top: 8px; }
+  .gap .out { margin-top: 12px; display: none; }
+  .gap .out.show { display: block; }
+  .gap .out li.hitok { color: var(--green); } .gap .out li.miss { color: var(--red); } .gap .out li.fp { color: var(--amber); }
+  .gap button.sec { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); font-weight: 400; margin-left: 6px; }
+  .gap .ghint { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野3</a> / 認証と認可</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tools.html">ツールの構成と肥大化</a>
+  <a class="active" href="02-auth.html">認証と認可</a>
+  <div class="toc">
+    <a href="#hops">4つの境目</a>
+    <a href="#least">最小権限</a>
+    <a href="#machine">機械の ID: キーと WIF</a>
+    <a href="#mcp">MCP の認可とトークン</a>
+    <a href="#secret">秘密をエージェントに渡さない</a>
+    <a href="#gaps">ギャップを見つける練習</a>
+  </div>
+  <a href="03-protocols.html">統合方式とディスカバリー</a>
+  <a href="04-rag.html">RAG の設計</a>
+  <a href="05-tradeoffs.html">精度・レイテンシと監視</a>
+  <a href="06-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ 目標 2</div>
+  <h1>認証と認可の要件を分析し、ギャップを見つける</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <p>認証と認可の要件を分析し、セキュリティ上のギャップを特定する。</p>
+  </div>
+  <p><strong>認証</strong>は「誰（何）か」を確かめること、<strong>認可</strong>は「何をしてよいか」を決めることです。Claude を使うシステムでは、人だけでなく<strong>アプリ・エージェント・MCP サーバー</strong>も ID を持ち、境目ごとに両方を設計します。キーの保管・期限・漏えい対応の基礎は <a href="../../ccdv-f/domain7/03-secrets.html">CCDV-F 分野7: ID・シークレット・キー</a>にあります。</p>
+
+  <h2 id="hops"><span class="num">01</span>確かめるべき4つの境目</h2>
+  <div class="hops">
+    <div class="hop"><b>① 利用者 → アプリ</b>ログイン（<span class="term" tabindex="0" data-tip="SSO（シングルサインオン）: 1回のログインで、複数のサービスを使えるようにする仕組み">SSO</span> など）と、その人が見てよいデータの範囲<div class="q">問い: エージェントは<strong>誰の代わりに</strong>動くか。その人の権限を超えないか</div></div>
+    <div class="hop"><b>② アプリ → Claude API</b>API キー（個人・サービスアカウント・従来型ワークスペース）か、<span class="term" tabindex="0" data-tip="WIF（Workload Identity Federation）: 静的な API キーの代わりに、自社の IdP が発行する短命の OIDC トークンで Claude API に認証する仕組み">WIF</span> の短命トークン<div class="q">問い: キーは<strong>人に結びついていないか</strong>。漏れたらどこまで使えるか</div></div>
+    <div class="hop"><b>③ エージェント → ツール・MCP</b><span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span> のトークン、保管庫（vault）の資格情報<div class="q">問い: ツールは<strong>役割に必要な分だけ</strong>か。トークンの宛先は正しいか</div></div>
+    <div class="hop"><b>④ MCP サーバー → 下流の API</b>サーバー自身の資格情報<div class="q">問い: 受け取ったトークンを<strong>そのまま下流に渡していないか</strong></div></div>
+  </div>
+  <p class="muted">4つの境目の分け方はこのノートの整理（一般知識）です。それぞれの仕組みの出典は各節にあります。</p>
+
+  <h2 id="least"><span class="num">02</span>最小権限: 監視する前に、なくす</h2>
+  <p>試験ガイドのサンプル問題の解説は、最小権限を「<strong>その役割に必要のない機能を削除すること</strong>」とし、ログや確認は<strong>発見的・補完的な統制</strong>であって不要な権限の削除ではない、と説明しています（問題そのものはここに写しません）。統制の強さの順に並べると次のとおりです。</p>
+  <div class="ctrl">
+    <div class="card" style="border-top:4px solid var(--green)"><span class="pill green">予防（一番強い）</span><h3>そもそも渡さない</h3><p>役割に要らないツール・スコープ・MCP サーバーを構成から外す。読み取りだけで足りるなら、書き込みの権限を持たないトークンにする。</p></div>
+    <div class="card" style="border-top:4px solid var(--amber)"><span class="pill amber">補完</span><h3>使う前に止める</h3><p>取り消しにくい操作の前の人の承認、金額や件数の上限、宛先の許可リスト。必要な権限を<strong>安全に使う</strong>ための層。</p></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">発見</span><h3>あとで気づく</h3><p>監査ログ、利用量の監視、異常の検知。起きたことを見つけて対応する層。<strong>防ぐことはできない</strong>。</p></div>
+  </div>
+  <p>Managed Agents では、MCP サーバーは<strong>エージェントごと</strong>に宣言するので、アクセスを絞るには、そのエージェントの定義に必要なサーバーだけを書きます。一方で保管庫（vault）の資格情報は<strong>セッション単位</strong>で、そのセッションの全スレッドに効きます。MCP connector でも、サーバーのツールを<strong>許可リスト・拒否リスト</strong>で絞れます。</p>
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAR-P_exam-guide_ja.pdf">試験ガイド v1.0</a> 8章（サンプル1の解説） ・ <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a>（Connect agents to MCP servers） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>。予防・補完・発見の分け方は一般的なセキュリティの用語</p>
+
+  <h2 id="machine"><span class="num">03</span>機械の ID: API キーの種類と Workload Identity Federation</h2>
+  <div class="table-wrap"><table>
+    <tr><th>認証の方法</th><th>誰として動くか</th><th>使いどころ</th></tr>
+    <tr><td>個人キー</td><td>その人（役割と権限）。組織を離れると止まる</td><td>自分の開発・スクリプト。<strong>共有しない</strong></td></tr>
+    <tr><td>サービスアカウントキー</td><td>人ではない ID（サービスアカウント）</td><td>CI・本番サービス・エージェントなど共有するもの</td></tr>
+    <tr><td>従来型ワークスペースキー</td><td>誰でもない（ワークスペースに属する）。作った人が辞めても動き続ける</td><td>新規では使わない</td></tr>
+    <tr><td><strong>Workload Identity Federation</strong></td><td>サービスアカウント。静的なキーの代わりに、自社の IdP（AWS <span class="term" tabindex="0" data-tip="IAM（Identity and Access Management）: 誰が何にアクセスできるかを管理する仕組み（クラウドの権限の設定など）">IAM</span>・Google Cloud・GitHub Actions などの <span class="term" tabindex="0" data-tip="OIDC（OpenID Connect）: OAuth の上に、相手が誰かを確かめる仕組みを足した標準">OIDC</span>）が署名した <span class="term" tabindex="0" data-tip="JWT（JSON Web Token）: 署名付きのトークン。誰が発行し、誰に、いつまで有効かといった情報を持つ">JWT</span> を、<strong>数分で切れる</strong>アクセストークンに交換</td><td>クラウドや CI の<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>。キーを作る・保管する・<span class="term" tabindex="0" data-tip="鍵やパスワードを、定期的に新しいものに入れ替えること">ローテーション</span>する・漏らす、がなくなる</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ WIF は万能ではない（公式）</span>
+    <p>連携した認証の強さは、<strong>JWT に署名する上流の IdP の強さ</strong>までです。IdP 側の統制と組み合わせます。WIF の「フェデレーションのルール」は、どの発行者のどんなクレームの JWT が、<strong>どのサービスアカウントとして、どのスコープで</strong>動けるかを決めます（既定のスコープは <code>workspace:developer</code>）。環境（本番・ステージング・CI）ごとに発行者を分けるのが典型です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workload-identity-federation">Workload identity federation</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/authentication">Authentication</a> ・ <a href="../../ccdv-f/domain7/03-secrets.html#types">CCDV-F 分野7: キーの種類</a> ・ <a href="../../ccdv-f/domain7/03-secrets.html#wif">WIF</a></p>
+
+  <h2 id="mcp"><span class="num">04</span>MCP の認可とトークン</h2>
+  <ul>
+    <li>リモートの MCP サーバーの認可は <strong>OAuth 2.1</strong> が基本。保護された MCP サーバーは OAuth のリソースサーバー、MCP クライアントは OAuth のクライアントとして振る舞う。</li>
+    <li>MCP サーバーは、アクセストークンが<strong>自分宛てに発行された（audience）</strong>ことを確かめなければならない。<strong>ほかのトークンを受け取ったり、そのまま通したりしてはならない</strong>（トークンのパススルーの禁止。混乱した代理＝confused deputy の問題を防ぐ）。</li>
+    <li>アクセストークンを URL のクエリ文字列に入れてはならない。</li>
+    <li>Messages API の MCP connector では、<strong>OAuth の流れは呼び出す側が処理</strong>し、得たトークンを <code>authorization_token</code> で渡す。Managed Agents では、セッションが<strong>保管庫（vault）を参照</strong>して資格情報を渡すので、秘密がエージェントの定義に入らない。</li>
+    <li>知らない MCP サーバーは信頼しない。MCP のツールの結果も、信頼できないデータとして扱う。</li>
+  </ul>
+  <p class="src">出典: <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP Specification 2026-07-28: Authorization</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a>（Authentication） ・ <a href="https://platform.claude.com/docs/en/managed-agents/vaults">Vaults</a> ・ <a href="../../ccdv-f/domain8/02-mcp.html#deploy">CCDV-F 分野8: デプロイと安全</a></p>
+
+  <h2 id="secret"><span class="num">05</span>秘密をエージェントに渡さない</h2>
+  <p>エージェントの環境に API キーを置くと、プロンプトインジェクションでキーを持ち出されるおそれがあります。公式がすすめるのは、<strong>エージェントの境界の外に<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>を置き、そこで資格情報を注入する</strong>パターンです。利点は、エージェントが資格情報を見ない・宛先を許可リストで絞れる・全リクエストを監査できる・資格情報を1か所で保管できる、の4つです。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/secure-deployment">Securely deploying AI agents</a> ・ <a href="../../ccdv-f/domain7/03-secrets.html#agent">CCDV-F 分野7: エージェントに秘密を渡さない</a></p>
+
+  <h2 id="gaps"><span class="num">06</span>ギャップを見つける練習</h2>
+  <p>次の構成の<strong>セキュリティ上のギャップ</strong>と思うものにチェックを入れ、「診断する」を押してください（作例）。</p>
+  <div class="gap">
+    <div class="scn"><b>構成:</b> 保険会社の社内向け「契約照会エージェント」。担当者がチャットで質問すると、エージェントが契約 DB の MCP サーバーを呼ぶ。MCP サーバーには、チャットから受け取った担当者の SSO トークンを<strong>そのまま契約 DB の API に渡す</strong>実装がある。エージェントには照会のほかに「契約の解約」ツールも付いている（解約は別のシステムで行う業務）。Claude API のキーは、開発者の<strong>個人キー</strong>を本番の環境変数に入れている。すべての操作はログに残している。</div>
+    <p class="ghint">ギャップの数は決まっていません（いくつ選んでもよい）。ギャップではないものを選ぶと誤りとして数えるので、上の 01〜05 の考え方に照らして判断してください。</p>
+    <div id="gopts"></div>
+    <button type="button" id="gcheck">診断する</button><button type="button" class="sec" id="greset">やり直す</button>
+    <div class="out" id="gout" aria-live="polite"></div>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>役割に要らない機能がある → <strong>構成から外す</strong>のが最小権限。ログ・確認・大きなモデルへの交換は代わりにならない。</li>
+      <li>本番や CI が人の個人キーで動いている → <strong>サービスアカウント</strong>、できれば <strong>WIF</strong>。</li>
+      <li>MCP サーバーが受け取ったトークンを下流に流している → <strong>トークンのパススルーは仕様で禁止</strong>。サーバー自身の資格情報で下流を呼び、宛先（audience）を検証する。</li>
+      <li>エージェントがキーを環境変数で持っている → 境界の外のプロキシや保管庫で<strong>注入</strong>する。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="01-tools.html"><small>← 前へ</small>ツールの構成と肥大化</a>
+    <a class="next" href="03-protocols.html"><small>次へ →</small>統合方式とディスカバリー</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const G = [
+  { t: 'MCP サーバーが担当者のトークンを、宛先を確かめずに契約 DB の API へそのまま渡している', gap: true, e: 'トークンのパススルーは MCP の仕様で禁止。サーバーは自分宛てのトークンだけを受け取り、下流はサーバー自身の資格情報で呼ぶ。' },
+  { t: '業務に不要な「契約の解約」ツールがエージェントに付いている', gap: true, e: '最小権限の違反。ログがあっても防げない。構成から外す。' },
+  { t: '本番が開発者の個人キーで動いている', gap: true, e: 'その人が組織を離れると止まり、その人の権限で動く。サービスアカウント（できれば WIF）に替える。' },
+  { t: 'すべての操作をログに残している', gap: false, e: 'これは発見的な統制として有用（ギャップではない）。ただし上の3つの代わりにはならない。' },
+  { t: '担当者が SSO でチャットにログインしている', gap: false, e: '利用者の認証としては妥当。問題はその後のトークンの扱い。' },
+];
+const go = document.getElementById('gopts');
+G.forEach((g, i) => { go.insertAdjacentHTML('beforeend', `<label><input type="checkbox" value="${i}"><span>${g.t}</span></label>`); });
+document.getElementById('gcheck').addEventListener('click', () => {
+  const sel = new Set([...go.querySelectorAll('input:checked')].map(x => +x.value));
+  let ok = 0;
+  const items = G.map((g, i) => {
+    const s = sel.has(i), right = s === g.gap; if (right) ok++;
+    const cls = g.gap ? (s ? 'hitok' : 'miss') : (s ? 'fp' : 'hitok');
+    const tag = g.gap ? (s ? '✓ 見つけた' : '✕ 見落とし') : (s ? '△ ギャップではない' : '✓ 正しく除外');
+    return `<li class="${cls}"><b>${tag}</b>: ${g.t}<br><span style="color:var(--ink-2)">${g.e}</span></li>`;
+  });
+  const out = document.getElementById('gout');
+  out.innerHTML = `<p style="margin:0"><b>${ok} / ${G.length}</b> 正しく判断できました。</p><ul>${items.join('')}</ul><p style="margin:0;font-size:13.5px"><b>次にやること:</b> 見落としや誤りがあったら、<a href="#mcp">04 MCP の認可</a>（トークンのパススルー）・<a href="#least">02 最小権限</a>（不要なツール）・<a href="#machine">03 機械の ID</a>（個人キー）を読み直す。</p>`;
+  out.classList.add('show');
+});
+document.getElementById('greset').addEventListener('click', () => {
+  go.querySelectorAll('input').forEach(x => { x.checked = false; });
+  const out = document.getElementById('gout'); out.classList.remove('show'); out.innerHTML = '';
+});
+</script>
+</body>
+</html>

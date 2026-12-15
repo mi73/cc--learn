@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アーキテクチャパターンの選択 | CCAR-P 新試験 分野1</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .four { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 16px 0; }
+  .pat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .pat h3 { margin: 0 0 4px; font-size: 16px; }
+  .pat .who { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .pat p { margin: 6px 0 0; font-size: 13.5px; }
+  .bound { display: grid; grid-template-columns: 1fr 1fr; height: 10px; border-radius: 99px; overflow: hidden; margin: 8px 0 2px; }
+  .bound i { display: block; } .bound .c { background: var(--blue); } .bound .m { background: var(--accent); }
+  .pat .lg { font-size: 11px; color: var(--ink-3); }
+  .wf { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 12px 0; }
+  .wf div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .wf b { display: block; font-size: 14px; }
+  .picker { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .picker label { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; padding: 5px 0; cursor: pointer; }
+  .picker .res { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--green-soft); font-size: 14.5px; }
+  .picker .res b { color: var(--green); font-size: 16.5px; }
+  .picker .res .path { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+  .pk-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: 13.5px; }
+  .pk-ladder span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .pk-ladder i { font-style: normal; color: var(--ink-3); }
+  .pk-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .pk-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .pk-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .pk-presets button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .pk-pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; min-height: 1.4em; }
+  .picker .pk-sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 6px 0 2px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .picker .pk-reset { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野1</a> / アーキテクチャパターン</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-delegation.html">Claude と人の役割分担</a>
+  <a href="02-e2e.html">エンドツーエンドの評価</a>
+  <a class="active" href="03-patterns.html">アーキテクチャパターン</a>
+  <div class="toc">
+    <a href="#four">4つのパターンと委任の境界</a>
+    <a href="#workflows">ワークフローの5つの型</a>
+    <a href="#skills">Skills ベースのパターン</a>
+    <a href="#constraints">再利用・ガバナンス・リスク</a>
+    <a href="#picker">制約から選ぶ</a>
+  </div>
+  <a href="04-orchestration.html">オーケストレーターの分割</a>
+  <a href="05-value.html">価値にもとづく判断</a>
+  <a href="06-surface.html">デプロイ先とランタイム</a>
+  <a href="quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 1 ・ スキル 3</div>
+  <h1>アーキテクチャパターンの選択</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>再利用、ガバナンス、リスクプロファイルに関する制約が記載されたユースケースに対して、ワークフロー型、エージェント型、拡張LLM型、Skillsベースのアーキテクチャパターンから選択し、選択したパターンが定める委任の境界の根拠を示すこと。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 旧 v1.0 の目標3（ワークフロー・エージェント型・拡張 LLM）に、<strong>Skills ベース</strong>と「委任の境界」「再利用・ガバナンス・リスクの制約」が加わりました。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>手順が決まっていて監査が要る → <strong>ワークフロー</strong>。手順が読めない開かれた問題 → <strong>エージェント</strong>。1回の呼び出しで足りる → <strong>拡張 LLM</strong>。</li>
+      <li>同じ専門手順を多くのチーム・エージェントで<strong>使い回し、1か所で統制</strong>したい → <strong>Skills ベース</strong>。</li>
+      <li>選んだパターンで<strong>「誰が次の手順を決めるか」（委任の境界）</strong>を説明できるか。境界の内側はモデルが決め、外側はコードと人が決める。</li>
+    </ul>
+  </div>
+
+  <h2 id="four"><span class="num">01</span>4つのパターンと「委任の境界」</h2>
+  <p>委任の境界とは、<strong>どこまでをモデルの判断に任せ、どこからをコード（と人）が決めるか</strong>の線です。バーの青がコードで決める部分、オレンジがモデルが決める部分のイメージです（相対的な図で、公式の値ではありません）。</p>
+  <div class="four">
+    <div class="pat"><span class="who">拡張 LLM 型（augmented LLM）</span><h3>1回の呼び出し＋検索・ツール・メモリ</h3>
+      <div class="bound"><i class="c" style="grid-column:1/2"></i><i class="m"></i></div><span class="lg">コード ← → モデル（1回の応答の中だけ）</span>
+      <p>モデルが決めるのは「この1回でどのツールを使い、何を答えるか」だけ。流れはアプリが持つ。多くの用途はここで足りる。</p></div>
+    <div class="pat"><span class="who">ワークフロー型</span><h3>決まった道筋で LLM を動かす</h3>
+      <div class="bound" style="grid-template-columns:3fr 1fr"><i class="c"></i><i class="m"></i></div><span class="lg">コードが手順を決める</span>
+      <p>手順・順番・分岐はコード。各段の中身だけをモデルが作る。予測しやすく、監査しやすい。</p></div>
+    <div class="pat"><span class="who">エージェント型</span><h3>モデルがループで手順を決める</h3>
+      <div class="bound" style="grid-template-columns:1fr 3fr"><i class="c"></i><i class="m"></i></div><span class="lg">モデルが手順を決める</span>
+      <p>次に何をするか・いつ終えるかをモデルが決める。コードが持つのは道具・権限・停止条件・予算。</p></div>
+    <div class="pat is-new"><span class="who">Skills ベース <span class="tag-new">NEW</span></span><h3>汎用のエージェント＋必要な時に読む専門手順</h3>
+      <div class="bound" style="grid-template-columns:1fr 1fr"><i class="c"></i><i class="m"></i></div><span class="lg">手順は Skill（人が書いて管理）、使う判断はモデル</span>
+      <p>専門の手順・スクリプト・資料を Skill のフォルダにまとめ、依頼が合うときだけ読み込む。手順の中身は組織が版を管理し、どれを使うかはモデルが決める。</p></div>
+  </div>
+  <p>Anthropic の記事の一番大事な主張は「<strong>できるだけ単純な解を探し、必要なときだけ複雑にする</strong>」です。エージェント型は<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>とコストを払って性能を上げるもので、見合うときだけ使います。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（What are agents? ／ Building block: The augmented LLM ／ When (and when not) to use agents） ・ <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills</a> ・ 「委任の境界」の図解はこのノートの整理</p>
+
+  <h2 id="workflows"><span class="num">02</span>ワークフローの5つの型（復習）</h2>
+  <div class="wf">
+    <div><b>① プロンプトチェーン</b>決まった順の段階に分け、途中にコードの検査（ゲート）。レイテンシを払って正確さを上げる。</div>
+    <div><b>② ルーティング</b>入力を分類して専用の処理へ。簡単な質問は小さいモデル、難しい質問は大きいモデルへ。</div>
+    <div><b>③ 並列化</b>独立した部分に分割、または同じ作業を複数回して投票。</div>
+    <div><b>④ オーケストレーター・ワーカー</b>中心の LLM がその場でサブタスクを決めて任せ、まとめる。サブタスクが入力しだいのとき。</div>
+    <div><b>⑤ 評価者・最適化者</b>生成と評価を別の呼び出しにしてループ。評価の基準がはっきりしているとき。</div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（Workflow の各節）。分割の詳細は<a href="04-orchestration.html">オーケストレーターの分割</a></p>
+
+  <h2 id="skills"><span class="num">03</span>Skills ベースのパターン <span class="tag-new">NEW</span></h2>
+  <section class="is-new">
+    <p>Anthropic は Agent Skills を「指示・スクリプト・資料を整理したフォルダで、エージェントが見つけて必要なときに読み込むもの」と説明し、<strong>用途ごとにばらばらの専用エージェントを作る代わりに</strong>、汎用のエージェントに組み合わせ可能な能力を足して専門化できる、としています。新人向けの手引きを作るのに近い、というたとえも使っています。</p>
+    <div class="table-wrap"><table>
+      <tr><th>性質</th><th>中身（公式）</th><th>アーキテクチャ上の意味</th></tr>
+      <tr><td>段階的な開示</td><td>起動時に読むのは name と description だけ（1つ約 100 トークン）。本文（SKILL.md）は依頼が合ったときに、資料やスクリプトは必要なときに読む</td><td>専門手順を何十個も持っても、常にコンテキストを使うのはメタデータだけ</td></tr>
+      <tr><td>スクリプトの実行</td><td>同梱のスクリプトは実行され、出力だけがコンテキストに入る</td><td>決まった処理はコードで確実に。モデルは使う判断だけ</td></tr>
+      <tr><td>共有の範囲</td><td>Claude API ではアップロードした Skill をワークスペースで共有。Claude Code では個人・プロジェクト・プラグインで配る</td><td>手順の版を1か所で管理し、多くのエージェントで使い回す（再利用・ガバナンス）</td></tr>
+      <tr><td>リスク</td><td>信頼できる出どころ（自作か Anthropic）の Skill だけを使う。外部の Skill は同梱ファイルをすべて監査する</td><td>サードパーティの Skill は供給網とプロンプトインジェクションの入口（<a href="../domain5/index.html">分野5</a>）</td></tr>
+      <tr><td>提供状況</td><td>Bedrock（bedrock-mantle）・Google 運用の Google Cloud（Agent Platform、旧 Vertex AI）では未対応。Foundry は Azure でホストする配置では未対応</td><td>デプロイ先が Skills の採否を決めることがある（<a href="06-surface.html">デプロイ先とランタイム</a>）</td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="label">✓ Skills ベースが合う合図</span>
+      <ul>
+        <li>同じ手順（社内の書式での報告書作成、決まった監査の手順）を、多くのチームやエージェントで使う</li>
+        <li>手順の中身を業務の担当者が書き、版を管理・レビューしたい</li>
+        <li>専門手順の数が多く、全部をシステムプロンプトに入れると長すぎる</li>
+      </ul>
+    </div>
+  </section>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a>（How Skills work ／ Security considerations） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Claude in Amazon Bedrock</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview">Claude Models on Google Cloud</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry">Claude in Microsoft Foundry</a>（Feature support、2026-11-18 取得）</p>
+
+  <h2 id="constraints"><span class="num">04</span>再利用・ガバナンス・リスクで比べる</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>拡張 LLM</th><th>ワークフロー</th><th>エージェント</th><th>Skills ベース</th></tr>
+    <tr><td><b>再利用</b></td><td>プロンプト単位</td><td>パイプラインのコード単位</td><td>エージェントの定義単位</td><td class="ok">手順の単位で、多くのエージェントが共有</td></tr>
+    <tr><td><b>ガバナンス（監査・変更管理）</b></td><td>しやすい</td><td class="ok">一番しやすい（手順がコード）</td><td>難しい（手順が毎回変わる）</td><td>手順の中身は版管理できる。使うかどうかはモデルの判断</td></tr>
+    <tr><td><b>リスクの形</b></td><td>小さい</td><td>想定の内側で予測しやすい</td><td class="ng">誤りの積み重ね、権限の広さ</td><td>Skill の出どころ（供給網）、スクリプトの権限</td></tr>
+    <tr><td><b>コスト・遅延</b></td><td>小</td><td>段数に比例</td><td class="ng">大きく読みにくい</td><td>読む Skill の分だけ増える</td></tr>
+  </table></div>
+  <p class="src">比べ方はこのノートの整理（一般知識。Building effective agents と Agent Skills の記事の記述をもとにした）</p>
+
+  <h2 id="picker"><span class="num">05</span>制約から選ぶ（試してみる）</h2>
+  <p>シナリオに書かれた制約から、パターンを1つ選ぶ練習です（学習用の作例）。判定は「できるだけ単純な解から」の順で、次のように上から確かめます。</p>
+  <div class="pk-ladder" aria-label="確かめる順番">
+    <span>① 1回の呼び出しで足りる？<br><small>はい → 拡張 LLM 型</small></span><i>→ いいえ</i>
+    <span>② 手順が前もって読めない？<br><small>はい → エージェント型（証跡が要るならワークフローを骨格に）</small></span><i>→ いいえ</i>
+    <span>③ 手順を決められる・証跡が要る<br><small>→ ワークフロー型</small></span><i>＋</i>
+    <span>④ 使い回す専門手順がある<br><small>→ Skills で共有を足す</small></span>
+  </div>
+  <p><strong>まず下の「例」を押して</strong>、チェックと結論がどう変わるかを見てください。そのあと、チェックを自由に付け外しします。</p>
+  <div class="picker" id="picker-demo">
+    <div class="pk-presets" id="pk-presets"><b>例:</b></div>
+    <p class="pk-pnote" id="pk-pnote" aria-live="polite"></p>
+    <div class="pk-sub">シナリオの制約</div>
+    <label><input type="checkbox" data-k="once"> 1回の呼び出し（検索・例つき）で成功基準を満たせる</label>
+    <label><input type="checkbox" data-k="fixed"> 手順を前もって決められる</label>
+    <label><input type="checkbox" data-k="audit"> 規制で、毎回同じ手順を踏んだことの証跡が要る</label>
+    <label><input type="checkbox" data-k="reuse"> 同じ専門手順を、複数のチームやエージェントで使い回したい</label>
+    <label><input type="checkbox" data-k="open"> 必要な手順の数が入力しだいで、前もって読めない</label>
+    <button type="button" class="pk-reset" id="pk-reset">↺ すべて外す</button>
+    <div class="res" id="picker-res" aria-live="polite"></div>
+  </div>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>監査で毎回同じ手順の証跡が要るのに、エージェント型で作る → 手順が毎回変わり、証跡が説明できない。</li>
+      <li>手順書を Skill にしたので「手順どおりに動く保証がある」と考える → Skill を使うかどうか・どう読むかはモデルの判断。必ず守る制約はコードやゲートに置く。</li>
+      <li>外部で公開されている Skill を監査せずに入れる → 同梱のスクリプトや指示が、データの持ち出しの入口になりうる。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-e2e.html"><small>← 前へ</small>エンドツーエンドの評価</a>
+    <a class="next" href="04-orchestration.html"><small>次へ →</small>オーケストレーターの分割</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const res = document.getElementById('picker-res');
+const PK = [
+  { n: 'FAQ の回答', on: ['once'], note: '社内 FAQ を検索して答える。検索と例つきの1回の呼び出しで成功基準を満たせるので、はしごの一番下で止まります。' },
+  { n: '請求書の処理', on: ['fixed', 'audit'], note: '受付 → 抽出 → 照合 → 記録の手順が決まっていて、規制で証跡が要る。手順はコードで決めます。' },
+  { n: '障害の原因調査', on: ['open'], note: '原因によって調べる手順が毎回違う。次の手順をモデルに任せるエージェント型です。' },
+  { n: '規制業界の調査', on: ['open', 'audit'], note: '1つ前の例に「証跡が要る」だけを足した例です。骨格はワークフローに変わります。' },
+  { n: '全社共通の報告書', on: ['fixed', 'reuse'], note: '手順は決まっていて、同じ書式を多くのチームで使う。ワークフローに Skills の共有を足します。' },
+];
+const pbox = document.getElementById('pk-presets'), pnote = document.getElementById('pk-pnote');
+pbox.insertAdjacentHTML('beforeend', PK.map((p, i) => `<button type="button" data-i="${i}">${i + 1}. ${p.n}</button>`).join(''));
+const pbtns = pbox.querySelectorAll('button');
+const inputs = document.querySelectorAll('#picker-demo input');
+function pick() {
+  const v = {}; inputs.forEach(i => v[i.dataset.k] = i.checked);
+  let r, d, path, bd = '';
+  if (v.once) { r = '拡張 LLM 型'; d = '1回の呼び出しで足りるなら、ワークフローやエージェントにしない。プロンプト・検索・例を最適化する。'; path = '① で「はい」→ ここで決まり'; bd = 'モデルが決めるのは1回の応答の中だけ。流れはアプリ'; }
+  else if (v.open && !v.audit) { r = 'エージェント型'; d = '手順が読めないのでモデルに次の手順を任せる。コードは道具・権限・停止条件・予算を持つ。'; path = '① いいえ → ② 手順が読めない（証跡の要求なし）'; bd = '次の手順と終わりはモデル。道具・権限・停止条件・予算はコード'; }
+  else if (v.open && v.audit) { r = 'ワークフロー型を骨格に、読めない部分だけエージェント'; d = '証跡が要る部分（受付・承認・記録）はコードの手順に固定し、調査のような読めない部分だけをエージェントの段にする。'; path = '① いいえ → ② 手順が読めない、ただし証跡が要る'; bd = '全体の手順はコード。エージェントの段の中だけ、次の手順をモデルが決める'; }
+  else if (v.fixed || v.audit) { r = 'ワークフロー型'; d = '手順をコードで決め、各段の中身だけをモデルに任せる。毎回同じ手順を踏んだことを示しやすい。'; path = '① いいえ → ② いいえ → ③ 手順を決められる／証跡が要る'; bd = '手順・順番・分岐はコード。各段の中身だけモデル'; }
+  else { r = '（制約を選んでください）'; d = 'まず「1回の呼び出しで足りるか」から確かめるのが、はしごの一番下です。'; path = ''; }
+  if (v.reuse && !v.once && !path) { r = '（骨格のパターンが未定）＋ Skills で手順を共有'; d = '①〜③のどれに当たるかも選ぶと、骨格のパターンが決まります。'; }
+  else if (v.reuse && !v.once) { r += ' ＋ Skills で手順を共有'; d += ' 使い回す専門手順は Skill にまとめ、版を1か所で管理する（出どころの監査とデプロイ先の対応状況を確認）。'; path += (path ? ' ＋ ' : '') + '④ 使い回す専門手順がある'; }
+  res.innerHTML = (path ? `<p class="path">決め手: ${path}</p>` : '') + `<b>${r}</b><p style="margin:6px 0 0">${d}</p>` + (bd ? `<p style="margin:6px 0 0;font-size:13.5px">委任の境界: ${bd}${v.reuse && !v.once ? '（Skill の中身は組織が管理し、使う判断はモデル）' : ''}。<a href="#four">01 の図</a>と見比べてください。</p>` : '');
+}
+inputs.forEach(i => i.addEventListener('change', () => { pbtns.forEach(x => x.classList.remove('on')); pnote.textContent = ''; pick(); }));
+pbtns.forEach(b => b.addEventListener('click', () => {
+  const p = PK[+b.dataset.i];
+  inputs.forEach(i => { i.checked = p.on.includes(i.dataset.k); });
+  pbtns.forEach(x => x.classList.toggle('on', x === b));
+  pnote.textContent = '例: ' + p.n + ' — ' + p.note;
+  pick();
+}));
+document.getElementById('pk-reset').addEventListener('click', () => { inputs.forEach(i => { i.checked = false; }); pbtns.forEach(x => x.classList.remove('on')); pnote.textContent = ''; pick(); });
+pick();
+</script>
+</body>
+</html>

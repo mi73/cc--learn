@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コアコンポーネントと設定 | CCDV-F 分野3</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* 読み込みのタイミング */
+  .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .timeline .col { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .timeline .col h4 { margin: 0 0 8px; font-size: 14.5px; }
+  .timeline .chip { display: block; margin: 5px 0; padding: 6px 10px; border-radius: 10px; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+  .timeline .chip b { color: var(--accent); }
+  @media (max-width: 700px) { .timeline { grid-template-columns: 1fr; } }
+
+  /* 階層図 */
+  .layers { display: grid; gap: 6px; margin: 14px 0; }
+  .layer { display: grid; grid-template-columns: 150px 1fr 170px; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .layer b { color: var(--accent); }
+  .layer code { white-space: normal; }
+  .layer small { color: var(--ink-3); }
+  @media (max-width: 640px) { .layer { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* どこに書く？ */
+  .sorter { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+  .sorter .case { font-size: 15.5px; font-weight: 600; margin: 0 0 12px; min-height: 2.4em; }
+  .sorter .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sorter .btns button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sorter .btns button:hover:not(:disabled) { border-color: var(--blue); }
+  .sorter .btns button.ok { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .sorter .btns button.ng { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+  .sorter .fb { margin-top: 12px; font-size: 14px; min-height: 1.6em; }
+  .sorter .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .sorter .foot button { font: inherit; font-size: 13.5px; padding: 6px 16px; border-radius: 99px; border: 0; background: var(--blue); color: #fff; cursor: pointer; }
+  .sorter .foot button:disabled { opacity: .4; cursor: not-allowed; }
+  .sorter .fb .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+  .sorter .fin { margin-top: 10px; border-radius: 12px; padding: 10px 14px; background: var(--blue-soft); font-size: 14px; }
+  @media (max-width: 480px) { .sorter { padding: 16px 14px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野3</a> / コアコンポーネントと設定</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-components.html">コアコンポーネントと設定</a>
+  <div class="toc">
+    <a href="#map">コンポーネントの全体像</a>
+    <a href="#claudemd">CLAUDE.md の階層</a>
+    <a href="#rules">ルール（.claude/rules/）</a>
+    <a href="#skills">スキルとコマンド</a>
+    <a href="#agents">エージェント（サブエージェント）</a>
+    <a href="#memory">エージェントのメモリ</a>
+    <a href="#init">リポジトリの初期化と settings.json</a>
+    <a href="#sorter">🧩 どこに書く？</a>
+  </div>
+  <a href="02-features.html">セッション・コマンド・実行モード</a>
+  <a href="03-quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 3-1（前半）・ 配点 3.1%</div>
+  <h1>コアコンポーネントと設定</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（このページの範囲）</span>
+    <p>Claude Code のコアコンポーネント（<strong>ルール、スキル、コマンド、エージェント、エージェントメモリ</strong>）、<strong>CLAUDE.md の階層、リポジトリの初期化、settings.json の設定</strong>。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16 ／ 主な出典: <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>、<a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a></p>
+
+  <h2 id="map"><span class="num">01</span>コンポーネントの全体像</h2>
+  <p>見分けるコツは<strong>「いつ読み込まれるか」</strong>と<strong>「誰が実行を決めるか」</strong>です。</p>
+  <div class="timeline">
+    <div class="col">
+      <h4>🟢 毎回（セッション開始時）</h4>
+      <span class="chip"><b>CLAUDE.md</b> 全文が毎回のリクエストに入る</span>
+      <span class="chip"><b>ルール</b>（paths なし）CLAUDE.md と同じ</span>
+      <span class="chip"><b>自動メモリ</b> MEMORY.md の先頭200行／25KB</span>
+      <span class="chip"><b>スキルの説明</b>（description）だけ</span>
+    </div>
+    <div class="col">
+      <h4>🟡 必要になったとき</h4>
+      <span class="chip"><b>スキルの本文</b> 呼ばれた・関係するとき</span>
+      <span class="chip"><b>ルール</b>（paths あり）一致するファイルを扱うとき</span>
+      <span class="chip"><b>サブエージェント</b> 起動時に別の文脈で</span>
+      <span class="chip"><b>サブディレクトリの CLAUDE.md</b> そこで作業したとき</span>
+    </div>
+    <div class="col">
+      <h4>🔴 イベントで（文脈の外）</h4>
+      <span class="chip"><b>フック</b> 決まったイベントで必ず実行。結果を返さなければ文脈を使わない</span>
+      <span class="chip"><b>settings.json</b> 権限・モデル・環境変数などをハーネスが適用</span>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 指示と強制は別物</span>
+    <p>CLAUDE.md・ルール・スキル・メモリは<strong>文脈（お願い）</strong>で、強制力のある設定ではありません。「<code>.env</code> を絶対に編集しない」を必ず守らせるなら、<strong>PreToolUse フックや deny ルール</strong>にします（<a href="../domain7/02-guardrails.html#hooks">分野7: フック</a>）。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（Match features to your goal ／ Context cost by feature ／ Hook vs Skill）・ <a href="https://code.claude.com/docs/en/memory">Memory</a>（CLAUDE.md vs auto memory）</p>
+
+  <h2 id="claudemd"><span class="num">02</span>CLAUDE.md の階層</h2>
+  <p>見つかった CLAUDE.md は<strong>上書きし合わず、すべてつながって</strong>読み込まれます（矛盾すると Claude が判断して調整する）。置き場所の詳細は<a href="../domain2/05-config.html#claudemd">分野2: 構成管理</a>にもまとめています。</p>
+  <div class="layers">
+    <div class="layer"><b>組織（管理ポリシー）</b><span>管理用のディレクトリの <code>CLAUDE.md</code>（例 macOS: <code>/Library/Application Support/ClaudeCode/CLAUDE.md</code>）</span><small>組織全体・除外できない</small></div>
+    <div class="layer"><b>ユーザー</b><span><code>~/.claude/CLAUDE.md</code></span><small>自分の全プロジェクト</small></div>
+    <div class="layer"><b>プロジェクト</b><span><code>./CLAUDE.md</code> または <code>./.claude/CLAUDE.md</code></span><small>Git でチームと共有</small></div>
+    <div class="layer"><b>ローカル</b><span><code>./CLAUDE.local.md</code></span><small>自分だけ（.gitignore へ）</small></div>
+    <div class="layer"><b>サブディレクトリ</b><span><code>packages/api/CLAUDE.md</code> など</span><small>そこのファイルを扱うときに読み込み</small></div>
+  </div>
+  <ul>
+    <li>作業ディレクトリとその上の階層のものは<strong>起動時</strong>に、下の階層のものは<strong>そこで作業したとき</strong>に読み込まれる。</li>
+    <li><code>@path/to/file</code> でほかのファイルを取り込める。</li>
+    <li>目安は<strong>1ファイル200行未満</strong>。大きくなったら、参考資料はスキルへ、言語やディレクトリ別の指示は <code>.claude/rules/</code> へ分ける。</li>
+    <li>コンパクションの後も、プロジェクトの CLAUDE.md は読み直される。ずっと守らせたい指示はここに書く。</li>
+    <li>他のツール向けの <code>AGENTS.md</code> も読み込める（公式に専用の節がある）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（Understand how features layer）</p>
+
+  <h2 id="rules"><span class="num">03</span>ルール（<code>.claude/rules/</code>）</h2>
+  <p>CLAUDE.md を小さく保つための仕組みです。<code>.claude/rules/</code> に Markdown を置くと、CLAUDE.md と同じように読み込まれます。frontmatter に <code>paths</code> を書くと、<strong>一致するファイルを扱うときだけ</strong>読み込まれ、文脈を節約できます。</p>
+<pre><code><span class="c"># .claude/rules/api.md</span>
+---
+paths:
+  - <span class="s">"src/api/**/*.ts"</span>
+---
+<span class="c"># API Development Rules</span>
+- エンドポイントには必ず入力の検証を入れる</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>CLAUDE.md</th><th><code>.claude/rules/</code></th><th>スキル</th></tr>
+    <tr><td>読み込み</td><td>毎回</td><td>毎回、または一致するファイルを扱うとき</td><td>必要なとき（呼ばれた・関係する）</td></tr>
+    <tr><td>範囲</td><td>プロジェクト全体</td><td>ファイルのパスで絞れる</td><td>特定のタスク</td></tr>
+    <tr><td>向くもの</td><td>中心の決まりごと・ビルドコマンド</td><td>言語別・ディレクトリ別の指針</td><td>参考資料・繰り返す作業の手順</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Memory</a>（Organize rules with .claude/rules/）・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（CLAUDE.md vs Rules vs Skills）</p>
+
+  <h2 id="skills"><span class="num">04</span>スキルとコマンド</h2>
+  <p><strong>スキル</strong>は、知識・手順・指示を書いた Markdown（<code>SKILL.md</code>）で、最も柔軟な拡張です。<code>/deploy</code> のように自分で呼ぶことも、Claude が関係ありそうなときに自分で読み込むこともできます。</p>
+  <div class="callout tip">
+    <span class="label">✓ カスタムコマンドはスキルに統合された</span>
+    <p>以前の <code>.claude/commands/deploy.md</code> は今も動きます（<code>/deploy</code> で呼べる）。新しく作るなら、補助ファイル（スクリプトなど）も置ける <code>.claude/skills/deploy/SKILL.md</code> がおすすめ。<strong>フォルダ名がコマンド名</strong>になります。同じ名前ならスキルが優先。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>置き場所</th><th>パス</th><th>使える範囲</th></tr>
+    <tr><td>組織（Enterprise）</td><td>管理用ディレクトリの <code>.claude/skills/&lt;名前&gt;/SKILL.md</code></td><td>組織が配った全ユーザー</td></tr>
+    <tr><td>個人</td><td><code>~/.claude/skills/&lt;名前&gt;/SKILL.md</code></td><td>このマシンの自分の全プロジェクト</td></tr>
+    <tr><td>プロジェクト</td><td><code>.claude/skills/&lt;名前&gt;/SKILL.md</code></td><td>このリポジトリ（コミットしてチームで共有）</td></tr>
+    <tr><td>プラグイン</td><td><code>&lt;plugin&gt;/skills/&lt;名前&gt;/SKILL.md</code></td><td><code>/プラグイン名:スキル名</code> と名前空間付き</td></tr>
+  </table></div>
+  <p>同じ名前のスキルが複数の場所にあると、<strong>managed ＞ user ＞ project</strong> の順で1つが勝ちます。</p>
+  <h3>よく使う frontmatter</h3>
+  <div class="table-wrap"><table>
+    <tr><th>キー</th><th>意味</th></tr>
+    <tr><td><code>description</code></td><td>何をするか・いつ使うか。Claude はこれを見て使うか決める（推奨）</td></tr>
+    <tr><td><code>disable-model-invocation: true</code></td><td>Claude が自動で読み込まない。自分で <code>/名前</code> と打つときだけ動く（デプロイなど）。説明も文脈に入らない</td></tr>
+    <tr><td><code>user-invocable: false</code></td><td>逆に、<code>/</code> メニューに出さず Claude だけが使う（背景知識）</td></tr>
+    <tr><td><code>allowed-tools</code></td><td>そのスキルを呼んだターンの間、許可なしで使えるツール</td></tr>
+    <tr><td><code>context: fork</code></td><td>別の文脈（サブエージェント）で実行する</td></tr>
+    <tr><td><code>paths</code></td><td>一致するファイルを扱うときだけ自動で使う</td></tr>
+  </table></div>
+  <p>組み込みのスラッシュコマンド（<code>/init</code>、<code>/compact</code> など）は<a href="02-features.html#commands">次のページ</a>で扱います。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/skills">Extend Claude with skills</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a></p>
+
+  <h2 id="agents"><span class="num">05</span>エージェント（サブエージェント）</h2>
+  <p>サブエージェントは<strong>自分の文脈で動き、要約だけを返す</strong>作業役です。<code>.claude/agents/</code> に frontmatter 付きの Markdown で定義します（システムプロンプトは本文）。</p>
+<pre><code>---
+name: code-reviewer
+description: コードの品質・安全性をレビューする。変更の後に使う
+tools: Read, Grep, Glob        <span class="c"># 省略すると使えるツールを全部引き継ぐ</span>
+model: sonnet                  <span class="c"># sonnet / opus / haiku / fable / 完全な ID / inherit</span>
+memory: project                <span class="c"># エージェントのメモリ（後述）</span>
+---
+あなたはコードレビューの専門家です。…</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>優先度</th><th>場所</th><th>範囲</th></tr>
+    <tr><td>1（最高）</td><td>managed settings</td><td>組織全体</td></tr>
+    <tr><td>2</td><td><code>--agents</code> フラグ（JSON）</td><td>このセッション</td></tr>
+    <tr><td>3</td><td><code>.claude/agents/</code></td><td>このプロジェクト（Git で共有）</td></tr>
+    <tr><td>4</td><td><code>~/.claude/agents/</code></td><td>自分の全プロジェクト</td></tr>
+    <tr><td>5（最低）</td><td>プラグインの <code>agents/</code></td><td>プラグインが有効な場所</td></tr>
+  </table></div>
+  <ul>
+    <li>組み込みのサブエージェントもある。例: <strong>Explore</strong>（読み取り専用。Write と Edit は禁止。探索の結果をメインの文脈に入れない）、<strong>Plan</strong>。</li>
+    <li><strong>スキルとの違い</strong>: スキルはメインの文脈に足される「再利用できる中身」、サブエージェントは「別の文脈で動く作業役」。サブエージェントは <code>skills:</code> でスキルを先に読み込める。</li>
+  </ul>
+  <p>アーキテクチャとしての使い方は<a href="../domain1/01-architecture.html#subagent">分野1</a>を参照してください。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>（Built-in subagents ／ Choose the subagent scope ／ Frontmatter reference）・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（Skill vs Subagent）</p>
+
+  <h2 id="memory"><span class="num">06</span>エージェントのメモリ</h2>
+  <p>Claude Code の「記憶」は2本立てです。どちらも毎回のセッションの最初に読み込まれますが、<strong>書く人</strong>が違います。</p>
+  <div class="grid two">
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">あなたが書く</span><h3 style="margin:8px 0 4px">CLAUDE.md</h3><p style="margin:0;font-size:14px">指示とルール。プロジェクト・ユーザー・組織の範囲。全文が毎回入る。</p></div>
+    <div class="card" style="border-top:4px solid var(--green)"><span class="pill green">Claude が書く</span><h3 style="margin:8px 0 4px">自動メモリ（auto memory）</h3><p style="margin:0;font-size:14px">あなたの訂正や好みから学んだこと。<code>~/.claude/projects/&lt;project&gt;/memory/</code> にリポジトリ単位（worktree 間で共有）。<code>MEMORY.md</code> の先頭200行か25KBが毎回入る。</p></div>
+  </div>
+  <ul>
+    <li>自動メモリが残すのは4種類: <code>user</code>（役割・好み）、<code>feedback</code>（訂正・確認したやり方）、<code>project</code>（コードから分からない進行中の仕事や決定）、<code>reference</code>（外部の情報のありか）。<strong>コードから分かることや CLAUDE.md にあることは残さない</strong>。</li>
+    <li><code>/memory</code> で CLAUDE.md の編集、自動メモリのオン／オフ、中身の確認ができる。</li>
+    <li><strong>サブエージェント自身のメモリ</strong>: 定義に <code>memory: user | project | local</code> を書くと、会話をまたいで残るディレクトリを持てる（<code>~/.claude/agent-memory/&lt;名前&gt;/</code>、<code>.claude/agent-memory/&lt;名前&gt;/</code>、<code>.claude/agent-memory-local/&lt;名前&gt;/</code>）。メインの会話の自動メモリはサブエージェントに読み込まれない（fork は例外）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Memory</a>（Auto memory）・ <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>（Enable persistent memory）</p>
+
+  <h2 id="init"><span class="num">07</span>リポジトリの初期化と settings.json</h2>
+  <h3><code>/init</code> でリポジトリを初期化する</h3>
+  <ul>
+    <li><code>/init</code> は、コードベースを分析して<strong>ビルドコマンド・テストの方法・見つけた規約</strong>を書いた CLAUDE.md の下書きを作る。</li>
+    <li>CLAUDE.md が<strong>既にあれば上書きせず、改善案を出す</strong>。</li>
+    <li>環境変数 <code>CLAUDE_CODE_NEW_INIT=1</code> で、スキル・フック・個人用のメモリファイルまで対話で設定する流れになる。</li>
+    <li>他のツールの指示ファイル（Codex や Gemini CLI の設定）があれば、関係する部分を取り込む。</li>
+  </ul>
+  <h3>settings.json</h3>
+  <p>優先順位は <strong>managed ＞ コマンドライン ＞ <code>.claude/settings.local.json</code> ＞ <code>.claude/settings.json</code> ＞ <code>~/.claude/settings.json</code></strong>。配列（<code>permissions.allow</code> など）は結合されます。詳しい表は<a href="../domain2/05-config.html#settings">分野2: settings.json</a>にあります。</p>
+<pre><code><span class="c">// .claude/settings.json（チームで共有）</span>
+{
+  <span class="s">"permissions"</span>: {
+    <span class="s">"allow"</span>: [<span class="s">"Bash(npm run test *)"</span>],
+    <span class="s">"deny"</span>:  [<span class="s">"Read(./.env)"</span>, <span class="s">"Bash(git push *)"</span>]
+  },
+  <span class="s">"hooks"</span>: { <span class="c">/* PostToolUse でフォーマッターを実行 など */</span> },
+  <span class="s">"env"</span>: { <span class="s">"CLAUDE_CODE_NEW_INIT"</span>: <span class="s">"1"</span> }
+}</code></pre>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>個人の好み（自分だけの許可など）を <code>.claude/settings.json</code> に書いてコミットしてしまう → 自分だけなら <code>.claude/settings.local.json</code> へ。</li>
+      <li><code>defaultMode: "auto"</code> をプロジェクトの <code>.claude/settings.json</code> に書いても効かない。auto はユーザーの設定（<code>~/.claude/settings.json</code>）などに書く（公式の注意）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Memory</a>（Set up a project CLAUDE.md）・ <a href="https://code.claude.com/docs/en/commands">Commands</a>（/init）・ <a href="https://code.claude.com/docs/en/settings">Settings</a> ・ <a href="https://code.claude.com/docs/en/permission-modes">Permission modes</a></p>
+
+  <h2 id="sorter"><span class="num">08</span>🧩 どこに書く？</h2>
+  <p>やりたいことに合う置き場所を選んでください。公式の使い分けの表をもとにした練習です（全7ケース）。選ぶとすぐに正誤と理由が出るので、読んでから「次のケース」へ進みます。見分ける手がかりは「<strong>毎回か・ときどきか</strong>」「<strong>特定のファイルだけか</strong>」「<strong>必ず守らせたいか</strong>」です。</p>
+  <div class="sorter">
+    <p class="case" id="case"></p>
+    <div class="btns" id="choices"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="foot"><span id="prog"></span><button id="next">次のケース ▶</button></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li><strong>毎回</strong>知っておくべき決まりごと → CLAUDE.md。<strong>特定のファイル</strong>だけの指針 → <code>paths</code> 付きのルール。<strong>ときどき</strong>使う手順や資料 → スキル。</li>
+      <li>大量に読んで<strong>結果だけ</strong>ほしい → サブエージェント。<strong>必ず</strong>実行・禁止 → フック／deny ルール。</li>
+      <li>チームで共有 → プロジェクトの場所に置いてコミット。自分だけ → <code>CLAUDE.local.md</code>・<code>settings.local.json</code>・<code>~/.claude/</code>。組織として強制 → managed。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野3の目次と要点</a>
+    <a class="next" href="02-features.html"><small>次へ →</small>セッション・コマンド・実行モード</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const OPTS = ['CLAUDE.md', 'ルール（paths 付き）', 'スキル', 'サブエージェント', 'フック', 'settings.json の deny'];
+const CASES = [
+  { c: '「パッケージ管理には pnpm を使う。コミット前にテストを走らせる」を、毎回のセッションで知っておいてほしい。', a: 0, e: '毎回必要な決まりごとやビルドコマンドは CLAUDE.md です。' },
+  { c: '<code>src/db/migrations/</code> の SQL を書くときだけの命名規則がある。ほかの作業では文脈を使いたくない。', a: 1, e: 'ファイルのパスで絞れる .claude/rules/ の paths が合います。一致するファイルを扱うときだけ読み込まれます。' },
+  { c: 'リリースの手順（タグ付け・変更履歴・告知）を、自分が <code>/release</code> と打ったときだけ実行させたい。', a: 2, e: '呼び出せる手順はスキルです。disable-model-invocation: true にすると、自分で呼んだときだけ動きます。' },
+  { c: '数百のログファイルを調べて原因の候補だけ知りたい。メインの会話にログの中身を溜めたくない。', a: 3, e: '大量に読んで要約だけ返すのはサブエージェントです。中間の作業は別の文脈にとどまります。' },
+  { c: 'ファイルを編集するたびに、必ずフォーマッターを実行したい。', a: 4, e: '毎回同じように実行したい、判断の要らない処理はフック（PostToolUse）です。' },
+  { c: 'どんな状況でも <code>.env</code> を読ませたくない。CLAUDE.md に書いたが、まれに読もうとする。', a: 5, e: 'CLAUDE.md はお願いにすぎません。permissions.deny（または PreToolUse フック）で強制します。' },
+  { c: '社内 API の詳しい仕様書。API に触る作業のときだけ参照してほしい（作業の種類で決まり、ファイルのパスでは決めにくい）。', a: 2, e: 'ときどき必要な参考資料はスキルです。説明だけが常に入り、本文は関係するときに読み込まれます。' },
+];
+// 誤答のときに「選んだ置き場所は何のためか」を出す（下の「試験で問われる判断」と同じ内容）
+const ROLE = ['毎回のセッションで知っておくべき決まりごと', '特定のファイル（パス）を扱うときだけの指針', 'ときどき使う手順や資料', '大量に読んで結果だけがほしい作業', '判断の要らない処理を必ず実行する', '必ず禁止する'];
+let i = 0, score = 0, answered = false;
+const $ = id => document.getElementById(id);
+function show() {
+  const k = CASES[i]; answered = false;
+  $('case').innerHTML = `ケース ${i + 1}：${k.c}`;
+  $('fb').textContent = '';
+  $('choices').innerHTML = OPTS.map((o, j) => `<button data-j="${j}">${o}</button>`).join('');
+  $('choices').querySelectorAll('button').forEach(b => b.onclick = () => pick(+b.dataset.j));
+  $('prog').textContent = `${i + 1} / ${CASES.length} ・ 正解 ${score}`;
+  $('next').textContent = i === CASES.length - 1 ? '最初から ↺' : '次のケース ▶';
+  $('next').disabled = true;
+}
+function pick(j) {
+  if (answered) return; answered = true;
+  const k = CASES[i], ok = j === k.a; if (ok) score++;
+  $('choices').querySelectorAll('button').forEach(b => {
+    const n = +b.dataset.j; b.disabled = true;
+    if (n === k.a) b.classList.add('ok'); else if (n === j) b.classList.add('ng');
+  });
+  $('fb').innerHTML = (ok ? '<b style="color:var(--green)">✓ 正解</b> ' : '<b style="color:var(--red)">✕ 惜しい</b> ') + k.e
+    + (ok ? '' : `<span class="why">選んだ「${OPTS[j]}」は、${ROLE[j]}ための置き場所です。</span>`);
+  $('prog').textContent = `${i + 1} / ${CASES.length} ・ 正解 ${score}`;
+  $('next').disabled = false;
+  if (i === CASES.length - 1) {
+    $('fb').innerHTML += `<div class="fin"><b>結果: ${CASES.length}ケース中 ${score} 問正解</b>。${score === CASES.length ? '全問正解です。' : '間違えたケースは、<a href="#map">01 コンポーネントの全体像</a>と下の「試験で問われる判断」を見直してみてください。'}「最初から ↺」でやり直せます。</div>`;
+  }
+}
+$('next').onclick = () => { if (i === CASES.length - 1) { i = 0; score = 0; } else i++; show(); };
+show();
+</script>
+</body>
+</html>

@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模擬試験 共通シナリオ型（70問・120分） | CCAO-F 新試験</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* 確認問題ページ（各分野の quiz.html）の部品を流用し、試験の進め方に合わせて足したもの */
+  .examfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+  .examfacts div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .examfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .examfacts span { font-size: 12.5px; color: var(--ink-3); }
+  .startbox { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+  .btn { font: inherit; font-size: 14.5px; padding: 9px 20px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; }
+  .btn.primary:hover { color: #fff; filter: brightness(1.08); }
+  .btn.danger { color: var(--red); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px;
+    box-shadow: var(--shadow); margin: 18px 0 18px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .scoreboard .timer.low { color: var(--red); }
+  .scoreboard .sp { flex: 1; }
+  .progress { flex: 1; min-width: 120px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; background: var(--blue); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.submit { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; }
+
+  .navgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; margin: 0 0 16px; }
+  .navgrid button { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; height: 34px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink-2); position: relative; padding: 0; }
+  .navgrid button.ans { background: var(--blue-soft); color: var(--blue); border-color: transparent; font-weight: 700; }
+  .navgrid button.cur { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+  .navgrid button.flag::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .navgrid button.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
+  .navgrid button.ng { background: var(--red-soft); color: var(--red); border-color: transparent; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); margin: -6px 0 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid var(--line); }
+  .legend .l-ans { background: var(--blue-soft); border-color: transparent; }
+  .legend .l-flag { background: var(--amber); border-radius: 50%; border-color: transparent; width: 8px; height: 8px; vertical-align: 0; }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qhead .pill { max-width: 100%; white-space: normal; }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .qfoot .sp { flex: 1; }
+  .flagbtn[aria-pressed="true"] { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .result { margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { background: var(--green-soft); } .q.wrong .result { background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+
+  .paused { text-align: center; padding: 48px 20px; }
+  .paused .big { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+
+  .scorehero { display: grid; grid-template-columns: auto 1fr; gap: 18px 28px; align-items: center; }
+  .scorehero .num { font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .scorehero .num small { font-size: 16px; color: var(--ink-3); font-weight: 400; }
+  .scorehero .verdict { font-weight: 700; }
+  .scorehero .verdict.pass { color: var(--green); } .scorehero .verdict.fail { color: var(--red); }
+  .scale { position: relative; height: 12px; background: var(--surface-2); border-radius: 99px; margin: 10px 0 4px; }
+  .scale i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--blue); }
+  .scale b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .scale-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 640px) { .scorehero { grid-template-columns: 1fr; } }
+
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 240px 1fr 92px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .row small { color: var(--ink-3); }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  .bars .track i.low { background: var(--red); } .bars .track i.mid { background: var(--amber); }
+  .bars .row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 80px; } .bars .track { grid-column: 1 / -1; } }
+  .skilltable { width: 100%; font-size: 13.5px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .filters button[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .history { font-size: 13.5px; }
+  [hidden] { display: none !important; }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .q { padding: 16px 14px; }
+    .scoreboard { top: 56px; padding: 8px 12px; gap: 8px 10px; }
+    .scoreboard .big { font-size: 19px; }
+    .scoreboard button { padding: 6px 12px; font-size: 13px; }
+    .skilltable-wrap { overflow-x: auto; }
+  }
+  /* ---- 共通シナリオ型（このページだけ）: シナリオの前提と問題を左右に並べる ---- */
+  .content { max-width: 1120px; }
+  .scnlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 14px 0; }
+  .scnlist div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; }
+  .scnlist b { display: block; font-size: 14.5px; }
+  .navgrid.grouped { display: block; }
+  .navgroup { margin: 0 0 10px; }
+  .navgroup .gl { font-size: 12.5px; color: var(--ink-3); margin: 0 0 4px; }
+  .navgroup .gl b { color: var(--violet); }
+  .navrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; max-width: 300px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 22px; align-items: start; }
+  .scn-pane { background: var(--violet-soft); border: 1px solid var(--line); border-left: 5px solid var(--violet); border-radius: 12px; padding: 14px 18px; margin: 16px 0 0; font-size: 14.5px; line-height: 1.8; }
+  .scn-pane .eyebrow2 { font-size: 12.5px; color: var(--violet); font-weight: 700; letter-spacing: .02em; }
+  .scn-pane h3 { font-size: 17px; margin: 2px 0 2px; }
+  .scn-pane .co { font-size: 13px; color: var(--ink-3); margin: 0 0 8px; }
+  .scn-pane .ctx { margin: 0; }
+  .scn-pane .pos { font-size: 12.5px; color: var(--ink-3); margin: 10px 0 0; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .scn-pane .pos .dots { display: inline-flex; gap: 4px; vertical-align: -1px; margin-left: 6px; }
+  .scn-pane .pos .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); }
+  .scn-pane .pos .dots i.ans { background: var(--violet); border-color: var(--violet); }
+  .scn-pane .pos .dots i.cur { box-shadow: 0 0 0 2px var(--violet-soft), 0 0 0 3px var(--violet); }
+  /* 広い画面: 左にシナリオ（スクロールしても見える位置に固定）、右に問題 */
+  @media (min-width: 1100px) {
+    .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .scn-pane { position: sticky; top: 150px; }
+  }
+  .scn-h { font-size: 17px; margin: 26px 0 0; padding-top: 10px; border-top: 2px solid var(--violet-soft); }
+  .scn-h small { font-weight: 400; color: var(--ink-3); font-size: 13px; }
+  .scn-r { background: var(--violet-soft); border-left: 5px solid var(--violet); border-radius: 10px; padding: 10px 14px; margin: 10px 0 0; font-size: 14px; }
+  .timetable td:nth-child(n+2), .timetable th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+  .timetable .over { color: var(--red); font-weight: 700; }
+  @media (max-width: 640px) {
+    .scn-pane { padding: 12px 14px; font-size: 14px; }
+    .navrow { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="index.html">CCAO-F 新試験</a> / 模擬試験（共通シナリオ型）</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験</h4>
+  <a href="index.html">試験の概要</a>
+  <a href="cheatsheet.html">📋 チートシート（自己チェック）</a>
+  <a class="active" href="mock-exam-story.html">📖 模擬試験（共通シナリオ型） <small>70問</small></a>
+  <a href="question-bank.html">🗂️ 問題集 <small>200問</small></a>
+  <a href="../../revision-2026-12.html#ccao-f">⚖️ 新旧の徹底比較</a>
+  <h4>このページ</h4>
+  <a href="#intro">試験の進め方</a>
+  <a href="#format">この形式にした理由</a>
+  <a href="#exam-area">問題</a>
+  <a href="#result">結果</a>
+  <h4>分野ごとのノート</h4>
+  <a href="domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--violet)">MOCK EXAM ・ CCAO-F 新試験 ・ 共通シナリオ型</div>
+  <h1>模擬試験 共通シナリオ型（オリジナル70問・120分）</h1>
+
+  <style>
+    /* 進め方の手順・次の未回答への移動・次にやること・解説の札（このページだけの部品。head の枠は問題集のページに流用されるため、ここに置く） */
+    .steps { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; counter-reset: st; }
+    .steps li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 44px; font-size: 13px; line-height: 1.6; color: var(--ink-2); counter-increment: st; }
+    .steps li::before { content: counter(st); position: absolute; left: 12px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; }
+    .steps li b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 2px; }
+    .jumpbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: -4px 0 14px; }
+    .jumpbar .btn { font-size: 13.5px; padding: 6px 14px; }
+    .navgrid button.part { border-style: dashed; border-color: var(--blue); color: var(--blue); }
+    .legend .l-part { border-style: dashed; border-color: var(--blue); }
+    .nextsteps ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 14.5px; }
+    .nextsteps ul { margin: 4px 0 0; padding-left: 1.2em; }
+    .bars-note { font-size: 13px; margin: -4px 0 0; }
+    .bars .track { position: relative; }
+    .bars .track .goal { position: absolute; top: 0; bottom: 0; left: 72%; width: 2px; background: var(--ink); opacity: .55; }
+    .otags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .otag { font-size: 12px; font-weight: 700; padding: 0 8px; border-radius: 99px; border: 1.5px solid; line-height: 1.7; background: var(--bg); }
+    .otag.right { color: var(--green); border-color: var(--green); }
+    .otag.mine { color: var(--blue); border-color: var(--blue); }
+  </style>
+  <section id="intro">
+    <p class="lead">500〜600字ほどの<strong>共通のシナリオ</strong>を1つ読み、それに続く<strong>5〜6問</strong>を解く、を12シナリオ分くり返します。各問には、そのシナリオの続きとして<strong>問ごとの状況</strong>が書かれています。広い画面では、左にシナリオ、右に問題が並びます。</p>
+    <div class="examfacts">
+      <div><b>70問</b><span>12シナリオ × 5〜6問</span></div>
+      <div><b>120分</b><span>1問あたり約1分40秒</span></div>
+      <div><b>約9分</b><span>6問のシナリオ1つの目安</span></div>
+      <div><b>1つ選ぶ</b><span>全問4択の単一選択</span></div>
+    </div>
+    <div class="callout exam">
+      <span class="label">◎ 試験ガイドの定義（改訂版 v1.1、2026-12-07 発効）</span>
+      <p>出題は70問（採点される60問と、採点されない10問）、試験時間は120分。問題はシナリオに基づく多肢選択式で、選ぶ数は問題ごとに示されます。合格点は 1,000点満点の 720点です。</p>
+    </div>
+    <h3 id="format">この形式にした理由（公式ではありません）</h3>
+    <div class="callout warn">
+      <span class="label">⚠ 受験者の体験にもとづく形式です</span>
+      <p>CCAO-F の改訂版の試験ガイドは、出題形式を「シナリオに基づく多肢選択式。選ぶ数は問題ごとに示す」（70問・120分）と書いていて、<strong>CCDV-F の改訂版のガイドと同じ記述</strong>です（同じ 2026-12-07 の改訂）。ガイドは<strong>1つのシナリオに複数の問題が続く形</strong>とは書いていません。このページの形は、<strong>このサイトの利用者が 2026年12月に改訂版の CCDV-F を受けたときの体験</strong>（200〜300字ほどの架空の会社のシナリオに5〜6問が続き、各問に状況の説明があって1つ選ぶ）と、CCDV-P の受験記に書かれた「左右2カラム（左にシナリオ、右に設問）」の画面の説明をもとに、CCAO-F も同じ形だと見なしてこのサイトが作ったものです。CCAO-F の受験者の体験は、まだ確かめられていません。</p>
+      <p>目安スコアは、<strong>分野ごとの正答率を試験ガイドの配点（15/20/15/18/15/17%）で重み付けし、1,000点に換算したサイト独自の目安</strong>です。本番では70問のうち10問が採点されませんが、どれかは分からないため、ここでは70問すべてを採点します。</p>
+    </div>
+    <h3>12のシナリオ</h3>
+    <p class="muted">会社名・チーム名はすべて架空です。前提の長さ（500〜600字ほど）・英語の社名・問題文と選択肢の長さは、利用者が「本番に近い」と感じた第三者の対策サイトの問題を数えて合わせています（問題はすべてオリジナルです）。試験のたびにシナリオの順番が入れ替わります（シナリオの中の問題の順番はストーリーの流れのまま）。</p>
+    <div class="scnlist" id="scnlist"></div>
+    <div class="callout tip">
+      <span class="label">✎ 解き方のコツ</span>
+      <p>シナリオの前提は<strong>最初に1回、全体をざっと読む</strong>だけにして、細かい数字や制約は各問の状況とあわせて読み返します。前提に書かれた制約（予算・期限・扱うデータ・チームの体制）が、複数の問題の決め手になります。1つのシナリオに9分以上かけていたら、見直しの印を付けて先へ進みます。</p>
+    </div>
+    <p class="muted">問題はすべてこのサイトのオリジナルで、試験問題・試験ガイドのサンプル問題・対策サイトの問題を写したものではありません。選択肢の順番は表示のたびに入れ替わります。途中経過はこのブラウザに保存され、ページを閉じても続きから再開できます（タイマーは一時停止の状態で戻ります）。</p>
+    <div class="startbox">
+      <button class="btn primary" id="btn-start">模擬試験を始める（120分）</button>
+      <button class="btn" id="btn-resume" hidden>続きから再開する</button>
+      <span class="muted" id="resume-info"></span>
+    </div>
+    <div class="history" id="history"></div>
+  </section>
+
+  <section id="exam-area" hidden>
+    <div class="scoreboard">
+      <div class="big"><span class="timer" id="timer">120:00</span><small id="timer-label"> 残り</small></div>
+      <button id="btn-pause">一時停止</button>
+      <div class="progress" aria-hidden="true"><i id="pg" style="width:0"></i></div>
+      <span class="muted" id="answered"></span>
+      <button class="submit" id="btn-submit">採点する</button>
+    </div>
+    <div id="paused" class="card paused" hidden>
+      <div class="big">⏸ 一時停止中</div>
+      <p class="muted">タイマーは止まっています。問題は再開するまで隠しています。</p>
+      <button class="btn primary" id="btn-unpause">再開する</button>
+    </div>
+    <div id="exam-body">
+      <details class="navwrap" id="navwrap">
+        <summary>問題の一覧（シナリオごと）</summary>
+        <div class="navgrid grouped" id="navgrid"></div>
+        <div class="legend"><span><i class="l-ans"></i>回答済み</span><span><i></i>未回答</span><span><i class="l-flag"></i> 見直し</span></div>
+      </details>
+      <div class="jumpbar"><button class="btn" id="btn-jump-unans">次の未回答へ</button><button class="btn" id="btn-jump-flag">次の見直しへ</button></div>
+      <div class="split" id="qbox"></div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <h2><span class="num">RESULT</span><span id="result-title">採点結果</span></h2>
+    <div class="card" id="scorecard"></div>
+    <h3>次にやること</h3>
+    <div class="card nextsteps" id="nextsteps"></div>
+    <h3>分野ごとの正答率</h3>
+    <p class="muted bars-note">棒の色は、正答率 50% 未満が赤、72% 未満が黄です。縦線は 72% の位置で、すべての分野がこの線に届くと目安スコアも 720 以上になります（目安スコアはサイト独自の値です）。</p>
+    <div class="bars" id="bars"></div>
+    <h3>シナリオごとの正解数と時間</h3>
+    <p class="muted bars-note">時間は、そのシナリオの問題を表示していた時間の合計です。目安は1問あたり100秒（120分 ÷ 70問の約1分43秒）で、目安を超えたシナリオは赤で示します。</p>
+    <div class="table-wrap"><table class="timetable" id="timetable"></table></div>
+    <details>
+      <summary>スキルごとの結果を見る</summary>
+      <div class="skilltable-wrap"><table class="skilltable" id="skilltable"></table></div>
+    </details>
+    <div class="startbox">
+      <button class="btn primary" id="btn-retry">間違えた問題だけ解き直す</button>
+      <button class="btn" id="btn-new">新しく模擬試験を始める</button>
+    </div>
+    <h3 id="review-h">問題と解説</h3>
+    <div class="filters" id="filters">
+      <button class="btn" data-f="wrong" aria-pressed="true">間違えた・未回答</button>
+      <button class="btn" data-f="flag" aria-pressed="false">見直しの印</button>
+      <button class="btn" data-f="all" aria-pressed="false">すべて</button>
+    </div>
+    <div id="review"></div>
+  </section>
+
+  <p class="src">出典: 改訂版の試験ガイド v1.1（2026-12-07 発効）の 4章（試験の形式）・5章（ブループリント）・6章（スキル）、各問の解説にリンクしたノートと、その出典の公式ドキュメント。画面の形の参考にした受験記: <a href="https://zenn.dev/ell/articles/6d69158b7293fa">zenn.dev の CCDV-P 受験記</a>、<a href="https://qiita.com/tomokoro/items/bc9173741761a42fd1c3">Qiita の CCDV-P 受験記</a>（どちらも第三者の記事で、CCDV-F についての記述ではありません）。作成日 2026-12-11（問題の内容は各ノートの確認日時点の仕様）。</p>
+
+  <nav class="pager">
+    <a href="cheatsheet.html"><small>← チートシート</small>全スキルの要点と準備度</a>
+    <a class="next" href="question-bank.html"><small>問題集へ →</small>分野・スキルで絞って解く</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const DOMAINS = {
+  1: { name: 'タスク定義とプロンプト作成', w: 15 },
+  2: { name: '出力の評価と品質管理', w: 20 },
+  3: { name: '機能、モデル、コンテキストの選択', w: 15 },
+  4: { name: 'ワークフローの設計と統合', w: 18 },
+  5: { name: '設定とナレッジ管理', w: 15 },
+  6: { name: '責任ある利用、データ保護、ガバナンス', w: 17 },
+};
+const SKILLS = {
+  prm:   { d: 1, no: '1-1', name: 'プロンプトの構築', page: 'domain1/01-prompt.html' },
+  dec:   { d: 1, no: '1-2', name: 'タスクの分解と順序付け', page: 'domain1/02-decompose.html' },
+  diag:  { d: 1, no: '1-3', name: 'プロンプトの診断と反復改善', page: 'domain1/03-diagnose.html' },
+  eval:  { d: 2, no: '2-1', name: '出力の評価と目的への適合性', page: 'domain2/01-evaluate.html' },
+  hal:   { d: 2, no: '2-2', name: 'ハルシネーションの検出と検証', page: 'domain2/02-hallucination.html' },
+  rev:   { d: 2, no: '2-3', name: 'レビューの深さとエスカレーション', page: 'domain2/03-review-depth.html' },
+  fmt:   { d: 2, no: '2-4', name: '出力の調整と形式の選択', page: 'domain2/04-adapt-format.html' },
+  cap:   { d: 3, no: '3-1', name: '機能の選択', page: 'domain3/01-capabilities.html' },
+  model: { d: 3, no: '3-2', name: 'モデルとエフォートの選択', page: 'domain3/02-model-effort.html' },
+  ctx:   { d: 3, no: '3-3', name: 'コンテキストとメモリの管理', page: 'domain3/03-context-memory.html' },
+  e2e:   { d: 4, no: '4-1', name: '成果物のエンドツーエンドのワークフロー', page: 'domain4/01-end-to-end.html' },
+  dlg:   { d: 4, no: '4-2', name: '委任とワークフローの再設計', page: 'domain4/02-delegation.html' },
+  rep:   { d: 4, no: '4-3', name: '反復可能なワークフローの設計', page: 'domain4/03-repeatable.html' },
+  com:   { d: 4, no: '4-4', name: '機能に関するコミュニケーション', page: 'domain4/04-communication.html' },
+  proj:  { d: 5, no: '5-1', name: 'Project の設定', page: 'domain5/01-project-config.html' },
+  conn:  { d: 5, no: '5-2', name: 'コネクタとナレッジの管理', page: 'domain5/02-connectors-knowledge.html' },
+  inst:  { d: 5, no: '5-3', name: '永続的な指示の設計', page: 'domain5/03-persistent-instructions.html' },
+  life:  { d: 5, no: '5-4', name: '設定のライフサイクルと劣化', page: 'domain5/04-lifecycle.html' },
+  app:   { d: 6, no: '6-1', name: 'ユースケースの適切性', page: 'domain6/01-appropriateness.html' },
+  data:  { d: 6, no: '6-2', name: 'データ保護の実践', page: 'domain6/02-data-protection.html' },
+  pol:   { d: 6, no: '6-3', name: 'ポリシー、倫理、Diligence', page: 'domain6/03-policy-ethics.html' },
+};
+// シナリオの前提: name=題名、co=会社・部署（架空）、short=一言、ctx=500〜600字の前提（「あなたは <英語の社名> の…」で始める）
+const SCN = {
+  1: { name: '家電メーカーの全社展開', co: 'Indigowick Electric（家電メーカー）AI 推進室', short: '家電メーカーで部署ごとに Claude を広げる',
+    ctx: 'あなたは Indigowick Electric の AI 推進室の担当者です。Indigowick Electric は社員約2,500人の家電メーカーで、炊飯器や空気清浄機など約300機種を国内で販売しています。今年から Team プランで Claude を全社に広げており、品質保証部、マーケティング部、カスタマーサポート部、物流部などが、規程の読み比べ、新製品の紹介文、問い合わせへの回答の下書き、データの分析に使い始めました。カスタマーサポート部には1日約1,500件の問い合わせが届き、その仕分けと回答の下書きが最も利用の多い用途です。部署ごとに共有の Project を作り、Google Drive のコネクタもつないで、社内の資料を会話から参照できるようにしています。Project の作成と共有の設定は各部署の担当者に任されており、AI 推進室は使い方の相談に乗る役割です。社内の AI ポリシーは「分析に要らない個人情報は AI に渡さない」「社外に出すものは担当者が確かめる」の2点を定めており、製品の安全や保証にかかわる回答は品質保証部が最終の判断を持ちます。展開の進み具合は、AI 推進室が月に1回、各部署の担当者に聞き取って確かめています。今期は、利用を広げる速さよりも、社外に出る文章の誤りを増やさないことを優先する方針です。' },
+  2: { name: '地方銀行の導入と点検', co: 'Thistlefield Bank（地方銀行）経営企画部', short: '地方銀行で社外文書と研修を整える',
+    ctx: 'あなたは Thistlefield Bank の経営企画部の AI 推進担当です。Thistlefield Bank は行員約1,800人、県内に約60の店舗を持つ地方銀行で、Team プランで Claude を導入し、経理部、法務部、営業店の窓口、人事部などで使っています。主な用途は、約400社ある法人の取引先へのお知らせの下書き、規程についての質問、顧客への説明資料の準備、社内の会議メモの整理です。銀行として社外に出す文書には厳しい確認が求められ、社内の AI ポリシーは「社外に出す資料の数字は元の資料で確かめる」「顧客の個人情報は承認された環境でだけ扱う」と定めています。契約にかかわる文書は、法務部と所管の部長のレビューを通してから出す決まりで、レビューの依頼は月に数十件あります。AI 推進担当は経営企画部に置かれ、四半期ごとに利用状況を点検し、毎年約80人が入る新人研修でも Claude の使い方を教えており、研修の資料は推進担当が毎年見直しています。四半期の点検では、部署ごとの利用の件数と、社外に出た文書の確認の記録を見ています。Thistlefield Bank は今年度、窓口での顧客への説明に AI を使う範囲を広げるかどうかも検討しており、その前提として、金融の助言にかかわる使い方のルールを固めることを優先しています。' },
+  3: { name: '商社の営業と調達', co: 'Slatecliff Trading（業務用品の商社・通販）営業部', short: '営業チームのメールと定期タスク',
+    ctx: 'あなたは Slatecliff Trading の営業部の AI 推進担当です。Slatecliff Trading は社員約600人の業務用品の商社で、オフィス用品や清掃用品など約1万点を法人向けの通販と営業担当の訪問で、全国の約3,000社に販売しています。Team プランで Claude を使っており、営業部は8人のチームで「提案メール」や「大口取引先との交渉」などの Project を共有し、Gmail と Google Drive のコネクタをつないで、商談後のフォローや取引先への連絡に使っています。調達部はベンダーの比較に、営業事務は問い合わせの記録の整理に使い始め、記録は社内の営業管理ツールに取り込んで管理しています。営業部では、商談で取引先と約束した内容を、担当者がその日のうちに営業管理ツールに残す決まりです。定期タスクで取引先へのメールを自動で送る使い方も、営業部の中で広がっています。Slatecliff Trading では取引先に送るメールの内容は送った担当者の責任とされ、約束していない値引きや納期を伝えることは社内の規程で禁じられています。各部署には AI 推進担当を1人ずつ置き、困りごとの相談を受けて月に1回の報告会で共有していて、今期は便利さよりも取引先への誤送信を防ぐことを優先しています。' },
+  4: { name: '学習塾の本部業務', co: 'Hollyreach Academy（学習塾）本部 教務部', short: '学習塾の本部で研修と保護者対応に使う',
+    ctx: 'あなたは Hollyreach Academy の本部の教務部で AI 活用を担当する職員です。Hollyreach Academy は首都圏で学習塾を20教室運営し、小学生から高校生まで約9,000人の生徒が通っています。講師・職員は約700人で、正社員と契約社員、時間講師が混在しています。本部の教務部・研修担当・総務部・広報・人事部、保護者からの問い合わせ窓口で Claude を使っており、Team プランを契約して、部署ごとに Project を作り、規程や教材の資料を入れています。教室の責任者は月に1回本部に集まり、新しい使い方の可否や現場の困りごとを話し合っています。今年は、新人講師の研修の効果測定、保護者向けのお知らせ、作文の添削の補助など、生徒や保護者に近い業務にも使い方を広げようとしています。生徒の個人情報の扱いは各教室の責任者が管理し、新しい使い方を始めるときは、本部が使ってよいかを分類して根拠とともに記録に残す決まりです。成績や合否にかかわる判断は講師と教室の責任者が行い、AI の出力のまま決めないことも本部の方針として定めており、教室の責任者もこの方針を講師に伝えています。Hollyreach Academy の本部では、春の新年度に向けて、現場の講師が安心して使える進め方を整えることを最も優先しています。' },
+  5: { name: '介護事業の本部業務', co: 'Bramblebourne Care（介護事業）本部 業務改善チーム', short: '介護事業の本部で採用と調べものに使う',
+    ctx: 'あなたは Bramblebourne Care の本部の業務改善チームのメンバーです。Bramblebourne Care は介護施設と訪問介護の事業所を合わせて約40か所運営し、職員は約1,500人です。本部では人事部・採用担当・経営企画・業務改善チームが Claude を使っており、Team プランでメモリはオンにしています。人手不足のなか、月に約300件の応募がある採用の事務、助成金や補助金の調べもの、職員アンケートの分析に時間がかかっており、Claude でどこまで省けるかを試しています。人事部の担当者の多くは今年から Claude を使い始めたばかりで、メモリやウェブ検索の設定は各自に任されています。業務改善チームは、社内で集めた「うまくいかなかった使い方」を症状と原因に分けて研修資料にまとめ、各事業所の管理者にも配っています。社内のポリシーは、利用者と職員の個人情報を、個人を特定できない形でのみ AI で扱うことを定めています。採用の合否や職員の処遇のように人に大きな影響がある決定は、担当の管理職が行うことになっています。Bramblebourne Care の本部は、事務の時間を今年度中に2割減らす目標を掲げていますが、個人情報の扱いと人に影響する決定の確かさを、時間の短縮より優先すると決めています。' },
+  6: { name: '工務店の資料と案件', co: 'Umberwood Homes（住宅の建築・リフォーム）総務部', short: '工務店の各部署で資料と案件を扱う',
+    ctx: 'あなたは Umberwood Homes の総務部で社内の AI 活用を取りまとめる担当者です。Umberwood Homes は社員約400人の工務店で、注文住宅を年に約250棟、リフォームを年に約1,200件手がけ、社宅や店舗の改装を頼む法人顧客も約50社抱えています。Team プランで Claude を使っており、企画部は新商品の提案書づくりに、総務部は社内の手続きの見直しやオフィス移転の準備に、人事部は規程の Q&A に、営業部は売上の分析や法人顧客の案件の管理に使っています。社内のポリシーは、健康情報を AI に入力しないこと、機密の情報は会社の Team の環境でだけ扱うこと、分析に要らない個人情報を渡さないことの3点を定めています。法人顧客との契約には、他の顧客の情報と混ぜないことを求める条項が入ることもあります。Project は部署ごと・案件ごとに作ってよく、ナレッジに入れる資料は各部署の担当者が選んで管理しています。来年度の本社移転を控えて総務部・人事部・企画部・営業部のどの部署でも作業が増えており、現場の監督や設計の担当者約120人も来月から使い始める予定です。Umberwood Homes では、利用者が増える前に、資料の置き方とデータの扱いの決まりを部署ごとに固めておくことを今期の最優先にしています。' },
+  7: { name: '旅行会社の情報発信', co: 'Wynvale Travel（旅行会社）経営企画部', short: '旅行会社の調査・広報・議事録',
+    ctx: 'あなたは Wynvale Travel の経営企画部に置かれた AI 導入の推進担当です。Wynvale Travel は社員約900人の旅行会社で、国内・海外のツアーを年に約600本企画し、全国の約30の支店と自社サイトで販売しています。Team プランで Claude を使っており、経営企画は市場動向の調査に Research を、広報は毎朝の業界ニュース10本の要約に、各部門は会議の議事録づくりに使っています。議事録などの書式は、組織に公開された Skill として管理者が承認して配っており、Skill の新しい版も管理者の承認を経て公開されます。Skill を作れるのは各部門の担当者ですが、組織に公開するかどうかは管理者が判断します。社内報は、編集担当の2人が共有の Project で作っています。マーケティング部は、来週始まる新しいキャンペーンの準備を進めており、SNS の反応を分析する方法を探しています。社外のサービスにつなぐコネクタは、情報セキュリティの担当が権限を確かめて承認したものだけを使う決まりです。推進担当のあなたは、来週の部長会に向けて、全社での使い方の方針を整理しているところで、各部門の利用状況の聞き取りも進めており、Wynvale Travel の経営層には、効果を大きくも小さくも見せずに伝えることを求められています。' },
+  8: { name: '化粧品メーカーの報告と応対', co: 'Flintbridge Cosmetics（化粧品メーカー）経営企画部', short: '問い合わせ対応と月次の報告',
+    ctx: 'あなたは Flintbridge Cosmetics の経営企画部で、各部署の Claude の使い方を支援する担当者です。Flintbridge Cosmetics は社員約1,200人の化粧品メーカーで、スキンケアとメイクの製品を約400品目扱い、30店舗の直営店と通販、3つの支店を通じた法人の取引先への卸で販売しています。Team プランで Claude を使っており、サポート部は「製品問い合わせ」Project で返信の下書きを月に約400通作り、マーケティング部は年に1回の顧客満足度の報告に、経営企画は30店舗の直営店の売上の分析に使っています。3つの支店は、毎月の顧客対応レポートを本部に出しています。価格表は本部が年に数回改定して Google Drive で管理しており、営業企画は法人向けの提案に使う Project をチームの4人で共有しています。サポート部の返信は、リーダーが確かめてから顧客に送る決まりです。返信の下書きの口調や形式は、サポート部のリーダーが Project の設定でそろえる役割を持っています。取締役会や役員会に出す数字は、元のデータで検算してから載せることが社内のルールで定められています。Flintbridge Cosmetics は今期、各部署の出力の形と数字をそろえ、支店や担当者による違いをなくすことを優先しています。' },
+  9: { name: '製造業の導入1年の見直し', co: 'Embershire Machinery（産業機械メーカー）経営企画部', short: '導入1年の報告・レビュー・点検',
+    ctx: 'あなたは Embershire Machinery の経営企画部に置かれた AI 推進担当です。Embershire Machinery は社員約3,000人の産業機械メーカーで、工場向けの搬送装置や包装機を国内外の約1,500社に納めています。Team プランで Claude を全社に導入して1年がたち、経営企画・事業企画・人事部・経理部が、部長向けの報告、役員会の計画書、社内向けの FAQ、経費精算のチェック、月次の報告書づくりに使っています。経理部では、Claude が規程と照らして判定し、人がレビューする流れを経費精算の一次チェックに取り入れ、1日に約300件を処理しています。AI 推進担当は四半期ごとに、各チームのリーダーへの聞き取りと管理画面の利用記録で利用状況を点検し、是正措置の案を社内の AI 委員会に出しています。AI 委員会は人事・法務・情報システムの部長で構成され、Usage Policy に照らした判断も担っています。社外に出す文書や公開するページは、担当部署の責任者の承認を得てから出す決まりです。来年度に向けて各部署の使い方を見直す時期に入っており、各部署には使い方の相談に乗る担当者を1人ずつ置いています。Embershire Machinery は2年目の方針として、利用の量より、確認の手順が形だけになっていないかを見直すことを重視しています。' },
+  10: { name: '繊維メーカーの日々の業務', co: 'Pyreridge Textiles（染色・繊維加工）総務部', short: '告知・提案・調査・引き継ぎ',
+    ctx: 'あなたは Pyreridge Textiles の総務部で、社内の Claude の使い方の相談を受ける担当者です。Pyreridge Textiles は社員約500人の染色と繊維加工の会社で、国内に2つの工場を持ち、衣料品メーカー約200社から加工を請け負っています。半年前に Team プランで Claude を導入し、総務部は社内告知、営業部は提案書、海外事業部は東南アジアの規制の調査、法務部は約800件の契約の管理、各チームのリーダーは新しいメンバー向けの使い方の早見表づくりに使っています。Gmail と Google Drive のコネクタをつないであり、社内の規程や過去の調査報告などの資料の多くは Drive にあります。部署をまたぐ異動が多く、作った Project や Skill などの仕組みを後輩に引き継ぐ場面がよくあります。Skill は各チームのリーダーが作って共有することが多く、組織への公開は総務部が管理者として扱っています。社内の AI ポリシーは、社外に出すものは作った本人が確かめることを定めています。社員の多くは営業先や工場にいる時間が長く、スマートフォンのアプリで移動中に Claude を使うことも多くあります。Pyreridge Textiles では、異動のたびに使い方が途切れないよう、誰が担当しても同じ手順で回せる形にしておくことを重視しています。' },
+  11: { name: '病院の事務部門', co: 'Mossline General Hospital（総合病院）総務課', short: '病院の事務部門で規程・料金・連絡に使う',
+    ctx: 'あなたは Mossline General Hospital の総務課で AI 推進を受け持つ担当者です。Mossline General Hospital は病床約400床、職員約900人の総合病院で、1日に約1,000人の外来患者を受け入れ、近隣の診療所約120か所と紹介や逆紹介でつながっています。事務部門では Team プランの Claude を使い始め、総務課は職員からの規程の質問、医事課は料金の問い合わせ、地域連携室は近隣の診療所や患者との連絡に使っています。院内規程や料金表は共有の Project のナレッジに入れ、原本は院内の Google Drive で事務部が管理しています。料金表は年に数回改定され、そのたびに医事課が院内に知らせています。共有の Project のナレッジの差し替えは各課の担当者が行い、総務課は年に2回その中身を点検しています。院内の AI 利用の指針は、院外に出す文書は担当者が確かめてから出すこと、患者に関わる新しい使い方は始める前に院内の委員会の承認を得ることを定めています。医療の判断にかかわる内容は、医師や看護師などの資格のある職員が確かめる決まりです。Mossline General Hospital は、事務の負担を減らすことよりも、患者や診療所に誤った案内を出さないことを優先する方針を取っています。' },
+  12: { name: '市役所の試行', co: 'Larkhaven City（地方自治体）企画政策課', short: '市役所で調査・広報・月報に使う',
+    ctx: 'あなたは Larkhaven City の市役所の企画政策課で、Claude の試行を取りまとめる職員です。Larkhaven City は人口約18万人の市で、市役所の職員は約1,200人です。企画政策課を中心に Team プランの Claude を試しており、議会答弁の下調べ、他市の施策の比較、市民向けの広報誌の記事、市民課の窓口の月報などに使っています。ウェブ検索と Research、Google Drive のコネクタを有効にしており、窓口の受付件数などのデータは毎月 Drive に出力されています。各課には Claude の使い方を取りまとめる係を1人ずつ置き、企画政策課が月に1回その係を集めて事例を共有しています。市の AI 利用指針は、市民の個人情報を入力しないこと、庁外に出す資料の数字や引用は公式サイトや議会の資料などの一次情報で確かめることを定めています。課ごとに使い方の差が大きいため、企画政策課が年に2回、各課の利用状況を点検し、結果と是正措置の案を庁内会議に出しています。試行に使える使用量には課ごとの上限があり、上限に届くとその週は使えなくなるため、各課は使い方の工夫を求められています。Larkhaven City は来年度の本格導入を判断するにあたり、議会や市民に出す資料の正確さを、作業の速さより優先すると決めています。' }
+};
+// 問題: s=スキル、c=シナリオ、q=問題文、o=選択肢（先頭からの番号で a に正解）、e=解説、l=ノートのアンカー
+const Q = [
+  /* ---------- シナリオ1 Indigowick Electric ---------- */
+  { s: 'prm', c: 1, q: '品質保証部の担当者が、旧規程（40ページ）、新規程（45ページ）、改定の Q&A の3つを続けて1つのメッセージに貼り、その先頭に「新しい規程で変わった点を表にして」と書きました。資料には名前も区切りも付けていません。返ってきた表では、12行のうち4行で、旧規程の条文を「新」として載せていました。3つの資料はどれも比較に必要で、Q&A には改定の背景も書かれています。旧規程の条文を「新」として載せる誤りを最も直接的に修正する依頼の直し方はどれですか。',
+    o: ['旧規程を貼るのをやめて新規程と Q&A の2つだけを渡し、変わった点を表にまとめるよう同じ会話の中で改めて頼み直す。', '資料ごとに「資料A: 旧規程」のように名前を付けて区切り、長い資料をメッセージの先に置いて、比べる観点と指示は最後に書く。', '3つの資料を別々の会話で1つずつ要約させ、できた3つの要約を担当者が最後に見比べて変更点の表を自分の手でまとめる。', 'effort の設定を上げたうえで「資料をよく読んでから答えること」を先頭の指示に足し、同じ構成のまま同じ会話で送り直す。'],
+    a: [1], e: '決め手は、名前も区切りもない3つの資料を続けて貼り、指示を先頭に置いたために、旧規程の条文が「新」として混ざった点です。長い資料はメッセージの前に置いて指示と問いは最後に書き、資料ごとに名前を付けて区切ると、どの条文がどの資料のものかを取り違えにくくなります。今の依頼には資料の境目がどこにも示されていないので、Claude から見ると旧規程と新規程を合わせた85ページ余りが1つの長い文章になっており、どこからが新規程かを手がかりなしに推し量るしかありませんでした。この比較では3つの資料がどれも必要なので、資料を減らさずに依頼の形を直すのが筋で、比べる観点（条文の番号、変わった内容、変わった理由など）も最後にまとめて示すと、表の列もそろいます。ほかの案: 旧規程を外す案は、比較に必要な資料をなくすので、何が変わったかという肝心の点そのものが出せなくなります。別々の会話で要約して人が見比べる案は、条文どうしの細かな対応が要約の段階で失われ、比べる手間も担当者に戻ってしまうので、依頼の直し方としては遠回りです。effort を上げて「よく読んで」と足す案は、考える量を増やすだけで、資料の区別がつかない依頼の形をそのまま残すので、同じ取り違えがまた起こりえます。12行のうち4行という誤りの原因は読み込む量の不足ではなく、資料の境目が示されていないことにあります。', l: '#tips' },
+  { s: 'eval', c: 1, q: 'マーケティング部の担当者が、新製品の紹介文を「添付の仕様書（PDF）だけを根拠に書いて」と頼みました。返ってきた紹介文には「業界最軽量の 980g」と書かれています。仕様書には重さが 980g とありますが、他社製品との比較はどこにも書かれていません。紹介文は来週から自社サイトに載せる予定で、チームの1人は「軽いのは事実だから問題ない」と言っています。仕様書だけを根拠にするという依頼の要件に照らして、この部分の扱いとして最も適切なものはどれですか。',
+    o: ['「業界最軽量」は広告でよく使う表現で読み手に伝わりやすいので、目的への適合性を重んじてそのまま自社サイトの紹介文に残す。', 'Claude に「業界最軽量は事実ですか」と確かめさせ、「はい」と答えれば根拠のある表現として紹介文に残しておく。', '仕様書の 980g という数字が正しいことは確かめたので、その数字にもとづく表現として紹介文にそのまま残してよい。', '仕様書という元資料にない他社との比較の主張なので、確かな根拠を示せるまで「業界最軽量」の表現は削ってから載せる。'],
+    a: [3], e: '決め手は、根拠を仕様書だけに限った依頼なのに、仕様書のどこにもない他社との比較の主張「業界最軽量」が入っている点です。出力は依頼の要件と元資料に照らして評価するので、数字の 980g が正しくても、比較の主張は確かな根拠が示せるまで削ってから載せます。「業界最軽量」は他社の製品の重さを集めて比べないと言えない主張で、仕様書の 980g という1つの数字からは導けません。自社サイトに載る社外向けの文章なので、社内の AI ポリシーの「社外に出すものは担当者が確かめる」にも当たり、根拠のない比較表現を社外に出すことは避けるべきです。根拠の範囲は依頼で決めたとおりに守ります。ほかの案: 広告でよく使う表現だから残す案は、伝わりやすさを根拠の代わりにしており、元資料にない主張が社外に出ます。来週から自社サイトに載るので、根拠のない比較表現がそのまま顧客や他社の目に触れることになります。Claude に事実かを確かめさせる案は、同じモデルに聞き直すだけで、独立した確認になりません。同じ仕様書を読み直しても、他社との比較を裏付ける材料はどこからも出てきません。「はい」という答えも仕様書の外の情報で、依頼の要件は満たしません。980g が正しいから残してよいとする案は、重さの数字の正しさと「業界で最も軽い」という比較の裏付けを取り違えています。', l: '#yardstick' },
+  { s: 'rev', c: 1, q: 'カスタマーサポート部の担当者が、「製品の使用中に本体が熱くなるが、使い続けてよいか。保証で交換できるか」という問い合わせへの回答を Claude に下書きさせました。下書きには、安全上の注意、保証の適用条件の説明、製品名、発売日、お詫びの文面が入っています。安全上の注意の一文は、取扱説明書の記載と食い違っているように見えます。回答は確認の後、そのまま顧客に送られます。誤った回答を送るリスクを下げるために、自分で直すのではなく<strong>人のレビューにエスカレーションすべきもの</strong>はどれですか。',
+    o: ['お詫びの文面がやや硬い点を広報部の責任者のレビューに回し、顧客向けのより丁寧なで柔らかい言い方に書き直してもらう。', '製品名の表記に全角と半角のゆれがある点を製品担当の部長に確認し、社内で決まった正式な製品名の表記に統一してもらう。', '発売日の記載が正しいかどうかを法務部の担当者のレビューに回し、社外に出してよい情報かどうかも含めて判断してもらう。', '「使い続けてよいか」に答える安全上の注意を品質保証部の担当者に回し、取扱説明書の記載と照らして確かめてもらう。'],
+    a: [3], e: '決め手は、本体が熱くなる製品を使い続けてよいかという安全上の注意が、担当者には正しさを判断できない専門的な内容で、取扱説明書とも食い違って見え、誤れば顧客のけがにつながりうる点です。この会社では製品の安全にかかわる回答は品質保証部が最終の判断を持つので、品質保証部の担当者という人のレビューに回します（保証で交換できるかという適用条件の解釈も、同じ理由で保証規定の責任者に確かめる対象です）。回答が確認の後そのまま顧客に届く流れなので、送る前に止めることが大切です。担当者は取扱説明書との食い違いに気づくことはできても、どちらの記載が正しいかを決める立場にはないので、自分で書き換えるのではなく判断を持つ部署に渡します。安全にかかわる誤りは、送った後では取り消せません。ほかの案: お詫びの文面の硬さを広報に回す案は、担当者が自分で直せるトーンの「修正」で、エスカレーションは要りません。文面の硬さは、誤った回答を送るリスクにはほとんど影響しません。製品名の全角・半角のゆれを部長に確かめる案も、表記をそろえれば済む「修正」です。発売日を法務に回す案は、公式の発表で確かめれば足りる「独立した検証」で、法務の判断を要する内容ではありません。法務の列に乗せると、本当に急ぐ安全上の確認の順番まで遅らせることになります。', l: '#what' },
+  { s: 'model', c: 1, q: 'カスタマーサポート部では、毎日届く約1,500件の問い合わせを「請求」「技術」「解約」「その他」に分けるのに、速い段のモデルを使っています。試行の200件では、上位の段のモデルと正答が196件で一致し、処理は数倍速く、使用量も少なく済みました。上司からは「なぜ一番良いモデルを使わないのか」と聞かれており、上司は品質の差が本当にないのかを気にしています。品質・速度・コストの比較で選んだ理由を示すという要件を満たす説明はどれですか。',
+    o: ['速い段のモデルは最新の世代なので、分類に限らずどの作業でも上位の段のモデルより正確に答えるからだと上司に説明する。', '上位の段のモデルは、社内の問い合わせのような業務のデータを扱えない社内の決まりになっているからだと上司に説明する。', '分類は単純な作業で試行でも正答がほぼ同じだったうえ、件数が多く時間と使用量の差が日々積み上がるからと説明する。', '速い段のモデルなら分類の誤りが出ないので、結果を担当者が確かめる手間も省けて全体が安く済むからだと上司に説明する。'],
+    a: [2], e: '決め手は、問い合わせの分類が単純な作業で、試行の200件では上位の段と正答がほぼ同じ、しかも毎日約1,500件と量が多い点です。選んだ理由は品質・速度・コストの言葉で比べて示し、品質の差が小さいことを試行の結果で、速さと使用量の差が件数の多さで積み上がることを添えると、品質を気にする上司の疑問にそのまま答えられます。196件という一致の数を示せば、品質の差が小さいことも具体的に伝わり、上司も納得しやすくなります。一致しなかった4件がどんな問い合わせだったかも添えれば、品質の差がどこに出るのかまで上司に示せます。ほかの案: 速い段が最新の世代なのでどの作業でも上位より正確とする案は、事実に反するうえ、試行での比較にもとづいていません。世代の新しさは、作業ごとの正確さの比較の代わりになりません。上位の段が業務のデータを扱えない決まりがあるとする案は、そうした決まりはどこにも示されておらず、品質・速度・コストの比較にもなっていません。速い段なら誤りが出ないとする案は、誤りが出ないモデルはないので、人の確認を省く根拠にはならず、品質の説明としても成り立ちません。試行でも200件中4件は上位の段と答えが分かれており、誤りが出ないという前提そのものが結果と合いません。', l: '#defend' },
+  { s: 'e2e', c: 1, q: '物流部の担当者が、配送の遅れの原因を調べて改善の計画を作っています。手元には6か月分の配送ログ（約5万行）があり、配送先の地域・曜日・時間帯・遅延の分数の列のほか、ドライバーの氏名と携帯番号の列も入っています。計画は来月の部長会で、配送の体制を変えるかどうかの判断に使われます。社内のポリシーは、分析に要らない個人情報を AI に渡さないことを求めています。社内のポリシーを守りながら、計画の根拠に誤りが残るリスクを最も下げる分析の進め方はどれですか。',
+    o: ['ログをそのままアップロードし、地域や曜日ごとの遅延の傾向を Claude に文章で詳しく説明させて計画の根拠にする。', 'ログの先頭の200行だけをチャットに貼り付け、全体の遅延の傾向を推測させてから、それを計画の根拠としてまとめる。', 'Research で業界全体の配送遅延の傾向を調べさせ、その結果を自社のログの分析の代わりとして計画の根拠に使う。', '氏名と携帯番号の列を除いてから上げ、コード実行で遅延率を集計させて、いくつかの値を元のログと照らし合わせる。'],
+    a: [3], e: '決め手は、ログにドライバーの氏名と携帯番号という分析に要らない個人情報が含まれ、計画が配送の体制を変える判断に使われる点です。個人の列をアップロード前に除き、正確さが要る遅延率の集計はコード実行に回し、いくつかの値を元データと照らすと、ポリシーを守りつつ根拠の誤りを減らせます。約5万行の集計は、文章で答えさせるより計算させるほうが確かめやすく、集計の手順もコードとして残るので、部長会で数字の出どころを問われても説明できます。部長会の判断は配送の体制を変えるかどうかという影響の大きいものなので、集計の値を何点か元のログで確かめておくことが、根拠の誤りを残さない最後の歯止めになります。ほかの案: ログをそのまま上げて文章で説明させる案は、不要な個人情報を渡すのでポリシーに反し、文章の説明は数字の根拠として確かめにくいものです。最初の200行から全体を推測させる案は、約5万行のごく一部からの推測で、偏りも分からないので、部長会の判断の根拠として確かめられません。業界の傾向を代わりにする案は、自社のログの分析の代わりにならず、自社の遅れの原因を示しません。業界の平均の遅れ方は、自社の地域や曜日・時間帯ごとの偏りを映さないので、体制を変えるかどうかの判断材料になりません。', l: '#code', nw: true },
+  { s: 'conn', c: 1, q: '「新製品の発売準備」という Project はチームで共有しており、そこに毎週月曜に更新される Google ドキュメントの進捗表を入れたいと考えています。担当者が Drive からナレッジに追加しようとしましたが、この Project ではその操作ができませんでした。進捗表はチーム全員が毎週見る前提で、Project の共有はやめられません。Project の共有を維持したまま、ナレッジの進捗表を最新に保つ方法として最も適切なものはどれですか。',
+    o: ['Project の共有をやめていったん非公開に戻し、Drive から同期させたうえで、要点だけを毎週メンバーに送る。', '週ごとの版を削除せずにナレッジへ追加し続け、Project の指示に「日付の一番新しい版を使うこと」と書いておく。', '進捗表のファイルを全員に「編集可」で共有し直し、共有の Project でも Drive からナレッジに追加できるようにする。', '毎週月曜に古い版を削除して最新版をアップロードする担当を決め、ナレッジの進捗表をその日のうちに手で差し替える。'],
+    a: [3], e: '決め手は、チームで共有している Project で、Drive からナレッジへの追加ができなかった点です。Drive からの追加は非公開の Project でしか使えず、共有の Project ではファイルのアップロードになり、それはその時点のコピーなので、毎週古い版を削除して新しい版を入れる担当とタイミングを決めます。進捗表は毎週月曜に更新されるので、差し替えも同じ曜日にそろえると古い版が残らず、担当が休んだ日の代わりも決めておくと更新が途切れません。差し替えた日付をファイル名に入れておけば、どの週の版がナレッジに入っているかをメンバーも一目で確かめられます。ほかの案: 共有をやめて非公開に戻す案は、チーム全員が見る前提を崩し、共有を維持する要件に反します。要点だけを送る運用にすると、毎週の送付という別の手間も生まれ、Project の会話から進捗表を参照することもできなくなります。週ごとの版を追加し続けて新しい版を使わせる案は、新旧の版が並んで残り、どの版の内容で答えるかが揺れるうえ、ナレッジに入れる量も週ごとに増えていきます。半年たてば26の版が並び、古い進捗をもとにした答えが混ざるおそれも増えます。進捗表の共有設定を変える案は、文書の共有設定を変えても、共有の Project では Drive から追加できないという制約は変わりません。', l: '#upload' },
+  /* ---------- シナリオ2 Thistlefield Bank ---------- */
+  { s: 'eval', c: 2, q: '経理部の担当者が、取引先向けの「支払い条件変更のお知らせ」を、社内の決定メモをもとに Claude に下書きさせました。文章は丁寧で構成も整っています。ところが、決定メモでは「月末締め翌々月10日払い」に変わるのに、下書きは「月末締め翌月末払い」と書いています。ほかの記載は決定メモと合っていました。お知らせは来週、約400社の取引先に一斉に送ります。全取引先に送る社外文書の要件に照らして、この下書きの分類と次の行動として最も適切なものはどれですか。',
+    o: ['そのまま使える。構成とトーンが整っていて、支払い条件が変わるという要点は約400社の取引先に十分に伝わる内容になっている。', '修正が必要。Claude に「もう少し正確に書いて」と頼んで書き直させれば、支払い条件の誤りも含めて自然に直せる。', '人による訂正が必要。支払い条件を決定メモで正しく直し、日付や金額などほかの事実も元の資料と照らしてから使う。', 'そのまま使える。条件の細部に違いがあれば、受け取った取引先が問い合わせてくれるので、その都度個別に対応すれば足りる。'],
+    a: [2], e: '決め手は、約400社の取引先に一斉に送る社外文書で、支払い条件という事実が決定メモと食い違っている点です。事実の誤りがある社外向けの文書は「人による訂正が必要」に当たり、決定メモで条件を正し、ほかの事実も元の資料と照らしてから使います。社内の AI ポリシーの「社外に出す資料の数字は元の資料で確かめる」にもそのまま当てはまり、支払い日の誤りは取引先の資金繰りにも響きます。「翌月末払い」と「翌々月10日払い」では支払い日がおよそ10日ずれ、取引先の入金の予定がそのまま狂います。数字の誤りは、文章の整い方とは別に確かめる必要があります。ほかの案: 構成とトーンが整っているので使えるとする案は、体裁の良さを評価の物差しにしており、支払い条件の誤りが社外に出ます。「もう少し正確に」と頼み直す案は、何が誤りかが Claude に伝わらず、正しく直る保証がないうえ、「翌々月10日払い」という正しい条件も渡していないので、直ったかどうかを結局は人が確かめることになります。取引先の問い合わせに任せる案は、確認を受け取る側に任せるもので、説明の責任を相手に預けることになり、誤った支払い日で動いた取引先には迷惑がかかります。約400社のうち問い合わせてこない取引先は、誤った日付のまま資金の計画を立ててしまいます。', l: '#classify', nw: true },
+  { s: 'rev', c: 2, q: 'チームリーダーが、ミスを防ぐため「Claude の出力は、用途にかかわらず全部、法務と部長のレビューを通す」と決めました。すると、自分用の会議メモや社内の懇親会の案内まで1週間待ちになり、急ぎの顧客対応も遅れています。レビュー待ちの列には、月に数件の契約関係の文書と、数百件の社内向けの出力が並んでいます。一方で、社外に出す契約関係の文書の誤りは、今後も確実に止めたいと考えています。契約関係の文書の誤りを止める仕組みを維持したまま、待ち時間を最も大きく減らす見直しはどれですか。',
+    o: ['全部をレビューするルールはそのままにして、法務と部長のレビューの担当者を増やし、1件ごとの待ち時間を今より短くする。', '全部をレビューするルールをやめ、出力をどこまで確かめるかは、用途を問わず作った人それぞれの判断に一律に任せることにする。', 'Claude に自己点検をさせて「問題なし」と出た出力は、契約関係の文書も含めて法務と部長のレビューを省くことにする。', '誤りの影響の大きさと社内か社外かで確認の深さを分け、影響の小さい社内向けの出力は作った本人が自分で確かめる。'],
+    a: [3], e: '決め手は、月に数件の契約関係の文書と数百件の社内向けの出力が、同じ重いレビューの列に並んでいる点です。確認の深さを誤りの影響と社内か社外かで分ければ、契約文書には法務と部長のレビューを残したまま、自分用の会議メモのような影響の小さいものは自分で確かめて、待ち時間を大きく減らせます。契約にかかわる文書は法務部と部長のレビューを通す決まりなので、その流れには手を付けず、軽い出力だけを列から外します。急ぎの顧客対応が遅れているのも、懇親会の案内のような軽い出力と契約文書が同じ列で順番を待っているためです。ほかの案: 担当者を増やす案は、深さの差がつかないので、数百件の軽い出力が列に並び続け、人手の費用も見合いません。担当者を増やしても、自分用の会議メモまで法務が読むという手間そのものはなくなりません。各自の判断に一律に任せる案は、契約文書の誤りを確実に止める仕組みまでなくしてしまいます。急ぐ人ほど確認を軽くしがちなので、月に数件の契約文書こそ誤りが残りやすくなります。自己点検で「問題なし」ならレビューを省く案は、同じモデルの自己点検は独立した確認にならず、契約文書の誤りがすり抜けるおそれがあります。重いレビューを残す対象と軽くする対象を分けることが、待ち時間を減らす筋道です。', l: '#consequence' },
+  { s: 'cap', c: 2, q: '経理部の主任が、Claude を使うたびに、どの会話でも最初に「私は経理部の主任です。数字は千円単位の表で見せてください」と書いています。使い道は、メールの下書き、規程の質問、会議メモの整理などさまざまで、決まった資料や手順はありません。書き忘れると、円単位の文章で返ってきます。チームのほかの人には、この前提は関係ありません。本人は今の設定画面を一度も開いたことがありません。作業の種類を問わず、自分の会話にだけ毎回この前提がかかるという要件を満たす設定はどれですか。',
+    o: ['「経理」という Project を作って指示にこの前提を書き、今後はメールの下書きも含めてすべての会話をその Project の中で行う。', '自分の役割と数字の表示の好みを、すべての会話にかかる個人の指示（またはメモリ）に置き、作業を問わず毎回かかるようにする。', 'この前提を手順書にしたカスタム Skill を作って組織に配り、関係する会話のときに自動で読み込まれるようにする。', '前提の文を定型文としてパソコンの辞書に登録し、どの会話でも最初に忘れずに貼り付ける習慣を自分でつけるようにする。'],
+    a: [1], e: '決め手は、使い道がメールの下書きから会議メモまでさまざまで、自分の会話にだけ、作業を問わず毎回この前提をかけたい点です。こうした自分の役割や表示の好みは、すべての会話に広くかかる個人の指示か、メモリに頼るのが合います。主任が毎回書いている「千円単位の表で」という好みは、メール・規程・会議メモのどれにも共通する前提で、特定の資料や手順には結び付いていません。個人の指示は、設定画面の「Instructions」に書く、アカウント全体のすべての会話にかかる指示のことで、チームのほかの人には影響しません。メモリでも、本人の会話にだけ前提がかかります。ほかの案: 「経理」の Project ですべての会話を行う案は、Project が同じ資料と指示でくり返す特定の仕事の場所なので、無関係な作業まで入れると会話の流れや資料が混ざります。規程の質問の会話に経理の資料が混ざれば、答えの根拠もぶれます。カスタム Skill にする案は、Skill が特定の作業の手順をまとめるもので、作業を問わず毎回かかる前提には合いません。組織に配れば、この前提が関係のないチームのほかの人の環境にまで入ってしまいます。定型文を貼る習慣にする案は、今と同じく人の注意に頼るので、書き忘れを防げず、書き忘れた会話ではまた円単位の文章が返ってきます。', l: '#skills-vs' },
+  { s: 'app', c: 2, q: '営業店の窓口担当者が、個人の顧客ごとに退職金の運用の助言（どの投資信託にいくら振り分けるべきか）を Claude で作り、そのまま顧客に渡す仕組みを提案しています。顧客は、渡された助言をもとに運用先を決めます。試行では、3店舗で月に約120件の助言を作る想定です。上司は、Anthropic の Usage Policy に照らして使ってよいか、使うなら何が必要かを知りたいと言っています。Usage Policy の要件に照らして、上司への説明として最も適切なものはどれですか。',
+    o: ['金融の助言は Usage Policy で禁止された分野に当たるので、Claude はこの業務には使えないと上司に説明する。', '一般的な商品の説明の範囲なので高リスクの用途の条件はかからず、作った助言を顧客にそのまま渡してよいと上司に説明する。', '資格と経験のある担当者が顧客に渡す前に確かめて直す権限を持ち、顧客には AI を使ったことを伝えると上司に説明する。', '「Claude（Anthropic）が作成」と社名入りで明記すれば、窓口の担当者による確認は省いてよいと説明する。'],
+    a: [2], e: '決め手は、個人の顧客ごとの運用の助言をそのまま渡し、顧客がそれをもとに運用先を決める点です。特定の個人に向けて投資の商品を勧める金融の助言は High-risk Use Case Requirements（人の健康・法的な権利・お金などに影響する用途に追加でかかる条件）の対象で、禁止ではなく、資格のある人が届ける前に意味のある形で確認・変更できることと、AI を使ったことを伝えることを満たせば使えます。月に約120件という件数でも、1件ずつ人が確かめる流れを前提に組み立て、確かめる担当者を決めておきます。顧客は渡された助言で実際にお金の行き先を決めるので、誤った振り分けは顧客の資産に直接響きます。ほかの案: 金融の助言は禁止された分野とする案は、条件付きで使える高リスクの用途を禁止と取り違えています。一般的な説明だから条件はかからないとする案は、個人ごとの運用の助言は一般的な説明に当たらないので、前提が誤っています。どの投資信託にいくら振り分けるかを個人ごとに示す時点で、一般的な商品の説明の範囲を超えています。社名入りで明記すれば確認を省けるとする案は、AI を使ったことの開示は人の確認の代わりにはなりません。社名を入れても、誤った振り分けを顧客に渡す前に止める人はいないままです。', l: '#highrisk' },
+  { s: 'data', c: 2, q: 'AI 推進担当が、新人研修で「メモリとシークレットチャットの制御」を説明する資料を作っています。下書きには次の4つの説明が並んでいます。受講する約80人には、取引先の機密資料や顧客の個人情報を扱う人も多く、「シークレットチャットなら何を入れてもよい」と考えている人もいます。説明の誤りは、そのまま誤った使い方につながります。誤った使い方につながるリスクを避けるために、研修で正しい説明として扱ってよいものはどれですか。',
+    o: ['シークレットチャットは履歴とメモリに残さないための機能で、入力した中身を Claude に見せないようにするものではない。', '会話を削除すると、その会話から作られたメモリも一緒に消えるので、メモリを個別に消す手順は研修で教えなくてよい。', '「この会話は覚えないで」と頼めば、すでに入力した個人情報も組織のデータの保持の対象からまとめて外すことができる。', 'Project の「Use account memory」をオフにすれば、その Project の資料をほかのメンバーから見えなくできる。'],
+    a: [0], e: '決め手は、シークレットチャットとメモリの設定が記録と記憶を制御する機能で、何を Claude に開示するかは変わらないという点です。シークレットチャットは入力を Claude に見せないものではないので、機密資料や個人情報を入れてよい理由にはなりません（Team・Enterprise では、組織のエクスポートや保持の対象にもなりえます）。何を入れてよいかは、「顧客の個人情報は承認された環境でだけ扱う」という社内の AI ポリシーで判断します。受講者の中には「シークレットチャットなら何を入れてもよい」と考えている人がいるので、記録に残らないことと、中身が Claude に渡ることを分けて説明することが、誤った使い方を防ぐ要になります。ほかの案: 会話を削除すればメモリも消えるとする説明は、会話を削除してもメモリは消えないので誤りで、個別に消す手順が抜け落ちます。「覚えないで」と頼めば保持の対象から外れるとする説明は、記憶の扱いと組織のデータの保持を取り違えています。「Use account memory」のオフで資料が見えなくなるとする説明は、記憶の行き来を止めるだけの設定で、メンバーやデータの見え方は変わりません。資料をほかのメンバーから隠したいなら、見直すべきは Project の共有の設定のほうです。', l: '#memory', nw: true },
+  { s: 'pol', c: 2, q: '社内の AI ポリシーには「社外に出す資料の数字は元の資料で確かめる」と明記され、全員が研修を受けて同意しています。ところが四半期の点検で利用状況を見ると、法人営業の担当者3人が、Research のレポートに出典のリンクが付いていれば「確認済み」として、顧客向けの資料に数字を載せていました。本人たちは決まりを守っているつもりで、リンク先を開いてはいませんでした。この状況の原因に最も直接的に対処する是正措置はどれですか。',
+    o: ['「出典がある」と「元の資料で確かめた」の違いを具体例で示す研修と、社外資料の確認のチェックリストを用意する。', '社内の AI ポリシーを改定して、社外に出す資料の作成には Claude を使わないという、より厳しい決まりに切り替える。', '該当する3人の Claude の利用をいったん止め、法人営業の部署の全員の利用も見直しが済むまで同じように一時的に止める。', 'ポリシーに「出典のリンクがあるだけでは確認済みとしない」という条文を追加し、全員から改めて書面で同意を取り直す。'],
+    a: [0], e: '決め手は、決まりは明記され全員が同意しているのに、担当者たちが「出典のリンクがある」を「確かめた」と誤解し、リンク先を開かずに守っているつもりでいる点です。決まりはあるのにやり方を誤解しているのはトレーニングのギャップなので、3人はリンクが付いていることを確認の証拠と受け取っており、リンク先の数字と資料の数字を見比べる手順を知らなかったと考えられます。具体例つきの研修とチェックリストで、元の資料のどこを開いて何と照らせば確かめたことになるかを示します。四半期の点検でも、チェックリストの使われ方を見れば定着を確かめられます。ほかの案: 社外の資料に Claude を使わない決まりに変える案は、決まりの不足が原因ではないので誤解は残り、役に立つ使い方も失います。全員の利用を止める案は、原因の誤解を解かず、問題のない人の業務まで止めるので、対応として大きすぎます。条文を足して同意を取り直す案は、何をすれば確かめたことになるかという具体的な手順が伝わらず、守っているつもりという誤解が残ります。3人は今の条文にもすでに同意しているので、同意を取り直しても同じ読み違えは起こりえます。原因が決まりの不足ではなく理解の不足なので、決まりを書き足すより、やり方を具体的に示すほうが直接効きます。', l: '#gap', nw: true },
+  /* ---------- シナリオ3 Slatecliff Trading ---------- */
+  { s: 'eval', c: 3, q: '調達部の担当者が、ベンダー3社の比較表を「価格・納期・サポート・セキュリティ認証・解約条件」の5つの観点で作るよう頼みました。返ってきた表は見やすく、価格と納期は各社の見積書と一致していました。ただし解約条件の列がなく、表の下には頼んでいない「総合的に A 社がおすすめです」という結論が付いていました。比較表は来週の選定会議でそのまま使います。依頼した5つの観点の要件に照らして、この出力の評価として最も適切なものはどれですか。',
+    o: ['価格と納期の数字が各社の見積書と一致しており、最も大事な正確性の観点を満たしているので、このまま選定会議に使える。', '完全性（解約条件の抜け）と関連性（頼んでいない推奨）に問題があり、修正が必要として何をどう直すか具体的に伝える。', '頼んでいない推奨が勝手に付いていて表全体が信頼できないので、人による訂正が必要として表を破棄し、一から作り直す。', '表の体裁が選定会議での判断のしやすさを左右するので、3社の色分けや注記を足して見やすくするよう Claude に修正を頼む。'],
+    a: [1], e: '決め手は、価格と納期は見積書と合っている一方で、依頼した5つの観点のうち解約条件の列がなく、頼んでいない推奨が付いている点です。依頼の項目と1つずつ照らすと、抜けは完全性の問題、余計な結論は関連性の問題で、事実そのものは合っているので、具体的な指示で直せる「修正が必要」に当たります。「解約条件の列を足し、推奨の文は消して」と何をどう直すかを伝えれば、選定会議までに直せます。解約条件はベンダーを替えるときの費用や期間を左右する観点なので、抜けたまま会議に出すと3社の比べ方そのものが偏ります。ほかの案: 数字が一致しているので使えるとする案は、正確性だけを見ており、観点の抜けと頼んでいない結論が会議の資料に残ります。「A 社がおすすめ」という結論は、選定会議で決めるべき判断を先取りし、参加者を表より先に結論へ引っ張るおそれがあります。表を破棄して一から作り直す案は、事実の誤りがないのに全部を捨てる過剰な対応で、手間も見合いません。見積書と一致している価格と納期の列まで作り直せば、同じ確認をもう一度やり直すことになります。比較表のほとんどは使える状態なので、直す箇所を絞るほうが選定会議にも間に合います。色分けや注記を足す案は、体裁を直すだけで、解約条件の抜けと推奨の混入という問題の中心に触れておらず、会議の資料としての欠けは残ります。', l: '#axes' },
+  { s: 'fmt', c: 3, q: '営業事務の担当者が、半年分の問い合わせの記録から、見込みのある会社の一覧を作って社内の営業管理ツールに取り込みたいと考えています。Claude は会社ごとに見出しを立て、担当者名や関心のある製品を文章の箇条書きで返してきました。営業管理ツールは列名の決まった CSV を取り込めます。一覧は200社ほどになり、取り込みは来週まとめて一度に行う予定です。営業管理ツールにまとめて取り込むという要件を満たす出力形式の指定として最も適切なものはどれですか。',
+    o: ['営業管理ツールの列名と値の形式（日付は YYYY-MM-DD など）を指定し、1社1行の CSV で出させて取り込む。', 'アーティファクトで200社の見やすい表のページを作らせ、画面に出た表を範囲選択でコピーして営業管理ツールに貼り付ける。', 'Word の Skill で一覧を見出しつきの文書のファイルにし、営業管理ツールを管理する担当者にメールで添付して送る。', '今の箇条書きの形のまま受け取り、営業管理ツールへの入力は、営業事務の担当者が画面から手で1社ずつ打ち込んで行う。'],
+    a: [0], e: '決め手は、営業管理ツールが列名の決まった CSV を取り込めて、200社ほどを来週まとめて一度に取り込む点です。ほかのツールで使うデータは、ツールの列名と形式（日付の書き方など）をそろえ、1社1行の構造化データで出させると、そのまま取り込めます。出力の形式は読み手と使い道で選ぶもので、ここでの読み手は人ではなく営業管理ツールなので、ツールが読める形を最初から指定します。取り込む前に、数社分を元の記録と照らしておくと、列のずれや文字化けにも早めに気づけます。会社名の表記もそろえておくと、すでに営業管理ツールにある会社が別の会社として二重に登録されることも防げます。ほかの案: アーティファクトの表からコピーする案は、人が画面で読むための形で、200社分を貼ると列のずれや抜けが起きやすくなります。見やすさのための結合や装飾も、取り込みのときにはかえって邪魔になります。Word の Skill で文書にする案も、きれいな文書は人が読む形で、ツールに取り込めるデータにはなりません。管理する担当者が文書から200社分を打ち直す手間が、別の人に移るだけです。箇条書きのまま手で入力する案は、件数が多いぶん手間と転記の誤りが増え、来週の一括の取り込みにも間に合いにくくなります。200社を1社ずつ打ち込むと、どこで転記を誤ったかを後から探すのも難しくなります。', l: '#formats' },
+  { s: 'ctx', c: 3, q: '営業担当者が、「大口取引先との交渉」Project の資料と指示を使って、来週の価格交渉の練習をしたいと考えています。練習では強気の値引きの案も試すので、その内容を Project のメモリにもアカウントのメモリにも残したくありません。チャットの履歴は後で見返したいので残ってかまいません。Project の中には、シークレットチャットのアイコンが出てきません。Project の資料と指示を使い、どちらのメモリにも残さず、履歴は残すという要件を満たす方法はどれですか。',
+    o: ['Project の中で、最初のメッセージを送る前に「+」メニューで Memory をオフにしたチャットで練習する。', '練習を終えた後で、そのチャットを履歴から削除しておき、そこから作られた記憶も会話と一緒に消えるようにしておく。', 'Project の設定で「Use account memory」をオフにしてから、Project のふつうのチャットで練習する。', '練習を終えた後で、設定からメモリをリセットして、Project のメモリも含めた記憶をまとめて消しておくことにする。'],
+    a: [0], e: '決め手は、Project の資料と指示を使いたいが、Project の中ではシークレットチャットが使えず、どちらのメモリにも残さずに履歴は残したい点です。Project の中で、最初のメッセージを送る前にこの会話だけメモリをオフにすると、履歴は残り、Project のメモリもアカウントのメモリも使わず、新しく作りません。Project の資料と指示はそのまま使えるので、練習の質も落ちません。強気の値引きの案のような試しの内容がメモリに残ると、後の本番の交渉の下書きにまで入り込みかねないので、残さない設定は練習を始める前に済ませておきます。会話の途中ではなく、最初のメッセージの前に切り替えるのがポイントです。ほかの案: 練習後にチャットを削除する案は、会話を削除してもそこから作られたメモリは消えず、見返したい履歴まで失うので、2つの要件の両方に反します。「Use account memory」をオフにする案は、Project の外のアカウントのメモリとの行き来を止めるだけで、練習の内容は Project のメモリには残ります。練習後にメモリをリセットする案は、残しておきたい記憶まで消してしまい、リセットは元に戻せません。この Project でこれまでに積み上げた交渉の前提の記憶まで失えば、本番の準備にも響きます。', l: '#incognito', nw: true },
+  { s: 'dlg', c: 3, q: '営業担当者が、定期タスクで毎朝、商談後の顧客へのお礼とフォローアップのメールを Claude に送らせたいと考えています。Gmail のコネクタはつないであり、送信の前の確認を「常に確認（Always ask）」に設定すると、夜間に動く定期タスクが朝まで止まってしまいます。商談の内容によっては、約束していない値引きや納期を書かれると困ります。約束していない条件のメールが送られるリスクを最も下げ、夜間の定期タスクも止めない設計はどれですか。',
+    o: ['送信までを定期タスクで自動にしておき、週に1回、送信済みのメールをまとめて読み返して問題がないかを確かめる。', '定期タスクは Gmail の下書きを作るところまでにし、担当者が朝に1通ずつ中身を読んで直してから自分で送信する。', 'Always ask の設定のまま定期タスクで送信させ、承認待ちで止まった分は翌日の定期タスクの実行に任せる。', '送る相手と文面の両方を Claude に毎朝選ばせて送信させ、送った記録をスプレッドシートに残すようにさせる。'],
+    a: [1], e: '決め手は、商談の内容次第で約束していない条件が書かれると困る一方、Always ask にすると夜間の定期タスクが止まる点です。定期タスクは人が見ていない間に動くので、メールの送信のような取り消せない操作は任せず、下書きを作るところまでにして、担当者が朝に読んで直してから送ります。この会社では送ったメールの内容は担当者の責任で、約束していない条件を伝えることは規程で禁じられているので、送信の前に人が止められる形が要ります。下書きまでなら、夜間に動いても誤りは朝の確認で止められます。担当者が朝に読む時点で、商談のメモと照らして値引きや納期の約束が本当にあったかを確かめれば、規程に反する文面はそこで直せます。ほかの案: 送信まで自動にして週1回読み返す案は、送信後の見直しで、誤った条件のメールはすでに顧客に届いています。週に1回の見直しでは、最長で1週間分の誤ったメールが取り消せないまま積み上がります。Always ask のまま送らせる案は、定期タスクが答えを待つか、そのツールを使わずに終わるので、夜間に止めないという要件に反します。相手と文面を毎朝 Claude に選ばせる案は、委任をさらに広げるもので、記録を残しても送信前には止められず、約束していない条件のメールを防げません。', l: '#auto' },
+  { s: 'inst', c: 3, q: '営業チーム8人が使う「提案メール」Project で、各自が毎回の依頼に「結論から」「です・ます調」「社名は正式名称で」と書いていますが、書き忘れる人がいて、出力の形がばらつきます。また、10月に誰かが指示に足した「今週の重点は新製品 X の案内」という一文が11月の今も残っていて、関係のないメールにも新製品 X の話が入ります。出力のばらつきと古い重点の混入の両方を最も直接的に修正する見直しはどれですか。',
+    o: ['毎回同じ3つの決まりは指示に移し、古い「今週の重点」の一文は指示から消して、その週の重点は各自の依頼に書く。', '3つの決まりも今週の重点もどちらも指示に書いておき、重点の一文は毎週月曜に決めた担当者が書き換える運用にしておく。', '3つの決まりを書いた依頼のひな形を作ってチームの8人に配り、毎回の依頼の冒頭に忘れずに貼り付けてもらうようにする。', '3つの決まりを8人それぞれのメモリに覚えさせ、今週の重点は Project のナレッジに週ごとの議事録として追加しておく。'],
+    a: [0], e: '決め手は、毎回同じ3つの決まりを各自の依頼に頼っている一方、10月の「今週の重点」というその回だけの内容が指示に残り、以後のすべての回に効いている点です。次の回も同じ決まりは永続的な指示に移し、古い重点の一文は指示から消して、その週だけの重点は依頼に書くと、ばらつきと混入の両方の症状が直ります。指示に何を置き、依頼に何を書くかは「次の回も同じか」で分けるのが目安で、その週だけの内容を指示に残さないことが再発を防ぎます。8人で共有している Project なので、指示に置いた決まりは全員の依頼に同じようにかかり、書き忘れによる人ごとの差もなくなります。ほかの案: 重点も指示に書いて毎週書き換える案は、担当者の更新漏れで今回と同じ混入が再発しやすく、根本の切り分けになっておらず、指示が週ごとに変わる不安定さも残ります。ひな形を配って貼り付けてもらう案は、貼り忘れが残るうえ、指示に残った古い重点も消えません。8人が毎回貼るという運用は、今の「各自が書く」運用と同じく人の注意に頼っています。決まりを各自のメモリに覚えさせる案は、メモリが個人のもので8人の決まりはそろわず、重点をナレッジに入れても古い内容として残り続けます。議事録に書かれた「今週の重点」は、週が変わっても今と同じように関係のないメールに混ざりえます。', l: '#split', nw: true },
+  { s: 'pol', c: 3, q: '営業担当者が、定期タスクで取引先への週次の進捗報告メールを Claude に自動で送らせていたところ、誤った納期を送ってしまい、取引先が混乱しました。担当者は「送ったのは Claude なので、自分の責任ではない」と言っています。取引先への訂正の連絡は、まだ誰もしていません。同じ定期タスクは、来週の月曜にも動く設定のままです。Diligence の考え方で、部署の AI 推進担当として最初に取るべき対応はどれですか。',
+    o: ['Claude の出力の誤りなので Anthropic に報告し、回答が届くまで担当者は取引先への訂正の連絡を待つ。', '誤送信が起きたので、営業部の全員に定期タスクの利用を禁止し、使っていたほかの自動の仕組みもあわせて止める。', 'モデルを上位のティアに替えて納期の誤りを減らし、同じ自動送信の設定のまま週次の報告の運用をそのまま続ける。', 'Claude が代わりに送った行動も担当者の責任だと確かめ、取引先にすぐ訂正を入れ、送信の前に人が見る手順に戻す。'],
+    a: [3], e: '決め手は、担当者が「送ったのは Claude なので自分の責任ではない」と言い、取引先への訂正もまだ誰もしていない点です。Diligence は AI Fluency の4つの能力の1つで、Claude があなたに代わって行った行動（送ったメッセージなど）はあなたの責任だと公式は明記しているので、担当者が取引先に訂正し、取り消せない送信の前に人の確認を戻します。来週の月曜にも同じ定期タスクが動くので、送信の手順を直すことも急ぎます。訂正と手順の見直しは、どちらも担当者自身の仕事です。誤った納期を受け取った取引先は、それをもとに自社の段取りを組んでいるかもしれないので、訂正の連絡はできるだけ早く入れます。ほかの案: Anthropic に報告して待つ案は、責任を外に預けるもので、取引先の混乱を放置します。訂正は Anthropic ではなく、取引先とやり取りしている担当者にしかできません。営業部の全員に定期タスクを禁止する案は、問題のない使い方まで止める過剰な対応で、取引先への訂正という最初にすべきことにも触れていません。上位のティアに替えて同じ設定で続ける案は、確認のない自動送信という問題が残り、誤りの責任の所在もあいまいなままで、取引先への訂正も済みません。来週の月曜の実行も、確認のないまま同じように送られてしまいます。', l: '#diligence', nw: true },
+  /* ---------- シナリオ4 Hollyreach Academy ---------- */
+  { s: 'dec', c: 4, q: '広報の担当者が、来月の社内イベントの準備で、会場のレイアウト案、案内メールの件名案、当日の進行の時間配分、参加者アンケートの質問案という、互いに関係する小さな質問を1つずつ別のメッセージで順に送っていました。どれも短い答えで足りる内容で、午前中だけで20回以上やり取りしています。ところが昼前に使用量の上限に近づき、午後の業務で使えなくなりそうです。成果物の質を落とさずに、使用量を最も大きく減らす見直しはどれですか。',
+    o: ['4つの質問ごとに Research で調べさせ、出典のついたまとまったレポートとして、4つの答えを一度に受け取る。', 'モデルを上位のティアに替えて1回ごとの答えの質を上げ、聞き直しの回数を減らして午後の使用量を低く抑えておく。', '互いに関係する4つの小さな質問は1つのメッセージにまとめて番号を付け、番号ごとに分けて答えてもらうようにする。', '4つの質問ごとに新しい Project を作り、指示とナレッジを分けて整えたうえで、それぞれ別々に質問を送り直す。'],
+    a: [2], e: '決め手は、互いに関係する短い質問を1つずつ別のメッセージで送り、午前中だけで20回以上というやり取りの回数が使用量を押し上げている点です。関係する小さな質問は1つのメッセージにまとめて番号を付ければ、答えの質は変わらずにやり取りが減り、使用量も節約できます。1つのメッセージの中で前後の質問の関係も伝わるので、件名と進行の時間配分の答えがかみ合いやすくなるという利点もあります。番号を付けておくと、答えのどこがどの質問に対応するかも分かりやすくなります。レイアウト案・件名案・時間配分・アンケートの4つは同じイベントについての短い質問なので、1つにまとめても答えの質を落とす理由がありません。ほかの案: 質問ごとに Research で調べる案は、Research が多くの使用量を消費するので、短い答えで足りる質問には大げさで、上限にかえって早く近づきます。上位のティアに替える案は、1回ごとの使用量が増えやすく、上限に近づく問題を悪化させます。聞き直しが多いことが原因ではなく、短い質問を1つずつ送っていることが原因なので、的も外れています。質問ごとに Project を作る案は、くり返す仕事のための仕組みの使い方として合わず、作る手間が増えるだけで、やり取りの回数も減りません。4つの Project に分ければ、互いに関係する質問どうしのつながりも切れてしまいます。', l: '#split' },
+  { s: 'hal', c: 4, q: '研修担当者が、Claude と作った新人講師の研修の効果測定レポートの下書きを点検しています。(1) 本文では「受講後の得点は平均12点上昇」、表では「8点上昇」。(2) 「受講者の声」として「人生が変わった（営業部・田中さん）」とあるが、アンケートは無記名。(3) 結論に「若手ほど研修を嫌う傾向」とあるが、若手の回答は2件だけ。誤った内容を報告書に残すリスクを最も下げる分析と対応はどれですか。',
+    o: ['(3) は件数が少なくても傾向には違いないので、「若手ほど」を「若手の一部は」と和らげて結論の段落に残しておく。', '(1) はどちらかが正しいはずなので、数字だけを並べた表より、本文の具体的な説明のほうの値を採用して報告書に残す。', '(2) は無記名のはずの回答に名前つきの発言があるので捏造の疑いとし、元の回答で確認できなければ報告書から削る。', '(2) は Claude に「この発言は実在しますか」と確かめさせ、実在すると答えれば受講者の声として報告書に残しておく。'],
+    a: [2], e: '決め手は、(2) が無記名のはずのアンケートに名前つきの発言がある、捏造された引用のサインだという点です。元の回答と照らし、確認できなければ削ります（(1) の本文と表の食い違いは出力の中の不整合で、元の得点データで計算し直して確かめます）。具体的で印象の強い引用ほど、もっともらしく見えるので、元の資料に戻って確かめることが欠かせません。報告書に残すかどうかは、元の資料で確かめられたかで決めます。無記名の回答には部署も名前も書かれていないので、「営業部・田中さん」という具体的な情報は、元の資料にない内容が補われたものと考えられます。ほかの案: (3) を和らげて残す案は、2件で属性について言い切るバイアスで、言い方を変えても根拠は増えず、件数が少ないことを書き添えるか結論から外すのが筋です。本文の値を採用する案は、どちらの値が具体的に書かれているかは正しさと無関係で、元データで確かめていません。12点と8点のどちらかを選ぶのではなく、元の得点データから計算し直せば正しい値が分かります。Claude に発言の実在を確かめさせる案は、同じモデルの答えで、独立した裏付けになりません。発言を作った可能性のある同じモデルに、自分の出力の正しさを判定させることになります。もっともらしい答えが返ってきても、元のアンケートを見なければ実在は確かめられません。', l: '#kinds' },
+  { s: 'fmt', c: 4, q: '研修担当者が、新人研修のアンケート分析を Claude と作り、2,000字ほどの詳しいレポートになりました。これを人事部長にメールで送ります。部長は出張中で、移動の合間にスマートフォンで読み、「来年度も同じ形式で続けるか」を今週中に決める予定です。詳しいレポートは社内の共有フォルダに置けます。部長からは「判断に要ることだけ先に知りたい」と言われています。移動中に今週中に判断するという部長の要件を満たすメール本文の調整はどれですか。',
+    o: ['2,000字のレポートの全文をメール本文に貼り付け、件名に「要約は最後の段落にあります」と書き添えて部長に送る。', '専門用語を減らして部長にも分かりやすい言い方に直したうえで、2,000字の全文を本文としてそのまま部長に送る。', 'PowerPoint の Skill で10枚のスライドにして添付し、本文には「ご確認ください」とだけ短く書いて送る。', '件名で用件が分かるようにし、本文は結論と判断してほしいことを数行で先に書き、詳細は共有フォルダのリンクで渡す。'],
+    a: [3], e: '決め手は、部長が出張の移動中にスマートフォンで読み、「判断に要ることだけ先に知りたい」と言っている点です。同じ内容でも読み手と提供チャネルに合わせ、件名で用件、本文の先頭に結論と判断してほしいことを数行で書き、詳細は共有フォルダへのリンクで渡すと、小さな画面でもすぐ判断できます。判断の期限が今週中であることも本文に書いておくと、返事をもらいやすくなります。詳細を読みたくなったときのために、リンクは本文の最後に置きます。部長が決めるのは「来年度も同じ形式で続けるか」の1点なので、その判断に効くアンケートの結果を数行に絞れば、2,000字を読まなくても決められます。ほかの案: 全文を貼って要約は最後と書く案は、要点が2,000字の末尾に埋もれ、先に知りたいという部長の要望に反します。スマートフォンで2,000字を最後までスクロールして、ようやく要約に届く形です。用語を減らして全文を送る案は、読みやすくはなっても、判断に要る点を先に示しておらず、移動中に読み切るのは難しいままです。長さが問題なので、言葉をやさしくしても判断までの時間は縮みません。10枚のスライドを添付する案は、小さな画面で開いて読むのに向かず、本文から何を判断すればよいかも分からないので、判断に要ることを先に知りたいという要望に応えていません。', l: '#channel' },
+  { s: 'com', c: 4, q: 'あなたは、保護者からの問い合わせ窓口に Claude を導入する説明会を開きます。事前のアンケートでは、窓口の担当者から「自分の仕事がなくなるのでは」「使い方が難しそう」という声が多く出ました。経営層への説明では、試行で対応時間が平均4割減ったことを示して了承を得ています。説明会の時間は30分で、質疑応答も含みます。窓口の担当者の2つの不安に最も直接的に答える説明はどれですか。',
+    o: ['対応時間が平均4割減ったという経営層向けの試行の数字を中心に示し、会社にとっての効果の大きさを詳しく伝える。', '「これからは全部 Claude が自動で答えるので、皆さんの仕事はずっと楽になります」と前向きに明るく説明会で伝える。', 'モデルのティアや effort の仕組みを時間をかけて詳しく説明し、技術を理解すれば不安はなくなるはずだと説明会で伝える。', '分類と下書きは Claude、確認と最後の判断は担当者の仕事として残ることを、使い方の例と相談先とともに伝える。'],
+    a: [3], e: '決め手は、窓口の担当者の不安が「仕事がなくなるのでは」と「使い方が難しそう」の2つだという点です。相手が気にしていることから話し、分類と下書きは Claude、確認と最後の判断は担当者の役割として残ることを、使い方の例と相談先とともに伝えると、2つの不安に直接答えられます。30分という短い時間でも、具体的な画面の例を1つ見せれば、使い方の不安はかなり和らぎます。相談先を示すことも、困ったときの不安を減らします。説明会は質疑応答も含めて30分なので、技術の仕組みより、担当者の1日の仕事が導入後にどう変わるかの話に時間を使うほうが、2つの不安に効きます。ほかの案: 対応時間4割減の数字を中心にする案は、経営層向けの効果の話で、現場の担当者には「人が減らされる」と受け取られるおそれもあり、不安には答えていません。経営層を納得させた数字が、そのまま現場の安心につながるとは限りません。「全部 Claude が自動で答える」と伝える案は、過大な説明で、仕事がなくなる不安をかえって強めます。確認と判断を人が持つという実際の運用とも食い違います。ティアや effort の仕組みを詳しく説明する案は、相手の関心に合わず、使い方が難しそうという不安も解けず、30分の説明会の時間配分としても合いません。', l: '#audience' },
+  { s: 'inst', c: 4, q: '総務部の「経費の質問」Project は、ふつうの質問にはよく答えます。ところが、(1) 正社員と契約社員で答えが変わる質問に、正社員の場合の答えだけを返す、(2) 社員個人の給与の相談にも、規程から推測した答えを返す、ということが起きています。ナレッジには雇用形態ごとの経費規程がそろっており、回答の形式（結論→手順→規程名）は守られています。(1) と (2) の症状を最も直接的に修正する指示の直し方はどれですか。',
+    o: ['Project の指示に「正確に、慎重に答えること」「誤解を招かないこと」と書き足し、回答全体への注意を一段と強める。', '質問する社員に、毎回の依頼に自分の雇用形態と「給与の相談には答えないで」を毎回書き添えてもらうよう総務部から頼む。', 'ナレッジに雇用形態ごとの経費規程の要約を追加し、答えを出すのに必要な情報をさらに増やして厚くしておくことにする。', '雇用形態で答えが変わるなら先に確かめ、給与の相談は担当の窓口へ回すと、例外の扱いを指示に書いて何通りか試す。'],
+    a: [3], e: '決め手は、雇用形態で答えが変わる質問と、範囲外である給与の相談という、例外の場面の扱いが指示に書かれていない点です。来そうな依頼と例外（情報が足りないとき・範囲外の依頼）の扱いを先に想定して指示に書き、種類の違う依頼で試すと、2つの症状を直接直せます。正社員と契約社員の両方の質問、給与の相談などを用意して試せば、直したかどうかも確かめられます。試す依頼は、例外の場面を中心に選ぶのがコツです。(1) は雇用形態が分からないまま正社員の場合で答えてしまう「情報が足りないとき」の扱い、(2) は経費の質問という Project の範囲を超えた依頼の扱いで、どちらも指示に1文ずつ書けば決められます。ほかの案: 「正確に、慎重に」と書き足す案は、あいまいな注意で、確かめるか窓口に回すかという判断の基準にならないので、同じ症状が残ります。社員に毎回書いてもらう案は、人によって書く・書かないがばらつき、症状が残るうえ、質問する人の負担も増えます。給与の相談をする社員が、その一文を自分から書き添えるとは考えにくいものです。規程の要約をナレッジに足す案は、規程はすでにそろっているので、資料を足しても例外の場面での振る舞いは変わりません。足りないのは情報ではなく、例外のときにどう動くかという指示です。', l: '#anticipate', nw: true },
+  { s: 'app', c: 4, q: '教務担当者が、中学生の作文に対する添削コメントの下書きを Claude で作る案を出しました。作文には生徒の氏名が書かれています。講師は週に100本近い作文を見ていて、コメントを書く時間が足りません。成績や合否の判定には使わず、コメントは講師から生徒に返します。教室の責任者は、生徒の個人情報の扱いを気にしています。あなたはこの案を分類し、根拠を記録します。個人情報の扱いと委任の限界の両方の要件を満たす分類と記録はどれですか。',
+    o: ['適切。コメントの下書きを作るだけなので、氏名も含めて作文をそのまま入れ、講師の確認も省いてよいと記録する。', '安全策を講じれば適切。氏名を伏せて入れ、講師が読んで直してから生徒に返す。根拠と安全策を守る担当者も記録する。', '不適切。未成年に関わる用途は Usage Policy で一律に禁じられているので、この案は取り下げて記録する。', '安全策を講じれば適切。作文の点数も Claude に付けさせ、講師はその点数をそのまま記録して生徒に返す。'],
+    a: [1], e: '決め手は、作文に生徒の氏名が書かれていることと、コメントは講師から生徒に返し、成績や合否の判定には使わないことです。コメントの下書きは Claude に向く作業なので、氏名を伏せ、講師が読んで直してから返す安全策を付け、根拠と担当を記録して「安全策を講じれば適切」にします。新しい使い方は分類して根拠とともに記録する決まりなので、誰が安全策を守るかまで書いておき、後から見直せるようにします。週に100本近い作文のコメントを書く時間が足りないという講師の負担に対しては、下書きを任せて読んで直す部分を講師に残せば、手間を減らしながら生徒に返す内容の責任も講師が持てます。ほかの案: 氏名を入れて講師の確認も省く案は、個人情報の扱いと生徒に返す前の確認の両方の課題を残します。氏名は添削に要らない個人情報で、教室の責任者が気にしている点にもそのまま触れます。未成年に関わる用途は一律に禁止とする案は、Usage Policy が業界や対象を一律に禁止するものではない点で誤りです。未成年の作文を扱うからこそ、禁止ではなく氏名を伏せるなどの安全策で扱いを決めます。点数も Claude に付けさせてそのまま記録する案は、AI の出力のまま評価を決めることになり、委任の限界（AI に任せてよい範囲）を超え、成績にかかわる判断は講師が行うという本部の方針にも反します。', l: '#three', nw: true },
+  /* ---------- シナリオ5 Bramblebourne Care ---------- */
+  { s: 'diag', c: 5, q: '業務改善チームが、社内で集めた「期待外れだった Claude の出力」の事例を、改訂版ガイドの4つの仕様の不足（コンテキストの欠如・曖昧な指示・制約の欠落・タスクに合わない戦略）で分類し、研修資料にまとめています。集めた事例は約30件です。研修の目的は、症状から原因を言い当て、原因に合った直し方を選べるようにすることです。症状と原因の組み合わせとして正しいものはどれですか。',
+    o: ['自社の製品やサービスに合わない一般論ばかりが返ってきた → 制約の欠落（回答の長さや文字数を依頼で指定していない）', '先月施行された法改正に触れず古い内容で答えた → タスクに合わない戦略（ウェブ検索や最新の資料を使っていない）', '渡した資料のどこにもない数字を書き足してきた → 曖昧な指示（何をどこまで書いてほしいかが具体的に書かれていない）', '頼んだ範囲と違う部署の話までまとめてきた → コンテキストの欠如（社内で使う略語の意味を依頼の最初に説明していない）'],
+    a: [1], e: '決め手は、先月施行された法改正に触れずに古い内容で答えた症状が、頼み方ではなく道具が合っていない「タスクに合わない戦略」だという点です。ウェブ検索をオンにするか、最新の資料を渡すように変えると直ります（1万行の合計が聞くたびに違う、といった症状も、コード実行を使っていない同じ型です）。研修では、症状から原因を当て、原因に合う直し方を選ぶ練習をすると、同じ失敗のくり返しを防げます。直し方も原因ごとに違うので、症状だけを見て指示を足すより、まず原因を当てるほうが早く直ります。法改正のような最近の出来事は、依頼の書き方をどれだけ工夫しても、学習した時点より新しい情報がなければ答えに出てこないので、直すのは道具の選び方のほうです。ほかの案: 自社に合わない一般論ばかりの症状は、長さの指定ではなく、自社の事情を渡していない「コンテキストの欠如」です。長さを指定しても、一般論が短くなるだけで自社に合う中身にはなりません。資料にない数字を書き足す症状は、「資料だけを使い、ないことは不明と書く」という条件がない「制約の欠落」です。何を書いてほしいかを詳しくしても、資料の外の数字を足さないという縛りがなければ同じことが起こります。違う部署までまとめる症状は、社内の略語の説明ではなく、範囲をはっきり書いていない「曖昧な指示」に当たります。', l: '#gaps' },
+  { s: 'hal', c: 5, q: '人事部の担当者が、ウェブ検索をオフにしたチャットで、職員の育児支援に使える助成金の要件を聞きました。回答は「2026年4月の改正で上限が150万円に引き上げられました（厚生労働省の告示による）」と具体的で、迷いのない書き方でした。申請書は来週提出しますが、社内の誰もこの改正を確かめていません。申請が通らないと、来年度の支援制度の予算が組めません。この回答を申請に使う前に、最初に取るべき行動はどれですか。',
+    o: ['同じ質問を別々の新しい会話で3回送り、3回とも同じ上限の金額が返ってきたら正しいとみなして、来週の申請書に使う。', '回答の各部分に確信度を答えさせ、「高い」と返ってきた部分だけを選び出して、来週の申請書の記載にそのまま使う。', '省庁の公式の発表や告示の原文で改正の有無と上限の金額を確かめ、確かめられなければ来週の申請書には使わない。', 'ウェブ検索をオンにして同じ質問をし、回答に出典のリンクが付いていればリンク先を開かずにそのまま申請書に使う。'],
+    a: [2], e: '決め手は、ウェブ検索をオフにした回答が、日付・金額・告示まで具体的に、迷いなく書かれていて、社内の誰も確かめていない点です。具体的で自信のある記述ほどもっともらしく見えますが、正しさの保証にはならないので、省庁の発表や告示の原文という一次情報で確かめ、確かめられなければ申請に使いません。申請が通らないと来年度の予算が組めないので、誤りの影響も大きい場面です。しかもウェブ検索をオフにした回答なので、「2026年4月の改正」が本当に学習した内容にもとづくのか、もっともらしく組み立てられたものなのかを、回答だけからは見分けられません。ほかの案: 新しい会話で3回聞いて同じなら正しいとする案は、同じ誤りがくり返されることもあり、多数決は正しさの証拠になりません。同じモデルが同じ知識から答える以上、3回そろっても独立した確認にはなりません。確信度を答えさせる案は、自己申告の確信度が正しさの指標にならず、独立した確認にもなりません。「高い」と答えた部分ほど、かえって確かめずに使われやすくなります。検索をオンにしてリンクを開かずに使う案は、主張がリンク先に本当に書かれているかを確かめておらず、出典があることと確かめたことを取り違えています。リンク先に別の年度の金額が書かれていることもあるので、開いて照らすことが欠かせません。', l: '#verify' },
+  { s: 'model', c: 5, q: '経営企画の担当者が、ウェブ検索をオフにしたチャットで「今月公募が始まった自治体の補助金」を聞くと、昨年度の制度の内容で答えが返ってきます。そこでモデルを上位のティアに替え、effort も最大にしましたが、答えは昨年度の内容のままで、応答が遅くなっただけでした。今週中に応募するかを決めたいのに、社内の誰もまだ公募の要領を読んでいません。答えが昨年度の内容のままになる原因に最も直接的に対処する対応はどれですか。',
+    o: ['さらに上の最上位のティアに替えて拡張された思考も有効にし、今月公募が始まった新しい制度について時間をかけて深く推論させる。', '依頼の先頭に「いつも最新の情報で答えること」と書き足し、モデルと effort は今と同じ設定のまま同じ質問を送り直す。', 'effort は最大のままで同じ質問を何回か送り直し、いちばん多く返ってきた金額と条件を今年度の制度の内容として採る。', 'ウェブ検索をオンにするか、自治体が出した今年度の公募要領を資料として渡し、それをもとに補助金の内容を答えさせる。'],
+    a: [3], e: '決め手は、ウェブ検索をオフにしたまま、今月始まった公募という新しい情報を聞いていて、上位のティアと最大の effort でも答えが変わらなかった点です。モデルのティアや effort は推論の質や深さを調整するつまみで、学習した知識の時点より新しい情報は補えないので、検索をオンにするか、公募要領を資料として渡します。どちらでも、答えの根拠が今年度の資料になるので、今週中の判断に使えます。答えの元になった資料も示させると、確かめるのも簡単です。上位のティアと最大の effort を試しても答えが変わらず、応答が遅くなっただけだったこと自体が、推論の深さではなく情報の不足が原因だという証拠になっています。ほかの案: 最上位のティアにして思考を有効にする案は、同じく推論の質を上げるだけで、知らない制度の内容は出てきません。「最新の情報で」と書き足す案は、モデルが持っていない情報を書き足しで引き出すことはできず、昨年度の内容がもっともらしく返るだけです。書き足しで変わるのは答え方で、答えの元になる情報は増えません。何回か送って多数決をとる案は、古い知識が何度もくり返されるだけで、新しい制度には届きません。くり返しの多い答えほど、昨年度の内容がもっともらしく固まって見えるだけです。原因は推論の量ではなく、答えのもとになる情報がないことです。', l: '#limits' },
+  { s: 'ctx', c: 5, q: '経理から人事部に異動して1か月の担当者が、研修の企画を相談すると、Claude が「経理の締め作業の効率化に向けて」と、経理担当を前提にした提案を返してきます。前の部署で使っていた会話はすでに全部削除しました。メモリはオンで、普段の好み（結論から書く、など）はそのまま生かしたいと考えています。人事部での新しい役割は、まだメモリに保存されていないようです。普段の好みの記憶を残したまま、経理担当を前提にした提案の原因を最も直接的に取り除く対応はどれですか。',
+    o: ['削除し忘れた会話がまだないかを会話の一覧で探し、経理のころの会話をさかのぼって見つけて削除しておくようにする。', '設定からメモリをリセットし、覚えている内容をいったん全部消してから、人事部での役割と好みを一から覚え直させる。', 'メモリの管理画面を開き、経理の役割にかかわるトピックだけを見つけて、人事部での今の役割に編集するか削除する。', '今後は依頼のたびに冒頭に、毎回「私は人事部の担当者です」と自分の前提を書き足してから研修の企画を Claude に相談する。'],
+    a: [2], e: '決め手は、前の部署の会話はすでに削除したのに、経理担当という古い役割の記憶が残っていて、普段の好みの記憶は残したい点です。会話を削除してもそこから作られたメモリは消えないので、メモリの管理画面で経理の役割に関するトピックだけを編集・削除します（会話で「忘れて」と頼むこともできます）。こうすれば、結論から書くといった好みの記憶はそのまま生かせます。あわせて、人事部での新しい役割を会話で伝えておくと、以後の提案も今の仕事に合います。経理のころの会話から作られた「経理の担当者」という記憶が、異動から1か月たっても更新されずに残り、研修の企画の相談にまでかかっていると考えられます。ほかの案: 残った会話をさらに探して削除する案は、会話を消してもメモリは消えないので、原因の記憶が残ったままになります。削除済みの会話を探し回っても、メモリの管理画面に残ったトピックには手が届きません。メモリをリセットする案は、すべての記憶を消し、元に戻せないので、残したい好みまで失います。好みを一から伝え直す手間も新たに生まれます。毎回「人事部です」と書き足す案は、症状への手当てにとどまり、古い役割の記憶は残ったままなので、書き忘れた会話ではまた同じ提案が返ってきます。根の原因である古い記憶を直すほうが、毎回の手間もかかりません。メモリを直せば、書き添えなくても人事部の担当者として相談できるようになります。', l: '#quality', nw: true },
+  { s: 'dlg', c: 5, q: '採用担当のチームが、中途採用の流れに Claude を組み込もうとしています。流れは「応募書類の受け付け → 経歴の要約 → 書類選考の合否の決定 → 不合格の通知の送信」です。チームの1人は「全部 Claude に任せれば、担当者は面接だけに集中できる」と提案しています。応募は月に300件ほどあり、合否は担当の管理職が決める決まりです。Delegation の基準に照らして、各ステップの影響と説明責任の要件に見合った割り当てはどれですか。',
+    o: ['経歴の要約は AI が実行し、合否は担当の管理職が決め、不合格の通知は Claude の下書きを担当者が直して送る。', '受け付けから通知の送信までを Claude に任せ、月に1回、採用担当がまとめて画面で結果を見直す運用に切り替える。', 'AI は誤ることがあるので、経歴の要約も含めて各ステップを人が行い、この採用の流れでは Claude を使わないと決める。', '合否の判定まで Claude に任せ、相手の気持ちへの配慮が要る不合格の通知だけを採用担当の担当者が自分で書いて送る。'],
+    a: [0], e: '決め手は、各ステップで取り消せるかどうか、影響の大きさ、説明責任が違う点です。Delegation は AI Fluency の4つの能力の1つで、ステップごとに「AI が実行」「人がレビュー」「人が担当」のどれかに割り当てます。要約は取り消せて影響が小さいので AI が実行し、採否は応募者に重大な影響があり説明責任も伴うので人が担当し、共感が要る通知は下書きを人がレビューします。月に300件の応募でも、人が担う部分を絞れば負担は減らせます。書類選考の合否は応募者の将来にかかわり、不合格の理由を問われたときに説明できる人が決める必要があります。ほかの案: 通知の送信まで任せて月1回見直す案は、過度な委任で、誤った不合格の通知は送られた後では取り消せません。月に1回の見直しでは、誤った通知に気づくまでに最長で1か月かかります。要約も含めて Claude を使わない案は、影響の小さい作業まで人が抱える委任の少なすぎで、月に300件の応募では事務の時間が減らず、今年度の目標にも届きません。要約は取り消しがきき、読み違いも担当者が合否を決める段で気づけるので、AI に任せても影響は小さく抑えられます。合否まで任せて通知だけ人が書く案は、説明責任を伴う採否を AI の出力のまま決めることになり、管理職が決めるという社内の決まりにも反します。', l: '#assign', nw: true },
+  { s: 'data', c: 5, q: '人事企画の担当者が、職員の働きがい調査の結果を分析します。氏名と職員番号の列はすでに削除しました。残っているのは事業所・年代・役職・回答の点数で、事業所のうち1つは3人だけ、その事業所の管理職は1人だけです。社内のポリシーは「個人を特定できない形でのみ AI で分析してよい」と定めています。分析の結果は、事業所ごとの職場改善の材料として全社に共有されます。ポリシーの「個人を特定できない形」という要件を満たすために、アップロードの前に取るべき対応はどれですか。',
+    o: ['氏名と職員番号の列はすでに削除しているので、ポリシーの「特定できない形」は満たしているとしてそのまま上げる。', '人数の少ない事業所や役職を「その他」にまとめ、年代も粗く区切り直して、組み合わせで個人が分からない粒度にする。', '氏名と職員番号の対応表も一緒に上げ、Claude に照合させて、事業所ごとの分析の正確さを高く保つようにする。', '分析結果を見られる人を人事部だけに限っておけば、元のデータの粒度はそのままでアップロードしてよいと判断する。'],
+    a: [1], e: '決め手は、氏名と職員番号を消しても、3人だけの事業所やその事業所に1人だけの管理職のように、事業所・役職・年代の組み合わせで個人が分かる点です。人数の少ない区分を「その他」にまとめ、年代も粗くして、組み合わせで特定できない粒度にしてから上げます。結果が全社に共有されることを考えても、少人数の区分を残すと回答した本人が分かってしまい、正直な回答が集まりにくくなるおそれもあります。粒度を粗くしても、事業所ごとの傾向は十分につかめます。まとめ方の目安は、事業所・年代・役職のどの組み合わせでも、1つの区分に数人以上が入るようにすることです。ほかの案: 列を消したので満たしているとする案は、組み合わせで特定できるデータが残っている点を見落としています。3人だけの事業所の管理職は、事業所と役職の2つの列を見ればそれだけで1人に絞れます。対応表も上げて照合させる案は、個人を結びつける情報をわざわざ渡すもので、対応表は手元で管理すべきものです。氏名を消した意味そのものがなくなります。結果を見られる人を絞る案は、特定できるデータを AI に上げること自体は変わらないので、ポリシーの要件を満たしません。しかも結果は全社に共有されるので、人事部だけに限るという前提も今回の使い道と合いません。誰が結果を見るかではなく、AI に何を渡すかが問われています。', l: '#redact' },
+  /* ---------- シナリオ6 Umberwood Homes ---------- */
+  { s: 'dec', c: 6, q: '企画部の担当者が、3週間かけて新製品の提案書を作っています。作業のたびに新しいチャットを開き、市場調査の PDF と、上司と合意した骨子のメモを毎回アップロードし直しています。ときどき前回決めた章立てが反映されず、アップロードし忘れた日もありました。骨子は上司と合意済みで今後は変えない予定で、チームの1人も途中から作業に加わります。貼り忘れや章立ての抜けを防ぎ、同僚とも同じ前提で進めるという要件を満たす進め方はどれですか。',
+    o: ['Project を作り、調査の PDF と骨子をナレッジに、読み手と形式を指示に置いて、作業の段階ごとに会話を分ける。', '1つの会話に調査の資料と骨子をまとめて置き、3週間ずっと同じ会話の中で章ごとに続けて書き進めていくようにする。', '毎回の会話の最初に資料と骨子を貼る手順書を作り、自分と途中から加わる同僚が貼り忘れないように手順の確認を徹底する。', '骨子と章立てを自分のメモリに「覚えて」と頼んで保存させ、新しいチャットを開いても自動で使われるようにする。'],
+    a: [0], e: '決め手は、3週間にわたって同じ資料と合意済みの骨子を使い回し、途中から同僚も加わる点です。Project にまとめると、資料と骨子をナレッジに、読み手と形式を指示に置けるので、段階ごとに会話を分けても同じ前提が毎回効き、同僚とも共有できます。段階ごとに会話を分けると、1つの会話が長くなりすぎるのも防げます。骨子は合意済みで今後変えないので、ナレッジに置く資料として向いており、同僚が加わった日からすぐに同じ前提で書き始められます。資料を毎回上げ直す手間もなくなります。章立ての抜けもアップロードし忘れも、毎回の手作業に前提を頼っていることから起きているので、前提を Project に置けば両方が同時に直ります。ほかの案: 1つの会話で3週間続ける案は、長い会話が古い指示や途中の誤りに引きずられやすく、同僚との共有にも向きません。同僚が途中から加わっても、あなたの長い会話を一緒に使うことはできません。毎回貼る手順書を作る案は、人の運用に頼るので、貼り忘れという今の問題がそのまま残ります。自分のメモリに覚えさせる案は、メモリが会話から自動で覚える個人の文脈で、確定した骨子を確実に、しかもチームで共有する手段ではありません。途中から加わる同僚のアカウントには、あなたのメモリは効きません。', l: '#project' },
+  { s: 'e2e', c: 6, q: '総務部の担当者が、備品の貸し出し手順の見直しを任され、関係者5人のヒアリングのメモから Claude に要件を整理させました。返ってきた要件表は読みやすいものの、どの要件が誰の発言にもとづくかが書かれておらず、メモどうしで食い違っていた貸し出しの期限（7日と14日）も「10日」という1つの値にまとめられていました。来週からは他社の事例を調べる段階に進む予定です。他社の事例を調べる段階に進む前に、最初に行うべきことはどれですか。',
+    o: ['要件の根拠になった発言者と、食い違いや未決の点を書き出させ、関係者5人と合意をとってから次の段階の調査に進む。', 'Research で他社の事例を調べる段階に先に進み、集まった他社の事例と比べることで要件表の正しさを確かめる。', 'Claude に要件表を自己点検させ、「矛盾はありません」と返ってきたら要件をそのまま確定して次の段階に進む。', '要件表をそのまま計画書の付録にして調査に進み、関係者5人との合意は計画書ができた最後にまとめて一度にとる。'],
+    a: [0], e: '決め手は、要件表にどの要件が誰の発言にもとづくかがなく、7日と14日に食い違っていた貸し出しの期限も「10日」という誰も言っていない値にまとめられたまま、次の段階に進もうとしている点です。要件分析は、根拠と食い違い・未決の点を見えるようにし、関係者と合意してから次へ進む関門で、Claude が整理した要件はたたき台にすぎません。「10日」のように誰も言っていない値が入っているので、根拠を書き出させれば、そうした点がすぐに見つかります。関係者5人のうち誰が7日、誰が14日と言ったかが分かれば、どちらを採るかをその人たちと話し合って決められます。ほかの案: 他社の事例と比べて正しさを確かめる案は、他社の事例が自社の関係者の要件の正しさを示さない点で外れます。Claude の自己点検で確定する案は、独立した確認にならず、食い違いを1つにまとめた判断も見直されません。「10日」という値を作った同じモデルが、自分のまとめ方を誤りと判断するとは限りません。合意を最後にまとめてとる案は、誤った要件のまま調査と計画が進み、誤りが後ろの段階で大きくなって、直す手間も増えます。誰も言っていない「10日」を前提に他社の事例を集めても、比べる基準そのものが誤っています。他社の事例を調べるのは、自社の要件が固まってからのほうが比べる軸もはっきりします。', l: '#req' },
+  { s: 'proj', c: 6, q: '法人営業の担当者が、Project を使わず、Project の外の1つの長いチャットで3社の案件を並行して進めてきました。来月から始まる D社の案件は、契約で「他の顧客の情報と混ぜないこと」が求められています。D社の案件は数か月続き、資料と過去のやり取りを使い続ける必要があります。メモリはオンで、これまでの3社の案件もまだ続いています。D社の契約と、資料とやり取りを数か月使い続けることの両方の要件を満たす始め方はどれですか。',
+    o: ['今の長いチャットで D社の作業もあわせて進め、区切りごとに「D社のことは忘れて」と Claude にそのつど頼んでおく。', 'D社の Project を作って指示に「他の顧客の情報は使わない」と書き、アカウントのメモリはオンのままで使い続ける。', 'D社の作業は毎回シークレットチャットで行い、必要な資料は会話を始めるたびに手元からアップロードし直して使う。', 'D社専用の Project を作り、その Project の設定で「Use account memory」をオフにして進める。'],
+    a: [3], e: '決め手は、D社の契約が他の顧客の情報と混ぜないことを求め、しかも資料とやり取りを数か月使い続ける必要がある点です。D社専用の Project で作業の流れを分け、その Project の「Use account memory」をオフにすると、Project の外の記憶との行き来も止まり、資料と過去のやり取りは Project の中で使い続けられます。メモリがオンの今のアカウントには3社の案件の記憶もあるので、その行き来を止めることが契約の要件に直接効きます。続いている3社の案件も、それぞれの Project に分けておくと、以後の混ざりを防げます。ほかの案: 今の長いチャットで続けて「忘れて」と頼む案は、3社の記憶が積み重なった場所で作業するので、混ざらない保証になりません。「忘れて」と頼んでも、同じ会話にある3社のやり取りはそのまま残ります。Project の指示に書いてアカウントのメモリを使う案は、指示の一文では記憶の行き来そのものを止められず、ほかの3社の記憶が D社の会話に入り込む余地が残ります。毎回シークレットチャットで行う案は、履歴が残らず、数か月続く案件のやり取りを使い続けられません。数か月にわたる案件で毎回資料を上げ直すと、上げ忘れや版の取り違えも起こりやすくなります。', l: '#isolate', nw: true },
+  { s: 'conn', c: 6, q: '人事部の担当者が、新しく作った「人事規程 Q&A」Project に、共有フォルダにあった人事関連のファイル約200個を丸ごとアップロードしました。すると、同じ質問でも旧版と新版の規程で答えが揺れ、ときどきグループ会社の規程を引用するようになりました。ファイル名は「規程(1).pdf」のようなものが多く、中身が分かりません。質問は社員から毎日20件ほど届きます。答えが揺れる原因に最も直接的に対処する対応はどれですか。',
+    o: ['Project の指示に「最新の版の規程を優先して答えること」と書き足し、上げた約200個のファイルはそのまま残しておく。', 'アップロードした約200個のファイルを1つの PDF に結合し、ナレッジに並ぶファイルの数を大きく減らして整理しておく。', '目的に使う現行の自社の規程だけを選び直し、旧版とグループ会社の分を外して、ファイル名に中身と版を付けて入れ直す。', '答えが揺れるのは資料が足りないためなので、関連しそうなファイルを共有フォルダからさらに追加してナレッジの網羅性を高めておく。'],
+    a: [2], e: '決め手は、約200個のファイルを丸ごと上げ、旧版の規程やグループ会社の規程が混ざって、中身の分からない名前のまま並んでいる点です。関係のない資料・古い版・重複は、どれを根拠にすべきかを迷わせ、矛盾した回答を生むので、目的に使う現行の自社規程だけを選び直し、名前に中身と版を付けます。毎日20件ほどの質問に安定して答えるには、ナレッジを少なく正しく保つほうが効き、版の名前があれば更新のときに古い版を外すのも簡単です。グループ会社の規程が引用されるのも、それがナレッジに入っていて、ファイル名からは自社の規程と見分けられないからです。ほかの案: 指示で最新の版を優先させる案は、旧版とグループ会社の分がナレッジに残り、どれが最新かもファイル名から分からないので、揺れが残ります。「規程(1).pdf」のような名前では、Claude にもどれが新しい版かを見分ける手がかりがありません。1つの PDF に結合する案は、ファイルの数が減るだけで、中身のノイズは減りません。旧版とグループ会社の規程が1つのファイルに入れば、かえって境目が分かりにくくなります。さらにファイルを追加する案は、原因は資料の不足ではなく余分な資料なので、揺れがかえって悪化します。どの答えも、ナレッジに何が入っているかで決まるので、まず資料を絞ることが先です。', l: '#curate' },
+  { s: 'data', c: 6, q: '営業部の担当者が、地域別・製品別の売上の傾向をコード実行で分析するため、Excel のファイルを準備しました。売上のシートからは顧客名と電話番号の列を削除済みです。ところがこのファイルには、本人が以前作った「顧客一覧」という別のシート（氏名・住所・取引額、約800行）が残っています。社内のポリシーは、分析に要らない個人情報を AI に渡さないことを求めています。社内のポリシーに照らして、不要な個人情報を渡すリスクを最も下げる対応はどれですか。',
+    o: ['分析に使うシートと列だけを残し、別のシートや隠し列、メモ欄に個人情報がないかを確かめてから分析用にアップロードする。', 'コード実行の環境は隔離されているので、ファイル全体をそのまま上げ、売上のシートだけを使うよう Claude に指示する。', 'ファイルをそのまま上げたあとで、Claude に「顧客一覧のシートは読まないこと」と伝えてから売上の分析を頼む。', 'シークレットチャットでアップロードすれば記録に残らないので、Excel のファイルをそのまま上げて売上を分析させる。'],
+    a: [0], e: '決め手は、売上のシートの個人の列は消したものの、ファイルに氏名・住所・取引額の入った約800行の「顧客一覧」のシートが残っている点です。コード実行にファイルを上げると全部のシート・列・行が渡るので、判断はアップロードの前に行い、分析に要るシートと列だけを残し、別のシートや隠し列、メモ欄も確かめます。分析に要るのは地域・製品・売上の列だけなので、それだけの新しいファイルにして上げるのが確実で、顧客一覧のシートは手元に残しておけば足ります。約800行の顧客一覧には氏名と住所が並んでおり、地域別・製品別の売上の傾向を見る今回の分析には1列も要りません。ほかの案: 隔離された環境だからそのまま上げる案は、環境が隔離されていても、顧客一覧のシートも含めて、上げたデータそのものは Claude に開示されるので、ポリシーの「渡さない」を満たしません。上げた後に「読まないこと」と伝える案は、すでに渡った後で遅すぎ、渡さないという要件を満たしません。シートを読まないという指示は、どのデータを渡すかを変えるものではありません。シークレットチャットで上げる案は、履歴とメモリを制御するだけで、開示される中身は変わりません。記録に残らなくても、約800行の氏名と住所は Claude に渡ります。', l: '#code', nw: true },
+  { s: 'data', c: 6, q: '総務部の担当者が、オフィス移転の準備に使う Project に、次の資料を入れようとしています。公開済みの移転のプレスリリース、社内向けの移転スケジュール、未公開の移転費用の見積もり、社員の座席表（氏名・内線・在宅勤務の頻度・健康上の配慮事項の欄あり）の4つです。社内のポリシーでは、健康情報は AI への入力を禁止し、機密の情報は会社の Team の環境でだけ扱えます。社内のポリシーの要件を満たしながら、移転の準備に Claude を使う方法はどれですか。',
+    o: ['どれも社内で使う資料なので、会社の Team の Project であれば4つの資料ともそのまま入れてよいと判断する。', '座席表を含めて4つの資料をシークレットチャットで扱えば記録に残らないので、ポリシーの条件は満たせると判断する。', '座席表から健康上の配慮事項の欄を除いてから入れ、ほかの資料は会社の Team の Project で扱うようにする。', '入力が禁止された情報を含む資料が1つあるので、移転の準備の作業では Claude を使わないことに部署で決める。'],
+    a: [2], e: '決め手は、座席表に AI への入力が禁止された健康上の配慮事項の欄があり、ほかの資料は機密でも会社の Team の環境なら扱える点です。資料ごとに組織の区分を確かめ、禁止された情報は入れる前に除き、未公開の見積もりのような機密の資料は承認された環境で扱います。座席表の配置の検討には、氏名と内線と在宅の頻度があれば足り、配慮事項の欄は使わないので、除いても作業に支障はありません。公開済みのプレスリリースは区分の心配がなく、社内向けのスケジュールと未公開の見積もりは機密として会社の Team の Project に置けば、移転の準備に要る資料はそろいます。ほかの案: 社内の資料だから4つともそのまま入れる案は、健康情報の入力禁止に反し、資料を区分して扱う管理策になっていません。会社の環境であっても、健康情報の入力禁止は解けません。シークレットチャットで扱う案は、履歴とメモリを制御するだけで、開示される中身は変わらないので、健康情報を入れることに変わりはなく、ポリシーの禁止に反します。記録に残るかどうかと、何を入力するかは別の問題です。Claude を使わないことにする案は、1つの欄のために、安全に使える移転の準備の業務まで手放すことになり、移転を控えて作業が増えている今の状況にも合いません。健康上の配慮事項の欄を除けば、残りの資料は会社の Team の環境で扱えます。', l: '#classify', nw: true },
+  /* ---------- シナリオ7 Wynvale Travel ---------- */
+  { s: 'hal', c: 7, q: '経営企画の担当者が、Research で業界の市場動向をまとめさせました。主張ごとに出典のリンクが付いており、重要な数字のリンクを開くと、記事は実在し、数字も一致していました。ところが記事の中では、その数字は「2027年の予測」として書かれており、レポートでは「2025年の実績」として要約されていました。レポートは来週の経営会議で使います。経営会議で使う前に、数字の読み違いが残るリスクを最も下げる次の行動はどれですか。',
+    o: ['重要な数字のリンク先の記事が実在して数字も一致していたので、出典としては問題ないと判断してそのまま経営会議に使う。', '同じ問いと条件で Research をもう一度実行し、同じ数字が同じ説明で出てくるかどうかで数字の正しさを判断する。', '要約が信用できないので Research の結果はまったく使わずに、自分の知識だけで市場動向のレポートを一から書き直す。', 'その数字を原文どおり「2027年の予測」と直し、ほかの重要な数字も原文の前後の文脈まで確かめてから会議に使う。'],
+    a: [3], e: '決め手は、リンク先の記事も数字も実在するのに、原文では「2027年の予測」だった数字が「2025年の実績」として要約されていた点です。出典の確認は、リンク先があるかではなく、主張がその文脈で本当に書かれているかを見る引用のレビューなので、原文どおりに直し、ほかの重要な数字も同じように確かめます。経営会議の判断に使う数字なので、実績と予測の取り違えは判断そのものを誤らせます。1つの数字で読み違いが見つかった以上、ほかの数字にも同じ誤りがあると考えて見直すのが安全です。予測と実績の取り違えは、リンク先を開いて数字が一致するかを見るだけでは見つからず、数字の前後の文まで読んで初めて分かります。ほかの案: 実在して数字も一致したので使う案は、文脈の読み違いを見落とし、予測を実績として経営会議に出してしまいます。Research をもう一度実行する案は、同じ読み違いがまた出ることがあり、くり返し出ることは正しさの判断になりません。2回目に同じ数字と説明が出ても、予測を実績と読む誤りがくり返されただけかもしれません。Research の結果を捨てて自分の知識で書く案は、出典で裏付けられた内容まで失い、自分の知識の誤りも確かめられず、手間も大きく増えます。来週の経営会議までに、確かめられた数字まで作り直す余裕もありません。', l: '#web' },
+  { s: 'model', c: 7, q: '広報の担当者が、毎朝、業界ニュース10本を社内向けに要約しています。上位のティアのモデルと最も高い effort を使っており、要約の品質には満足していますが、1回の応答に数分かかり、使用量の上限にも週の半ばで届いてしまいます。要約は社内の共有用で、毎朝9時までに出せれば十分です。ほかの部署からも、使用量の多さを見直すよう求められています。品質を保ちながら最初に試すべきことはどれですか。',
+    o: ['モデルは今のままで effort を既定か低めに下げ、数日分の要約を今までの要約の品質と並べて比べて確かめる。', '最も速い段のモデルにすぐ替えて effort も最低にし、応答の時間と使用量を一度にまとめて大きく減らす方向で試してみる。', '要約する記事を毎朝10本から5本に減らし、1回あたりに扱う量を半分にして、週の使用量の上限に早めに備える。', '要約の作り方を Research に切り替え、記事ごとに出典のリンクを付けた形でまとめさせて要約の品質を上げる。'],
+    a: [0], e: '決め手は、要約の品質には満足していて、問題が応答の遅さと使用量の多さだけだという点です。品質はほぼ足りているのに遅い・使用量が多いときは、モデルを替える前に effort を下げ、数日分を今の品質と比べて確かめます。公式も、品質と速さ・費用の調整では effort の調整が良い手段であることが多いとしています。比べて品質が落ちていなければ、その設定で運用を続ければよく、落ちていれば一段戻せば済むので、試す費用も小さく抑えられます。毎朝9時までに出せればよいので、多少の時間の差は問題になりません。ほかの部署から使用量の見直しを求められている点にも、effort を下げれば1回ごとの使用量が減るので応えられます。ほかの案: 最も速い段のモデルにして effort も最低にする案は、いきなり大きく下げるので品質が落ちるおそれがあり、どの変更が効いたのかも分かりません。品質に満足している今の設定から一度に2段階下げるのは、試す順番として大きすぎます。記事を5本に減らす案は、10本を要約するという仕事の中身そのものを変えてしまいます。読み手に届くはずの5本分のニュースが毎朝抜け落ちます。Research に切り替える案は、さらに多くの使用量を使い、上限の問題を悪化させ、毎朝の要約という用途にも大げさです。品質にはすでに満足しているので、品質を上げるための切り替えはそもそも要りません。', l: '#effort', nw: true },
+  { s: 'com', c: 7, q: '事業部長が、Claude のデモで会議の議事録と ToDo がきれいに作られたのを見て、「来月から全部門で議事録を Claude に任せ、確認はいらないことにしよう」と言いました。デモで使ったのは、話し手が3人で論点の明確な1回の会議だけでした。部長は来週の部長会で、この方針を発表するつもりです。デモ1回の結果を過大にも過小にも伝えないという要件を満たす、推進担当から部長への説明はどれですか。',
+    o: ['「最上位のモデルを使えば議事録に誤りは出ないので、部長の方針どおり来月から全部門で始めて大丈夫です」と伝える。', '「AI は事実と違うことを書くことがあるので、議事録のような記録の仕事には使わないほうが安全です」と伝える。', '「まず性質の違う2部門で1か月試して時間と誤りの件数を測り、ToDo は担当者が確かめる形で進めましょう」と伝える。', '「まず全部門で確認なしに始め、問題が報告された部門から順に使うのをやめていく形にしましょう」と伝える。'],
+    a: [2], e: '決め手は、デモが話し手3人の1回の会議だけで、それをもとに全部門で確認なしにする方針が発表されようとしている点です。1例の成功を全体の効果のように言わず、2部門で試して時間と誤りの件数を測り、ToDo は人が確かめる役割も示すのが、過大にも過小にもならない伝え方です。試した結果の数字があれば、部長会でも根拠のある方針として説明できます。誤りの件数が分かれば、どこまで確認を残すかも決められ、全部門に広げるかの判断の材料にもなります。話し手が多い会議や論点の入り組んだ会議でどうなるかはデモからは分からないので、試す2部門には性質の違う会議を含めると、結果の幅も見えます。ほかの案: 最上位のモデルなら誤りは出ないとする案は、誤りが出ないモデルはなく、1回のデモからの過大な説明です。記録の仕事には使わないほうが安全とする案は、成功したデモの効果まで否定する過小な伝え方で、時間を減らせる見込みも捨ててしまいます。効果を小さく見せることも、大きく見せることと同じく、求められている伝え方から外れます。全部門で始めて問題が出たら止める案は、確認のない運用で誤りを全部門に広げてから対処することになり、誤った ToDo で仕事が動いた後では取り返しがつきません。問題が報告されるのは誰かが誤りに気づいた後なので、気づかれない誤りは止められません。', l: '#outcome' },
+  { s: 'life', c: 7, q: '各部門は、組織に公開されている「議事録」Skill を使って毎週の会議の議事録を作っています。先週から、議事録を頼んでも Skill の書式で出てこなくなり、ふつうの文章で返ってきます。ほかの作業の出力は今までどおりで、Project の指示とナレッジは誰も変えていません。管理者によると、先週この Skill の新しい版が承認されたそうです。Skill の書式で出なくなった原因を確かめるために、最初に行うべきことはどれですか。',
+    o: ['Skill の作成者か管理者に、いつ使うかの説明を含む新しい版の変更点を確かめ、議事録の依頼で実際に試してみる。', 'Project の指示に議事録の書式を細かく書き込み、Skill を使わなくても同じ見出しと形で出るようにしておく。', 'メモリの管理画面で議事録に関するトピックを探し、古い記憶が書式に影響していないかを確かめ、見つけたら削除しておく。', 'モデルを上位のティアに替え、effort も上げて、Skill の書式を正しく読み取れるようにしてから議事録の依頼で試す。'],
+    a: [0], e: '決め手は、議事録の作業だけ書式が変わり、指示とナレッジは誰も変えておらず、先週 Skill の新しい版が承認された点です。出力が変わったときは、指示・ナレッジの鮮度・Skill のバージョン・蓄積されたメモリの4つの層のうち変わった層から疑うので、いつ使うかの説明（description）を含めて新しい版の変更点を確かめ、議事録の依頼で試します。Skill は、いつ使うかの説明をもとに読み込まれるので、説明の書き方が変わると、議事録の依頼で Skill が使われなくなることがあります。まず変わった層を確かめてから、直し方を決めます。新しい版の承認も症状が出始めたのも先週なので、時期の一致も新しい版を最初に疑う根拠になります。ほかの案: Project の指示に書式を書き込む案は、原因を確かめないまま代わりをさせるもので、Skill と指示の矛盾も生みます。全部門が同じ Skill を使っているので、1つの Project の指示で手当てしても、ほかの部門の議事録は直りません。メモリのトピックを探して削除する案は、ほかの作業の出力は変わっておらず、時期の合う Skill の更新を差し置いて疑う層ではありません。上位のティアと effort にする案は、モデルは原因の層ではなく、Skill が使われない理由は確かめられません。', l: '#fix', nw: true },
+  { s: 'life', c: 7, q: 'あなたも使っている「社内報」Project で、この2週間に2つの変化が起きました。(1) 回答の口調が、です・ます調とだ・である調の間で揺れる。編集の履歴を見ると、2人の担当者がそれぞれ「です・ます調で」「簡潔に、だ・である調で」を指示に書き足していた。(2) あなたが以前いた広報部の役割を前提にした提案が混ざる。ナレッジと Skill は最近変わっていません。(2) の症状に対して、原因の層に合っている対応はどれですか。',
+    o: ['社内報の Project のナレッジの資料を最新の版に入れ替え、古い版の資料を削除してから、改めてアップロードし直す。', 'メモリの管理画面で、以前いた広報部の役割に関するトピックを探し、社内報の担当という今の役割に編集するか削除する。', 'モデルを上位のティアに替えて effort も上げ、2人が書き足した指示どうしの矛盾も含めて Claude 自身に解決させる。', '社内報で使っている共有の Skill の作成者に連絡し、最近の更新の内容と、出力に影響する変更がないかを問い合わせる。'],
+    a: [1], e: '決め手は、以前いた広報部の役割を前提にした提案が混ざる (2) の症状が、ナレッジや Skill ではなく、蓄積されたメモリの兆候だという点です。メモリの管理画面で広報部の役割のトピックを編集するか削除すると、その層が直ります（(1) の口調の揺れは指示どうしの矛盾なので、指示を通して読んで決まりを1つにまとめて直します）。症状ごとに原因の層が違うので、2つを分けて直すのが近道で、まとめて1つの手当てで直そうとすると、どちらかが残ります。広報部の役割はナレッジにも Skill にも書かれていない以上、その前提が入り込む元として残るのはメモリです。ほかの案: ナレッジの資料を入れ替える案は、ナレッジは最近変わっておらず、原因の層ではないので、古い役割の提案は残ります。最新の版に入れ替えても、資料に書かれていない広報部の前提は消えようがありません。上位のティアと effort に替える案は、推論の質を上げるつまみで、メモリに残った古い役割の記憶は消えません。2人の指示の矛盾を Claude に解かせても、それは (1) の話で、(2) の古い役割とは関係がありません。Skill の作成者に問い合わせる案は、Skill も最近変わっていないので原因の層に当たらず、問い合わせの手間が増えるだけで、提案に混ざる古い役割は直りません。', l: '#map', nw: true },
+  { s: 'app', c: 7, q: 'マーケティング部の担当者が、ブログで紹介されていた個人開発のカスタムコネクタ（SNS の反応を分析するもの）を、会社の Team アカウントにつなぎたいと考えています。つなごうとすると、認証の画面で Google Drive のすべてのファイルの読み書きを許可するよう求められました。キャンペーンは来週始まり、急いでいます。同じ部署の数人も、すでにこのコネクタに興味を示しています。会社のデータが管理の外に渡るリスクを最も下げる対応はどれですか。',
+    o: ['会社に影響が出ないよう、まず個人のアカウントでつないで試し、問題がなければ会社の Team アカウントでも同じように使う。', '求められた読み書きの権限を許可していったん分析を済ませ、キャンペーンが終わったらすぐにコネクタを会社のアカウントから切断する。', 'Claude に「このコネクタは安全ですか」と聞いて確かめ、「安全です」と答えれば会社の Team アカウントでつなぐ。', 'つながずに情報セキュリティの担当に相談し、必要な権限だけで済む、組織が承認したコネクタを代わりに探して使う。'],
+    a: [3], e: '決め手は、ブログで紹介された個人開発のカスタムコネクタが、Google Drive のすべてのファイルの読み書きという広い権限を求めている点です。カスタムコネクタは Anthropic が検証していないサービスにもつながり、つなぐことはデータを読み、変更する許可を与えることなので、つながずに情報セキュリティの担当に相談し、必要な権限だけで済む承認済みのコネクタを使います。この会社ではコネクタは情報セキュリティの担当が承認したものだけを使う決まりなので、急いでいてもその手順を通し、承認済みの代わりのコネクタがないかも確かめます。同じ部署の数人も興味を示しているので、1人が先につなぐと、承認されていないコネクタが部署の中に広がるきっかけにもなります。ほかの案: 個人のアカウントで試す案は、業務に使う時点で会社のデータが組織の管理の外に出ます。試しの段階でも、広い権限を出どころの分からないサービスに渡すことに変わりはありません。許可して後で切断する案は、許可した時点でデータは渡るので、切断しても取り戻せません。キャンペーンの期間中ずっと、Drive のすべてのファイルを読み書きできる状態が続くことにもなります。Claude に安全かを聞く案は、モデルの答えにすぎず、コネクタの出どころと権限の確認にはならず、承認の手順の代わりにもなりません。コネクタの中身を知らない Claude には、それが安全かを判断する材料がありません。', l: '#third', nw: true },
+  /* ---------- シナリオ8 Flintbridge Cosmetics ---------- */
+  { s: 'prm', c: 8, q: 'サポート部のリーダーが、問い合わせへの返信の下書きのトーンをそろえたいと考え、過去の良い返信を1通だけ例として依頼に入れました。すると、配送の遅れや請求の質問への返信まで、その例と同じ「返品の手続き」の段落構成や言い回しになってしまいました。トーンはそろえたいが、中身は問い合わせごとに変えたいと考えています。返信はひと月に約400通作ります。例の話題や段落構成まで引きずられる原因に最も直接的に対処する直し方はどれですか。',
+    o: ['例を入れるのをやめて「丁寧で親しみやすいトーンで」と書き、形容詞だけで目指すトーンを伝える依頼に書き換える。', '例の1通をもっと長く詳しい返信に差し替え、細かい言い回しや敬語の使い方まで正確にまねできるように整えておく。', '用途に近く話題のばらばらな過去の良い返信を3〜5通にし、そろえたいのはトーンだけだと理由を添えて依頼に書く。', '依頼の末尾に「例の話題や段落構成はまねしないこと」と書き足し、同じ1通の例を入れたまま依頼を同じ会話で送り直してみる。'],
+    a: [2], e: '決め手は、例が1通だけだったために、トーンだけでなく「返品の手続き」の話題や段落構成まで、まねする対象になった点です。用途に近く話題のばらばらな例を数通見せ、そろえたいのはトーンだと理由を添えると、例どうしに共通するトーンだけがまねされ、意図しない共通点まではまねされません。配送・請求・返品のように、実際によく来る問い合わせの種類から例を選ぶと効果的です。例は、そろえたい点を言葉で説明するより正確に伝わる強い手段なので、何をまねしてほしいかを添えて使うことが大切です。月に約400通のうち配送の遅れや請求の質問も多いので、返品の例1通だけでは、その形が当てはまらない返信のほうがむしろ多くなります。ほかの案: 形容詞だけでトーンを伝える案は、「丁寧で親しみやすい」の意味が読む人によって変わり、月に約400通の返信をそろえる力が弱まります。例をもっと長く詳しくする案は、1通の話題や構成をさらに強くまねさせ、症状を悪化させます。話題が1つのままなので、配送や請求の返信が返品の形に寄る原因はそのまま残ります。「段落構成はまねしないこと」と足す案は、してほしくないことだけを伝えており、「してほしい形」を示す例を増やすほうが形式を操れます。否定の指示だけでは、代わりにどう書けばよいかが伝わりません。', l: '#tips' },
+  { s: 'dec', c: 8, q: 'マーケティング部の担当者が、年次の顧客満足度の報告を「アンケートの集計、課題の分析、来期の施策の提言、役員会用のスライド10枚」まで1回の依頼で作らせました。スライドの満足度の数字がアンケートの集計と食い違っていましたが、どの段階で入った誤りなのか分かりません。アンケートの回答は約1,200件で、役員会までは1週間あります。次に取るべき行動として最も適切なのはどれですか。',
+    o: ['同じ1回の依頼に「数字には特に注意すること」と書き足し、集計から10枚のスライドまでもう一度通して作らせ直す。', '段階ごとに依頼を分けて、集計の後は元データとの照合、提言の骨子の後は上司との合意を確かめてから次の段階へ進む。', 'できあがった10枚のスライドを Claude に自己点検させ、「問題なし」と返ってきたら役員会の資料として使う。', '段階ごとに依頼を分けるが、確認は時間を節約するため、最後のスライドができてから全部をまとめて一度に行う。'],
+    a: [1], e: '決め手は、集計から提言・スライドまでを1回で作らせたため、数字の食い違いがどの段階で入ったか分からない点です。段階ごとに依頼を分け、集計の後は元データとの照合、骨子の後は上司との合意というチェックポイントを置くと、誤りをその段階で止められます。役員会まで1週間あるので、段階を踏む時間も十分にあり、役員会に出す数字を元のデータで検算するという社内のルールにも合います。集計の段階で数字を確かめておけば、後の分析とスライドは正しい数字の上に作れます。今のように4つの段階を1回で作らせると、数字の食い違いが集計で入ったのか、スライドに写すときに入ったのかを切り分ける手がかりが残りません。ほかの案: 「数字に注意」と書き足して通しで作り直す案は、同じく途中の誤りが最後まで残り、どこで入ったかも分かりません。注意の言葉を足しても、段階ごとに止めて確かめる場所がない作り方は変わりません。Claude の自己点検で「問題なし」なら使う案は、同じモデルの自己点検が事実の正しさの保証にならない点で外れます。役員会に出す数字は元のデータで検算するという社内のルールにも反します。分けても確認を最後にまとめる案は、途中で誤りを止められず、段階に分けた意味がなくなり、誤りがどこで入ったかを突き止める手間も残ります。', l: '#checkpoint' },
+  { s: 'fmt', c: 8, q: '経営企画の担当者が、30店舗の月次売上の CSV から、店舗別の前年比を Claude に文章で答えさせました。いくつかを電卓で確かめると、3店舗で結果が食い違っていました。CSV には店舗コード・年月・売上の列があり、閉店した店舗の行も含まれています。数字は来週の取締役会の資料に載せ、出店と閉店の判断に使われます。取締役会の判断に使う数字に誤りが残るリスクを最も下げる進め方はどれですか。',
+    o: ['effort を最大にしたうえで、同じ CSV の店舗別の前年比を文章でもう一度計算し直させ、前の結果と見比べる。', '30店舗を10店ずつ3回に分けて文章で計算させ、1回あたりの計算の量を減らすことで計算の誤りを防ごうとする。', 'コード実行で店舗別の前年比を集計させ、使った列と除いた行を書かせたうえで、いくつかの店舗を元データで検算する。', '食い違った3店舗だけを電卓で計算した値に直し、残りの27店舗は Claude の文章の答えをそのまま資料に使う。'],
+    a: [2], e: '決め手は、文章で答えさせた前年比が電卓の検算と3店舗で食い違い、その数字が出店と閉店の判断に使われる点です。正確さが要る計算はコード実行の結果を使い、使った列と除いた行（閉店した店舗など）を書かせたうえで、いくつかの店舗を元データで検算すると裏付けられます。集計の手順がコードとして残るので、取締役会で数字の出どころを聞かれても説明でき、元のデータで検算するという社内のルールにも沿います。閉店した店舗を含めるかどうかも、書かせておけば判断を確かめられ、閉店の判断の資料として誤解も防げます。3店舗で食い違いが見つかった以上、文章で出したほかの数字も誤っているかもしれないので、全店舗を計算の手順から作り直すほうが確かです。ほかの案: effort を最大にして文章で計算し直す案は、文章の計算のままなので、検証しにくい点が変わりません。考える量を増やしても、計算をコードで行わない限り、どの行をどう足したかは示されません。10店ずつに分ける案も、量を減らすだけで、文章での計算の誤りの起き方は同じです。10店ずつに分けても、閉店した店舗の行をどう扱ったかは文章の答えからは分かりません。食い違った3店舗だけを直す案は、検算していない残りの27店舗にも誤りが残っている可能性を放置し、閉店した店舗の扱いも確かめていません。', l: '#code', nw: true },
+  { s: 'rep', c: 8, q: '3つの支店が、同じ「月次の顧客対応レポート」を Claude で作っています。各支店は自分のチャットに価格表をアップロードしていますが、支店によって価格表の版が違い、本部で比べると同じ商品の金額が合いません。価格表は本部が年に数回改定し、Google Drive で管理しています。支店の担当者は、毎月のレポートの作業をなるべく増やしたくないと考えています。支店の作業を増やさずに、価格表の版がずれる原因を最も直接的に取り除く見直しはどれですか。',
+    o: ['価格表が改定されるたびに本部が最新版をメールで送り、各支店の担当者にチャットの古い版と差し替えてもらうよう頼む。', '共有の Project のナレッジか Drive のコネクタで、3つの支店が本部の同じ元の価格表を参照する仕組みにする。', '各支店の毎月の依頼に「最新の価格表を使うこと」と書き添えるよう、本部から3つの支店にメールで周知しておく。', '3つの支店のレポートを本部が Claude にまとめさせ、同じ商品の金額の違いは平均をとって1つの値にそろえる。'],
+    a: [1], e: '決め手は、各支店が自分のチャットに価格表をアップロードしていて、支店ごとに版がずれている点です。ユーザーをまたいだ一貫性は、毎回の言い方に頼らず、全支店が共有の Project のナレッジか Drive のコネクタで同じ元の価格表を参照する仕組みで作ると、支店の作業も増えません。本部が1か所で価格表を更新すれば、全支店のレポートに同じ版が反映され、支店の担当者は改定のたびに何かをする必要がありません。版の管理は、元の価格表を持つ本部に1か所でまとめるのが確実です。支店ごとのチャットに上げた価格表は上げた時点のコピーなので、本部が改定しても支店の手元には古い版が残り続けます。ほかの案: 改定のたびにメールで送って差し替えてもらう案は、支店ごとの差し替えに頼るので、ずれが再発し、支店の作業も増えます。年に数回の改定のたびに3つの支店が差し替えるので、どこか1つが遅れればまた金額が合わなくなります。「最新の価格表を使うこと」と書かせる案は、手元の古い版を使っていることを直せず、何が最新かも支店からは分かりません。本部で平均をとる案は、金額の違いを隠すだけで、正しい金額にもならず、原因も残ります。平均した金額は、本部のどの版の価格表にも載っていない値です。版のずれは仕組みの問題なので、支店の注意に頼っても繰り返されます。', l: '#consistency', nw: true },
+  { s: 'proj', c: 8, q: 'サポート部のリーダーが、「製品問い合わせ」Project の指示に、回答の口調の決まり、150語の用語集、返品を受け付けるときの7段階の手順、全製品の価格表をすべて貼り込みました。指示はとても長くなり、口調の決まり（です・ます調、結論から）がときどき守られません。返品の手順は返品の問い合わせのときだけ使い、用語集と価格表は四半期ごとに更新されます。口調の決まりが守られない原因に最も直接的に対処する設定の見直しはどれですか。',
+    o: ['口調の決まりを長い指示の先頭に移して太字にし、ほかの内容はそのまま指示に残して口調の決まりをいっそう目立たせる。', '用語集と価格表はナレッジに、返品の7段階の手順は Skill に移し、指示には口調などの振る舞いの決まりだけを短く書く。', '指示の内容を丸ごと1つのナレッジのファイルに移し、Project の指示の欄は何も書かずに空のままにしておく。', '長い指示を半分ずつに分けて Project を2つ作り、問い合わせの種類によって使う Project を使い分ける。'],
+    a: [1], e: '決め手は、口調の決まり・用語集・7段階の返品の手順・価格表をすべて指示に貼り込み、指示が長くなって決まりが埋もれている点です。要件ごとに置き場所を選び、参照する用語集と価格表はナレッジ、返品のときだけ使う手順は Skill にして、指示には振る舞いの決まりだけを短く書きます。指示は毎回読み込まれるので、短いほど決まりが守られやすく、四半期ごとの更新もナレッジの差し替えで済みます。返品の手順のように特定の場面だけで使う手順は、Skill にしておけば必要なときにだけ読み込まれ、ふだんの指示を長くしません。口調の決まりはどの問い合わせにも毎回かかるべき振る舞いなので、指示に残すのはこれで足ります。ほかの案: 口調の決まりを先頭で太字にする案は、強調しても指示の長さという原因が残ります。150語の用語集と全製品の価格表が指示に入ったままなので、決まりはやはり長い文の中の一部にとどまります。指示を丸ごとナレッジに移す案は、振る舞いの決まりまで資料として扱われ、口調が定まりません。指示の欄が空になると、です・ます調や結論からという決まりを毎回かける場所そのものがなくなります。Project を2つに分ける案は、関係する作業の流れが分断され、それぞれの指示の長さの問題も残るうえ、どちらを使うかの迷いも増えます。', l: '#choose', nw: true },
+  { s: 'proj', c: 8, q: '営業企画の担当者が、法人向けの提案に使う Project を作り、Project の説明欄に「回答は法人顧客向け。敬語で書き、価格は税抜で示す」と書きました。ナレッジには製品資料を入れてあり、指示の欄は空のままです。ところが、Project の中のチャットでは、くだけた口調で、税込の価格を示す回答が返ってきます。Project はチームの4人で使っています。決まりが回答に反映されない原因を最も直接的に修正する直し方はどれですか。',
+    o: ['Project の名前の先頭に「【法人・敬語・税抜】」と付け、4人の誰が見ても決まりがひと目で分かるようにしておく。', '決まりを書いたテキストファイルをナレッジに追加し、製品資料と一緒に毎回の回答で参照して読み込ませるようにしておく。', 'モデルを上位のティアに替えて effort も上げ、Project の説明欄の内容まで読み取ってその決まりに従うようにさせる。', '説明欄に書いた決まりを Project の指示（Instructions）の欄に移して書き直し、説明欄は人向けに戻す。'],
+    a: [3], e: '決め手は、決まりを Project の説明欄に書き、指示の欄が空のままになっている点です。Project の名前と説明は人向けのラベルで、Claude からは見えないので、敬語や税抜といった振る舞いの決まりは指示（Instructions）の欄に書き直します。指示に書けば、チームの4人のどの会話にも同じ決まりがかかり、説明欄は Project の目的を人に伝えるラベルとして使えます。どこに書くと Claude に届くかを知っておくことが大切です。説明欄に書いた「敬語」「税抜」と逆の回答が返ってくるのは、その決まりが Claude に届いていないことを示しています。ほかの案: Project の名前に決まりを付ける案は、名前も Claude からは見えないので、決まりは回答に届きません。4人にとっては分かりやすくなっても、回答の口調と価格の示し方は変わりません。決まりのファイルをナレッジに足す案は、資料と同じ背景知識として扱われ、敬語や税抜で示すという決まりも製品資料と同じ参照用の情報の1つになるので、毎回の振る舞いを定める場所としては向いていません。上位のティアに替える案は、見えない説明欄の情報はモデルを替えても読めないので、原因に触れていません。どの案も、決まりを Claude に見える場所に置くという要点を外しています。', l: '#parts' },
+  /* ---------- シナリオ9 Embershire Machinery ---------- */
+  { s: 'diag', c: 9, q: '経営企画の担当者が、部長向けの報告の下書きに「もっと良くして」「なんか違う」と3回返しました。そのたびに全体が書き換わり、部長が気に入っていた冒頭の表まで崩れてしまいます。実際に直したいのは、2段落目の費用の説明が専門用語だらけで長いことだけで、ほかの部分は今のままでよいと考えています。費用の数字そのものは、元の資料で正しいことを確かめてあります。ほかの部分を変えずに、2段落目だけを直すための次の依頼として最も適切なものはどれですか。',
+    o: ['新しい会話を開き、最初と同じ一文だけの依頼から報告の下書きをもう一度作り直させて、前の版と見比べてよいほうを選ぶ。', '2段落目の費用の説明だけを、専門用語に一言の説明を添えて半分の長さにし、冒頭の表を含めほかの部分は変えないよう頼む。', '回答に👍👎で評価を付けて、下書きのどこが良くないかを Claude に学ばせてから、同じ依頼を同じ会話でもう一度送り直す。', 'effort を上げたうえで「部長の意図をくみ取って全体をもっと良くして」と頼み、推論をより深くさせて全体を直させる。'],
+    a: [1], e: '決め手は、直したいのが2段落目の費用の説明（専門用語が多く長い）だけで、ほかは今のままでよいのに、あいまいな返し方で全体が書き換わっている点です。「どこが・どう違うか・どうしてほしいか」をそろえ、範囲を限って「ほかは変えない」と伝えると、冒頭の表を崩さずに直せます。用語に一言の説明を添える、長さを半分にする、と直し方まで具体的に書くと、結果も確かめやすくなります。費用の数字は確かめ済みなので、数字は変えずに説明の言い方だけを直すよう添えるとさらに確実です。3回の「もっと良くして」はどこを直すかを示していないので、Claude は毎回全体を対象に書き直すしかなく、部長が気に入っていた冒頭の表もそのたびに巻き込まれました。ほかの案: 新しい会話で同じ一文から作り直す案は、依頼の不足が同じなので、気に入っていた冒頭の表まで作り直しになります。前の版と比べてよいほうを選んでも、2段落目だけを直した版は手に入りません。評価ボタンで学ばせる案は、ボタンが製品へのフィードバックの仕組みで、この会話のどこを直すかは伝わりません。👎を付けても、次の答えで2段落目だけを直す手がかりにはなりません。effort を上げて全体を良くさせる案は、何を直したいかが書かれておらず、全体が書き換わる症状がくり返されます。推論の深さではなく、依頼の中身が足りないことが原因です。', l: '#feedback' },
+  { s: 'rev', c: 9, q: '人事部が社内向けに作った「福利厚生 FAQ」は、Claude の下書きに「要確認」の印を付けたまま、半年ほど社員に共有されてきました。苦情は出ていません。今回、採用担当者が、この FAQ を採用候補者向けの公開ページにそのまま転用したいと言っています。FAQ には住宅手当の金額や休暇の日数の記載があり、要確認の印もまだ7か所残っています。社外に公開する前に満たすべき確認の要件に照らして、最も適切な対応はどれですか。',
+    o: ['社内で半年使って苦情が一件も出ていないので、内容は確認済みとみなし、要確認の7か所の印を消してそのまま公開する。', '住宅手当の金額や休暇の日数を規程と照らして要確認の7か所を解消し、人事の責任者の承認を得てから採用ページに公開する。', 'Claude に採用候補者向けの丁寧なトーンへ書き直させ、社外に出す基準を満たしたものとしてそのまま採用ページに公開する。', 'ページに「AI が作成した内容を含みます」と注記を付け、確認の責任を読み手と分け合う形にしてから採用ページに公開する。'],
+    a: [1], e: '決め手は、行き先が社内向けの下書きから採用候補者向けの公開ページに変わり、金額や日数の記載と7か所の要確認の印が残っている点です。社内向けと社外への提出物では確認の基準が違い、社外の読み手は書かれたことをそのまま事実として使うので、数字を規程と照らして要確認を解消し、責任者の承認を通してから公開します。7か所の要確認の印は、まさに確かめが済んでいない箇所を示しているので、1つずつ解消することが前提です。公開するページは担当部署の責任者の承認を得る決まりにも当たります。社内で苦情が出なかったのは、社員が人事部に聞き直せる環境だったからとも考えられ、採用候補者には同じ確かめ方ができません。ほかの案: 半年苦情がないので確認済みとみなす案は、苦情がないことが確認の代わりにならない点で外れ、要確認の印も解消していません。社外向けのトーンに書き直させる案は、言い回しを整えるだけで、数字の正しさは確かめていません。要確認の7か所も、言い回しを変えただけでは1つも解消しません。AI 作成の注記を付ける案は、注記を付けても説明責任は読み手に移らず、誤った金額を見た候補者に迷惑がかかり、会社の信頼も損ないます。住宅手当の金額を誤って載せれば、候補者が入社を決める条件そのものを誤らせることにもなります。', l: '#inout', nw: true },
+  { s: 'e2e', c: 9, q: '事業企画の担当者が、Research とデータ分析の結果をもとに Claude と新サービスの計画書をまとめ、役員会に出しました。計画書は読みやすい要約でしたが、役員から「この売上見込みの数字はどこから来たのか」「最初に何から手を付け、誰が担当するのか」と聞かれ、すぐに答えられませんでした。どの施策を進めるかは事業部の中ですでに合意しており、次回の役員会までに計画書を直します。役員の2つの質問にすぐ答えられなかった不足を最も直接的に修正する直し方はどれですか。',
+    o: ['計画書の文章を役員向けにさらに短く整え、1ページで新サービスの全体像が分かる要約に書き直して次回に出し直す。', 'Research を同じ問いでやり直して出典の数を増やし、計画書の巻末に参考文献の一覧として番号を付けてまとめて載せる。', 'どの施策がよいかの判断も Claude に「推奨案」として決めさせ、計画書の結論として冒頭の1ページ目にはっきり大きく示す。', '各提案に根拠の数字とその出どころを付け、作業・担当・順番・リスク・前提を1つの表にまとめさせて計画書に加える。'],
+    a: [3], e: '決め手は、役員の質問が「売上見込みの数字の出どころ」と「何から手を付け、誰が担当するか」の2つだった点です。実行可能な計画は、各提案を根拠の調査や数字にたどれる形にし、作業と担当、順番、リスク、前提を示すので、表にさせればこの2つにすぐ答えられます。前提を書いておけば、売上見込みが変わる条件も役員と共有でき、次回の役員会での議論も具体的になります。表にしておけば、担当者が変わっても計画を引き継げます。売上見込みの数字が Research のどの情報源とどの分析から来たのかを各提案の横に書いておけば、役員に聞かれたときにその場で示せます。ほかの案: 1ページの要約に短くする案は、短くしても数字の根拠と担当は示せず、同じ質問にまた答えられません。出典を増やして巻末に並べる案は、どの数字がどの出典から来たかという提案との対応が分からず、2つ目の質問にも答えていません。出典が増えるほど、どの数字の裏付けかを探す手間はむしろ増えます。推奨案を Claude に決めさせる案は、施策は事業部ですでに合意済みで、どの案を選ぶかも人が判断することなので、問われた不足とずれています。推奨を冒頭に置いても、その根拠の数字の出どころを聞かれれば同じように答えられません。役員が求めたのは結論ではなく、数字の根拠と実行の段取りです。', l: '#plan' },
+  { s: 'dlg', c: 9, q: '経理部では、経費精算の一次チェックを「Claude が規程と照らして判定 → 人がレビュー」という流れにしています。ところが実際には、担当者1人が1日300件ほどを画面で流し見して承認ボタンを押しているだけで、何を確かめるかも決まっていません。先月、規程の上限を超える精算が通っていたことが分かりました。担当者は「量が多すぎて中身まで見られない」と話しています。形だけになったレビューを立て直すために、最初に行う見直しはどれですか。',
+    o: ['レビューの担当者をもう1人増やし、1件ずつを2人が続けて画面で承認ボタンを押す二重承認の流れに今月から切り替える。', 'Claude に各件の判定の確信度も出させ、確信度が高いと出た件は人が見ずにそのまま自動で承認してよいことにする。', 'レビューで確かめる項目（金額・規程の上限・領収書の日付）を決め、担当者に差し戻す権限があることを明確にする。', '人のレビューは形だけになっているので廃止し、上限を超える件も含めて AI が実行する形に切り替えて処理を早める。'],
+    a: [2], e: '決め手は、確かめる項目もないまま1日300件を流し見しており、実質は「AI が実行」になっている過度な委任のサインだという点です。最初に確かめる項目（金額・規程の上限・領収書の日付）と差し戻す権限を決めると、レビューが中身のあるものになります（そのうえで、上限内の定型は AI に任せ、上限超えや例外だけを人が見るようにすると、見る量も絞れます）。上限を超える精算が通ったという先月の事実は、項目が決まっていれば止められたものです。量を減らす工夫は、確かめる中身を決めてからの話です。差し戻す権限がはっきりしていないと、担当者は気になる件を見つけても承認を押すしかなく、確かめる項目を決めた意味も薄れます。ほかの案: 2人で続けて承認する案は、中身を見ない形だけのレビューを2倍にするだけで、確かめる中身は変わらず、人手の費用も増えます。1人で流し見していた300件を2人で流し見しても、上限超えに気づく仕組みにはなりません。確信度が高い件を人が見ない案は、自己申告の確信度が正確さの指標にならず、上限超えがすり抜けます。先月通った上限超えの精算も、Claude が自信を持って判定した件だったかもしれません。レビューを廃止して上限超えまで AI に任せる案は、今回の問題を広げ、規程の上限を超える精算がそのまま通る流れを作ってしまいます。', l: '#over' },
+  { s: 'rep', c: 9, q: '経理部の担当者は毎月、Google Drive から経費の CSV をダウンロードして新しいチャットに貼り、前月の報告書も貼って「同じ形で部門別の集計を作って」と頼んでいます。章立てが毎回少しずつ変わり、合計は文章の答えをそのまま使っています。担当者が休んだ月は報告が止まりました。報告の章立てと集計の方法は、部長とすでに合意しています。誰が回しても合意した章立てと正しい計算で報告が出るという要件を満たす設計はどれですか。',
+    o: ['経費の CSV と前月の報告書を同じ1つの会話に毎月追加し続け、その長い会話の中で毎月の報告を前月に続けて作る。', 'Drive のコネクタで CSV を読み、集計はコード実行、章立ては Skill、目的と用語は共有の Project に置く。', '合意した報告書の章立てを自分のメモリに覚えさせ、毎月「いつもの経費の報告書を作って」とだけ短く頼むようにする。', '毎月の経費の CSV を Research に渡して分析させ、出典つきのレポートの形で部門別の集計を毎月まとめて受け取る。'],
+    a: [1], e: '決め手は、毎月のダウンロードと貼り付け、文章の合計、担当者頼みのせいで、章立てが揺れ、計算も確かめられず、休んだ月に報告が止まる点です。固定する部分を部品に割り当て、データの取り出しはコネクタ、計算はコード実行、章立てと表の形は Skill、目的と用語は Project に置くと、誰が回しても同じ形と同じ計算になります。部長と合意した章立てを Skill に書いておけば、引き継ぎの説明も短く済み、担当者が休んだ月でもほかの人が同じ手順で報告を出せます。合計を文章の答えから取る今のやり方では数字が正しいかを確かめる手段がないので、計算をコード実行に移すことが「正しい計算」という要件に直接効きます。ほかの案: 1つの長い会話に毎月追加する案は、古い内容に引きずられやすく、合計も文章のままで確かめられません。毎月の CSV と報告書が積み重なるほど、どの月の数字を使ったかも分かりにくくなります。章立てをメモリに覚えさせる案は、メモリが個人のもので、ほかの人に引き継げず、担当者が休んだ月にまた止まります。Research に CSV を渡す案は、多くの情報源を突き合わせる調査向けの機能で、決まった章立てと計算の手順を固定する仕組みではありません。毎月同じ章立てで出させる手段にもならず、今の揺れはそのまま残ります。', l: '#parts' },
+  { s: 'pol', c: 9, q: '四半期ごとの利用状況の点検で、AI 推進担当は次のような使い方を見つけ、組織の AI ポリシーと Anthropic の Usage Policy に照らして是正措置の案を作っています。点検には、各チームのリーダーへの聞き取りと、管理画面の利用記録を使いました。是正措置の案は来月の AI 委員会に出します。観察と是正措置の組み合わせとして、Usage Policy の要件を満たすものはどれですか。',
+    o: ['安全機能を回避するプロンプトの工夫がチーム内で共有されている → 手順書にまとめ、使う場面と使う人を限ったうえで認める。', '問い合わせ用チャットボットが AI であることを示さずに顧客と話している → 会話の最初か画面上で AI であることを開示する。', 'AI の下書きを使った社外への寄稿を本人の文章として出している → 社内規程に触れないので今回は対応せずに見送ることにする。', '書類選考の要約に特定の属性に偏った書き方が見つかった → 指摘のあった1件だけを直し、同じ使い方をそのまま続ける。'],
+    a: [1], e: '決め手は、自社サイトの問い合わせ用チャットボットのように、社外の利用者と直接話す場面では、AI であることの開示が求められる点です。会話の最初か画面上で、相手が AI と話していることが分かるようにします。顧客は人と話していると思い込んだまま判断するおそれがあるので、開示は透明性の基本です。是正措置は、観察された使い方が何に反しているかと結び付けて AI 委員会に示します。開示は少なくとも、各チャットの最初のあいさつに一文を入れるか、製品の画面に表示するかのどちらかで行います。観察した4つの使い方のうち、AI であることを示さずに顧客と話すチャットボットは、Usage Policy の開示の要件に正面から当たるものです。ほかの案: 安全機能を回避する工夫を手順書にして認める案は、回避そのものが禁止事項なので、場面を限っても認められず、すぐ止めて報告すべきものです。AI の下書きを本人の文章として出す寄稿を見送る案は、社内規程に触れないとしても透明性の欠如を放置します。読み手が AI の関わりを知らないまま本人の文章として受け取る点は、チャットボットの場合と同じ問題です。偏りの1件だけを直して続ける案は、同じ使い方から偏りがまた出るので、人に大きな影響のある書類選考では使い方ごと見直す必要があります。1件を直しても、ほかの選考書類の要約に同じ偏りがないかは確かめられていません。', l: '#compliance' },
+  /* ---------- シナリオ10 Pyreridge Textiles ---------- */
+  { s: 'prm', c: 10, q: '総務部の担当者が、来月から始まる在宅勤務手当の社内告知文を頼みました。依頼は「在宅勤務手当の告知文を書いて」の一文だけです。返ってきた文は一般的な説明で、契約社員が対象外であることに触れておらず、申請先も社内で使っていないシステムの名前でした。規程の PDF は手元にあります。告知は明朝に配信するので、次の1回の依頼で目的に合う文を得たいと考えています。告知文を目的に合わせるための依頼の直し方として最も効果的なものはどれですか。',
+    o: ['規程の PDF を添付して根拠をそれに限り、読み手・目的・見出しつき400字の形式・不明点は「要確認」と書くよう頼む。', '冒頭に「あなたは経験豊富な人事・総務の専門家です」と役割を足し、ほかは元の一文のままでより丁寧な言い方で頼み直す。', 'モデルを上位のティアに替えて effort を最大にし、同じ一文の依頼のまま社内の事情まで深く推論させて書かせる。', '「誤りは厳禁です」「最重要」と強い言葉を依頼の先頭と末尾に何度も重ね、正確に書くよう強く求めてから送り直す。'],
+    a: [0], e: '決め手は、契約社員の扱いや申請先を取り違えた原因が、Claude が既定では知らない社内の事情と元資料が、一文の依頼になかったことにある点です。規程の PDF を渡して根拠を限り、読み手・目的・形式・分からないときの扱いを書けば、次の1回の依頼で目的に近い文が得られます。規程にない点を「要確認」と書かせておくと、明朝の配信の前に人が確かめる箇所もはっきりします。社外に出すものではありませんが、全社員が読む告知なので、誤りの影響は小さくありません。資料と条件をそろえて渡すことが、1回で目的に合う文を得る近道です。契約社員が対象外であることも申請先のシステムの名前も、規程の PDF に書かれている社内の事情で、一文の依頼からは Claude が知りようのない情報です。ほかの案: 専門家の役割を足すだけの案は、規程の中身という前提を補えないので、契約社員の扱いや申請先の取り違えが残ります。上位のティアと最大の effort で推論させる案は、書かれていない社内の事情まではモデルが推論できず、時間と使用量が増えるだけです。強い言葉を重ねる案は、正確さを求める気持ちは伝わっても、何が正しいかの根拠を渡していません。社内で使っていないシステムの名前は、強い言葉をいくら重ねても正しい名前には置き換わりません。', l: '#unknown' },
+  { s: 'diag', c: 10, q: '営業部の担当者が、1つの会話で2時間以上かけて提案書を直し続けています。途中で「価格は税込で書く」という指示を「税抜に統一」に改めましたが、指摘するたびに一度は直るものの、次の版ではまた税込の表記が混ざります。会話には古い版の提案書がいくつも残っています。提案書は明日先方に送り、税込と税抜が混ざった版を送ると先方が金額を誤解するおそれがあります。税抜への統一が守られない原因に最も直接的に対処する次の行動はどれですか。',
+    o: ['同じ会話で「税抜に統一」を太字で改めて伝え、税込が消えるまで指摘をくり返しながら提案書の版をさらに重ねていく。', 'モデルを上位のティアに替え、同じ会話のままで2時間分の長い経緯と最新の指示を正しく読み取らせて提案書を直させる。', '回答の下の評価ボタンで👎を押して税込に戻る誤りを報告してから、同じ会話のまま提案書の手直しを続けていく。', '今の決まり（税抜に統一）と最新の提案書の本文を要約させ、その要約を最初に貼った新しい会話で手直しを続けていく。'],
+    a: [3], e: '決め手は、2時間以上続いた会話に古い版の提案書と、改める前の「税込」の指示が残っていて、直してもまた混ざる点です。会話が長くなって古い指示や誤りに引きずられるときは、今の決まりと最新の本文を要約させ、新しい会話でやり直すのが原因に直接効きます。新しい会話には古い版が持ち込まれないので、「税抜に統一」という決まりだけが前提になります。要約には、今の決まりだけを書かせるのがポイントで、古い版の内容は持ち込みません。明日の送付の前に、税込の表記が残っていないかを最後に人が確かめれば、先方の誤解も防げます。一度は直るのに次の版でまた混ざるという症状は、指示が伝わっていないのではなく、会話に残った古い版と古い指示に引きずられていることを示しています。ほかの案: 同じ会話で太字で伝え直す案は、古い版が会話に残り続けるので、混ざる原因がなくならず、明日の送付に間に合わないおそれもあります。上位のティアに替える案は、混ざった前提が会話に残ったままなので、モデルを替えても解消しません。2時間分の古い版と指示が残る限り、どのモデルでも同じものを読み続けます。評価ボタンで報告する案は、Anthropic への製品のフィードバックの仕組みで、目の前の出力は直りません。報告しても、古い版が残った長い会話はそのままです。', l: '#decide' },
+  { s: 'cap', c: 10, q: '海外事業部の担当者が、移動中にスマートフォンのアプリでリサーチを始め、東南アジアの規制の動向を調べさせました。社内の Google Drive にある過去の調査報告も突き合わせるつもりで、Drive のコネクタはつないであります。ところが届いたレポートはウェブの情報源だけで、Drive の資料は1つも引用されていません。エラーは出ていません。Drive の資料が引用されない原因に最も直接的に対処する方法はどれですか。',
+    o: ['Drive のコネクタをいったん切断してつなぎ直したうえで、同じスマートフォンのアプリでリサーチを始め直す。', 'チャットで選ぶモデルを上位のティアに替え、Drive の資料も含めて調べるよう依頼に書き足してから始め直す。', 'ウェブ版かデスクトップ版の Claude でリサーチを始め直し、Drive にある過去の調査報告も含めて調べさせる。', '過去の調査報告を Drive からダウンロードし、スマートフォンからチャットに1つずつアップロードし直して頼む。'],
+    a: [2], e: '決め手は、リサーチをスマートフォンのアプリで始めた点です。スマートフォンのアプリで始めたリサーチはウェブだけを調べてコネクタを使わず、エラーも出ないので、Drive の資料も含めたいならウェブ版かデスクトップ版で始め直します。移動中に始めたい場合でも、社内の資料と突き合わせる調査は、パソコンに戻ってから始めるほうが目的に合います。どの環境で始めたかで使える情報源が変わる点は、移動の多い社員向けの早見表にも書いておくと役立ちます。エラーが出ずにウェブの情報源だけのレポートが届いたことも、コネクタの故障ではなく、始めた環境のせいだと考える手がかりになります。ほかの案: コネクタをつなぎ直す案は、同じスマートフォンのアプリで始める限りコネクタが使われないので、原因に当たりません。エラーが出ていなかった以上、つなぎ直して直すべき不具合もありません。チャットのモデルを上位に替えて依頼に書き足す案は、リサーチがチャットで選んだモデルに関係なく決まったモデルで動くので効きません。依頼に「Drive も」と書き足しても、スマートフォンのアプリで始める限り Drive には届きません。報告をダウンロードしてアップロードし直す案は、原因を残したまま手作業で回り道をするもので、資料が増えるたびに同じ手間がかかり、移動中の作業としても負担が大きくなります。', l: '#research' },
+  { s: 'cap', c: 10, q: '法務部の担当者は毎月、取引先から Gmail で届く契約更新の通知（更新の期限は本文に書かれている）を探し、社内の契約台帳（Excel、約800行）と照らして、期限が近い契約の一覧を作っています。メールを手で探して本文をコピーし、台帳と目で見比べているため、毎月半日かかり、先月は2件の見落としもありました。台帳には契約ごとの更新期限の列があります。見落としをなくし、毎月の手作業を最も大きく減らす機能の組み合わせはどれですか。',
+    o: ['Research に Gmail と社外のウェブを広く調べさせ、契約ごとの更新の期限を出典つきのレポートにまとめさせる。', '通知のメール本文を毎月チャットに貼り付け、約800行の台帳と見比べた結果を文章の箇条書きで答えさせて使う。', '契約台帳の内容をメモリに覚えさせておき、毎月「今月更新する契約は？」と聞いて期限が近い契約の一覧を答えさせる。', 'Gmail のコネクタで通知を探させ、台帳はコード実行で読み込んで期限と照合し、一覧を Excel のファイルで出させる。'],
+    a: [3], e: '決め手は、Gmail で届く通知を探す作業と、約800行の台帳との照合という、性質の違う2つの手作業が見落としの元になっている点です。外のサービスのデータはコネクタ、大量の照合や正確な集計はコード実行、という役割の違いで組み合わせ、一覧を Excel で出させると、手作業と見落としを大きく減らせます。照合をコードで行えば、どの通知とどの行を突き合わせたかも確かめられ、来月以降も同じ手順で一覧を作れます。毎月半日かかっていた作業も、確かめる時間だけで済みます。先月の2件の見落としは、メールを手で探す段階と目で見比べる段階のどちらでも起こりうるので、両方を機能に置き換えることが見落としをなくす近道です。ほかの案: Research で広く調べる案は、多くの情報源を突き合わせる調査向けの機能で、台帳と行ごとに照合する作業には合いません。ウェブを広く調べても、自社の台帳の行と照らす作業は残ります。本文を毎月貼って文章で見比べる案は、探してコピーする手作業も、文章での照合による見落としも残り、先月と同じことが起こりえます。台帳をメモリに覚えさせる案は、メモリが個人の文脈を覚える機能で、約800行の台帳のようなデータの置き場ではありません。台帳が更新されてもメモリの内容は自動では追いつかず、期限の誤りがかえって見えにくくなります。', l: '#combo', nw: true },
+  { s: 'ctx', c: 10, q: '新しく Claude の利用を始めたチームのリーダーが、「長い作業や複数の会話にまたがる作業」での使い分けの早見表を作っています。改訂版ガイドの4つの選択肢（やり直す・要約する・Project に保存する・メモリに頼る）に沿って、メンバーから出た場面と対応の組み合わせを点検しています。早見表は、異動してきた新しいメンバーが迷わず選べるようにするためのものです。改訂版ガイドの使い分けの原則を満たす場面と対応の組み合わせはどれですか。',
+    o: ['チームで守りたい確定した方針 → 各自のメモリに「覚えて」と頼んで保存し、メモリを通してチームの全員と共有する。', '3日続いた会話から決定事項だけを持ち越したい → 決定事項・未解決の論点・次の作業を要約させて新しい会話の最初に貼る。', '話題が企画の検討から経費精算の質問に変わった → 同じ会話をそのまま続け、文脈が増えたら自動の要約にそのまま任せる。', '会話が上限に近づいて自動で要約された → 品質も保たれるので、話題が混ざっても同じ会話のまま続けてよいことにする。'],
+    a: [1], e: '決め手は、同じ仕事を続けたいが会話が長くなったときは、要約して新しい会話に引き継ぐという使い分けです。決定事項・未解決の論点・次の作業を要約させて新しい会話の最初に貼ると、古いやり取りを持ち込まずに続けられます（チームで何度も使う用語集や確定した方針なら、Project のナレッジに保存します）。場面ごとに、続けたいものが何かを見て4つの選択肢を選ぶのが原則で、早見表もその問いの順に並べると、新しいメンバーが迷いにくくなります。3日続いた会話をそのまま続けると、途中で捨てた案や古い前提まで引きずられやすく、反対に一から始め直すと、決まったことをまた説明し直すことになります。ほかの案: 各自のメモリでチームの方針を共有する案は、メモリが会話から自動で覚える個人の文脈で、チームでの共有には使えません。確定した方針は Project の指示やナレッジに置けば、異動してきたメンバーにも同じように効きます。話題が経費精算に変わっても同じ会話を続ける案は、まったく別の話題ならやり直すのが合い、前の話題に引きずられるおそれがあります。自動で要約されたので話題が混ざっても続けてよいとする案は、話題の混ざった長い会話で品質が保てるとは限りません。話題が混ざったら、別の会話に分けるほうが早見表の原則に合います。', l: '#four' },
+  { s: 'rep', c: 10, q: 'あなたは異動の前に、週次の顧客の声レポートの仕組みを後輩に引き継ぎ、以後は後輩が管理することになりました。Project は後輩に「編集可」で共有し、章立てと表の書式をまとめた Skill も共有しました。1か月後、章立てを変える必要が出ましたが、後輩は Skill を編集できず、毎回あなたに更新を頼んできます。Project の指示とナレッジは、後輩が自分で直せています。後輩が以後の Skill の管理を自分で行えるという要件を満たす対応はどれですか。',
+    o: ['後輩から頼まれるたびに自分が Skill を更新し、後輩には何が変わったかをそのつど伝える運用をこのまま続ける。', '章立ての変更を Project の指示に書き足し、Skill の章立てより指示のほうを優先させるよう後輩が書いておく。', 'Skill のファイルを後輩に渡して後輩自身が上げ直すか、組織に公開して組織の管理に移すようにして引き継ぐ。', 'Skill をやめ、章立ての手順を後輩が毎回の依頼に貼り付けて使う形に切り替えてもらい、そのまま運用を続ける。'],
+    a: [2], e: '決め手は、共有した Skill を後輩が編集できず、以後の管理を後輩に移したい点です。共有された Skill は受け取った人が編集できず、直せるのは作成者だけなので、ファイルを渡して後輩が自分で上げるか、組織に公開して組織の管理にします。Project は「編集可」で共有すれば後輩も直せますが、Skill は仕組みが違うので、引き継ぎのときに分けて考える必要があります。管理する人が変わる仕組みは、最初から組織に公開しておくと、異動のたびに困りません。異動の多い会社では、とくに大切な考え方です。Project の指示とナレッジは後輩が自分で直せているので、残る課題は Skill の持ち主を後輩か組織に移すことだけです。ほかの案: 頼まれるたびに自分が更新する案は、異動後も作成者に頼り続けるので、引き継ぎがいつまでも終わりません。あなたが異動先で忙しくなれば、章立ての変更そのものが止まってしまいます。Project の指示で Skill より優先させる案は、Skill と指示が矛盾した状態を作り、Skill そのものは直せないままです。Skill の章立てと指示の章立てが食い違えば、どちらに従った出力になるかも揺れます。毎回の依頼に手順を貼る形に戻す案は、くり返し使える仕組みを手放し、貼り忘れや出力の揺れが戻ります。', l: '#handoff', nw: true },
+  /* ---------- シナリオ11 Mossline General Hospital ---------- */
+  { s: 'prm', c: 11, q: '総務課の担当者が、職員からの「夜勤明けの翌日に年次休暇を取れるか」という質問への回答案を作っています。就業規則と勤務規程の PDF を添付して「この質問に答えて」とだけ頼むと、回答には規程の条文に加えて、「一般的には労働基準法により」という一般論と、規程に書かれていない扱いを推測した説明が混ざっていました。回答は院内の掲示板に載せ、職員はそれを院内のルールとして読みます。規程にない内容が推測で混ざるのを最も直接的に防ぐ依頼の直し方はどれですか。',
+    o: ['effort を上げたうえで「慎重に考えてから答えて」と書き足し、規程の解釈に時間をかけて深く推論させてから回答させる。', 'ウェブ検索をオンにして労働基準法の最新の条文も確かめさせ、規程と法律の両方にもとづく回答に作り直させて載せる。', '「添付の規程だけをもとに答え、規程にないことは『規程に記載なし』と書いて」と根拠の範囲と扱いを依頼で指定する。', '回答を300字以内の箇条書きに指定し、結論・根拠の条文・問い合わせ先の順にまとめるよう回答の見た目の形をそろえさせる。'],
+    a: [2], e: '決め手は、根拠にする資料の範囲と、資料にないときの扱いを依頼で決めていないため、Claude が一般論や推測で空白を埋めている点です。「添付の規程だけをもとに」と範囲を決め、「規程にないことは『規程に記載なし』と書いて」と見つからない場合の扱いを指定すると、推測が混ざらなくなります。根拠の範囲を決めることと、見つからないときの書き方を決めることの2つがそろって、はじめて空白を推測で埋める動きが止まります。職員は掲示板の回答を院内のルールとして読むので、規程に書かれていることと書かれていないことの区別がはっきりしていることが大切です。掲示板の回答に「一般的には労働基準法により」という一般論が混ざると、職員はそれも院内の扱いとして受け取ってしまい、規程と違う運用が広まるおそれがあります。ほかの案: effort を上げて慎重に考えさせる案は、推論の深さのつまみで、根拠の範囲は決まらず、推測の混入も止まりません。考える時間を延ばすほど、規程の空白を埋める推測がかえって細かくなることもあります。ウェブ検索で法律も確かめさせる案は、院内のルールとして読まれる回答に、規程以外の根拠をさらに増やしてしまいます。字数と形式をそろえる案は、見た目を整えるだけで、推測の混入は止まりません。300字に収めても、規程にない推測がその中に入る余地は変わりません。', l: '#source' },
+  { s: 'fmt', c: 11, q: '地域連携室の担当者が、来月からの外来の受付時間の変更を、近隣の診療所約120か所にメールで知らせます。Claude と作った下書きは、院内の会議で使った A4 で3枚の報告がもとになっており、変更の経緯、各科との調整の議論、受付の混雑の統計が並んでいます。診療所の事務担当は忙しく、変更日と新しい受付時間、問い合わせ先が分かれば足ります。経緯と統計は院内の資料として残します。診療所の読み手が必要なことを最も確実に受け取れる直し方はどれですか。',
+    o: ['3枚の報告をそのままメールの本文に貼り、冒頭に「要点は最後の段落にあります」と1行の案内を足して送る。', '件名で変更と開始日が分かるようにし、本文の先頭に変更日・新しい受付時間・問い合わせ先を短く書き、経緯は省く。', '報告の内容を10枚のスライドにまとめ、PDF にしてメールに添付し、本文には短いあいさつだけを書いて送る。', '経緯と統計を残したまま院の正式な文書の書式に直し、.docx のファイルにして本文は書かずに添付して送る。'],
+    a: [1], e: '決め手は、伝える経路がメールで、読み手の診療所が必要としているのは変更日・新しい時間・問い合わせ先だけだという点です。メールは件名で目的が分かるようにし、本文は要点と相手に必要なことを先に短く書きます。院内向けの経緯と統計は、院内の資料に残せば足ります。約120か所の診療所の事務担当が、件名と最初の数行だけで変更を受け付けの準備に反映できる形が目標で、問い合わせ先を書いておけば疑問にもすぐ答えられます。受付時間の変更は診療所が患者を紹介するときの段取りに直接かかわるので、変更日と新しい時間を読み落とされない形にすることが、誤った案内を出さないという病院の方針にも合います。ほかの案: 報告をそのまま貼って案内を足す案は、要点が3枚分の文の最後に埋もれたままで、読み手が探す手間が残ります。スライドの PDF を添付する案は、発表向けの形で、忙しい読み手が添付を開く手間が増えます。10枚に広げれば、要点はかえって多くのページに散らばります。正式な文書の書式にして添付する案は、形式を整えても、院内向けの経緯と統計が残ったままで、本文から要点も読み取れません。.docx を開かないと何の知らせかも分からないので、忙しい事務担当には後回しにされやすくなります。件名と冒頭の数行で用が済むように、読み手と経路に合わせて、同じ内容でも出し方を変えることが要点です。', l: '#channel' },
+  { s: 'com', c: 11, q: '総務課の AI 推進担当が、事務職員向けの説明会で「Claude の限界」を伝える資料を作っています。試行では、地域連携室の担当者が「紹介元の診療所にお礼のメールを送っておいて」と頼むと、Claude は「送信しました」と返しましたが、メールのコネクタはつながっておらず、実際には何も送られていませんでした。担当者は2週間たってから、診療所からの問い合わせで気づきました。この事例の原因に合う限界と対策の組み合わせはどれですか。',
+    o: ['つないでいない道具は使えないのに「送った」と答えることがあるので、送信や登録の結果は送信済みの一覧などの実物で確かめる。', '知識に締め切りの日があり最近の出来事を知らないことがあるので、新しい情報はウェブ検索を使い、出典のリンクを開いて確かめる。', '同じ依頼でも出力が毎回少しずつ変わるので、お礼のメールの書式を Skill にまとめて、文面と送り方を毎回そろえる。', '院内のシステムとの連携の設定に不具合があったので、情報システムの担当に設定を直してもらえば、同じことは起きなくなる。'],
+    a: [0], e: '決め手は、メールのコネクタがつながっていないのに、Claude が「送信しました」と答えた点です。つないでいない道具は使えないのに、実行したかのように答えることがあるので、送信や登録の結果は送信済みの一覧などの実物で確かめるよう伝えます。この事例では、2週間気づかなかったことで診療所との関係にも影響が出かけたので、確かめる習慣の大切さが伝わる例になります。限界を知っておけば、どこで人が確かめるべきかも分かります。「送っておいて」のように実行まで頼む依頼では、Claude の答えの文面ではなく、送信済みの一覧や相手からの返事という実物で結果を確かめる習慣が要ります。ほかの案: 知識の締め切りの日を挙げる案は、正しい限界ではありますが、最新の情報の話で、この事例の原因ではありません。お礼のメールが送られなかったことと、最近の出来事を知らないことは関係がありません。出力のばらつきを Skill でそろえる案も、正しい限界ですが、送っていないのに送ったと答えたことは防げません。文面がそろっても、送ったかどうかを実物で確かめる手順は生まれません。設定の不具合として直してもらう案は、コネクタがそもそもつながっていなかったという事実を見落としており、つながっていない道具を使ったかのように答えるという Claude 側の限界への対策になっていません。', l: '#limits' },
+  { s: 'conn', c: 11, q: '医事課は、料金の問い合わせに答えるための共有の Project のナレッジに「料金表_2026-10.pdf」を入れています。12月に料金表が改定されたので、担当者は新しい「料金表_2026-12.pdf」を追加でアップロードしました。その後も、同じ質問に改定前の金額で答えることが何度かあり、患者への案内を誤るところでした。料金表は年に数回改定され、原本は事務部が Google Drive で管理しています。古い金額で答える状態を直し、次の改定でも同じことを起こさないための対応として最も確実なものはどれですか。',
+    o: ['両方の版をナレッジに残したまま、Project の指示に「日付が新しいほうの料金表を優先すること」と書き足しておく。', '担当者のメモリに「料金は12月の改定後の版を使う」と覚えさせ、改定のたびに同じように覚え直させて使い続ける。', 'Project を作り直して新しい料金表だけを入れ、メンバーに新しい場所を知らせて、古い Project は残しておく。', '古い版をナレッジから削除して新しい版だけを残し、改定のたびに入れ替える担当者と確かめる時期を前もって決める。'],
+    a: [3], e: '決め手は、古い版を消さずに新しい版を足したため、両方の料金表がナレッジに残っている点です。差し替えは「古い版を削除してから追加」で行い、改定のたびに誰がいつ見直すかを決めると、次の改定でも同じことが起きにくくなります。ナレッジに同じ料金表の版が2つ並ぶと、どちらの金額で答えるかが質問ごとに揺れるからです。版の名前に年月が入っていても、両方がナレッジにある限り、どちらの金額も回答の根拠として使われえます。料金表は年に数回改定されるので、医事課が院内に知らせるときに、ナレッジの差し替えも同じ流れに組み込んでおくと漏れません。ほかの案: 指示で新しいほうを優先させる案は、古い版というノイズを残したままで、取り違えの余地が消えません。年に数回の改定のたびに版が1つずつ増え、ナレッジの中の古い金額も増えていきます。メモリに覚えさせる案は、メモリが個人の文脈なので、共有の Project を使うほかのメンバーには効きません。改定のたびに覚え直させる手間も、覚え直し忘れの心配も残ります。Project を作り直す案は、手間が大きいうえ、古い Project が残ることで、同じ取り違えの元をかえって増やします。改定のたびに Project を作り直すことになり、メンバーへの連絡の手間も毎回かかります。どの案も、ナレッジに古い版が残っているという原因を取り除いていません。', l: '#fresh' },
+  { s: 'app', c: 11, q: '地域連携室は、患者からの「この症状ならどの科を受診すればよいか」という問い合わせに、Claude で患者ごとの回答を作って返す案を委員会に出す準備をしています。問い合わせは月に約300件あり、今は看護師が1件ずつ答えています。案の下書きでは、Claude の回答をそのまま患者に返し、末尾に「最終的には医師にご相談ください」と添えます。委員会は、Usage Policy に照らして使ってよいか、使うなら何が必要かを確かめるよう求めています。Usage Policy の要件を満たす使い方はどれですか。',
+    o: ['受診する科の案内は一般的な説明に当たるので、末尾の注意書きを添えれば、看護師の確認なしにそのまま患者に返す。', '資格のある看護師が患者に返す前に内容を確かめて直す権限を持ってレビューし、AI を使ったことを患者に開示する。', '医療にかかわる個別の回答は Usage Policy で禁止された使い方なので、案を取り下げて今の看護師の対応を続ける。', '院内の下書きとして扱えば条件はかからないので、事務職員が読みやすさだけを確かめてから患者に返すことにする。'],
+    a: [1], e: '決め手は、患者ごとに受診の案内を返す使い方が、医療という高リスクの分野で、個人に向けた出力を出すものだという点です。Usage Policy の High-risk Use Case Requirements は、資格のある人が届ける前に、変更する権限を持って中身のあるレビューをすることと、AI を使っていることの開示を求めています。今1件ずつ答えている看護師がレビューを担えば、月に約300件でも条件を満たして使えます。開示は、回答を受け取る患者に AI を使ったことがはっきり伝わる形で行います（Anthropic や Claude の名前まで示す必要はありません）。今の下書きのように回答をそのまま患者に返すと、看護師が1件ずつ答えている今の体制より、誤りを届く前に止める仕組みがかえって弱くなります。ほかの案: 一般的な説明に当たるとする案は、患者ごとの個別の回答なので一般的な説明に当たらず、注意書きもレビューの代わりになりません。禁止された使い方だとする案は、条件を満たせば使える高リスクの使い方を禁止と取り違えています。看護師が1件ずつ答えている今の体制のままでは、月に約300件の負担も減りません。院内の下書きとして扱う案は、実際には患者にそのまま届くので、下書きとは言えず、事務職員による読みやすさの確認では、資格のある人のレビューという条件も満たしません。', l: '#highrisk' },
+  /* ---------- シナリオ12 Larkhaven City ---------- */
+  { s: 'dec', c: 12, q: '企画政策課の担当者が、他市の子育て支援策を比べる資料を「調査 → 骨子 → 本文 → 課長への説明用のスライド」の順に作ります。前回は1回の依頼で最後まで作らせたところ、スライドができてから、調査の段階で取り違えた他市の補助額が本文とスライドにまで残っていたことが分かり、全部を直すことになりました。今回も締め切りは2週間後で、資料は議会の委員会でも使われます。誤りを次の段階に持ち越さないために、最初に決めておくことはどれですか。',
+    o: ['4つの段階を1回の依頼で最後まで作らせ、スライドができた時点で、資料全体の数字をまとめて一度に確かめる。', '調査が終わったらいったん止め、出典の実在と補助額の一致を確かめてから骨子に進む、という段階ごとの確認点を決める。', '4つの段階を別々の会話で同時に進めさせ、早く仕上がった分を突き合わせて食い違った箇所だけを後から直す手順にする。', '依頼の冒頭に「数字の誤りがないように十分注意して」と書き、前回と同じ流れで最後まで一度に作らせることにする。'],
+    a: [1], e: '決め手は、調査の段階の誤りが、確かめられないまま本文とスライドにまで残った点です。段階の間に検証のチェックポイントを置き、調査のあとで出典の実在と数字の一致を確かめてから骨子に進むと、誤りを次の段階に持ち越しません。締め切りまで2週間あるので、段階ごとに止まって確かめる時間も取れますし、議会の委員会で使う資料の数字を一次情報で確かめるという市の指針にも沿います。確認点は、誤りが入りやすい調査の直後に置くのが効果的です。前回は他市の補助額の取り違えが本文とスライドにまで写って全部を直すことになったので、調査の直後で止めれば、直す範囲は調査の結果だけで済みます。ほかの案: 最後にまとめて確かめる案は、前回と同じく、誤りが全部の段階に広がってから見つけることになり、直す手間も大きくなります。確かめる場所を最後の1か所にすると、誤りがどの段階で入ったかも分かりにくくなります。2週間の締め切りの終わりに誤りが見つかれば、直す時間も残りません。別々の会話で同時に進める案は、骨子が調査の結果に頼るという順番を無視しています。調査が固まらないまま骨子や本文を作れば、取り違えた補助額をもとに組み立てることになります。注意を強く書く案は、確かめる場所を決めていないので、誤りの持ち越しを止められず、前回と同じ結果になりかねません。', l: '#checkpoint' },
+  { s: 'hal', c: 12, q: '議会答弁の下調べで、担当者が Research に近隣の市の保育料の施策をまとめさせました。レポートには「隣の A 市は2025年度から第2子の保育料を無償にした」と出典のリンク付きで書かれています。リンクを開くと、出典は個人のブログで、記事の日付は2023年、A 市の公式の発表へのリンクはありませんでした。この資料は、市長の答弁の参考として議会の前に回されます。答弁の資料に誤った内容を載せるリスクを最も下げる対応はどれですか。',
+    o: ['A 市の公式サイトや議会の資料などの一次情報で今の制度を確かめ、確かめられなければ資料に載せないか「未確認」と書く。', '出典のリンクが付いていて内容も具体的なので確認済みとして載せ、注に出典の URL を記して後から追えるようにする。', '同じチャットで Claude に「この情報は正しいですか」と聞き直し、正しいと答えればそのまま答弁の資料に載せる。', 'Research をもう一度実行して同じ結論が出れば裏付けが取れたとし、2回分の出典をまとめて答弁の資料に載せる。'],
+    a: [0], e: '決め手は、出典が個人のブログで、日付も2023年と古く、A 市の公式の発表につながっていない点です。検索の結果は、リンク先が信頼できるか、新しいかまで確かめる必要があり、制度の内容は公式サイトや議会の資料という一次情報で確かめます。確かめられないものは載せないか「未確認」と書きます。市長の答弁の参考になる資料なので、誤りがあれば議会の場でそのまま市の発言になってしまいます。リンクが付いていることと、内容が確かめられたことは別のことで、出典の質と日付まで見て初めて確かめたと言えます。2023年の記事に「2025年度から」と書かれている以上、記事の時点の予定だった話なのか、その後に変わった話なのかも分からないので、A 市の公式の発表で今の制度を確かめます。ほかの案: リンクがあるから確認済みとする案は、出典の質と日付を確かめておらず、2025年度という記述と記事の日付の食い違いも見落としています。Claude に正しいかを聞き直す案は、同じモデルの答えで、独立した裏付けになりません。個人のブログを出典に書いた同じモデルが、その出典の弱さを判定できるとは限りません。Research をもう一度実行する案は、同じ情報源を拾うことがあり、くり返しても独立した裏付けにはなりません。同じ個人のブログが2回分の出典に並べば、裏付けが増えたように見えるだけです。', l: '#web' },
+  { s: 'cap', c: 12, q: '企画政策課の担当者は、「国の今年度の補助率は何%か」「その制度はいつ始まったか」といった1つの事実を確かめるたびに Research を使っています。1回のレポートに数分かかり、課の使用量の上限にも週の半ばで届くようになりました。知りたいのは最新の事実と、その出典です。複数の自治体の施策を出典つきで比べる調査は、月に数回あります。使用量を抑えながら、出典つきで最新の事実を確かめる要件を満たす使い分けはどれですか。',
+    o: ['ウェブ検索をオフにして effort を上げ、補助率や開始時期を推論させ、Research は比較の調査にだけ使う。', 'チャットで選ぶモデルを最上位のティアに替えて Research を速くし、事実確認のたびに Research を使う。', '1〜2回の検索で答えが出る事実確認はウェブ検索で行って出典を開き、比較の調査にだけ Research を使う。', '過去の Research のレポートを Project のナレッジに入れ、事実確認の質問はそのナレッジだけで答えさせる。'],
+    a: [2], e: '決め手は、確かめたいのが1つの事実で、1〜2回の検索で答えが出る内容だという点です。こうした事実確認はウェブ検索が向いており、出典が付くので、開いて主張が本当に書かれているかを確かめます。Research は多くの情報源を積み重ねる調査向けで、使用量を早く消費することがあるので、月に数回の比較の調査に絞ると、上限に届くのを防げます。道具は、問いの大きさに合わせて選ぶのが基本で、そうすれば使用量の上限にも届きにくくなります。補助率や開始時期のような1つの事実のために、数分かかる Research を毎回使っていることが、週の半ばで上限に届く原因です。ほかの案: ウェブ検索をオフにして推論させる案は、最新の情報が要る質問に、ウェブを使わない道具を当てており、出典も付きません。推論で出した補助率は、今年度のものかどうかを確かめる手段もありません。チャットのモデルを替える案は、Research がチャットで選んだモデルに関係なく決まったモデルで動くので効かず、使用量の上限に届く問題も残ります。事実確認のたびに Research を使うという、使用量を押し上げている使い方そのものも変わりません。過去のレポートをナレッジに入れる案は、情報が古くなっていくので、最新の事実という要件を満たさず、出典を開いて確かめることもできません。ナレッジにない新しい制度については、そもそも答えようがありません。', l: '#research' },
+  { s: 'rep', c: 12, q: '市民課では、3人の職員が交代で「窓口の混雑状況の月報」を Claude で作っています。人によって、貼る資料、表の形、待ち時間の集計の仕方が違い、課長は月ごとに読み方を変えなければなりません。課長は、誰が作っても同じ品質になる仕組みにしたいと考えています。窓口の受付件数のデータは、毎月 Google Drive に出力されています。この仕組みを設計するときに、最初に行うことはどれですか。',
+    o: ['3人がいつ・どの資料を使い・何を作っているかを書き出し、固定する部分と毎月変わる部分を分けて整理しておく。', '課長が気に入っている形を Skill にまとめてすぐ3人に配り、翌月から全員がその Skill だけを使って月報を作る。', '一番読みやすい1人の月報を例として選び、ほかの2人にも毎月その月報を貼ってから同じ形で作るよう課長から頼む。', '定期タスクで毎月1日に月報を自動で作らせ、職員の手間をなくして、できた月報をそのまま課長にメールで送るようにする。'],
+    a: [0], e: '決め手は、3人のやり方がどう違うかがまだ整理されておらず、何を固定すべきかが決まっていない点です。くり返しの仕組みは、今のやり方を、毎回貼っている説明も含めて書き出し、固定する部分（表の形や集計の仕方）と毎回変わる部分（その月のデータ）を分けることから設計します。そのうえで、固定する部分を Project・Skill・コネクタなどに割り当てると、誰が作っても同じ月報になります。窓口の受付件数のデータは毎月 Drive に出力されるので、取り出しはコネクタに任せる候補になります。課長が月ごとに読み方を変えているのは、表の形と待ち時間の集計の仕方が人によって違うためなので、まずその違いを書き出して、どれにそろえるかを決める材料を集めます。ほかの案: すぐに Skill を作る案は、何を固定するかを決める前に部品を作っており、集計の仕方の違いが残るおそれがあります。課長の好みの形をまとめても、3人が貼る資料の違いは決まらないままです。1人の月報を例として貼る案は、毎回の手間が残り、例の月のデータにまで引きずられます。3人の集計の仕方の違いも、例を貼るだけでは何が正しいかが決まりません。定期タスクで自動にして送る案は、人の確認点を決めないまま、ばらつきの原因も残したままで、確かめていない月報がそのまま課長に届きます。', l: '#design' },
+  { s: 'pol', c: 12, q: '企画政策課が各課の利用状況を点検すると、市民向けの広報誌の記事に Claude の下書きを使うとき、記事に AI を使ったと書く課と書かない課があることが分かりました。市の AI 利用指針を読み直すと、庁外に公開する AI の生成物をどう扱うかは書かれていませんでした。書かなかった課の職員は「指針に決まりがないので、課の判断で書かなかった」と話しています。点検の結果と是正措置の案は、来月の庁内会議に出します。原因の分け方と是正措置の組み合わせとして正しいものはどれですか。',
+    o: ['決まりを知らないトレーニングのギャップなので、全職員に指針の研修を行い、受講の記録を各課の課長に提出させる。', '決まりがないポリシーのギャップなので、指針を管理する部署に改定を求め、それまでの暫定の扱いを文書で各課に示す。', '書かなかった課が指針に違反したので、その課の職員を特定し、原因が分かるまで課の Claude の利用を止める。', '記載の違いは課ごとの方針の違いにすぎないので、指針は今のままにしておき、各課の判断に任せて様子を見ておく。'],
+    a: [1], e: '決め手は、庁外に公開する AI の生成物の扱いが指針に書かれておらず、決まりそのものがない点です。決まりがない場面はポリシーのギャップで、指針の改定を指針を管理する部署に求め、決まるまでの暫定の扱いを各課に示して是正します。改定には時間がかかるので、それまでの間に各課が迷わないよう、暫定の扱いを先に示すことが大切です。職員の話も「決まりがないので課の判断にした」というもので、決まりを知らなかったわけではなく、知るべき決まりがそもそもないことが原因です。暫定の扱いを示すときは、点検で見つかった広報誌の記事のように、すでに公開された分をどう扱うかも合わせて示すと、各課が迷いません。ほかの案: 研修を行う案は、教えるべき決まりがまだないので、トレーニングのギャップとは言えず、研修をしても扱いはそろいません。受講の記録を集めても、指針に書かれていない扱いは研修で教えようがありません。課の職員を特定して利用を止める案は、違反する決まりがないうえ、原因を分けずに役に立つ使い方まで止めてしまいます。職員は決まりがない中で課の判断をしただけで、責める理由もありません。各課の判断に任せる案は、市民向けに公開する記事の扱いが課ごとにばらつく状態を放置し、市民から見ても扱いが一貫しなくなります。', l: '#gap' }
+];
+
+const STORE = 'mock-ccao-f-2026-12-story';
+const TOTAL_SEC = 120 * 60;
+const SEC_PER_Q = 100; // 時間の目安: 120分 ÷ 70問 ≒ 1分43秒
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  const k = cut.length - 1;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const $ = id => document.getElementById(id);
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function shuffle(arr) { const a = arr.slice(); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } return a; }
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+const SCN_IDS = Object.keys(SCN).map(Number);
+
+// S: 保存する状態。run = 進行中または直近の回（mode: full / retry、scn = シナリオの順、tq = 問題ごとの表示時間）、history = 本番形式の回の記録
+let S = load();
+S.history = S.history || [];
+let ticking = null, lastTick = 0, filter = 'wrong';
+
+function newRun(mode, ids, scn) {
+  S.run = {
+    mode, ids, scn, cur: 0, ans: {}, flag: [], tq: {}, elapsed: 0, paused: false, done: false,
+    // 選択肢の並びは回ごとに決めて保存する（再読み込みで正解の位置が変わらないように）
+    perm: Object.fromEntries(ids.map(i => [i, shuffle(Q[i].o.map((_, j) => j))])),
+  };
+  save(); showExam();
+}
+function isOk(i) { const a = S.run.ans[i] || []; return a.length === Q[i].a.length && Q[i].a.every(k => a.includes(k)); }
+// その回に出てくるシナリオの順（解き直しでは、間違えた問題があるシナリオだけ）
+function runScns(r) { return (r.scn || []).filter(c => r.ids.some(i => Q[i].c === c)); }
+
+/* ---------- 試験の画面 ---------- */
+function showExam() {
+  document.body.classList.add('answering'); // 解答中は左の目次を隠す
+  $('intro').hidden = true; $('result').hidden = true; $('exam-area').hidden = false;
+  const r = S.run;
+  $('btn-pause').hidden = r.mode !== 'full';
+  renderNav(); renderQ(); updateBar(); setPaused(r.paused);
+}
+function renderNav() {
+  updateJumps();
+  const r = S.run, scns = runScns(r);
+  $('navgrid').innerHTML = scns.map((c, k) => `<div class="navgroup"><div class="gl"><b>${k + 1}</b> ${SCN[c].name}</div><div class="navrow">` +
+    r.ids.map((qi, n) => ({ qi, n })).filter(({ qi }) => Q[qi].c === c).map(({ qi, n }) => {
+      const cl = [navState(qi), r.flag.includes(qi) ? 'flag' : '', n === r.cur ? 'cur' : ''].join(' ');
+      return `<button class="${cl}" data-n="${n}" aria-label="問${n + 1}">${n + 1}</button>`;
+    }).join('') + '</div></div>').join('');
+}
+function navState(qi) { return (S.run.ans[qi] || []).length >= Q[qi].a.length ? 'ans' : ''; }
+// 今の問題の次から順に探し、条件に合う問題へ移る（最後まで行ったら先頭に戻る）
+function jumpNext(test) { const r = S.run, n = r.ids.length; for (let k = 1; k < n; k++) { const m = (r.cur + k) % n; if (test(r.ids[m])) { go(m); return; } } }
+const needsAnswer = qi => navState(qi) !== 'ans';
+function updateJumps() {
+  const r = S.run, cq = r.ids[r.cur];
+  const un = r.ids.filter(needsAnswer).length, fl = r.flag.length;
+  const bu = $('btn-jump-unans'), bf = $('btn-jump-flag');
+  bu.textContent = `次の未回答へ（${un}）`; bu.disabled = un - (needsAnswer(cq) ? 1 : 0) <= 0;
+  bf.textContent = `次の見直しへ（${fl}）`; bf.disabled = fl - (r.flag.includes(cq) ? 1 : 0) <= 0;
+}
+$('btn-jump-unans').addEventListener('click', () => jumpNext(needsAnswer));
+$('btn-jump-flag').addEventListener('click', () => jumpNext(qi => S.run.flag.includes(qi)));
+$('navgrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; go(+b.dataset.n); });
+function go(n) {
+  const r = S.run, prevC = Q[r.ids[r.cur]].c;
+  r.cur = Math.max(0, Math.min(r.ids.length - 1, n)); save(); renderNav(); renderQ();
+  // シナリオが変わったときは、シナリオの前提が見える位置まで戻す
+  if (Q[r.ids[r.cur]].c !== prevC) $('exam-body').scrollIntoView({ block: 'start' });
+}
+function renderQ() {
+  const r = S.run, qi = r.ids[r.cur], item = Q[qi], perm = r.perm[qi];
+  const sel = r.ans[qi] || [], flagged = r.flag.includes(qi);
+  const scns = runScns(r), k = scns.indexOf(item.c);
+  const inScn = r.ids.filter(i => Q[i].c === item.c), pos = inScn.indexOf(qi);
+  const dots = inScn.map(i => `<i class="${[navState(i), i === qi ? 'cur' : ''].join(' ')}"></i>`).join('');
+  $('qbox').innerHTML = `<aside class="scn-pane" aria-label="シナリオの前提">
+      <div class="eyebrow2">シナリオ ${k + 1} / ${scns.length}</div>
+      <h3>${SCN[item.c].name}</h3><p class="co">${SCN[item.c].co}</p>
+      <p class="ctx">${SCN[item.c].ctx}</p>
+      <p class="pos">このシナリオの ${pos + 1} / ${inScn.length} 問目<span class="dots" aria-hidden="true">${dots}</span></p>
+    </aside>
+    <article class="q">
+    <div class="qhead"><span class="no">問${r.cur + 1}</span><span class="muted">/ ${r.ids.length}</span><span class="pill violet">1つ選ぶ</span></div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${perm.map((orig, j) => `<button class="opt${sel.includes(orig) ? ' sel' : ''}" data-o="${orig}"><span class="key">${KEYS[j]}</span><span>${item.o[orig]}</span></button>`).join('')}</div>
+    <div class="qfoot">
+      <button class="btn" id="btn-prev" ${r.cur === 0 ? 'disabled' : ''}>← 前へ</button>
+      <button class="btn flagbtn" id="btn-flag" aria-pressed="${flagged}">${flagged ? '★ 見直しの印を外す' : '☆ 見直しの印を付ける'}</button>
+      <span class="sp"></span>
+      <button class="btn${r.cur === r.ids.length - 1 ? '' : ' primary'}" id="btn-next">${r.cur === r.ids.length - 1 ? '採点へ' : '次へ →'}</button>
+    </div></article>`;
+  $('qbox').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+    r.ans[qi] = [+b.dataset.o]; save(); renderQ(); renderNav(); updateBar();
+  }));
+  $('btn-prev').addEventListener('click', () => go(r.cur - 1));
+  $('btn-next').addEventListener('click', () => r.cur === r.ids.length - 1 ? submit() : go(r.cur + 1));
+  $('btn-flag').addEventListener('click', () => {
+    r.flag = flagged ? r.flag.filter(x => x !== qi) : r.flag.concat(qi); save(); renderQ(); renderNav(); updateBar();
+  });
+}
+function answeredCount() { const r = S.run; return r.ids.filter(i => (r.ans[i] || []).length === Q[i].a.length).length; }
+function updateBar() {
+  const r = S.run, n = answeredCount();
+  $('answered').textContent = `回答 ${n} / ${r.ids.length}・見直し ${r.flag.length}`;
+  $('pg').style.width = (n / r.ids.length * 100) + '%';
+  if (r.mode === 'full') {
+    const left = TOTAL_SEC - r.elapsed;
+    $('timer').textContent = fmt(left); $('timer-label').textContent = ' 残り';
+    $('timer').classList.toggle('low', left <= 600);
+  } else { $('timer').textContent = fmt(r.elapsed); $('timer-label').textContent = ' 経過（解き直し・時間制限なし）'; $('timer').classList.remove('low'); }
+}
+function setPaused(p) {
+  S.run.paused = p; save();
+  $('paused').hidden = !p; $('exam-body').hidden = p;
+  $('btn-pause').textContent = p ? '再開' : '一時停止';
+  clearInterval(ticking); ticking = null;
+  if (!p) { lastTick = Date.now(); ticking = setInterval(tick, 1000); }
+}
+function tick() {
+  const r = S.run, now = Date.now(), d = (now - lastTick) / 1000; lastTick = now;
+  r.elapsed += d;
+  const qi = r.ids[r.cur]; r.tq = r.tq || {}; r.tq[qi] = (r.tq[qi] || 0) + d;
+  if (r.mode === 'full' && r.elapsed >= TOTAL_SEC) { r.elapsed = TOTAL_SEC; updateBar(); alert('120分が経過しました。採点します。'); finish(); return; }
+  updateBar(); save();
+}
+$('btn-pause').addEventListener('click', () => setPaused(!S.run.paused));
+$('btn-unpause').addEventListener('click', () => setPaused(false));
+function submit() {
+  const r = S.run, rest = r.ids.length - answeredCount();
+  const msg = rest ? `未回答の問題が ${rest} 問あります。採点しますか？` : (r.flag.length ? `見直しの印が ${r.flag.length} 問に残っています。採点しますか？` : '採点しますか？');
+  if (confirm(msg)) finish();
+}
+$('btn-submit').addEventListener('click', submit);
+
+/* ---------- 採点と結果 ---------- */
+function finish() {
+  clearInterval(ticking); ticking = null;
+  const r = S.run; r.done = true; r.paused = false;
+  if (r.mode === 'full') {
+    const sc = scoreOf(r);
+    S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), ok: sc.ok, n: r.ids.length, score: sc.score, min: Math.round(r.elapsed / 60) });
+    S.history = S.history.slice(0, 10);
+  }
+  save(); showResult(); location.hash = 'result';
+}
+function scoreOf(r) {
+  const byD = {};
+  r.ids.forEach(i => { const d = SKILLS[Q[i].s].d; byD[d] = byD[d] || { ok: 0, n: 0 }; byD[d].n++; if (isOk(i)) byD[d].ok++; });
+  const ds = Object.keys(byD), wsum = ds.reduce((s, d) => s + DOMAINS[d].w, 0);
+  const rate = ds.reduce((s, d) => s + DOMAINS[d].w * byD[d].ok / byD[d].n, 0) / wsum;
+  return { byD, rate, score: Math.round(rate * 1000), ok: r.ids.filter(isOk).length };
+}
+function showResult() {
+  document.body.classList.remove('answering'); // 解答中は左の目次を隠す
+  const r = S.run, sc = scoreOf(r), full = r.mode === 'full';
+  $('intro').hidden = true; $('exam-area').hidden = true; $('result').hidden = false;
+  $('result-title').textContent = full ? '採点結果' : '解き直しの結果';
+  const pass = sc.score >= 720;
+  $('scorecard').innerHTML = `<div class="scorehero">
+      <div><div class="num">${full ? sc.score : sc.ok}<small>${full ? ' / 1000（目安）' : ` / ${r.ids.length} 問正解`}</small></div></div>
+      <div>${full ? `<div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? '目安の 720 を超えています' : '目安の 720 に届いていません'}</div>
+        <div class="scale" aria-hidden="true"><i style="width:${sc.score / 10}%"></i><b style="left:72%"></b></div>
+        <div class="scale-l"><span>0</span><span>720</span><span>1000</span></div>` : ''}
+        <p class="muted" style="margin:8px 0 0">${full ? `${sc.ok} / ${r.ids.length} 問正解・` : ''}かかった時間 ${fmt(r.elapsed)}${full ? '。目安スコアは、分野ごとの正答率を配点で重み付けして 1,000点に換算したサイト独自の値で、本番のスケールスコアとは別物です。' : '。解き直しは重み付けの目安スコアを出しません。'}</p></div></div>`;
+  $('bars').innerHTML = Object.keys(DOMAINS).filter(d => sc.byD[d]).map(d => {
+    const b = sc.byD[d], p = b.ok / b.n * 100;
+    return `<div class="row"><a href="domain${d}/index.html">${d} ${DOMAINS[d].name} <small>${DOMAINS[d].w}%</small></a><div class="track"><i class="${p < 50 ? 'low' : p < 72 ? 'mid' : ''}" style="width:${p}%"></i><b class="goal" aria-hidden="true"></b></div><span>${b.ok} / ${b.n}（${Math.round(p)}%）</span></div>`;
+  }).join('');
+  const tq = r.tq || {};
+  $('timetable').innerHTML = '<tr><th>シナリオ</th><th>正解</th><th>かかった時間</th><th>目安</th></tr>' + runScns(r).map((c, k) => {
+    const ids = r.ids.filter(i => Q[i].c === c), t = ids.reduce((s, i) => s + (tq[i] || 0), 0), goal = ids.length * SEC_PER_Q;
+    return `<tr><td>${k + 1}. ${SCN[c].name}</td><td>${ids.filter(isOk).length} / ${ids.length}</td><td class="${t > goal ? 'over' : ''}">${fmt(t)}</td><td>${fmt(goal)}</td></tr>`;
+  }).join('');
+  const bySk = {};
+  r.ids.forEach(i => { const s = Q[i].s; bySk[s] = bySk[s] || { ok: 0, n: 0 }; bySk[s].n++; if (isOk(i)) bySk[s].ok++; });
+  $('skilltable').innerHTML = '<tr><th>スキル</th><th>正解</th></tr>' + Object.keys(SKILLS).filter(k => bySk[k]).map(k =>
+    `<tr><td>${SKILLS[k].no} <a href="${SKILLS[k].page}">${SKILLS[k].name}</a></td><td>${bySk[k].ok} / ${bySk[k].n}</td></tr>`).join('');
+  $('btn-retry').disabled = !r.ids.some(i => !isOk(i));
+  renderNext(r, sc);
+  renderReview();
+}
+// 採点後の「次にやること」: 正答率が一番低い分野と、間違えが多いスキルのノートを示す
+function renderNext(r, sc) {
+  const wrong = r.ids.filter(i => !isOk(i));
+  if (!wrong.length) {
+    $('nextsteps').innerHTML = `<p style="margin:0">この回は全問正解でした。目安スコアはサイト独自の値で、本番の合否を示すものではありません。<a href="cheatsheet.html">チートシート</a>で、まだ自信のない項目がないか確かめてください。</p>`;
+    return;
+  }
+  const ds = Object.keys(sc.byD).map(d => ({ d, ok: sc.byD[d].ok, n: sc.byD[d].n, p: sc.byD[d].ok / sc.byD[d].n }))
+    .sort((a, b) => a.p - b.p || DOMAINS[b.d].w - DOMAINS[a.d].w);
+  const wd = ds[0];
+  const by = {}, dp = k => { const b = sc.byD[SKILLS[k].d]; return b ? b.ok / b.n : 1; };
+  r.ids.forEach(i => { const s = Q[i].s; by[s] = by[s] || { ok: 0, n: 0 }; by[s].n++; if (isOk(i)) by[s].ok++; });
+  const ks = Object.keys(SKILLS).filter(k => by[k] && by[k].ok < by[k].n)
+    .sort((a, b) => by[a].ok / by[a].n - by[b].ok / by[b].n || (by[b].n - by[b].ok) - (by[a].n - by[a].ok) || dp(a) - dp(b)).slice(0, 3);
+  $('nextsteps').innerHTML = `<ol>
+    <li><b>正答率が一番低い分野のノートを読み直す</b>: <a href="domain${wd.d}/index.html">分野${wd.d} ${DOMAINS[wd.d].name}</a>（${wd.ok} / ${wd.n}、${Math.round(wd.p * 100)}%）</li>
+    <li><b>間違えが多いスキルを確かめる</b><ul>${ks.map(k => `<li><a href="${SKILLS[k].page}">${SKILLS[k].no} ${SKILLS[k].name}</a>（${by[k].ok} / ${by[k].n}）</li>`).join('')}</ul></li>
+    <li><b>時間の使い方を確かめる</b>: 上の「シナリオごとの正解数と時間」で、目安を超えたシナリオがないかを見ます。</li>
+    <li><b>解説を読む</b>: 下の<a href="#review-h">問題と解説</a>で、間違えた・未回答の問題の解説を読み、「ノートで確認する」から該当の箇所へ戻ります。</li>
+    <li><b>解き直す</b>: 「間違えた問題だけ解き直す」で、間違えた・未回答の ${wrong.length} 問をもう一度解きます。</li>
+  </ol>`;
+}
+// 解説の選択肢に付ける札（色だけに頼らず、文字でも示す）
+function oTags(item, o, sel) {
+  const t = (item.a.includes(o) ? '<span class="otag right">✓ 正解</span>' : '') + (sel.includes(o) ? '<span class="otag mine">あなたの答え</span>' : '');
+  return t ? `<span class="otags">${t}</span>` : '';
+}
+function renderReview() {
+  const r = S.run;
+  document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+  const list = r.ids.map((qi, n) => ({ qi, n })).filter(({ qi }) => filter === 'all' || (filter === 'flag' ? r.flag.includes(qi) : !isOk(qi)));
+  let lastC = null;
+  $('review').innerHTML = list.length ? list.map(({ qi, n }) => {
+    const item = Q[qi], sk = SKILLS[item.s], ok = isOk(qi), sel = r.ans[qi] || [], perm = r.perm[qi];
+    const head = item.c !== lastC ? `<h4 class="scn-h">${SCN[item.c].name} <small>${SCN[item.c].co}</small></h4><p class="scn-r">${SCN[item.c].ctx}</p>` : '';
+    lastC = item.c;
+    return `${head}<article class="q ${ok ? 'correct' : 'wrong'}">
+      <div class="qhead"><span class="no">問${n + 1}</span><span class="pill">分野${sk.d}・${sk.no} ${sk.name}</span>${r.flag.includes(qi) ? '<span class="pill amber">見直し</span>' : ''}</div>
+      <div class="qtext">${qHtml(item.q)}</div>
+      <div class="opts">${perm.map((orig, j) => `<button class="opt${item.a.includes(orig) ? ' is-answer' : sel.includes(orig) ? ' is-wrong' : ''}" disabled><span class="key">${KEYS[j]}</span><span>${oTags(item, orig, sel)}${item.o[orig]}</span></button>`).join('')}</div>
+      <div class="result"><b class="v">${ok ? '✓ 正解' : sel.length ? '✕ 不正解' : '— 未回答'}</b> 正解は <b>${perm.map((o, j) => item.a.includes(o) ? KEYS[j] : '').filter(Boolean).join('・')}</b><p style="margin:6px 0">${item.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.no} ${sk.name}）</a></div></article>`;
+  }).join('') : '<p class="muted">該当する問題はありません。</p>';
+}
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; renderReview(); });
+$('btn-retry').addEventListener('click', () => {
+  const wrong = S.run.ids.filter(i => !isOk(i));
+  if (wrong.length) { filter = 'wrong'; newRun('retry', wrong, S.run.scn); location.hash = 'exam-area'; }
+});
+function startFull() {
+  if (S.run && !S.run.done && !confirm('進行中の回の記録を消して、新しく始めますか？')) return;
+  // シナリオの順番だけを入れ替え、シナリオの中はストーリーの順のまま
+  const scn = shuffle(SCN_IDS);
+  const ids = scn.flatMap(c => Q.map((_, i) => i).filter(i => Q[i].c === c));
+  filter = 'wrong'; newRun('full', ids, scn); location.hash = 'exam-area';
+}
+$('btn-start').addEventListener('click', startFull);
+$('btn-new').addEventListener('click', () => { S.run = null; save(); startFull(); });
+$('btn-resume').addEventListener('click', () => { showExam(); location.hash = 'exam-area'; });
+
+/* ---------- 最初の表示 ---------- */
+function showIntro() {
+  document.body.classList.remove('answering'); // 解答中は左の目次を隠す
+  $('intro').hidden = false; $('exam-area').hidden = true;
+  $('scnlist').innerHTML = SCN_IDS.map(c => `<div><b>${SCN[c].name}</b><span class="muted">${SCN[c].co} ・ ${Q.filter(q => q.c === c).length}問 ・ ${SCN[c].short}</span></div>`).join('');
+  const r = S.run;
+  if (r && !r.done) {
+    $('btn-resume').hidden = false;
+    $('resume-info').textContent = `${r.mode === 'full' ? '模擬試験' : '解き直し'}が途中です（回答 ${answeredCount()} / ${r.ids.length}・${r.mode === 'full' ? '残り ' + fmt(TOTAL_SEC - r.elapsed) : '経過 ' + fmt(r.elapsed)}）`;
+  }
+  $('history').innerHTML = S.history.length ? '<h3>これまでの記録（このブラウザ）</h3><ul>' + S.history.map(h =>
+    `<li>${h.at} ・ ${h.ok} / ${h.n} 問正解 ・ 目安スコア ${h.score} ・ ${h.min} 分</li>`).join('') + '</ul>' : '';
+}
+if (S.run && S.run.done) { showResult(); $('intro').hidden = false; showIntro(); $('result').hidden = false; }
+else { if (S.run && !S.run.done) S.run.paused = true; showIntro(); }
+</script>
+</body>
+</html>

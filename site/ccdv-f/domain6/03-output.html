@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出力の処理 | CCDV-F 分野6</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* 保証の段階 */
+  .levels { display: grid; gap: 8px; margin: 16px 0; }
+  .level { display: grid; grid-template-columns: 150px 1fr 110px; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .level b { font-size: 14px; }
+  .level .meter { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .level .meter i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .level { grid-template-columns: 1fr; gap: 4px; } }
+
+  /* 検証パイプライン */
+  .pipe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 6px; }
+  .pipe div { background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; line-height: 1.5; text-align: center; transition: border-color .2s, background .2s; }
+  .pipe div b { display: block; font-size: 12px; color: var(--ink-3); letter-spacing: .06em; }
+  .pipe div.pass { border-color: var(--green); background: var(--green-soft); }
+  .pipe div.fail { border-color: var(--red); background: var(--red-soft); }
+  .pipe div i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; min-height: 1.3em; }
+  .pipe div.pass i { color: var(--green); } .pipe div.fail i { color: var(--red); } .pipe div.wait i { color: var(--ink-3); }
+  .pipe div.wait { opacity: .55; }
+  .pipe-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 0 0 12px; }
+  .pipe-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 2px solid; }
+  .lab-cap { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 0 0 4px; }
+  @media (max-width: 760px) { .pipe { grid-template-columns: 1fr; } }
+
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .lab .cases { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .lab .cases button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .lab .cases button.on { background: var(--violet); color: #fff; border-color: transparent; }
+  .lab pre { margin: 8px 0; font-size: 12.5px; white-space: pre-wrap; }
+  .lab .verdict { font-size: 14px; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14.5px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野6</a> / 出力の処理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-prompt.html">プロンプトエンジニアリング <small>4.6%</small></a>
+  <a href="02-context.html">コンテキストエンジニアリング <small>3.8%</small></a>
+  <a class="active" href="03-output.html">出力の処理 <small>2.6%</small></a>
+  <div class="toc">
+    <a href="#structured">構造化出力のパターン</a>
+    <a href="#invalid">スキーマに合わない場合</a>
+    <a href="#defensive">検証と防御的なパース</a>
+    <a href="#skeptic">自信のある出力を疑う</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+  <a href="../domain8/index.html">分野8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--violet)">SKILL 6-3 ・ 配点 2.6%</div>
+  <h1>出力の処理</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude の出力を生成、検証、利用するための確立されたパターンと手法。構造化出力のパターン、応答の検証、防御的なパース、自信に満ちた出力を鵜呑みにしない姿勢を含む。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16。structured outputs の書き方（<code>output_config.format</code>、使えるスキーマの制約）は<a href="../domain2/04-design.html#schema">分野2 スキーマ設計</a>で扱いました。ここでは「受け取った後」に重点を置きます。</p>
+
+  <h2 id="structured"><span class="num">01</span>構造化出力のパターン</h2>
+  <p>出力を別のプログラムに渡すなら、形をどこまで保証できるかで方法を選びます。</p>
+  <div class="levels">
+    <div class="level"><b>プロンプトで頼む</b><span>「JSON で答えて」と書き、例を見せる。形式はだいたい揃うが、<strong>保証はない</strong>（構文エラー、項目の抜け）。</span><div class="meter"><i style="width:35%"></i></div></div>
+    <div class="level"><b>XML タグで囲ませる</b><span><code>&lt;answer&gt;</code> の中だけ取り出す。文章の中から欲しい部分を確実に切り出しやすい。</span><div class="meter"><i style="width:55%"></i></div></div>
+    <div class="level"><b>strict tool use</b><span>ツールに <code>strict: true</code>。<strong>ツールの入力</strong>（Claude が関数をどう呼ぶか）がスキーマに合うことを保証。</span><div class="meter"><i style="width:92%"></i></div></div>
+    <div class="level"><b>structured outputs</b><span><code>output_config.format</code> に JSON スキーマ。制約付きデコードで<strong>応答そのもの</strong>がスキーマに合う（ほとんどの場合）。</span><div class="meter"><i style="width:95%"></i></div></div>
+  </div>
+  <ul>
+    <li>2つは<strong>併用できる</strong>: ツール呼び出しも最終の答えも形を保証したいエージェント向け。</li>
+    <li>分類なら、ラベルを <code>enum</code> にしたツールか structured outputs（公式の prefill からの移行の案内）。</li>
+    <li>SDK の <code>messages.parse()</code>（Pydantic や Zod）は、API が受け付けない制約（<code>minimum</code> など）を説明文に移して送り、<strong>受け取った後に元のスキーマで検証</strong>する。</li>
+    <li>初めて使うスキーマは文法のコンパイルで<strong>最初だけ遅い</strong>（24時間キャッシュ）。<strong>citations とは併用できない</strong>（400）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">Strict tool use</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency">Increase output consistency</a></p>
+
+  <h2 id="invalid"><span class="num">02</span>structured outputs でもスキーマに合わない場合</h2>
+  <div class="table-wrap"><table>
+    <tr><th>状況</th><th>見分け方</th><th>対応</th></tr>
+    <tr><td><strong>拒否</strong></td><td><code>stop_reason: "refusal"</code>。<strong>HTTP は 200</strong>で、生成分は課金される</td><td>拒否の文がスキーマより優先される。パースせずに拒否として扱う</td></tr>
+    <tr><td><strong>途中で切れた</strong></td><td><code>stop_reason: "max_tokens"</code></td><td>出力が不完全。<code>max_tokens</code> を増やして再試行</td></tr>
+    <tr><td><strong>enum の大文字小文字</strong></td><td>エラーも特別な <code>stop_reason</code> もなし</td><td>enum は大文字小文字を区別せずに比べる。大文字小文字だけが違う値を作らない</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「structured outputs を使っているから、返ってきたものは必ずパースできる」と思い込み、<code>stop_reason</code> を見ずに <code>JSON.parse</code> する。拒否や <code>max_tokens</code> で例外になる。また、スキーマに「推論の過程」を書く項目を作ると、<code>reasoning_extraction</code> による拒否につながることがある（短い説明を求める）。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>（Invalid outputs）</p>
+
+  <h2 id="defensive"><span class="num">03</span>応答の検証と防御的なパース</h2>
+  <p>「形が正しい」と「中身が正しい」は別です。受け取った出力は、段階を踏んで確かめてから使います。下の「届いた応答」を1つずつ選ぶと、1〜5のどこで止まるかが図に出ます（場面: 返金の情報を JSON で受け取る）。</p>
+  <div class="pipe" id="pipe">
+    <div data-k="0"><b>1</b>stop_reason を見る</div>
+    <div data-k="1"><b>2</b>ブロックを type で選ぶ</div>
+    <div data-k="2"><b>3</b>パースする（例外を捕まえる）</div>
+    <div data-k="3"><b>4</b>スキーマで検証</div>
+    <div data-k="4"><b>5</b>業務ルールで検証</div>
+  </div>
+  <div class="pipe-legend" aria-hidden="true"><span><i style="border-color:var(--green);background:var(--green-soft)"></i>通過</span><span><i style="border-color:var(--red);background:var(--red-soft)"></i>ここで止める</span><span><i style="border-color:var(--line)"></i>そこまで進まない</span></div>
+  <div class="lab">
+    <p class="lab-cap">届いた応答を選ぶ</p>
+    <div class="cases" id="cases"></div>
+    <p class="lab-cap">API の応答（簡略）</p>
+    <pre><code id="resp"></code></pre>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+  <ul>
+    <li><strong>ブロックは位置でなく <code>type</code> で選ぶ</strong>: Opus 5・Sonnet 5.5・Haiku 5.5 などは thinking が既定でオン。応答の先頭が <code>thinking</code> ブロックのことがあり、<code>content[0].text</code> では取れない。</li>
+    <li><strong>パースは失敗する前提で書く</strong>: 例外を捕まえ、失敗したら「どこが違ったか」を添えて再試行する、あるいは決めておいた代わりの処理（人に回す、既定値）に進む。<span class="muted">（再試行に誤りを添えるのは一般的な手法。公式は「再試行と組み合わせると複雑なスキーマにも確実に合わせられる」としている）</span></li>
+    <li><strong>前置きが混ざっても壊れないように</strong>: タグの中だけ取り出す、後処理で前置きを取り除く（公式の案内）。</li>
+    <li><strong>業務ルールで確かめる</strong>: スキーマは型と必須項目しか守らない。金額の範囲、日付の前後、ID が実在するか、合計が合うかは、<strong>自分のコードで</strong>確かめる。</li>
+    <li><strong>出力を命令として実行しない</strong>: モデルの出力を <code>eval</code> したり、SQL やシェルにそのまま埋め込んだりしない。パラメータ化・許可リストを使う。<span class="muted">（一般的なセキュリティの原則）</span></li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Leverage thinking: select content blocks by type / Migrating away from prefilled responses）</p>
+
+  <h2 id="skeptic"><span class="num">04</span>自信のある出力を鵜呑みにしない</h2>
+  <p>LLM は、間違っているときも<strong>自信のある口調で</strong>答えることがあります（ハルシネーション）。口調は正しさの証拠になりません。</p>
+  <div class="vs">
+    <div class="bad"><b>✕ 鵜呑みにする</b>「規約の第12条によれば返金は90日以内です」という答えを、そのまま顧客に送る。第12条が実在するか、90日が正しいか確かめていない。</div>
+    <div class="good"><b>○ 根拠を確かめる</b>答えの根拠になった<strong>原文の引用</strong>を一緒に出させ、引用が実際の文書にあるかをコードで照合する。見つからなければ答えを取り下げる。</div>
+  </div>
+  <h3>公式のハルシネーション対策</h3>
+  <div class="grid">
+    <div class="card"><span class="pill green">基本</span><ul style="margin:6px 0 0"><li><strong>「分からない」と言ってよい</strong>と明示する</li><li>長い文書（20k トークン超）では、先に<strong>原文をそのまま引用</strong>させる</li><li>主張ごとに<strong>引用と出典</strong>を付けさせる。裏付けが見つからない主張は取り下げさせる</li></ul></div>
+    <div class="card"><span class="pill violet">発展</span><ul style="margin:6px 0 0"><li>thinking の要約を見て、推論のおかしな点を探す</li><li><strong>Best-of-N</strong>: 同じプロンプトを何度か実行し、答えが食い違えば疑う</li><li>前の出力を検証させる追加のプロンプト</li><li><strong>与えた文書の情報だけ</strong>を使わせる</li></ul></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 減らせても、なくせない</span>
+    <p>公式も「これらの手法でハルシネーションは大きく減るが、完全にはなくならない」とし、<strong>重要な判断では必ず検証する</strong>よう求めています。金額・医療・法務など影響の大きい出力は、人の確認や外部データとの照合を挟みます。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>下流のシステムが JSON を必ずパースできる必要がある → <strong>structured outputs（またはstrict tool use）</strong>。それでも <code>stop_reason</code> を確認する</li>
+      <li>形は正しいのに値がおかしい（存在しない注文番号など） → <strong>業務ルールでの検証</strong>（スキーマでは防げない）</li>
+      <li>モデルが自信満々に答えた数値をそのまま使う設計 → ✕。<strong>根拠の引用・出典を付けさせ、照合する</strong></li>
+      <li>文書にない情報を作ってしまう → <strong>「分からない」と言うことを許し、文書の情報だけを使わせる</strong></li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a></p>
+
+  <nav class="pager">
+    <a href="02-context.html"><small>← 前へ</small>コンテキストエンジニアリング</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// 検証パイプラインの体験。fail は失敗する段階（-1 なら全部通過）
+const CASES = [
+  { name: '正常', fail: -1,
+    r: '{"stop_reason": "end_turn",\n "content": [{"type": "thinking", "thinking": "..."},\n             {"type": "text", "text": "{\\"order_id\\": \\"A-1042\\", \\"refund\\": 3200}"}]}',
+    v: 'すべての段階を通過。注文 A-1042 は実在し、返金額も購入額以下。下流に渡してよい。' },
+  { name: '拒否', fail: 0,
+    r: '{"stop_reason": "refusal",\n "content": [{"type": "text", "text": "このリクエストにはお応えできません。"}]}',
+    v: '1 で止める。HTTP は 200 でも、拒否の文はスキーマより優先される。パースせず、拒否として扱う。' },
+  { name: '途中で切れた', fail: 0,
+    r: '{"stop_reason": "max_tokens",\n "content": [{"type": "text", "text": "{\\"order_id\\": \\"A-1042\\", \\"ref"}]}',
+    v: '1 で止める。出力が不完全。max_tokens を増やして再試行する。' },
+  { name: 'thinking が先頭', fail: 1,
+    r: '{"stop_reason": "end_turn",\n "content": [{"type": "thinking", "thinking": "..."},\n             {"type": "text", "text": "{...}"}]}\n\n// コード: JSON.parse(res.content[0].text)  ← 先頭は thinking',
+    v: '2 で失敗。content[0] は thinking ブロックで text がない。type が "text" のブロックを探して使う。' },
+  { name: '前置きつき（指示だけで頼んだ場合）', fail: 2,
+    r: '{"stop_reason": "end_turn",\n "content": [{"type": "text", "text": "以下が結果です。\\n{\\"order_id\\": \\"A-1042\\", \\"refund\\": 3200}"}]}',
+    v: '3 で失敗（例外）。プロンプトで頼んだだけなので前置きが混ざった。structured outputs を使うか、タグの中だけ取り出す。例外は捕まえて再試行へ。' },
+  { name: '項目の抜け', fail: 3,
+    r: '{"stop_reason": "end_turn",\n "content": [{"type": "text", "text": "{\\"order_id\\": \\"A-1042\\"}"}]}',
+    v: '4 で失敗。必須の refund がない。structured outputs なら起きにくいが、プロンプトだけの場合は起きる。誤りを添えて再試行する。' },
+  { name: '形は正しいが値がおかしい', fail: 4,
+    r: '{"stop_reason": "end_turn",\n "content": [{"type": "text", "text": "{\\"order_id\\": \\"A-9999\\", \\"refund\\": 980000}"}]}',
+    v: '5 で失敗。A-9999 という注文は存在せず、返金額も購入額を超えている。スキーマは型しか守らない。業務ルールの検証で止め、人に回す。' },
+];
+const $ = id => document.getElementById(id);
+function show(i) {
+  const c = CASES[i];
+  document.querySelectorAll('#cases button').forEach((b, j) => b.classList.toggle('on', i === j));
+  $('resp').textContent = c.r;
+  document.querySelectorAll('#pipe div').forEach(d => {
+    const k = +d.dataset.k;
+    d.classList.remove('pass', 'fail', 'wait');
+    const st = (c.fail === -1 || k < c.fail) ? 'pass' : (k === c.fail ? 'fail' : 'wait');
+    d.classList.add(st);
+    let tag = d.querySelector('i'); if (!tag) { tag = document.createElement('i'); d.appendChild(tag); }
+    tag.textContent = { pass: '✓ 通過', fail: '✕ ここで止める', wait: '—' }[st];
+  });
+  $('verdict').innerHTML = (c.fail === -1 ? '<b style="color:var(--green)">✓ 使ってよい</b> ' : '<b style="color:var(--red)">✕ ここで止める</b> ') + c.v;
+}
+$('cases').innerHTML = CASES.map((c, i) => `<button data-i="${i}">${c.name}</button>`).join('');
+document.querySelectorAll('#cases button').forEach(b => b.addEventListener('click', () => show(+b.dataset.i)));
+show(0);
+</script>
+</body>
+</html>

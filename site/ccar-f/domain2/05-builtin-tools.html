@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組み込みツールの選び方 | CCAR-F 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .tools6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .t6 { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .t6 .n { font-family: var(--mono); font-weight: 800; font-size: 16px; }
+  .t6 p { margin: 4px 0 0; font-size: 13.5px; }
+  .t6 .ex { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 6px; display: block; }
+  @media (max-width: 760px) { .tools6 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .tools6 { grid-template-columns: 1fr; } }
+
+  /* Edit の一意性を試す */
+  .editlab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .editlab pre { margin: 0 0 10px; font-size: 12.5px; }
+  .editlab pre .hit { background: #a86b12; color: #fff; border-radius: 3px; }
+  .editlab .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .editlab input { font-family: var(--mono); font-size: 13px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); flex: 1; min-width: 220px; }
+  .editlab button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .editlab .out { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; background: var(--surface-2); }
+  .editlab .out.ok { background: var(--green-soft); } .editlab .out.ng { background: var(--red-soft); } .editlab .out.warn { background: var(--amber-soft); }
+
+  .steps { counter-reset: s; display: grid; gap: 8px; margin: 14px 0; }
+  .steps div { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 46px; position: relative; font-size: 14px; }
+  .steps div::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .steps code { white-space: normal; }
+
+  /* ツールを選ぶ練習 */
+  .pick { display: grid; gap: 8px; margin: 14px 0; }
+  .pick .item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .pick .item p { margin: 0 0 6px; font-size: 14px; }
+  .pick .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pick button { font-family: var(--mono); font-size: 12.5px; padding: 4px 12px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .pick button:disabled { cursor: default; }
+  .pick .fb { display: none; margin-top: 6px; font-size: 13.5px; border-radius: 8px; padding: 6px 10px; }
+  .pick .item.ok { border-color: var(--green); } .pick .item.ok .fb { display: block; background: var(--green-soft); }
+  .pick .item.ng { border-color: var(--red); } .pick .item.ng .fb { display: block; background: var(--red-soft); }
+  .pick .item p .no { font-weight: 700; color: var(--ink-3); margin-right: 4px; }
+  .pick button.picked { border-width: 2px; font-weight: 700; }
+  .pick .item.ok button.picked { border-color: var(--green); } .pick .item.ng button.picked { border-color: var(--red); }
+  .pick-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13.5px; margin: -4px 0 14px; }
+  .pick-bar button { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .pick-sum { display: none; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 14px; }
+  .editlab button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .editlab .goal { font-size: 13.5px; color: var(--ink-2); margin: 4px 0 8px; }
+  .editlab .row > b { font-size: 13px; }
+  .editlab .hint { font-size: 12.5px; color: var(--ink-3); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野2</a> / 組み込みツール</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tool-interface.html">2.1 ツールの説明と境界</a>
+  <a href="02-errors.html">2.2 構造化されたエラー</a>
+  <a href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
+  <a href="04-mcp-integration.html">2.4 MCP サーバーの統合</a>
+  <a class="active" href="05-builtin-tools.html">2.5 組み込みツール</a>
+  <div class="toc">
+    <a href="#six">6つのツールの役割</a>
+    <a href="#grep-glob">Grep と Glob</a>
+    <a href="#edit">Edit と、失敗したとき</a>
+    <a href="#explore">コードベースを段階的に理解する</a>
+    <a href="#wrapper">ラッパーをまたぐ追跡</a>
+    <a href="#pick">どれを使う？（練習）</a>
+  </div>
+  <a href="06-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 2.5 ・ 分野2 ツール設計と MCP 統合</div>
+  <h1>組み込みツール（Read・Write・Edit・Bash・Grep・Glob）を使い分ける</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント2.5）</span>
+    <p>組み込みツール（Read、Write、Edit、Bash、Grep、Glob）を効果的に選択し適用する。</p>
+    <p class="muted" style="margin-bottom:0">知識: 内容の検索は Grep、ファイルパスのパターンは Glob、ファイル全体は Read／Write、一意のテキストで的を絞った変更は Edit、Edit が一意に一致しないときは Read ＋ Write で確実に。<br>スキル: 呼び出し元やエラーメッセージを探すのに Grep、<code>**/*.test.tsx</code> のような名前のパターンに Glob、Edit が失敗したら全体を Read して Write、Grep で入口を見つけてから Read で import をたどる、エクスポートされた名前を洗い出してから各名前を検索する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.5）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ2 コード生成</span></p>
+
+  <h2 id="six"><span class="num">01</span>6つのツールの役割</h2>
+  <div class="tools6">
+    <div class="t6"><span class="n" style="color:var(--blue)">Grep</span><p>ファイルの<strong>中身</strong>をパターンで検索する（ripgrep ベースの正規表現）</p><span class="ex">関数名・エラーメッセージ・import 文</span></div>
+    <div class="t6"><span class="n" style="color:var(--blue)">Glob</span><p>ファイルの<strong>パス・名前</strong>をパターンで探す</p><span class="ex">**/*.test.tsx、src/**/*.ts</span></div>
+    <div class="t6"><span class="n" style="color:var(--green)">Read</span><p>ファイルの内容を<strong>行番号付きで</strong>読む</p><span class="ex">全体を理解する・Edit の前に確認</span></div>
+    <div class="t6"><span class="n" style="color:var(--accent)">Edit</span><p><code>old_string</code> を <code>new_string</code> に<strong>正確な文字列で</strong>置き換える（的を絞った変更）</p><span class="ex">関数1つの修正</span></div>
+    <div class="t6"><span class="n" style="color:var(--accent)">Write</span><p>ファイルを<strong>新規作成、または全体を上書き</strong>する</p><span class="ex">新しいファイル・全面書き直し</span></div>
+    <div class="t6"><span class="n" style="color:var(--violet)">Bash</span><p>シェルコマンドを実行する</p><span class="ex">テスト実行・git・ビルド</span></div>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference">Tools reference（Claude Code）</a></p>
+
+  <h2 id="grep-glob"><span class="num">02</span>Grep と Glob</h2>
+  <div class="table-wrap"><table>
+    <tr><th>知りたいこと</th><th>使うツール</th><th>例</th></tr>
+    <tr><td><code>parseInvoice</code> を呼んでいる所は全部どこ？</td><td><strong>Grep</strong>（中身）</td><td>パターン <code>parseInvoice\(</code></td></tr>
+    <tr><td>エラー「<code>quota exceeded for tenant</code>」はどこで出している？</td><td><strong>Grep</strong>（中身）</td><td>メッセージの一部で検索</td></tr>
+    <tr><td>テストファイルはどこにある？</td><td><strong>Glob</strong>（名前）</td><td><code>**/*.test.tsx</code></td></tr>
+    <tr><td>設定ファイル（JSON と YAML）の一覧</td><td><strong>Glob</strong>（名前）</td><td><code>config/**/*.{json,yaml}</code></td></tr>
+  </table></div>
+  <ul>
+    <li>Glob の結果は<strong>更新日時の順</strong>で、<strong>100件まで</strong>。上限に達すると切り詰めの印が付くので、パターンを絞ります。Glob は既定で <code>.gitignore</code> を無視しない（無視されたファイルも見つかる）、Grep は <code>.gitignore</code> のファイルを飛ばす、という違いがあります。</li>
+    <li>Grep は ripgrep の正規表現なので、<code>interface{}</code> を探すなら <code>interface\{\}</code> のようにエスケープが必要です。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 現行の Claude Code での注意（2026-11-16 確認）</span>
+    <p>macOS・Linux・WSL では、Claude Code は<strong>既定のツールセットから Glob と Grep を外し</strong>、Bash の <code>find</code>・<code>grep</code>（中身は組み込みの bfs・ugrep）で検索します。<code>--tools</code>／<code>--allowedTools</code>（または Agent SDK の同等のオプション）に Glob・Grep を書く、Bash を外す、サブエージェントの <code>tools</code> に Glob・Grep を書いて Bash を外す、などの場合は Glob・Grep が戻ります。Windows では既定のセットに入っています。<br>試験ガイドは Grep・Glob が使える前提です。「中身なら Grep、名前なら Glob」という<strong>考え方</strong>は変わりません。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference#glob-tool-behavior">Glob tool behavior</a> ・ <a href="https://code.claude.com/docs/en/tools-reference#grep-tool-behavior">Grep tool behavior</a></p>
+
+  <h2 id="edit"><span class="num">03</span>Edit と、失敗したときの Read ＋ Write</h2>
+  <p>Edit は<strong>正確な文字列の置き換え</strong>です。正規表現もあいまい一致も使いません。</p>
+  <ul>
+    <li><strong>一致</strong>: <code>old_string</code> がファイルに書かれたとおりに存在する必要がある。空白やインデントが1文字違っても外れる。</li>
+    <li><strong>一意</strong>: <code>old_string</code> は<strong>ちょうど1回</strong>だけ現れる必要がある。複数あるときは、前後を含めた長い文字列にして1か所に絞るか、全部を置き換えるなら <code>replace_all: true</code>。</li>
+  </ul>
+  <div class="editlab">
+    <b style="font-size:14px">試してみる: この <code>config.py</code> で <code>old_string</code> を入れると、何か所に一致するかを数えます</b>
+    <p class="goal">やりたいこと: <strong>[payment] の <code>timeout</code> だけ</strong>を変えたい。3つの例を順に押して、一致の数がどう変わるかを見てください。一致した所はファイルの中で色が付きます。</p>
+    <pre id="e-file"></pre>
+    <div class="row">
+      <b>例:</b>
+      <button type="button" data-v="timeout = 30" data-n="同じ行が3か所にあるので一意になりません。">1. timeout = 30</button>
+      <button type="button" data-v="[payment]&#10;timeout = 30" data-n="前の行（[payment]）を含めると1か所に絞れます。">2. [payment] から2行</button>
+      <button type="button" data-v="timeout=30" data-n="空白を抜いただけで、ファイルの文字列と合わなくなります。">3. timeout=30（空白なし）</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label for="e-in" style="font-size:13px"><code>old_string</code></label>
+      <input id="e-in" value="timeout = 30">
+    </div>
+    <p class="hint" id="e-note" aria-live="polite"></p>
+    <p class="hint">改行は <code>\n</code> と書きます。自分で文字列を書き換えて試すこともできます。</p>
+    <div class="out" id="e-out" aria-live="polite"></div>
+  </div>
+  <p>一意のアンカーがどうしても見つからない（同じブロックが何度も出てくる、生成されたファイルで行が似ている）ときは、<strong>Read でファイル全体を読み、直した全体を Write で書く</strong>のが確実な<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>です。</p>
+  <p class="muted">補足: 書き込みの前に読む必要があるかはモデルや条件で変わります（古いモデルでは、既存ファイルの上書き前に必ず Read が必要）。Read ＋ Write の順にしておけば、どの場合でも安全です。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/tools-reference#edit-tool-behavior">Edit tool behavior</a> ・ <a href="https://code.claude.com/docs/en/tools-reference#write-tool-behavior">Write tool behavior</a></p>
+
+  <h2 id="explore"><span class="num">04</span>コードベースを段階的に理解する</h2>
+  <p>シナリオ4で「この決済処理はどう動いている？」と聞かれたとき、<strong>最初に全ファイルを Read するのは悪手</strong>です。コンテキストがすぐ埋まり、関係のない内容で注意が散ります。</p>
+  <div class="steps">
+    <div><strong>Grep で入口を見つける</strong>: ルート定義やハンドラー名（例: <code>router.post("/checkout"</code>）を検索</div>
+    <div><strong>入口のファイルを Read</strong>: どの関数を呼び、何を import しているかを見る</div>
+    <div><strong>import をたどって Read</strong>: 関係するモジュールだけを順に読む</div>
+    <div>必要になったら、また Grep で呼び出し元や設定値を探す</div>
+  </div>
+  <p class="muted">広い探索が必要なら、探索をサブエージェント（Claude Code の組み込みの Explore など）に任せ、メインの会話には要約だけを戻す方法もあります（<a href="../domain5/01-context.html">分野5 コンテキストの管理</a>に関係）。</p>
+
+  <h2 id="wrapper"><span class="num">05</span>ラッパーモジュールをまたいで、使用箇所を追う</h2>
+  <p>例: <code>utils/date.ts</code> が内部の関数を別名で再エクスポートしていて、利用側は別名で呼んでいる。元の関数名で Grep しても、使用箇所が見つかりません。</p>
+<pre><code><span class="c">// utils/date.ts（ラッパー）</span>
+<span class="k">export</span> { formatJst <span class="k">as</span> formatDate, parseJst <span class="k">as</span> parseDate } <span class="k">from</span> <span class="s">"./internal/jst"</span>;</code></pre>
+  <div class="steps">
+    <div>ラッパーを Read して、<strong>エクスポートされているすべての名前</strong>を洗い出す（<code>formatDate</code>、<code>parseDate</code>）</div>
+    <div>それぞれの名前で、コードベース全体を <strong>Grep</strong> する</div>
+    <div>見つかった使用箇所を必要に応じて Read して確かめる</div>
+  </div>
+
+  <h2 id="pick"><span class="num">06</span>どれを使う？（クリックで練習）</h2>
+  <p>5つの場面で、どのツールを使うかを選びます。手がかり: <strong>中身を探すなら Grep、名前で探すなら Glob</strong>、1か所の書き換えは Edit、Edit が一意に合わないときは Read ＋ Write、コマンドの実行は Bash。</p>
+  <div class="pick" id="pick-box"></div>
+  <div class="pick-bar"><span id="pick-prog" aria-live="polite"></span><button type="button" id="pick-reset">やり直す</button></div>
+  <div class="pick-sum" id="pick-sum" aria-live="polite"></div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>中身を探す → Grep、名前・拡張子で探す → Glob（取り違えた選択肢が誤答の定番）</li>
+      <li>Edit が「一意でない」で失敗 → 前後を含めて一意にする／全体を <strong>Read してから Write</strong></li>
+      <li>不慣れなコードベース → 全部読まずに、<strong>Grep で入口 → Read で import をたどる</strong></li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="04-mcp-integration.html"><small>← 前へ</small>2.4 MCP サーバーの統合</a>
+    <a class="next" href="06-quiz.html"><small>次へ →</small>分野2 確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// Edit の一意性デモ
+const FILE = `[database]
+host = "db.internal"
+timeout = 30
+
+[payment]
+timeout = 30
+retries = 3
+
+[search]
+timeout = 30`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function check() {
+  const q = document.getElementById('e-in').value.replace(/\\n/g, '\n');
+  const pre = document.getElementById('e-file'), out = document.getElementById('e-out');
+  if (!q) { pre.innerHTML = esc(FILE); out.className = 'out'; out.textContent = 'old_string を入れてください。'; return; }
+  const parts = FILE.split(q), n = parts.length - 1;
+  pre.innerHTML = parts.map(esc).join(`<span class="hit">${esc(q)}</span>`);
+  if (n === 1) { out.className = 'out ok'; out.innerHTML = '<b>1か所に一致 → Edit は成功します。</b>' + (q.includes('[payment]') ? '前後の行を含めたので、[payment] の timeout だけを変えられます。' : '色の付いた1か所だけが置き換わります。'); }
+  else if (n === 0) { out.className = 'out ng'; out.innerHTML = '<b>0か所 → Edit は失敗します。</b>空白が1文字違うだけでも一致しません。Read で正確な文字列を確かめます。'; }
+  else { out.className = 'out warn'; out.innerHTML = `<b>${n}か所に一致 → 一意でないので Edit は失敗します。</b>前後を含めて1か所に絞る、全部変えるなら replace_all: true、それでも難しければ Read ＋ Write。`; }
+}
+const eBtns = document.querySelectorAll('.editlab button'), eNote = document.getElementById('e-note');
+document.getElementById('e-in').addEventListener('input', () => { eBtns.forEach(x => x.classList.remove('on')); eNote.textContent = ''; check(); });
+eBtns.forEach(b => b.addEventListener('click', () => {
+  document.getElementById('e-in').value = b.dataset.v.replace(/\n/g, '\\n');
+  eBtns.forEach(x => x.classList.toggle('on', x === b)); eNote.textContent = b.dataset.n; check();
+}));
+eBtns[0].click();
+
+// ツール選択の練習
+const PICK = [
+  { t: '<code>legacyAuth()</code> を呼んでいる箇所をすべて洗い出したい', a: 'Grep', e: '関数の呼び出しはファイルの中身なので Grep です。' },
+  { t: 'リポジトリ内のすべての Storybook ファイル（<code>*.stories.tsx</code>）を見つけたい', a: 'Glob', e: 'ファイル名のパターンなので Glob（<code>**/*.stories.tsx</code>）です。' },
+  { t: '<code>retry.ts</code> の中の <code>maxAttempts = 3</code> を 5 に変えたい（ファイル内で1か所だけ）', a: 'Edit', e: '一意の文字列で的を絞った変更なので Edit です。' },
+  { t: '自動生成された <code>routes.ts</code> で、同じ形の行が何十行も並び、Edit が一意に一致せず失敗した', a: 'Read + Write', e: '一意のアンカーがないときは、全体を Read してから直した全体を Write するのが確実です。' },
+  { t: '直した後に、テストスイートを実行して結果を確かめたい', a: 'Bash', e: 'コマンドの実行は Bash です。' },
+];
+const OPTS = ['Grep', 'Glob', 'Edit', 'Read + Write', 'Bash'];
+const root = document.getElementById("pick-box");
+const pProg = document.getElementById('pick-prog'), pSum = document.getElementById('pick-sum');
+function renderPick() {
+  root.innerHTML = ''; let done = 0, right = 0;
+  pProg.textContent = `0 / ${PICK.length} 問 解答`; pSum.style.display = 'none';
+  PICK.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<p><span class="no">${i + 1}.</span>${p.t}</p><div class="btns">${OPTS.map(o => `<button type="button">${o}</button>`).join('')}</div><div class="fb"></div>`;
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const ok = b.textContent === p.a;
+      el.classList.add(ok ? 'ok' : 'ng'); b.classList.add('picked');
+      el.querySelector('.fb').innerHTML = (ok ? '<b>○ 正解。</b>' : `<b>✕ 正解は ${p.a}。</b>`) + p.e;
+      el.querySelectorAll('button').forEach(x => x.disabled = true);
+      done++; if (ok) right++;
+      pProg.textContent = `${done} / ${PICK.length} 問 解答（正解 ${right}）`;
+      if (done === PICK.length) {
+        pSum.style.display = 'block';
+        pSum.innerHTML = `<b>${PICK.length} 問中 ${right} 問 正解。</b>` + (right === PICK.length
+          ? '下の「試験で問われる判断」で、要点をもう一度確かめてください。'
+          : '間違えた場面は、02（Grep と Glob）・03（Edit）を読み直してから「やり直す」で解き直してください。');
+      }
+    }));
+    root.appendChild(el);
+  });
+}
+document.getElementById('pick-reset').addEventListener('click', renderPick);
+renderPick();
+</script>
+</body>
+</html>

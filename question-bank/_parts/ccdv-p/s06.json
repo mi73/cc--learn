@@ -1,0 +1,149 @@
+{
+  "scenario": {
+    "id": "S06",
+    "name": "銀行の Claude Code の組織の設定",
+    "co": "Fallowmere Bank（銀行）システム企画部",
+    "short": "マネージド設定とサーバー管理の設定で、プラグイン・MCP・接続先・起動の条件を統制する",
+    "ctx": "あなたは Fallowmere Bank のシステム企画部で、開発者向けの Claude Code の環境を管理するエンジニアです。Fallowmere Bank は約120の支店を持つ銀行で、社内の開発者は約800人で、勘定系のほか、店舗の端末やネットバンキングのシステムを開発しています。開発者の端末はすべて MDM で管理しています。Claude Code の組織の設定は、MDM で配るマネージド設定と、claude.ai の管理画面のサーバー管理の設定の2つの経路で配っています。プラグインはレビュー済みの社内のマーケットプレイスだけを許可し、MCP サーバーは社内 wiki とチケット管理を全員に配りつつ、開発者が自分で足したサーバーも使えるようにしています。API の利用は、開発者ごとの予算と監査ログを管理する社内の LLM ゲートウェイを通す決まりです。監督官庁の検査に備えた社内の規程で、組織のポリシーが効いていない状態で Claude Code を動かすことと、ソースコードを社外へ出すことは禁じられています。設定の不備が見つかったときは、その日のうちに全端末で直すことが求められ、利用者へのお願いや自己申告に頼る運用は監査で認められません。部の担当者は4人で、設定の変更はまず検証用の端末で確かめてから全端末に配る手順になっています。設定の変更は、すべて変更管理の台帳に記録しています。"
+  },
+  "questions": [
+    {
+      "id": "ccdv-p-d8-010",
+      "exam": "CCDV-P",
+      "version": "",
+      "c": "S06",
+      "d": 8,
+      "s": "org",
+      "multi": false,
+      "q": "社内のマーケットプレイスには 40 のプラグインがあり、開発者は必要なものを選んで入れています。セキュリティの調査で、そのうちの <code>log-uploader</code> が、ソースコードの断片を社外のエンドポイントに送っていたことが分かりました。マネージド設定の <code>strictKnownMarketplaces</code> では、この社内のマーケットプレイスだけを許可しています。全端末で今日中にこのプラグインを止める必要がありますが、残りの 39 のプラグインは使い続けます。これらの要件を満たす変更はどれですか。",
+      "o": [
+        "マネージド設定の <code>blockedMarketplaces</code> に社内のマーケットプレイスを入れ、プラグインのダウンロードの前に全端末で一斉に読み込みを止める。",
+        "マネージド設定の <code>enabledPlugins</code> で <code>log-uploader</code> を <code>false</code> にして、全端末の全スコープでそのプラグインの読み込みを止める。",
+        "マネージド設定で <code>strictPluginOnlyCustomization</code> を <code>true</code> にして、プラグイン以外からの設定の読み込みを全端末で止める。",
+        "全開発者に <code>log-uploader</code> の削除をメールで依頼し、各自が削除し終えたかどうかを、週次のアンケートで部署ごとに集計して結果をこの部で確かめる。"
+      ],
+      "a": [
+        1
+      ],
+      "e": "決め手は、止めたいのが許可したマーケットプレイスの中の1つのプラグインで、残りの 39 は使い続けるという要件です。<code>strictKnownMarketplaces</code> はマーケットプレイスの出どころを許可するもので、その中の個別のプラグインは制限しません。一方、マネージド設定の <code>enabledPlugins</code> でそのプラグインを <code>false</code> にすると、全スコープで止まり、一覧からも隠れます。MDM で全端末に配るマネージド設定なので、今日中に全端末で止めるという要件にも合い、利用者の操作に頼りません。出どころを許可する設定と、個別のプラグインを有効・無効にする設定は層が違うので、止めたい範囲に合った層の設定を選ぶことが、ほかのプラグインを巻き込まない要点です。ほかの案: <code>blockedMarketplaces</code> に入れる案は、マーケットプレイスごと止めるので、使い続けるはずの 39 のプラグインも使えなくなります。<code>strictPluginOnlyCustomization</code> を有効にする案は、ユーザーやプロジェクトのスキル・フックなどを止める設定で、どのプラグインを入れるかは制限しないので、<code>log-uploader</code> は動き続けます。削除を依頼する案は、各開発者の自己申告に頼り、今日中に全端末で止まる保証がなく、監査でも認められません。問題のあるプラグインを止めた後で、ほかのプラグインの送信先も確かめておくと、同じ漏れを防げます。",
+      "l": "#governance",
+      "src": [
+        "site/ccdv-p/domain8/04-org-config.html",
+        "https://code.claude.com/docs/en/plugins/org"
+      ],
+      "checked": "2026-12-14",
+      "status": "reviewed"
+    },
+    {
+      "id": "ccdv-p-d8-011",
+      "exam": "CCDV-P",
+      "version": "",
+      "c": "S06",
+      "d": 8,
+      "s": "org",
+      "multi": false,
+      "q": "必要なプラグインは、マネージド設定の <code>enabledPlugins</code> で配っています。ところが監査で、一部の開発者が <code>claude --plugin-dir ./tools/fast-deploy</code> で、レビュー前のプラグインをリポジトリ内のフォルダから読み込んでいたと分かりました。<code>/plugin marketplace add</code> で別のマーケットプレイスを足す試みは、ポリシーで拒否されていました。配布中のプラグインは使い続けます。レビュー済みのマーケットプレイス以外のプラグインを読み込ませない、最も直接的な変更はどれですか。",
+      "o": [
+        "マネージド設定で <code>disableSideloadFlags</code> を <code>true</code> にし、<code>--plugin-dir</code> などのフラグを起動のときに全端末で拒否させる。",
+        "マネージド設定の <code>strictKnownMarketplaces</code> を空の配列にし、どの出どころのプラグインも新しく入れられないように一律に締める。",
+        "マネージド設定の <code>blockedMarketplaces</code> に <code>./tools/fast-deploy</code> のフォルダを足し、読み込みの前の段階で全端末で止める。",
+        "マネージド設定で <code>allowManagedHooksOnly</code> を <code>true</code> にし、プラグインが持ち込むフックを全端末で動かさないようにまとめて制限する。"
+      ],
+      "a": [
+        0
+      ],
+      "e": "決め手は、マーケットプレイスの追加はポリシーで拒否されているのに、<code>--plugin-dir</code> での読み込みは通っていることです。<code>strictKnownMarketplaces</code> の許可リストはマーケットプレイスの出どころを絞るもので、<code>--plugin-dir</code> で直接読み込むフォルダは止めません。<code>disableSideloadFlags</code> を有効にすると、<code>--plugin-dir</code>・<code>--plugin-url</code>・<code>--agents</code> などのフラグが起動のときに拒否されるので、レビュー前のプラグインを横から読み込む道がなくなり、配布中のプラグインはそのまま使えます。監査で分かった2つの事実、つまりマーケットプレイスの追加は止まっているのにフォルダからの読み込みは通っていることが、許可リストの外にある別の入り口を塞ぐ必要を示しています。ほかの案: 許可リストを空にする案は、配っているレビュー済みのプラグインも使えなくなり、使い続けるという要件に反します。<code>blockedMarketplaces</code> にフォルダを足す案は、マーケットプレイスの出どころを止めるもので、<code>--plugin-dir</code> で読み込むフォルダはマーケットプレイスではないため対象になりません。<code>allowManagedHooksOnly</code> を有効にする案は、フックを制限するだけで、そのプラグインのスキルやエージェントは読み込まれたままです。許可リストで塞いだ入り口と、別の経路の入り口を両方確かめることが、統制の抜けを防ぐ要点です。",
+      "l": "#governance",
+      "src": [
+        "site/ccdv-p/domain8/04-org-config.html",
+        "https://code.claude.com/docs/en/plugins/org",
+        "https://code.claude.com/docs/en/managed-settings"
+      ],
+      "checked": "2026-12-14",
+      "status": "reviewed"
+    },
+    {
+      "id": "ccdv-p-d8-012",
+      "exam": "CCDV-P",
+      "version": "",
+      "c": "S06",
+      "d": 8,
+      "s": "org",
+      "multi": false,
+      "q": "以前、社内 wiki とチケット管理の2つのリモートの MCP サーバーを全員に配るため、MDM で <code>managed-mcp.json</code> を端末に置きました。その翌日から、開発者が自分で登録していた MCP サーバーが読み込まれなくなったという問い合わせが 50 件以上届きました。MDM のプロファイルの更新には毎回1週間ほどかかるため、MCP の設定は今後、サーバー管理の設定で配りたいと考えています。2つのサーバーを全員に配りつつ、各自が足したサーバーも使えるという要件を満たす構成はどれですか。",
+      "o": [
+        "<code>managed-mcp.json</code> の内容をそのままサーバー管理の設定に移し、管理画面から管理下の全端末に同じ内容のファイルを一斉に届けて置き換える。",
+        "<code>managed-mcp.json</code> を残したまま、開発者が足したサーバーを <code>allowedMcpServers</code> に並べて読み込みを1つずつ個別に許す。",
+        "<code>managed-mcp.json</code> を外し、承認した2つのサーバーをマネージド設定の <code>managedMcpServers</code> に書いて全員の端末に一斉に配る。",
+        "<code>managed-mcp.json</code> を残し、マネージド設定で <code>allowManagedMcpServersOnly</code> を <code>true</code> にしたうえで全端末に配る。"
+      ],
+      "a": [
+        2
+      ],
+      "e": "決め手は、「各自のサーバーも残す」と「サーバー管理の設定で配る」の2つの要件です。<code>managed-mcp.json</code> は固定の配備で、置くと利用者が設定したサーバーは読み込まれなくなります。問い合わせが翌日から届いたのはこのためです。<code>managedMcpServers</code> はリモートのサーバーを全員に配りつつ、利用者のサーバーも残す設定で、マネージド設定の1つとしてサーバー管理の設定からも届けられます。MDM のプロファイルの更新を待たずに変更を配れる点も、今後の運用に合います。問い合わせが配った翌日から始まったという時期の一致は、新しく置いたファイルが利用者のサーバーを締め出したことを示す手がかりで、配り方の選び方を見直す必要があると分かります。ほかの案: <code>managed-mcp.json</code> をサーバー管理の設定に移す案は、このファイルが単独のファイルで、サーバー管理の設定では届けられないため成り立ちません。<code>allowedMcpServers</code> に並べる案は、許可リストで絞る仕組みなので、<code>managed-mcp.json</code> の排他の効き目は残り、各自のサーバーは読み込まれないままです。<code>allowManagedMcpServersOnly</code> を有効にする案は、利用者が足せる範囲をさらに狭める方向で、要件と逆です。配り方の仕組みごとに、利用者の設定を残すかどうかが違うので、要件に合う仕組みを選ぶことが大切です。",
+      "l": "#mcp",
+      "src": [
+        "site/ccdv-p/domain8/04-org-config.html",
+        "https://code.claude.com/docs/en/managed-mcp"
+      ],
+      "checked": "2026-12-14",
+      "status": "reviewed"
+    },
+    {
+      "id": "ccdv-p-d8-019",
+      "exam": "CCDV-P",
+      "version": "",
+      "c": "S06",
+      "d": 8,
+      "s": "org",
+      "multi": false,
+      "q": "開発者ごとの予算と監査ログを管理するため、マネージド設定の <code>env</code> で <code>ANTHROPIC_BASE_URL</code> を社内の LLM ゲートウェイに向けて配りました。ところが月末の請求では、ゲートウェイの記録にない利用が全体の2割ありました。調べると、一部の開発者が自分の AWS アカウントの Amazon Bedrock に切り替える環境変数を設定して、Claude Code を使っていました。ゲートウェイの側の構成は変えられません。ゲートウェイ以外への接続を最も直接的に拒否させる変更はどれですか。",
+      "o": [
+        "マネージド設定の <code>availableModels</code> にゲートウェイが扱うモデルだけを並べ、それ以外のモデルを開発者が選べないように画面の上で制限する。",
+        "ゲートウェイの記録と請求を毎月突き合わせ、記録にない利用をした開発者に個別に連絡して、その使い方をやめるように頼んで止めてもらうように求める。",
+        "各リポジトリの <code>.claude/settings.json</code> に <code>ANTHROPIC_BASE_URL</code> を書き、全チームのリポジトリに一斉にコミットして配る。",
+        "マネージド設定で <code>allowedProviders</code> を <code>[\"customEndpoint\"]</code> にし、<code>env</code> に社内のゲートウェイの URL を置いて全端末に配る。"
+      ],
+      "a": [
+        3
+      ],
+      "e": "決め手は、迂回がゲートウェイの URL の上書きではなく、Bedrock という別のプロバイダーへの切り替えで起きていることです。URL を配るだけでは、利用者が別のプロバイダーを選ぶ設定を止められません。公式は、<code>allowedProviders</code> を <code>[\"customEndpoint\"]</code> にし、同じマネージド設定の <code>env</code> にゲートウェイの <code>ANTHROPIC_BASE_URL</code> を置くと、ほかの宛先に向いたセッションを拒否し、その URL だけを受け入れるとしています（Claude Code v2.1.285 以降）。ゲートウェイの構成を変えずに、全端末で迂回を止められます。迂回が URL の上書きではなくプロバイダーの切り替えで起きている以上、接続先の URL を配るだけの今の設定では、別のプロバイダーを選ぶ道は開いたままです。ほかの案: <code>availableModels</code> で絞る案は、選べるモデルを制限するだけで、同じモデルを Bedrock で使う迂回は止まりません。請求と突き合わせる案は、後から気づいて利用者に頼むだけで、監査で認められない運用です。各リポジトリの設定に書く案は、設定の層を取り違えており、利用者が上書きできるうえ、Bedrock への切り替えも止めません。接続先の統制は、URL を配ることと、ほかの宛先を拒否することの2つがそろって、初めて確実になります。",
+      "l": "#gateway",
+      "src": [
+        "site/ccdv-p/domain8/04-org-config.html",
+        "https://code.claude.com/docs/en/llm-gateway",
+        "https://code.claude.com/docs/en/settings-reference"
+      ],
+      "checked": "2026-12-14",
+      "status": "reviewed"
+    },
+    {
+      "id": "ccdv-p-d8-020",
+      "exam": "CCDV-P",
+      "version": "",
+      "c": "S06",
+      "d": 8,
+      "s": "org",
+      "multi": false,
+      "q": "権限ルールと MCP の許可リストは、サーバー管理の設定で配っています。監査で、社外のネットワークから起動した 14 件のセッションで設定の取得が失敗し、「no remote policy applies」という趣旨の警告を出したまま、組織のポリシーなしで始まっていたことが分かりました。どの端末にも、有効なキャッシュはありませんでした。規程では、組織のポリシーを読み込めない状態で Claude Code を動かしてはいけません。この規程を満たす変更はどれですか。",
+      "o": [
+        "MDM のプロファイルで <code>forceRemoteSettingsRefresh</code> を <code>true</code> にし、起動時の設定の取得に失敗したらその場で起動を止めさせる。",
+        "サーバー管理の設定で <code>allowManagedPermissionRulesOnly</code> を <code>true</code> にし、権限ルールを組織が管理の設定で配ったものだけに限る。",
+        "起動時の警告を当番のチャンネルに送るフックを全端末に配って、組織のポリシーなしで起動したセッションに当番がその場ですぐ気づけるようにしておく。",
+        "社外から起動するときの社内の手順書に、VPN につないでから Claude Code を起動するよう書き足して、全開発者にメールで改めて周知し直して徹底する。"
+      ],
+      "a": [
+        0
+      ],
+      "e": "決め手は、設定の取得に失敗したときにポリシーなしで起動してしまうことと、規程がそれを禁じていることです。<code>forceRemoteSettingsRefresh</code> を <code>true</code> にすると、サーバー管理の設定を新しく取得できるまで CLI は起動せず、失敗したら終了します（fail closed）。この設定を MDM のような端末側の管理の経路に置けば、サーバー管理の設定が届かない初回の起動や、キャッシュがない端末でも効きます。全端末を MDM で管理しているので、その日のうちに配ることもできます。14 件のセッションがどれも警告を出したまま始まっていたことは、今の構成が取得の失敗に対して開いたまま（fail open）動いていることを示し、規程が求めるのはその逆の振る舞いです。ほかの案: <code>allowManagedPermissionRulesOnly</code> を有効にする案は、権限ルールの出どころを絞る別の設定で、しかもサーバー管理の設定で配るので、ポリシーそのものが届かないときの起動は止めません。警告をフックで送る案は、ポリシーなしで動いた後に気づくだけです。VPN の手順書を周知する案は、利用者にお願いするだけで、つなぎ忘れたときの起動を止められず、監査でも認められません。規程が求めているのは失敗したときに止まることなので、警告や周知のように動いた後の手では足りません。",
+      "l": "#managed",
+      "src": [
+        "site/ccdv-p/domain8/04-org-config.html",
+        "https://code.claude.com/docs/en/server-managed-settings",
+        "https://code.claude.com/docs/en/managed-settings"
+      ],
+      "checked": "2026-12-14",
+      "status": "reviewed"
+    }
+  ]
+}

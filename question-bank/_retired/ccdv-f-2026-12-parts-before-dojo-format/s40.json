@@ -1,0 +1,149 @@
+{
+ "scenario": {
+  "id": "S40",
+  "name": "採用支援の SaaS",
+  "co": "エニシ人材",
+  "short": "マルチテナントのエージェントと求職者向けの機能",
+  "ctx": "人材サービスのエニシ人材は、顧客企業の採用担当者向けに、応募者の管理と連絡を助ける SaaS を提供しています。顧客企業（テナント）は約400社で、各社のエージェントは同じホストで Agent SDK を使って動かしています。機能には、顧客が持ち込む応募者の CSV を整えて顧客のストレージに書き戻す処理、面接の案内の SMS の文案づくり、求職者からの問い合わせの振り分け、求職者向けの相談チャットがあります。応募者の個人情報を外に出さないことが、顧客との契約の条件です。相談チャットは、誰でもアカウントを作って使えます。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d1-028",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S40",
+   "d": 1,
+   "s": "sdk",
+   "multi": false,
+   "q": "各テナントへの指示は、アプリが <code>system_prompt</code> でプログラムから渡す作りで、<code>query()</code> の <code>setting_sources</code> は省いています。あるテナントの回答に、ホストの運用担当者が <code>~/.claude/CLAUDE.md</code> に書いた私的なメモの内容が混ざっていて、調べると、ほかのテナントのプロジェクトの自動メモリも読み込まれていました。テナントの間で設定や記憶が混ざらないことも、契約の条件です。テナントの間で混ざらないという契約の条件を満たす設定はどれですか。",
+   "o": [
+    "<code>setting_sources</code> を <code>[\"project\"]</code> にして、テナントの作業ディレクトリの設定と CLAUDE.md だけを読ませる。",
+    "ホストの ~/.claude/CLAUDE.md を消し、今後は運用担当者が私的なメモをホストに置かない決まりにする。",
+    "テナントごとに別のファイルシステムで動かし、<code>setting_sources=[]</code> と自動メモリを切る環境変数を設定する。",
+    "<code>system_prompt</code> の冒頭に、ほかのテナントや運用担当者の情報が見えても回答に使わないよう指示を足す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、ユーザー設定の CLAUDE.md と、ほかのテナントの自動メモリという2種類のものが混ざっている点です。<code>setting_sources</code> を省くと CLI と同じく user・project・local の設定と CLAUDE.md を読み、自動メモリは <code>setting_sources</code> に関係なく読み込まれるため、公式は複数のテナントではファイルシステムを分け、<code>setting_sources=[]</code> と <code>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</code> を設定するよう勧めています。ほかの案: <code>[\"project\"]</code> にする案は、user の設定は外れますが、自動メモリは残ります。ホストの CLAUDE.md を消す案は、今回の1つの混入は消えても、自動メモリの混入は防げません。<code>system_prompt</code> で使わないよう頼む案は、文脈に入ること自体を止められません。",
+   "l": "#perm",
+   "src": [
+    "site/ccdv-f/2026-12/domain1/02-sdk-hooks.html",
+    "https://code.claude.com/docs/en/agent-sdk/claude-code-features",
+    "https://code.claude.com/docs/en/agent-sdk/hosting"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d7-016",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S40",
+   "d": 7,
+   "s": "key",
+   "multi": false,
+   "q": "応募者の CSV を整えるエージェントが動くコンテナには、環境変数で <code>ANTHROPIC_API_KEY</code> とストレージの書き込み用トークンを渡しています。レッドチームの試験では、注入を仕込んだ CSV 20 件のうち 3 件で、セルの指示に従ったエージェントが <code>printenv</code> を実行し、その出力を結果のファイルに書き込みました。エージェントは今後も Claude API を呼び、ストレージに書き戻す必要があります。書き戻しの機能を維持したまま、注入が成功しても資格情報がエージェントの手元にない状態にする変更はどれですか。",
+   "o": [
+    "Bash で <code>printenv</code> と <code>env</code> を拒否する PreToolUse フックを置き、中身を出させない。",
+    "キーとトークンを短い有効期限のものに替え、漏れても長くは使えないようにする。",
+    "コンテナの外にプロキシを置き、Claude API とストレージへの要求に資格情報を付けさせる。",
+    "ストレージのトークンを外し、整えた CSV は担当者が手作業で顧客のストレージに置くようにする。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、資格情報がコンテナの環境変数にあり、注入された指示で読み出せたことです。公式のプロキシのパターンでは、エージェントは資格情報なしでリクエストを送り、セキュリティの境界の外にあるプロキシが資格情報を付けて転送します（Claude API の呼び出しは <code>ANTHROPIC_BASE_URL</code> でプロキシに向けます）。これなら注入が成功しても、手元には盗める値がありません。ほかの案: <code>printenv</code> と <code>env</code> を拒否しても、値はコンテナの中に残り、ファイルの読み出しなど別の手段で取り出せます。有効期限を短くしても、期限が来るまでは漏れた値が使えます。トークンを外して手作業にすると、ストレージに書き戻すという要件に反します。",
+   "l": "#agent",
+   "src": [
+    "site/ccdv-f/2026-12/domain7/03-keys.html",
+    "https://code.claude.com/docs/en/agent-sdk/secure-deployment"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-022",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S40",
+   "d": 6,
+   "s": "prm",
+   "multi": false,
+   "q": "面接の案内の SMS の文案を作る機能では、前置きを出させないために、assistant のターンに「【文案】」と書き出しを入れる prefill を使ってきました。Claude 4.6 以降のモデルに移行するとリクエストが 400 エラーで失敗し、旧モデルで prefill を外して試すと、応答の 2 割ほどが「以下が文案です。」のような前置きで始まっていました。送信の処理は応答のテキストをそのまま SMS の本文として送るもので変えられず、旧モデルは提供の終了が決まっています。移行したモデルで 400 エラーをなくし、前置きのない文案を得るという要件を満たす変更はどれですか。",
+   "o": [
+    "prefill を残したまま、400 エラーが返ったときだけ旧モデルで同じリクエストを送り直す。",
+    "prefill を外し、system プロンプトで前置きを付けずに文案から書き始めるよう直接指示する。",
+    "prefill を外し、structured outputs で <code>text</code> の項目だけを持つ JSON を返させる。",
+    "prefill の書き出しを、assistant のターンから user のターンの末尾に移して送るようにする。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、prefill が Claude 4.6 以降のモデルでは 400 になること、そして prefill を外すだけでは前置きが残ることです。公式は、前置きを消すための prefill の移行先として、system プロンプトで「前置きなしに直接答える」よう指示することを挙げています。ほかの案: 400 のときだけ旧モデルに送り直すのは、旧モデルの提供が終わるので移行を取りやめられないという条件に反します。公式は structured outputs も代わりの手に挙げていますが、ここで JSON にすると、応答のテキストをそのまま SMS の本文として送る処理に JSON が流れ、変えられない送信の処理と合いません。書き出しを user のターンに移すのは、途中までの文の続きを書かせるときの移行先で、応答の書き出しを決める働きはありません。",
+   "l": "#constraints",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/02-prompt.html",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+    "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d5-018",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S40",
+   "d": 5,
+   "s": "tier",
+   "multi": false,
+   "q": "求職者からの問い合わせの振り分けを、Haiku 4.5 から Haiku 5.5 に移す準備をしています。今のコードは応答の <code>content[0].text</code> をカテゴリ名として読み取っていて、ステージングでは約 6% のリクエストで例外が出ました。例外が出た応答はどれも、最初のブロックが <code>thinking</code> でその後に text ブロックがあり、<code>stop_reason</code> は <code>end_turn</code> でした。回帰評価では、思考ありの既定のままで正答率の要件を満たし、思考を切ると要件を下回りました。正答率の要件を保ったまま例外をなくすために、移行の前に直すべき変更はどれですか。",
+   "o": [
+    "<code>thinking: {\"type\": \"disabled\"}</code> を送り、思考なしで text だけを返させる。",
+    "応答の <code>content</code> から <code>type</code> が <code>text</code> のブロックを探して読むように、取り出す処理を直す。",
+    "<code>max_tokens</code> を上げ、思考の後に続く text ブロックまで書き切れる余地を広げておく。",
+    "例外が出たリクエストを検知し、text ブロックが先頭に来るまで同じリクエストを送り直す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、例外の応答にも text ブロックはあり、最初に thinking ブロックが来ているだけだという点です。Haiku 5.5 は適応型思考が既定でオンなので、<code>thinking</code> を指定しなくても応答が thinking ブロックで始まることがあり、公式の移行ガイドはブロックを位置ではなく <code>type</code> で選ぶよう求めています。ほかの案: 思考を切る案は、Haiku 5.5 では effort <code>high</code> 以下なら受け付けられますが、回帰評価で正答率が要件を下回ったので使えません。<code>max_tokens</code> を上げる案は、<code>stop_reason</code> が <code>end_turn</code> で打ち切りがないため、別の問題への手です。送り直す案は、読み方の誤りを残したまま症状を隠し、リクエストの費用も増やします。",
+   "l": "#release",
+   "src": [
+    "site/ccdv-f/2026-12/domain5/02-tiers.html",
+    "https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide",
+    "https://platform.claude.com/docs/en/build-with-claude/thinking"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d7-012",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S40",
+   "d": 7,
+   "s": "inj",
+   "multi": false,
+   "q": "求職者向けの相談チャットには、利用者の入力を軽いモデルで事前に分類する無害性スクリーンを入れ、危険な依頼は本体に渡さずに断っています。先月のログでは、スクリーンが止めた依頼 1,900 件のうち 1,600 件が 4 つのアカウントからで、どれも言い回しを少しずつ変えて 1 日に数十回送られ、そのうち 5 件はすり抜けて、本体が洗剤を混ぜて有毒なガスを作る方法の一部に答えていました。一般の利用者の応答時間は今より延ばせません。既存のスクリーンを保ったまま、同じ利用者が言い換えを繰り返してすり抜けるのを最も直接的に抑える変更はどれですか。",
+   "o": [
+    "スクリーンの判定を本体と同じ大きなモデルに替え、言い換えを見分ける力をさらに強くする。",
+    "すり抜けた 5 件の言い回しを入力の検証パターンに加え、同じ文面を次からは入口で止める。",
+    "スクリーンが止めた件数をアカウントごとに週次で集計し、担当者が報告書で確かめる。",
+    "拒否を繰り返すアカウントには警告を返し、続くようなら送信を制限して利用を止める。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、止めた依頼の大半が 4 つのアカウントからで、言い換えを何十回も試して隙を探していることです。公式は、ガードレールの回避を繰り返す利用者には、警告を返し、スロットリング（送信の制限）や利用停止を検討するようすすめています。試せる回数そのものを減らすので、すり抜ける機会が減り、一般の利用者の応答時間にも影響しません。ほかの案: スクリーンを大きなモデルに替えると、全員の応答時間が延びるという制約に反します。すり抜けた言い回しを足しても、相手は次の言い換えを送ってくるだけです。週次の集計は後から気づくだけで、その間も試行は続きます。",
+   "l": "#threats",
+   "src": [
+    "site/ccdv-f/2026-12/domain7/01-injection.html",
+    "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

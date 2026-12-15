@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大規模環境でのアーキテクチャの選択 | CCDV-P 分野1</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 14px 0; }
+  .metric { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .metric b { display: block; font-size: 14.5px; color: var(--p-teal); margin-bottom: 2px; }
+  .dir { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .dir .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .dir .card ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  @media (max-width: 700px) { .dir { grid-template-columns: 1fr; } }
+  .hyb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 13.5px; }
+  .hyb span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+  .hyb span.ag { border-color: var(--p-teal); background: var(--p-teal-soft); }
+  .hyb .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+
+  .dash { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .dash .sc { font-size: 15px; margin: 0 0 8px; }
+  .dash table { font-size: 13.5px; margin: 0 0 10px; }
+  .dash .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dash .acts button { font: inherit; font-size: 13.5px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .dash .acts button.ok { border-color: var(--green); background: var(--green-soft); }
+  .dash .acts button.ng { border-color: var(--red); background: var(--red-soft); }
+  .dash .fb { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .dash .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .dash .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+  .dash .acts button:disabled { cursor: default; }
+  .dash .acts button:disabled:not(.ok):not(.ng) { opacity: .65; }
+  .dash .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 12.5px; color: var(--ink-3); }
+  .dash .dots { display: flex; gap: 5px; }
+  .dash .dots i { width: 22px; height: 6px; border-radius: 99px; background: var(--line); }
+  .dash .dots i.cur { background: var(--ink-3); } .dash .dots i.ok { background: var(--green); } .dash .dots i.ng { background: var(--red); }
+  .dash .ask { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+  .dash tr.key td { background: var(--amber-soft); font-weight: 600; }
+  .dash .fb:empty { display: none; }
+  .dash .fb { border-radius: 12px; padding: 10px 14px; background: var(--surface-2); }
+  .dash .fb.ok { background: var(--green-soft); } .dash .fb.ng { background: var(--red-soft); }
+  .dash .fb .more { display: block; margin-top: 6px; font-size: 13px; }
+  .dash .sum { font-size: 14.5px; }
+  .dash .sum ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 13.5px; }
+  .ds-how { font-size: 13.5px; margin: 6px 0 0; padding-left: 1.2em; }
+  .harness td:first-child { font-weight: 600; white-space: nowrap; }
+  @media (max-width: 640px) { .dash .acts { grid-template-columns: 1fr; } :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .harness td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / 大規模環境でのアーキテクチャの選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a class="active" href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <div class="toc">
+    <a href="#signals">本番のデータで何を見るか</a>
+    <a href="#migrate">移行の2つの方向</a>
+    <a href="#dash">ダッシュボードで判断する練習</a>
+    <a href="#harness">ハーネスの標準を選ぶ</a>
+    <a href="#ma-hosting">Managed Agents の3つの動かし方</a>
+    <a href="#reuse">フレームワークと再利用パターン</a>
+  </div>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 1-3 ・ 分野1（17%）</div>
+  <h1>大規模環境でのアーキテクチャの選択</h1>
+  <div class="callout">
+    <span class="label">試験ガイド v1.0 の定義</span>
+    <p>本番環境のコスト、信頼性、品質のデータを評価して、稼働中のシステムをワークフロー型パターンとエージェント型パターンの間で移行させるべきかを判断し、チームが採用すべきエージェントハーネス、フレームワーク、再利用可能なパターンの標準を選択する。</p>
+    <p class="muted" style="margin-bottom:0">英語: Architecture selection at scale ／ ワークフローとエージェントの定義・選び方の基礎は <a href="../../ccdv-f/2026-12/domain1/01-architecture.html#judge">CCDV-F 1-1</a>、セルフホストとマネージドの選び方の基礎は <a href="../../ccdv-f/2026-12/domain1/01-architecture.html#runtime">CCDV-F 1-1</a>。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>Foundations は「新しく作るならどちらか」。Professional は<strong>すでに動いているシステム</strong>を、<strong>本番のデータ</strong>を根拠に<strong>移すかどうか</strong>。</li>
+      <li>数字のどれが判断の根拠になり、どれがならないか（例: 平均だけ見て、失敗のロングテールを見落とす）。</li>
+      <li>チームの標準として、どのハーネス（Messages API の自前ループ・Agent SDK・Managed Agents など）を選ぶか。要件（データの保持・運用の負担・プラットフォーム）で絞る。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>、<a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a>、<a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an environment</a></p>
+
+  <h2 id="signals"><span class="num">01</span>本番のデータで何を見るか</h2>
+  <p>移行の判断に使う指標の整理です（<strong>一般知識</strong>。測り方は<a href="../domain3/index.html">分野3</a>と<a href="../domain5/index.html">分野5</a>）。どれも<strong>タスクの種類ごと</strong>に分けて見ます。全体の平均は、少数の難しいタスクの失敗を隠します。</p>
+  <div class="metrics">
+    <div class="metric"><b>タスクの成功率</b>最後まで正しく終わった割合。人に回した割合も</div>
+    <div class="metric"><b>タスクあたりのコスト</b>トークンとツール呼び出しの合計。分布の裾（<span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>）も</div>
+    <div class="metric"><b><span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span></b>p50 と p95。エージェントは手数が読めず裾が伸びやすい</div>
+    <div class="metric"><b>品質</b>評価セットと本番のサンプルの採点</div>
+    <div class="metric"><b>経路の多様さ</b>トレースのツール呼び出しの並びが何通りあるか</div>
+    <div class="metric"><b>失敗の分布</b>どの入力のタイプで、どの段階で落ちるか</div>
+  </div>
+  <p class="src">出典: 指標の整理は一般知識に基づく自作です。トレースとコストの計測は CCDV-P 試験ガイド v1.0 の分野3・分野6 の範囲。</p>
+
+  <h2 id="migrate"><span class="num">02</span>移行の2つの方向</h2>
+  <p>Anthropic は「できるだけ単純な方法から始め、<strong>必要なときだけ</strong>複雑にする」と勧めています。エージェントは、遅延とコストと引き換えにタスクの性能を上げる選択です。本番のデータは、その引き換えが見合っているかを教えてくれます。</p>
+  <div class="dir">
+    <div class="card" style="border-top:4px solid var(--blue)"><h3>エージェント型 → ワークフロー型</h3>
+      <ul>
+        <li>トレースを見ると、<strong>ほとんどのタスクが同じ手順</strong>をたどっている</li>
+        <li>量が多く、<strong>コストと遅延の予測しやすさ</strong>が重要になった</li>
+        <li>監査で、毎回同じ手順を踏んだことを示す必要がある</li>
+        <li>→ よく通る経路をコードで決め、例外だけエージェントに回す</li>
+      </ul></div>
+    <div class="card" style="border-top:4px solid var(--p-teal)"><h3>ワークフロー型 → エージェント型</h3>
+      <ul>
+        <li>決めた経路に合わない<strong>ロングテールの入力</strong>で失敗が集中している</li>
+        <li>分岐を人が足し続け、保守が追いつかない</li>
+        <li>手順の数が事前に決められない仕事（調査、複数ファイルの修正）が増えた</li>
+        <li>→ その部分だけエージェントにし、評価で改善を確かめる</li>
+      </ul></div>
+  </div>
+  <p>多くの場合の答えは<strong>混ぜる</strong>ことです。</p>
+  <div class="hyb"><span>入力</span><span class="a">→</span><span>分類（ルーティング）</span><span class="a">→</span><span>定型 85%: 決まった手順</span><span class="a">／</span><span class="ag">例外 15%: エージェント</span><span class="a">→</span><span>検証</span></div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li><strong>平均のコストだけで</strong>エージェントをやめる → 難しい入力の成功率が落ち、人の手間で取り返すことになる。</li>
+      <li><strong>移行を評価なしで一度に切り替える</strong> → <span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span>で並行に動かすか、一部のトラフィックで比べてから広げる（<a href="../domain2/03-mcp-change.html#rollout">2-3 段階的なロールアウト</a>、オンラインでの比較は<a href="../domain5/index.html">分野5</a>）。</li>
+      <li><strong>失敗の原因を確かめずに</strong>構成を変える → 実はツールの説明やデータの問題だった（診断は<a href="../domain4/index.html">分野4</a>）。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（When (and when not) to use agents）（2026-11-18 確認）。移行の条件の整理は記事の考え方に基づく自作です。</p>
+
+  <h2 id="dash"><span class="num">03</span>📊 ダッシュボードで判断する（練習）</h2>
+  <p><a href="#signals">01</a>・<a href="#migrate">02</a>・<a href="#harness">04</a> の考え方を、4つの場面のダッシュボードで練習します（数字はすべて架空）。進め方:</p>
+  <ol class="ds-how">
+    <li>場面と表を読み、<strong>どの数字が判断の根拠になるか</strong>を考えてから、最も筋のよい次の一手を1つ選ぶ。選択肢の並びは毎回入れ替わります。</li>
+    <li>選ぶと、根拠になる行が<span style="background:var(--amber-soft);padding:0 4px;border-radius:4px">黄色</span>になり、<strong>決め手</strong>と確かめる節へのリンクが出ます。</li>
+    <li>「次へ」で次の場面へ。4問の後に結果が出ます。</li>
+  </ol>
+  <p class="muted" style="font-size:13px">見るコツ: 全体の平均ではなく<strong>タスクの種類ごと</strong>の数字、効果とコストの<strong>釣り合い</strong>、そして<strong>外せない要件</strong>で先に絞れるかを見ます。</p>
+  <div class="dash" id="dash-demo">
+    <div class="head"><span id="ds-prog"></span><span class="dots" id="ds-dots" aria-hidden="true"></span></div>
+    <div id="ds-body">
+      <p class="sc" id="ds-sc"></p>
+      <div class="table-wrap" id="ds-table"></div>
+      <p class="ask">最も筋のよい次の一手はどれですか。</p>
+      <div class="acts" id="ds-acts"></div>
+      <div class="fb" id="ds-fb" aria-live="polite"></div>
+    </div>
+    <div class="sum" id="ds-sum" hidden></div>
+    <div class="nav"><span id="ds-hint"></span><button type="button" id="ds-next">とばす ▶</button></div>
+  </div>
+
+  <h2 id="harness"><span class="num">04</span>ハーネスの標準を選ぶ</h2>
+  <p>チームで1つ（か少数）の標準を決めると、計装・評価・ガードレールを共通にできます。まず<strong>外せない要件</strong>で絞ります。</p>
+  <div class="table-wrap harness"><table>
+    <tr><th>ハーネス</th><th>ループとツールを動かすのは</th><th>向くもの</th><th>確かめる制約</th></tr>
+    <tr><td>Messages API の自前ループ</td><td>自分のコード</td><td>細かい制御。決まったワークフロー。どのプラットフォームでも同じ形</td><td>再試行・状態・計装を自分で作る</td></tr>
+    <tr><td>Claude Agent SDK</td><td>自分のプロセス（Claude Code と同じループ）</td><td>ファイル・コマンドを扱うエージェント。フック・サブエージェント・セッション・チェックポイントが揃う</td><td>実行環境と<span class="term" tabindex="0" data-tip="サンドボックス（sandbox、もとは「砂場」）: 中で何をしても外に影響が出ないよう、届く範囲（ファイル・ネットワーク・資格情報）を仕組みで制限した隔離された実行場所。Managed Agents ではツールが動くコンテナ、Claude Code では Bash が届く範囲を OS で制限する機能、コード実行ツールでは Anthropic 側のコンテナを指す">サンドボックス</span>は自分で用意。セッションの記録はローカル（共有には SessionStore）</td></tr>
+    <tr><td>Claude Managed Agents（クラウド環境）</td><td>Anthropic のハーネスとサンドボックス</td><td><strong>長時間・非同期</strong>の仕事。キャッシュ・圧縮・マルチエージェント・予算が組み込み</td><td>ベータ。<strong><span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span> の対象外</strong>（セッションは削除するまで残る）。使えるのは Claude API・Claude Platform on AWS・Google Cloud（Anthropic 運用）・Amazon Bedrock（AWS が運用・請求。ベータ）</td></tr>
+    <tr><td>Managed Agents（セルフホストのサンドボックス）</td><td>モデルの判断は Anthropic、ツールの実行は自分のワーカー</td><td>ネットワークの外に出せないデータ。内部のサービスを使うツール</td><td>ワーカーの運用と堅牢化は自分。ツールの<strong>結果</strong>はサービスに届く</td></tr>
+    <tr><td>Claude Code（ヘッドレス）</td><td>Claude Code の CLI</td><td>CI でのコーディング作業</td><td>コーディング以外の本番サービスには Agent SDK のほうが合う（分野8）</td></tr>
+  </table></div>
+  <h3 id="ma-hosting">Managed Agents の3つの動かし方</h3>
+  <p>Managed Agents は「<strong>サービス</strong>（ループを回し、エージェント・セッション・会話の履歴を保存するサーバーと DB）」と「<strong>サンドボックス</strong>（bash やファイルのツールが動く隔離された作業場所）」でできています。どこまでを自分で動かすかで3つに分かれます。モデル（Claude）が次の手を考えるのはどれも同じです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>クラウド環境（既定）</th><th>セルフホストのサンドボックス</th><th>セルフホストの Managed Agents</th></tr></thead>
+    <tbody>
+      <tr><th>サンドボックス</th><td>Anthropic（セッションごとに新しい Linux コンテナ）</td><td>自分の環境（ワーカーがツールを実行して結果を返す）</td><td>自分の環境</td></tr>
+      <tr><th>サービス（サーバーと DB）</th><td>Anthropic</td><td>Anthropic</td><td><strong>自分で動かす</strong></td></tr>
+      <tr><th>Anthropic に届くもの</th><td>会話・ツールの結果・サンドボックスのファイルと状態・スキル・メモリ</td><td>会話・ツールの結果・スキル・メモリ（<strong>ファイルとプロセスは手元に残る</strong>）</td><td>推論の呼び出し（会話とツールの結果を含む）だけ。推論先を Bedrock・Google Cloud の Agent Platform（旧 Vertex AI）・自社のゲートウェイにすると Anthropic には届かない</td></tr>
+      <tr><th>自分で運用するもの</th><td>なし</td><td>ワーカーのホスト、その堅牢化、ネットワークの制限</td><td>サーバー・DB・ワーカーのすべて（シークレットは自社のシークレットマネージャーにも置ける）</td></tr>
+      <tr><th>ZDR</th><td colspan="2">対象外（セッションは削除するまで残る）</td><td>Legacy ZDR の下でだけ例外</td></tr>
+      <tr><th>選ぶ場面</th><td>迷ったらこれ。ツールを自社で動かす必要がない</td><td>社外に出せないファイルを扱う、公開されていない社内サービスにつなぐ、自社の監査の下でツールを動かす</td><td>会話の記録まで自社に置く必要がある（利用は Anthropic のアカウント担当に申し込み）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout trap"><span class="label">✕ よくある誤解</span>
+    <ul>
+      <li><strong>セルフホストのサンドボックスにすれば、データは Anthropic に一切届かない</strong> → 会話の履歴とツールの結果はサービスに届く。手元に残るのはサンドボックスのファイルとプロセスだけ。</li>
+      <li><strong>Web 検索・Web 取得もワーカーで動く</strong> → サンドボックスではなく Anthropic 側（セルフホストの Managed Agents では推論先）で動く。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an agent environment</a>（Compare the options ／ What a self-hosted sandbox doesn't change）・ <a href="https://platform.claude.com/docs/en/managed-agents/self-hosted-data-and-access">Data and access in self-hosted Claude Managed Agents</a>（2026-12-09 確認）</p>
+  <div class="callout warn">
+    <span class="label">⚠ プラットフォームで使える機能が違う</span>
+    <p>たとえば Amazon Bedrock（Messages API の <code>bedrock-mantle</code>）では、MCP コネクター・Message Batches・Files API・サーバー側のツールが使えません。Managed Agents は Bedrock でもベータで使えますが、AWS が運用する別の提供で、クライアントも設定も Messages API とは別です（使えるリソースや挙動は Claude API と違う）。「全社でクラウドのプラットフォーム経由に統一する」と決めると、使えないハーネスが出ます。詳しくは<a href="../domain2/01-reliability.html#platform">分野2 2-1</a>。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a>（Messages API と Managed Agents の比較、データの扱い）・ <a href="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">Choosing an environment</a>（Compare the options ／ When to choose a self-hosted sandbox）・ <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Agent SDK: Work with sessions</a>・ <a href="https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock">Claude in Amazon Bedrock</a>（Features not supported）・ <a href="https://platform.claude.com/docs/en/managed-agents/amazon-bedrock">Claude Managed Agents on Amazon Bedrock</a>（2026-11-18 確認。Bedrock の Managed Agents は 2026-12-04 確認）</p>
+
+  <h2 id="reuse"><span class="num">05</span>フレームワークと再利用パターンの標準</h2>
+  <p>Anthropic の記事は、うまくいった実装の多くは<strong>複雑なフレームワークを使っていなかった</strong>とし、フレームワークを使うなら<strong>中のコードを理解する</strong>こと、本番に進むにつれて<strong>抽象の層を減らす</strong>ことをためらわないよう勧めています。抽象が厚いと、実際のプロンプトと応答が見えにくくなり、デバッグが難しくなるためです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>再利用する単位</th><th>共有の仕組み</th><th>標準にするときの決まりごと（例）</th></tr>
+    <tr><td>手順と知識</td><td>Skills</td><td>レビューを通したものだけを配る。版を付ける</td></tr>
+    <tr><td>専門のエージェント</td><td>事前定義のエージェント（版で固定）</td><td>親から参照する版を明示し、更新は評価を通してから</td></tr>
+    <tr><td>外部のシステムへの接続</td><td>共有の MCP サーバー</td><td>許可リスト、ツールの版の管理（<a href="../domain2/03-mcp-change.html">2-3</a>）</td></tr>
+    <tr><td>ポリシーの強制</td><td>フック、権限ポリシー</td><td>プロンプトの指示ではなく決定論的に強制する（分野7）</td></tr>
+    <tr><td>プロンプト</td><td>リポジトリでのバージョン管理</td><td>変更は評価のゲートと段階的なロールアウトで（2-3）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a>（When and how to use frameworks）（2026-11-18 確認）。表の決まりごとは自作の例です。</p>
+
+  <nav class="pager">
+    <a href="02-durable.html"><small>← 前へ</small>耐久性のある実行と状態管理</a>
+    <a class="next" href="04-context-memory.html"><small>次へ →</small>コンテキストとメモリのアーキテクチャ</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- ダッシュボードで判断する（数字は架空） ----
+const DS = [
+  { sc: '問い合わせの分類と返信の下書きを、エージェントで処理している（月120万件）。トレースを集計した結果:',
+    rows: [['指標', '値'], ['最も多いツールの並び（検索→分類→下書き）の割合', '93%'], ['タスクの成功率', '96%'], ['タスクあたりのコスト（p50 / p95）', '$0.021 / $0.19'], ['p95 レイテンシ', '41 秒']],
+    o: ['よく通る3段の手順をワークフローにし、外れた7%だけエージェントに回す。並行に動かして比べてから切り替える', '成功率が高いので何も変えない', 'p95 が長いので、全件をより大きなモデルのエージェントに替える', 'マルチエージェントにして並列化し、p95 を縮める'], a: 0,
+    e: '93% が同じ経路なら、その部分はコードで決めたほうが安く、遅延も読めます。例外だけエージェントに残すのが筋です。切り替えは比較してから。' },
+  { sc: '請求書の処理を、決まった5段のワークフローで動かしている。失敗の内訳:',
+    rows: [['入力のタイプ', '件数の割合', '成功率'], ['定型の請求書', '88%', '99%'], ['複数通貨・分割払い', '7%', '61%'], ['手書きのスキャン', '5%', '48%']],
+    o: ['全体の成功率は95%以上なので放置する', '分岐を人が足し続ける', '失敗の多い2つのタイプだけ、ルーティングしてエージェント型の処理に回し、評価で成功率の改善を確かめる', '全件をエージェント型に置き換える'], a: 2,
+    e: 'ロングテールの入力で失敗が集中しています。全件を替えると定型の安さを失います。問題のタイプだけ移し、評価で確かめます。' },
+  { sc: '社内の調査エージェントを、マルチエージェント（リード＋並列ワーカー）にした。1か月の比較:',
+    rows: [['指標', '単一エージェント', 'マルチエージェント'], ['評価の得点', '0.71', '0.74'], ['タスクあたりのトークン', '1.0 倍', '3.8 倍'], ['利用者の満足度', '変化なし', '変化なし']],
+    o: ['得点が上がったので全社に広げる', '改善が小さくコストが大きいので、価値の高い難しい質問だけマルチエージェントに回すか、単一に戻す', 'ワーカーの数を増やして得点をさらに上げる', 'リードのモデルだけ小さくしてコストを下げる'], a: 1,
+    e: 'マルチエージェントはトークンを大きく使います。改善がコストに見合う仕事に限るのが筋です。評価の得点だけでなく、利用者側の指標も見ます。' },
+  { sc: '新しいチームが Managed Agents の採用を検討している。要件:',
+    rows: [['要件', '内容'], ['データ保持', '契約でゼロデータ保持（ZDR）が必須'], ['処理時間', '1件30分以上かかる非同期の作業'], ['プラットフォーム', 'Claude API を直接使える']],
+    o: ['Managed Agents のクラウド環境で、セッションを毎回すぐ削除すれば ZDR を満たす', 'ZDR が外せないなら、クラウドの Managed Agents は使えない。ZDR の対象になる API の機能で組む自前のループか、セルフホストの Managed Agents で、長時間の実行の仕組みを用意する', 'Bedrock 経由にすれば Managed Agents も ZDR になる', '長時間の作業なので、Messages API で max_tokens を最大にして1回で処理する'], a: 1,
+    e: 'Managed Agents は（セルフホストの形態を除き）ZDR の対象外です。外せない要件で先に絞ります。Bedrock の Managed Agents（ベータ）は AWS が運用する別の提供で、Bedrock 経由にすれば ZDR になるという公式の記述はありません。ZDR の対象になる機能は、機能ごとのページの「Data handling」で確かめます。' },
+];
+// 各場面の根拠になる行（rows の添字）、確かめる節、結果で使う短い名前
+const DS_MORE = [
+  { key: [1], why: '93% が同じツールの並び', t: 'エージェント型 → ワークフロー型', h: '#migrate', n: '02 移行の2つの方向' },
+  { key: [2, 3], why: '2つのタイプだけ成功率が低い', t: 'ワークフロー型 → エージェント型（一部だけ）', h: '#migrate', n: '02 移行の2つの方向' },
+  { key: [1, 2], why: '得点 +0.03 に対しトークン 3.8 倍', t: 'マルチエージェントの費用対効果', h: '01-orchestration.html#patterns', n: '1-1 分けるパターン' },
+  { key: [1], why: 'ZDR が必須', t: '外せない要件でハーネスを絞る', h: '#harness', n: '04 ハーネスの標準を選ぶ' },
+];
+let di = 0, ddone = false, dscore = 0, dres = [];
+const dsShuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+function dsHead() {
+  document.getElementById('ds-prog').textContent = `場面 ${Math.min(di + 1, DS.length)} / ${DS.length} ・ 正解 ${dscore}`;
+  document.getElementById('ds-dots').innerHTML = DS.map((_, i) => `<i class="${dres[i] === true ? 'ok' : dres[i] === false ? 'ng' : i === di ? 'cur' : ''}"></i>`).join('');
+}
+function dsShow() {
+  const k = DS[di]; ddone = false;
+  document.getElementById('ds-body').hidden = false;
+  document.getElementById('ds-sum').hidden = true;
+  document.getElementById('ds-sc').textContent = k.sc;
+  document.getElementById('ds-table').innerHTML = '<table>' + k.rows.map((r, i) => `<tr data-r="${i}">` + r.map(c => i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+  const box = document.getElementById('ds-acts');
+  box.innerHTML = dsShuffle(k.o.map((o, j) => j)).map(j => `<button type="button" data-j="${j}">${k.o[j]}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (ddone) return; ddone = true;
+    const j = +b.dataset.j, ok = j === k.a; if (ok) dscore++;
+    dres[di] = ok;
+    box.querySelectorAll('button').forEach(x => { const n = +x.dataset.j; x.disabled = true; if (n === k.a) x.classList.add('ok'); else if (n === j) x.classList.add('ng'); });
+    const m = DS_MORE[di];
+    m.key.forEach(r => { const tr = document.querySelector(`#ds-table tr[data-r="${r}"]`); if (tr) tr.classList.add('key'); });
+    const fb = document.getElementById('ds-fb');
+    fb.className = 'fb ' + (ok ? 'ok' : 'ng');
+    fb.innerHTML = `<b>${ok ? '✓ 正解' : '✕ 不正解（正解は緑の選択肢）'}</b><br>根拠の数字（表の黄色の行）: ${m.why}<br>決め手: ${k.e}<span class="more">ノートで確かめる: <a href="${m.h}">${m.n}</a></span>`;
+    document.getElementById('ds-next').textContent = di === DS.length - 1 ? '結果を見る ▶' : '次へ ▶';
+    document.getElementById('ds-hint').textContent = '';
+    dsHead();
+  });
+  const fb = document.getElementById('ds-fb'); fb.className = 'fb'; fb.innerHTML = '';
+  document.getElementById('ds-next').textContent = di === DS.length - 1 ? '結果を見る ▶' : 'とばす ▶';
+  document.getElementById('ds-hint').textContent = '選ぶと根拠の行と決め手が出ます';
+  dsHead();
+}
+function dsSummary() {
+  di = DS.length; dsHead();
+  document.getElementById('ds-body').hidden = true;
+  const s = document.getElementById('ds-sum'); s.hidden = false;
+  const miss = DS_MORE.map((m, i) => dres[i] === true ? '' : `<li>${dres[i] === false ? '✕' : '－（とばした）'} 場面${i + 1}「${m.t}」→ <a href="${m.h}">${m.n}</a></li>`).join('');
+  s.innerHTML = `<p style="margin:0"><b>結果: ${DS.length}問中 ${dscore}問 正解</b></p>` +
+    (miss ? `<p style="margin:8px 0 0">次にやること: 間違えた・とばした場面の節を読み直してから、もう一度解きます。</p><ul>${miss}</ul>` : '<p style="margin:8px 0 0">全問正解です。次は <a href="quiz.html">確認問題</a> で、本番に近い形の問題を解きます。</p>');
+  document.getElementById('ds-next').textContent = '最初から ↺';
+  document.getElementById('ds-hint').textContent = '';
+}
+document.getElementById('ds-next').onclick = () => {
+  if (di >= DS.length) { di = 0; dscore = 0; dres = []; dsShow(); }
+  else if (di === DS.length - 1) dsSummary();
+  else { di++; dsShow(); }
+};
+dsShow();
+</script>
+</body>
+</html>

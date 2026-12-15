@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>問題の診断 | CCAR-P 分野4</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .changed { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+  .changed div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; text-align: center; }
+  .changed b { display: block; font-size: 15px; color: var(--accent); }
+  @media (max-width: 700px) { .changed { grid-template-columns: 1fr 1fr; } }
+
+  .doc { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .doc .sym { display: flex; flex-wrap: wrap; gap: 8px; }
+  .doc .sym button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .doc .sym button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .doc .steps { margin-top: 12px; display: grid; gap: 6px; }
+  .doc .st { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .doc .st .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+  .doc .fix { margin-top: 8px; border-radius: 10px; padding: 10px 14px; background: var(--green-soft); font-size: 14px; }
+
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .three .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .three .card ul { margin: 0; font-size: 13.5px; }
+  @media (max-width: 760px) { .three { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野4</a> / 問題の診断</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-metrics.html">評価指標とデータセット</a>
+  <a href="02-ab.html">A/B テストと反復改善</a>
+  <a class="active" href="03-diagnose.html">問題の診断</a>
+  <div class="toc">
+    <a href="#first">まず「何が変わったか」</a>
+    <a href="#flow">症状から切り分ける</a>
+    <a href="#three">3つの問題の見分け方</a>
+    <a href="#halluc">ハルシネーションを減らす</a>
+    <a href="#stop">stop_reason を読む</a>
+  </div>
+  <a href="04-optimize.html">最適化とモニタリング</a>
+  <a href="05-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 4 ・ 目標 4</div>
+  <h1>システムの問題を診断する</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <p>システムの問題（プロンプトの失敗、ハルシネーション、モデルの不適合）を診断する。</p>
+  </div>
+
+  <h2 id="first"><span class="num">01</span>まず「直前に何が変わったか」を見る</h2>
+  <p>LLM のシステムの問題は、モデルそのものより<strong>周りの変化</strong>から起きることが多くあります。症状が出たら、まず次の5つの変更履歴を確かめます（このノートの整理）。</p>
+  <div class="changed">
+    <div><b>プロンプト</b>システムプロンプト・テンプレート・例・ツールの説明</div>
+    <div><b>モデル</b>モデル ID・effort・パラメータ</div>
+    <div><b>データ</b>文書の更新、索引、埋め込みモデル</div>
+    <div><b>ツール</b>API の仕様、MCP サーバーの版、権限</div>
+    <div><b>トラフィック</b>利用者層・言語・件数・入力の長さ</div>
+  </div>
+  <p>試験ガイドのサンプル問題の解説も、モデルと<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>が変わらず文書の更新後に誤答が出たなら<strong>検索</strong>を疑う、という「きっかけ」からの推論をしています。調べるときは、<strong>トランスクリプトを読む</strong>ことが欠かせません。Anthropic の記事は、失敗が「エージェントの誤り」なのか「採点器が正しい答えを落とした」のかは読まないと分からない、としています。</p>
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAR-P_exam-guide_ja.pdf">試験ガイド v1.0</a> 8章（サンプル3の解説） ・ <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>。5つの分類は一般知識</p>
+
+  <h2 id="flow"><span class="num">02</span>症状から切り分ける（押すと手順が出ます）</h2>
+  <div class="doc" id="doc">
+    <p style="margin:0 0 8px;font-size:14px"><strong>使い方:</strong> 本番で起きている症状を1つ選ぶと、<strong>上から順に確かめること</strong>と、原因が分かった後の<strong>直し方</strong>が出ます。症状を切り替えて、原因の候補がどう変わるかを比べてみてください。</p>
+    <div class="sym" role="group" aria-label="症状を選ぶ">
+      <button type="button" data-k="ignore" class="on">指示が守られない</button>
+      <button type="button" data-k="wrong">もっともらしい誤答</button>
+      <button type="button" data-k="cut">回答が途中で切れる</button>
+      <button type="button" data-k="refuse">拒否が増えた</button>
+      <button type="button" data-k="err400">モデル更新後に 400</button>
+      <button type="button" data-k="slow">遅い・高い</button>
+      <button type="button" data-k="tool">ツールを使いすぎる／使わない</button>
+    </div>
+    <div id="dbody" aria-live="polite"></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a>。手順の並べ方はこのノートの整理</p>
+
+  <h2 id="three"><span class="num">03</span>3つの問題の見分け方</h2>
+  <div class="three">
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">プロンプトの失敗</span><h3>指示や文脈の問題</h3><ul>
+      <li>サイン: 特定の種類の入力でだけ失敗する。例と似た言い回しに引きずられる。指示どうしがぶつかる</li>
+      <li>確かめ方: 失敗例を集めてトランスクリプトを読む。「文脈の少ない同僚が読んで迷うか」</li>
+      <li>直し方: 指示を具体的に、理由を書く、多様な例、XML タグで区別、形式は structured outputs</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--red)"><span class="pill red">ハルシネーション</span><h3>根拠のない内容</h3><ul>
+      <li>サイン: 自信のある誤答、存在しない出典、渡した文書にない数字</li>
+      <li>確かめ方: RAG なら<strong>まず検索結果</strong>を見る（正しい文書が渡されたか）。渡されていれば生成の問題</li>
+      <li>直し方: 「分からない」を許す、引用を先に抜き出させる、citations、外部知識の制限</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--violet)"><span class="pill violet">モデルの不適合</span><h3>タスクとモデルが合わない</h3><ul>
+      <li>サイン: プロンプトを直しても難しい推論で頭打ち／単純な大量処理なのに遅く高い</li>
+      <li>確かめ方: 同じ評価セットで、モデルと effort を変えて点数とタスクあたりのコストを比べる</li>
+      <li>直し方: 足りなければ effort を上げる → 上位モデル。過剰なら effort を下げる → 下位モデル</li></ul></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>誤答が出たら、すぐ<strong>上位モデルに替える</strong> → 検索が間違った文書を渡していれば、どのモデルでも誤答する。</li>
+      <li>モデルを更新したら挙動が変わったので<strong>元に戻すだけ</strong> → 移行ガイドの互換性のない変更（使えないパラメータ、既定の effort の変化、トークン数の増加）を確かめる。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a> ・ <a href="../../ccdv-f/domain5/03-models.html#breaking">CCDV-F 分野5: 互換性のない変更</a></p>
+
+  <h2 id="halluc"><span class="num">04</span>ハルシネーションを減らす（公式の手法）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>手法</th><th>中身</th></tr>
+    <tr><td>「分からない」を許す</td><td>不確かなら認めてよいと明示する。誤情報を大きく減らせる</td></tr>
+    <tr><td>引用を先に抜き出す</td><td>長い文書（2 万トークン超）では、まず関係する箇所を<strong>そのまま</strong>抜き出させ、それにもとづいて答えさせる</td></tr>
+    <tr><td>引用で検証する</td><td>主張ごとに引用と出典を付けさせる。生成後に裏づけの引用を探させ、見つからなければ主張を取り下げさせる</td></tr>
+    <tr><td>思考の確認</td><td>thinking を <code>display: "summarized"</code> にし、答えがおかしいときに要約された推論を読む</td></tr>
+    <tr><td>Best-of-N の検証</td><td>同じプロンプトを何回か実行して比べる。食い違いはハルシネーションの兆候</td></tr>
+    <tr><td>繰り返しの改善</td><td>出力を次のプロンプトの入力にして、検証や補足をさせる</td></tr>
+    <tr><td>外部知識の制限</td><td>渡した文書の情報だけを使い、一般知識を使わないよう明示する</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a>（2026-11-16 取得）</p>
+
+  <h2 id="stop"><span class="num">05</span>stop_reason を読む</h2>
+  <p>応答がおかしいとき、最初に見るのは <code>stop_reason</code> です。stop_reason は<strong>成功した応答</strong>の終わり方で、エラー（4xx・5xx）とは別物です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>値</th><th>起きるとき</th><th>対応</th></tr>
+    <tr><td><code>end_turn</code></td><td>自然に答え終えた</td><td>そのまま使う（内容が悪ければプロンプトか検索の問題）</td></tr>
+    <tr><td><code>max_tokens</code></td><td><code>max_tokens</code> の上限に達した</td><td>上限を上げるか続きを生成。思考のトークンも上限の内数</td></tr>
+    <tr><td><code>stop_sequence</code></td><td>指定した停止文字列が出た</td><td>どれが出たかを読む</td></tr>
+    <tr><td><code>tool_use</code></td><td>ツールを呼んでいる</td><td>ツールを実行して結果を返す</td></tr>
+    <tr><td><code>pause_turn</code></td><td>サーバーツールのループが繰り返しの上限に達した</td><td>アシスタントの内容を送り返して続ける</td></tr>
+    <tr><td><code>refusal</code></td><td>Claude が応答を断った</td><td><code>stop_details</code> を読み、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>のモデルで再試行。ただし <code>reasoning_extraction</code> は<strong>プロンプトを直す</strong>（推奨のフォールバックなし）</td></tr>
+    <tr><td><code>model_context_window_exceeded</code></td><td>応答がコンテキストウィンドウを埋めた</td><td>切れたものとして扱う。compaction などで文脈を減らす</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Quick reference ／ Stop reasons versus errors） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a></p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>症状が出たら、まず<strong>直前に変わったもの</strong>（プロンプト・モデル・データ・ツール・トラフィック）と <strong>stop_reason</strong>。</li>
+      <li>RAG の誤答 → まず<strong>検索結果</strong>。正しい文書が渡っていれば生成の問題として、引用・「分からない」の許可などで直す。</li>
+      <li>プロンプトを直しても頭打ち → <strong>モデルの不適合</strong>を疑い、effort とモデルを評価で比べる。</li>
+      <li>回答が切れる → <code>max_tokens</code>（思考も内数）か、コンテキストの上限。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-ab.html"><small>← 前へ</small>A/B テストと反復改善</a>
+    <a class="next" href="04-optimize.html"><small>次へ →</small>最適化とモニタリング</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const D = {
+  ignore: { s: ['指示がほかの指示とぶつかっていないか、システムプロンプト・スキル・ツールの説明を合わせて読む', '失敗する入力に共通点があるか（言語・長さ・種類）。トランスクリプトを読む', '指示に理由が書いてあるか、具体的か（「文脈の少ない同僚」テスト）', 'モデルを更新した直後なら、新しいモデル向けのプロンプトの注意を移行ガイドとプロンプトのベストプラクティスで確認'],
+    f: 'プロンプトの失敗として直す: 具体的な指示＋理由、多様な例、XML タグで区別。形式が要るなら structured outputs。' },
+  wrong: { s: ['RAG なら、そのとき検索されたチャンクを見る（正しい文書が上位にあるか、古い版でないか）', '渡した文書に答えがあるのに誤答 → 生成側のハルシネーション', '渡した文書に答えがない → 「分からない」と言えるようにしてあるか', '最近、文書の更新・索引の作り直し・埋め込みモデルの変更があったか'],
+    f: '検索が原因なら索引と検索を直す（分野3）。生成が原因なら、引用の先出し・citations・外部知識の制限・「分からない」の許可。' },
+  cut: { s: ['stop_reason が max_tokens か（思考のトークンも max_tokens の内数）', 'stop_reason が model_context_window_exceeded か', 'ストリーミングの途中で切れたなら、途中の拒否（refusal）ではないか'],
+    f: 'max_tokens を上げる（エージェントの作業では 64,000 などの大きめの値を公式は推奨）、出力を短く頼む、compaction で文脈を減らす。' },
+  refuse: { s: ['stop_details.category を読む', 'reasoning_extraction なら、推論を本文に出させる指示（&lt;thinking&gt; 欄、reasoning フィールド）がシステムプロンプト・スキル・ツールの説明にないか', 'ほかのカテゴリなら、正当な業務の依頼か、フォールバックのモデルで再試行できるか'],
+    f: 'reasoning_extraction はプロンプトを直す（推論は thinking に任せ、短い説明を頼む）。それ以外はフォールバックのモデルを検討。' },
+  err400: { s: ['400 は再試行しても直らない（リクエストの形の問題）', '新しいモデルの移行ガイドで、使えなくなったパラメータを確認（thinking の無効化、ツールの強制指定、サンプリングのパラメータ、prefill など）', '応答の最初のブロックを位置で決め打ちしていないか（thinking ブロックで始まることがある）'],
+    f: '移行ガイドに沿ってリクエストを直し、評価セットで新しいモデルの挙動を確かめてから切り替える。' },
+  slow: { s: ['usage の内訳: 入力・キャッシュの読み書き・出力のどれが大きいか', 'キャッシュのヒット率が落ちていないか（前置きの変更）', 'トレースで、遅いのがモデルかツールか検索か', 'Claude 4.7 以降への移行なら、同じ文章でトークン数が約 30% 増えている'],
+    f: '品質を落とさない手段から: キャッシュ → トークンの削減 → バッチ → effort → モデル（04 最適化）。' },
+  tool: { s: ['「迷ったら使え」のような強すぎる指示がないか（使いすぎの原因）', 'ツールの説明に、いつ使い・いつ使わないかが書いてあるか', 'ツールが多すぎて取り違えていないか（Tool Search、名前空間）'],
+    f: '的を絞った指示に置き換え、説明を詳しくし、ツールを整理する。それでも過剰なら effort を下げる。' },
+};
+const db = document.getElementById('dbody');
+function showD(k) {
+  const d = D[k];
+  const name = document.querySelector(`#doc .sym button[data-k="${k}"]`).textContent;
+  db.innerHTML = `<p style="margin:12px 0 0;font-size:13px;color:var(--ink-2)">症状「${name}」で確かめる順番（上から）</p><div class="steps" style="margin-top:6px">${d.s.map((x, i) => `<div class="st"><span class="n">${i + 1}</span><span>${x}</span></div>`).join('')}</div><div class="fix"><b>直し方:</b> ${d.f}</div>`;
+  document.querySelectorAll('#doc .sym button').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+}
+document.querySelectorAll('#doc .sym button').forEach(b => b.addEventListener('click', () => showD(b.dataset.k)));
+showD('ignore');
+</script>
+</body>
+</html>

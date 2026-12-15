@@ -1,0 +1,153 @@
+{
+ "scenario": {
+  "id": "S09",
+  "name": "旅行の予約と航空貨物",
+  "co": "キリシマ航空",
+  "short": "予約サイトのチャット、貨物の問い合わせ、社内チャット",
+  "ctx": "地方路線を中心に運航するキリシマ航空は、航空券とホテルを組み合わせた旅行商品の予約サイトと、航空貨物の配送サービスを持っています。予約サイトでは、空席の照会や予約を手伝うチャットを作り、提携ホテルの予約システムともツールでつないでいます。貨物では、全国の拠点の配送状況についての問い合わせに答えるボットと、荷物を追跡する窓口のエージェントを動かしています。運航の現場の社員は、社内チャットで規程やマニュアルについて Claude に質問しています。システムは予約・貨物・社内の3つのチームが別々に保守していて、夏の繁忙期の前に改善を終えたいと考えています。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d1-029",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S09",
+   "d": 1,
+   "s": "diag",
+   "multi": false,
+   "q": "予約サイトのチャットは、Client SDK で手動のエージェントループを書き、空席の照会と予約のツールを持たせています。ループは、応答の content に text のブロックが1つでもあれば、その文を最終回答として返して終わる作りです。利用者からは、「空席を確認します」とだけ表示されて会話が止まるという苦情が、1日に 70 件ほど届いています。ログでは、それらの応答は text のブロックの後に <code>tool_use</code> のブロックが続き、<code>stop_reason</code> は <code>tool_use</code> でした。ツールの定義とシステムプロンプトは変えられません。会話が途中で止まる原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "<code>tool_choice</code> を any にして、応答のたびにツールを呼ばせ、途中の文だけの応答が来ないようにする。",
+    "「確認します」などの言い回しを検出したら、同じ messages のままもう一度 API を呼び直すようにする。",
+    "応答の中に <code>tool_use</code> と text の両方があるときは、text を画面に出さずに捨ててから会話を終える。",
+    "<code>stop_reason</code> が <code>tool_use</code> の間はツールを実行して <code>tool_result</code> を返し、それ以外で終わりと判断する。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、止まった応答の <code>stop_reason</code> が <code>tool_use</code> で、text の後に <code>tool_use</code> が続いていたことです。Claude はツールを呼ぶ前に短い文を書くことがあり、ループを続けるかどうかはブロックの種類ではなく <code>stop_reason</code> で判断するので、<code>tool_use</code> の間はツールを実行して結果を返し続ければ、本当の回答まで進みます。ほかの案: <code>tool_choice</code> を any にする案は、毎回ツールを強制するのでループが終われなくなり、最新のモデルでは any が使えない場合もあります。言い回しを検出して呼び直す案は、決まった言い方のときにしか効かず、同じ応答をくり返すだけです。text を捨てて会話を終える案は、表示が消えるだけで、照会の結果を返さないので会話は止まったままです。",
+   "l": "#toolloop",
+   "src": [
+    "site/ccdv-f/2026-12/domain1/03-diagnosis.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+    "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-013",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S09",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "提携ホテルの部屋を押さえるため、予約のエージェントは Messages API で <code>reserve_room</code> ツールを使っています。ログでは、1,000件の呼び出しのうち46件で、必須の <code>check_in</code> が抜けているか、<code>guests</code> に <code>\"2\"</code> のような文字列が入っていました。ハーネスはそのたびに <code>is_error: true</code> を返し、Claude が直して呼び直すため、応答が平均4秒遅れています。ツールの説明には各パラメータの意味・形式・例をすでに書いてあり、値の意味の取り違えはありません。入力の項目と型は予約システムに合わせてあり、変えられません。スキーマに合わない呼び出しとその呼び直しを最も直接的になくす変更はどれですか。",
+   "o": [
+    "ツールの説明に、<code>check_in</code> と <code>guests</code> の正しい形式の例をさらに3つずつ書き足す。",
+    "ハーネスの再試行の上限を1回に下げ、呼び直しで応答が遅れる時間を短く抑える。",
+    "ツールの定義に <code>strict: true</code> を付け、入力がスキーマに合う形でだけ生成されるようにする。",
+    "<code>guests</code> の型を string に変え、ハーネスで数値に直してから予約システムに渡す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、誤りが「必須の抜け」と「型の違い」というスキーマへの不適合だけで、値の意味の取り違えはない点です。<code>strict: true</code> はモデルの出力をスキーマに合うものに制約して生成させる仕組みで、必須の抜けや型の誤りをなくします。公式も、不正な呼び出しに <code>is_error</code> を返すと Claude は直して呼び直すので、それ自体をなくしたいなら strict tool use を使うよう案内しています。ほかの案: 説明に例を足す案は、すでに意味・形式・例を書いてある部分の延長で、スキーマへの適合を保証しません。再試行の上限を下げる案は、遅れを短くするだけで不正な呼び出しは残り、直せないまま失敗する件が増えます。<code>guests</code> を string に変える案は、入力の型は変えられないという制約に反し、<code>check_in</code> の抜けも直りません。",
+   "l": "#schema",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-027",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S09",
+   "d": 6,
+   "s": "grd",
+   "multi": false,
+   "q": "貨物の配送の状況について答えるボットは、全拠点の配送の状況（約 15 万トークン）をコンテキストに入れ、プロンプトキャッシュで読み取りを安くしています。状況のデータは2分ごとに更新され、そのたびにキャッシュが書き直しになっていました。請求を見ると、キャッシュの書き込みが入力の料金の大半を占め、読み取りは書き込み1回あたり数回しか起きていませんでした。1つの質問に関係するのは、多くても数拠点のデータです。答えには、最新の状況を使う必要があります。コーパスの大きさ・鮮度・コストを踏まえて、これらの要件を満たす構成はどれですか。",
+   "o": [
+    "キャッシュの TTL を 1 時間に延ばし、書き込んだキャッシュを長く読み取れるようにする。",
+    "質問に関係する拠点の状況を、その都度ツールや検索で取ってきてコンテキストに入れる。",
+    "状況のデータは1日1回だけ更新して全文をキャッシュし、書き込みの回数を減らす。",
+    "キャッシュを使わずに、毎回の質問で全拠点の状況の全文をそのままコンテキストに入れる。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、データが2分ごとに変わってキャッシュが作り直しになっていることと、1つの質問に要るのは数拠点分だけという点です。約 20 万トークン未満なら全部入れてキャッシュする構成が候補になりますが、頻繁に変わるコーパスでは書き込みが繰り返されて安くなりません。質問に関係する拠点の分だけをその都度取ってきて入れれば、毎回入るのは小さな量で、内容も最新です。ほかの案: TTL を延ばしても、データの更新のたびにキャッシュの中身が変わるので書き込みは減りません。1日1回の更新にすると、最新の状況を使うという要件に反します。キャッシュを使わずに全文を毎回入れると、15 万トークンを毎回通常の料金で読むことになり、今より高くなります。",
+   "l": "#full-or-rag",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/04-grounding.html",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "https://www.anthropic.com/research/contextual-retrieval"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-001",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S09",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "貨物の問い合わせ窓口のエージェントに、荷物の状況を返す <code>shipment_track</code> ツールを持たせています。ログを見ると、200件の呼び出しのうち31件で <code>tracking_number</code> に注文番号（<code>ORD-</code> で始まる番号）が入り、「該当なし」が返っていました。ツールにはすでに <code>strict: true</code> を付けていて、型や必須項目の誤りは0件です。ツールの説明は「荷物を追跡する。」の一文だけで、注文番号から追跡番号を引く <code>order_lookup</code> ツールも別にあります。ツールの数と構成は変えられません。誤った番号を渡す原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "システムプロンプトに「<code>tracking_number</code> には正しい番号を渡すこと」と強い言葉で書き足す。",
+    "<code>shipment_track</code> が「該当なし」を返したら、ハーネスが同じ入力で最大3回まで再試行する。",
+    "ツールの説明に追跡番号の形式と例を書き、注文番号しかないときは <code>order_lookup</code> を使うよう書き足す。",
+    "<code>shipment_track</code> と <code>order_lookup</code> を1つのツールにまとめ、番号の種類を自動で判定させる。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、<code>strict: true</code> で型や必須項目の誤りが0件なのに、値の意味（注文番号を追跡番号の欄に入れる）を取り違えている点と、説明が一文しかない点です。<code>strict: true</code> は入力がスキーマに合うことを保証しますが、値の意味までは守らせません。モデルはツールの呼び方を決めるときに説明を読むので、何を渡すか・形式と例・足りないときにどのツールを使うかを説明に書くのが最も効きます（公式は詳しい説明をツールの性能に最も効く要素としています）。ほかの案: システムプロンプトに強い言葉で書き足しても、「正しい番号」とは何か（追跡番号の形式や、注文番号との見分け方）という情報は増えないので、取り違えの原因は残ります。同じ入力での再試行は、同じ「該当なし」が返るだけで原因は残ります。2つのツールをまとめる案は、「ツールの数と構成は変えられない」という制約に反します。",
+   "l": "#schema",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-027",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S09",
+   "d": 2,
+   "s": "api",
+   "multi": false,
+   "q": "運航の現場向けの社内チャットは Claude Opus 5.5 を使い、会話の履歴の末尾に <code>cache_control</code> を付けています。費用を抑えるため、軽い分類器が「簡単」と判定したターンだけ、リクエストのトップレベルの <code>output_config.effort</code> を <code>low</code> にし、それ以外は <code>high</code> で送っています。usage を見ると、effort が前のターンと変わったリクエストでは毎回 <code>cache_read_input_tokens</code> が 0 で、履歴の全体が書き込み直されていました。ターンごとに考える量を変える仕組みは残したいと考えています。キャッシュを維持したまま、ターンごとに effort を調整し続けられる変更はどれですか。",
+   "o": [
+    "分類器をやめ、どのターンもトップレベルの <code>effort</code> を <code>low</code> に固定して送る。",
+    "effort の代わりに、<code>thinking</code> の <code>adaptive</code> と <code>disabled</code> をターンごとに切り替える。",
+    "キャッシュの TTL を <code>\"1h\"</code> に変え、effort が変わった後のターンでもエントリが残るようにする。",
+    "トップレベルの <code>effort</code> は会話の中で固定し、ターンごとの変更は <code>messages</code> の中の system メッセージで渡す。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、ターンごとにトップレベルの effort を変えたところでキャッシュの読み取りが 0 になり、履歴の全体が書き込み直されていた点です。effort の値と thinking の設定はプロンプトの中に書き込まれるので、公式ドキュメントは会話ごとにトップレベルの effort を保ち、ターンごとの調整は per-message effort（<code>messages</code> の中に <code>role: \"system\"</code> のメッセージを置き、その <code>output_config.effort</code> で変える方法。ベータで、ベータヘッダーと対応するモデルが要る）で行うよう勧めており、これならそれより前のキャッシュはそのまま読めます。ほかの案: どのターンも <code>low</code> に固定する案は、キャッシュは保てても、ターンごとに考える量を変える仕組みを残すという要件に反します。<code>adaptive</code> と <code>disabled</code> を切り替える案は、プロンプトに書き込まれる設定の変更なのでキャッシュが無効になり、Opus 5.5 では <code>disabled</code> そのものが 400 になります。TTL を延ばす案は、前置きが変わっている以上は読み取りになりません。",
+   "l": "#thinking",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/01-api.html",
+    "https://platform.claude.com/docs/en/build-with-claude/effort-per-message",
+    "https://platform.claude.com/docs/en/build-with-claude/thinking",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

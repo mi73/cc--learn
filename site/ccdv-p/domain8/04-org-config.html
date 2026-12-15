@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組織全体でのコーディングエージェントの構成 | CCDV-P 分野8</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .prec { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .prec span.box { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13.5px; }
+  .prec span.box.top { background: var(--teal); color: #fff; border-color: transparent; font-weight: 700; }
+  .prec span.ar { color: var(--ink-3); }
+  .gw { display: grid; grid-template-columns: 1fr 30px 1.2fr 30px 1fr; gap: 6px; align-items: center; margin: 14px 0; }
+  .gw > div:not(.ar) { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); font-size: 13.5px; }
+  .gw b { display: block; color: var(--teal); }
+  .gw .ar { text-align: center; color: var(--teal); font-weight: 800; font-size: 20px; }
+  @media (max-width: 760px) { .gw { grid-template-columns: 1fr; } .gw .ar { transform: rotate(90deg); } }
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; }
+  .picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .picks button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
+  .picks button.on { background: var(--teal); color: #fff; border-color: transparent; }
+  .lab .res { background: var(--teal-soft); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+  .bar > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); font-size: 13.5px; }
+  .bar b { display: block; color: var(--teal); margin-bottom: 2px; }
+  @media (max-width: 760px) { .bar { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野8</a> / 組織全体の構成</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野8</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-parallel.html">並列エージェントオーケストレーション</a>
+  <a href="02-review.html">検証と AI コードレビューの運用</a>
+  <a href="03-unattended.html">無人実行とイベント駆動</a>
+  <a class="active" href="04-org-config.html">組織全体の構成</a>
+  <div class="toc">
+    <a href="#managed">管理設定とポリシー</a>
+    <a href="#mcp">MCP の許可リスト</a>
+    <a href="#telemetry">テレメトリ</a>
+    <a href="#gateway">ゲートウェイのルーティング</a>
+    <a href="#governance">共有のガバナンス</a>
+    <a href="#picker">設定を選ぶ</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 8-4 ・ 分野8（10%）</div>
+  <h1>組織全体でのコーディングエージェントの構成</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>コーディングエージェントを導入する組織に、エンタープライズ向けの構成を適用する。管理設定とポリシー、MCP の許可リスト、<span class="term" tabindex="0" data-tip="動いているシステムから集める計測データ（ログ・メトリクス・トレースなど）">テレメトリ</span>、<span class="term" tabindex="0" data-tip="複数のサービスへの入り口をまとめる中継点。認証・利用量の管理・振り分けを一か所で行う">ゲートウェイ</span>のルーティング、そしてチーム間でプロンプト、Skills、MCP サーバーを共有する際の品質と安全性の基準を伴うガバナンスを含む。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>利用者に<strong>上書きさせない</strong> → マネージド設定（どのレベルの設定より優先）。プロジェクトの <code>.claude/settings.json</code> は利用者やリポジトリが変えられる</li>
+      <li>MCP の許可リストを<strong>利用者が広げられない</strong>ようにする → <code>allowedMcpServers</code> と <code>allowManagedMcpServersOnly: true</code> をセットで</li>
+      <li>テレメトリは<strong>マネージド設定で配る</strong>。リポジトリの設定では送信先を変えられない。プロンプトの本文は既定で記録しない</li>
+      <li>資格情報・利用の追跡・予算を1か所に → <strong>ゲートウェイ</strong>。開発者はゲートウェイ発行の資格情報だけを持つ</li>
+      <li>スキルや MCP サーバーの共有は<strong>マーケットプレイスの許可リスト</strong>と、持ち主・レビュー・評価・版の管理という<strong>品質の基準</strong>で</li>
+    </ul>
+  </div>
+  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認。パッケージ化と配布の設計は <a href="../../ccar-p/2026-12/domain7/01-packaging.html">CCAR-P 7-1</a>、設定の選び方は <a href="../../ccar-p/2026-12/domain7/02-config.html">CCAR-P 7-2</a> にあります。</p>
+
+  <h2 id="managed"><span class="num">01</span>管理設定とポリシー</h2>
+  <p>設定の優先順位（高い順）:</p>
+  <div class="prec"><span class="box top">マネージド設定</span><span class="ar">›</span><span class="box">コマンドライン</span><span class="ar">›</span><span class="box">プロジェクトのローカル</span><span class="ar">›</span><span class="box">共有のプロジェクト</span><span class="ar">›</span><span class="box">ユーザー</span></div>
+  <p>マネージド設定は<strong>どのユーザー・プロジェクト・<code>--settings</code> の値にも上書きされません</strong>（より厳しい値が下のレベルから効く、いくつかのセキュリティ上の例外を除く）。</p>
+  <p>配り方は3通りあります。MDM（モバイルデバイス管理）は、Jamf や Intune などで会社の端末に設定やポリシーをまとめて配る仕組みです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>配り方</th><th>いつ読まれるか</th><th>向いている組織</th></tr>
+    <tr><td>サーバー管理（claude.ai の管理画面、または Claude apps gateway）</td><td>起動時に取得し、1時間ごとに確認</td><td>1か所で変えたい。端末管理の基盤がない</td></tr>
+    <tr><td>MDM・OS のポリシー（Jamf、Intune、グループポリシー）</td><td>起動時と、30分ごとの確認</td><td>すでに端末を MDM で管理している</td></tr>
+    <tr><td>ファイル（<code>managed-settings.json</code>）</td><td>起動時と、ファイルの変更時</td><td>MDM のない端末、Linux、自前のイメージ</td></tr>
+  </table></div>
+  <p>マネージドからしか設定できない主なキー（多くは「この値はマネージドのものだけを使う」というロック）:</p>
+  <div class="table-wrap"><table>
+    <tr><th>キー</th><th>効果</th></tr>
+    <tr><td><code>allowManagedPermissionRulesOnly</code></td><td>権限ルールをマネージド設定からだけ読む</td></tr>
+    <tr><td><code>allowManagedHooksOnly</code></td><td>動くフックを制限する</td></tr>
+    <tr><td><code>allowManagedMcpServersOnly</code></td><td>MCP の許可リストをマネージドのものだけにする（<a href="#mcp">02</a>）</td></tr>
+    <tr><td><code>strictKnownMarketplaces</code>・<code>blockedMarketplaces</code></td><td>プラグインを入れてよいマーケットプレイスの許可リスト・ブロックリスト</td></tr>
+    <tr><td><code>strictPluginOnlyCustomization</code></td><td>スキル・エージェント・フック・MCP を、ユーザーやプロジェクトからは読まない（プラグイン経由だけ）</td></tr>
+    <tr><td><code>disableSideloadFlags</code></td><td><code>--plugin-dir</code>・<code>--agents</code>・<code>--mcp-config</code> などのフラグを拒否</td></tr>
+    <tr><td><code>sandbox.network.allowManagedDomainsOnly</code></td><td>マネージドの許可ドメインだけを使う</td></tr>
+    <tr><td><code>forceRemoteSettingsRefresh</code></td><td>サーバー管理の設定を取得できるまで起動しない（取れなければ終了＝<strong>fail closed</strong>）</td></tr>
+    <tr><td><code>channelsEnabled</code>・<code>allowedChannelPlugins</code></td><td>チャネルを組織で許可するか、どのチャネルのプラグインか</td></tr>
+  </table></div>
+  <p>効いているかの確認: <code>/status</code> で読み込まれた設定の出どころ、<code>claude doctor</code> の <code>Organization policy</code> の行。<code>disableBypassPermissionsMode</code> のような権限の制限は <a href="../../ccdv-f/2026-12/domain7/02-guardrails.html#permissions">CCDV-F 7-2</a> も参照。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/managed-settings">Deploy managed settings</a>（Choose a delivery mechanism、Keys only a managed source can set） ・ <a href="https://code.claude.com/docs/en/settings">Settings files and precedence</a> ・ <a href="https://code.claude.com/docs/en/admin-setup">Set up Claude Code for your organization</a></p>
+
+  <h2 id="mcp"><span class="num">02</span>MCP の許可リスト</h2>
+  <p>既定では、誰でも好きな MCP サーバーをつなげます。Anthropic はディレクトリに載せるコネクタを掲載基準で審査しますが、<strong>MCP サーバーのセキュリティ監査や管理はしません</strong>。</p>
+  <div class="table-wrap"><table>
+    <tr><th>パターン</th><th>中身</th><th>設定</th></tr>
+    <tr><td>MCP を無効に</td><td>ほぼどのサーバーも読まない</td><td><code>managed-mcp.json</code> を空で</td></tr>
+    <tr><td>固定の配備</td><td>全員に決めたサーバー。利用者が足したものは読まない</td><td><code>managed-mcp.json</code></td></tr>
+    <tr><td>提供（追加は自由）</td><td>全員にリモートのサーバーを配り、利用者の分も残す</td><td><code>managedMcpServers</code></td></tr>
+    <tr><td><strong>承認済みカタログ</strong></td><td>承認したものだけを利用者が足せる。ほかはブロック</td><td><code>allowedMcpServers</code> ＋ <code>allowManagedMcpServersOnly: true</code></td></tr>
+    <tr><td>ゆるい許可リスト</td><td>利用者が自分の設定で<strong>広げられる</strong></td><td><code>allowedMcpServers</code> だけ</td></tr>
+    <tr><td>ブロックリストだけ</td><td>既知の悪いものを止め、ほかは許す</td><td><code>deniedMcpServers</code></td></tr>
+  </table></div>
+  <ul>
+    <li>判定の順: 全スコープのリストをまとめる → <strong>ブロックリストに当たれば必ず拒否</strong>（何も上書きできない）→ 許可リストを確かめる。</li>
+    <li>ロックがないと、許可リストは<strong>利用者の <code>~/.claude/settings.json</code> の分とも合わさる</strong>。ブロックリストはロックに関係なく全スコープから合わさる。</li>
+    <li>リモートのサーバーは <code>serverUrl</code>、stdio のサーバーは <code>serverCommand</code> で照合する（名前の一致は、その種類の項目がないときだけ）。</li>
+    <li><code>allowManagedMcpServersOnly</code> は <code>allowManagedPermissionRulesOnly</code> とは<strong>別</strong>。権限ルールのロックでは MCP の許可リストは強制されない。</li>
+    <li>許可リストは登録簿ではない。承認済みの一覧と追加コマンドを社内に公開するか、管理しているマーケットプレイスからプラグインとして配る。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/managed-mcp">Control MCP server access for your organization</a>（Choose a pattern、Policy-based control、How a server is evaluated） ・ <a href="https://code.claude.com/docs/en/security">Security</a>（MCP security）</p>
+
+  <h2 id="telemetry"><span class="num">03</span>テレメトリ</h2>
+  <ul>
+    <li>OpenTelemetry は <code>CLAUDE_CODE_ENABLE_TELEMETRY=1</code> と exporter の設定で有効にする。組織では<strong>マネージド設定で全員に配る</strong>。</li>
+    <li>リポジトリの <code>.claude/settings.json</code>・<code>settings.local.json</code> にある OTel の exporter の変数は<strong>無視される</strong>。リポジトリが勝手にテレメトリを有効にしたり、送り先を変えたりできない。</li>
+    <li>ユーザーのプロンプト（<code>OTEL_LOG_USER_PROMPTS</code>）、応答の本文、ツールの引数（<code>OTEL_LOG_TOOL_DETAILS</code>）は<strong>既定では記録しない</strong>。名前も一部は伏せられる。プライバシーと監査の要件で決める（分野3）。</li>
+    <li>主な<span class="term" tabindex="0" data-tip="時系列で集める数値の指標（リクエスト数、エラー率、レイテンシなど）">メトリクス</span>: セッション数、コスト、トークン、コードの行数、コミット数、PR 数（<a href="01-parallel.html#fleet">8-1</a>）。導入の状況は分析ダッシュボードや Claude Code Analytics API でも見られる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/monitoring-usage">Monitoring</a>（Administrator configuration、Common configuration variables） ・ <a href="https://code.claude.com/docs/en/analytics">Track team usage with analytics</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/admin-api">Admin API</a>（Claude Code analytics）</p>
+
+  <h2 id="gateway"><span class="num">04</span>ゲートウェイのルーティング</h2>
+  <p>ゲートウェイは、Claude Code とモデルのプロバイダーの間に組織が置く<span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>です。<strong>認証・利用の追跡・予算・監査ログを1か所</strong>でできます。</p>
+  <div class="gw">
+    <div><b>開発者の Claude Code</b>ゲートウェイが発行した<strong>開発者ごとの資格情報</strong>だけを持つ</div>
+    <div class="ar">→</div>
+    <div><b>ゲートウェイ</b>開発者を認証し、モデルへのアクセス・予算のルールを当て、ルーティングする</div>
+    <div class="ar">→</div>
+    <div><b>プロバイダー</b>Anthropic API、Amazon Bedrock、Google Cloud、Microsoft Foundry。<strong>組織の資格情報</strong>は1つ</div>
+  </div>
+  <ul>
+    <li><strong>Claude apps gateway</strong>: <code>claude</code> の中に含まれる Anthropic のセルフホストのゲートウェイ。社内の IdP で <span class="term" tabindex="0" data-tip="SSO（シングルサインオン）: 1回のログインで、複数のサービスを使えるようにする仕組み">SSO</span>、グループごとのモデルのアクセス、マネージド設定の強制、OTLP のテレメトリ。開発者ごとの日・週・月の支出上限も設定できる。</li>
+    <li>サインインはブラウザの SSO で<strong>サービストークンの流れがない</strong>。人が承認できない CI のパイプラインは、プロバイダーに直接つなぐ。</li>
+    <li><strong>既存の LLM ゲートウェイ</strong>: <code>ANTHROPIC_BASE_URL</code> と資格情報をマネージド設定と<span class="term" tabindex="0" data-tip="API キー・パスワード・トークンなど、外に漏れてはいけない認証の情報">シークレット</span>の仕組みで配る。ゲートウェイ以外を使わせないなら <code>allowedProviders</code> を <code>["customEndpoint"]</code> に。別に保守するゲートウェイは、Claude Code が送るヘッダーやフィールドの転送ルールを追従させる必要がある。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/gateways">Run Claude Code through a gateway</a> ・ <a href="https://code.claude.com/docs/en/llm-gateway">Other LLM gateways</a></p>
+
+  <h2 id="governance"><span class="num">05</span>プロンプト・Skills・MCP サーバーを共有するガバナンス</h2>
+  <p>共有の単位は<strong>プラグイン</strong>（スキル・エージェント・フック・MCP サーバーをまとめたもの）と、それを配る<strong>マーケットプレイス</strong>です。</p>
+  <ul>
+    <li><strong>どこから入れてよいか</strong>: <code>strictKnownMarketplaces</code> で許可したマーケットプレイスだけ。<code>blockedMarketplaces</code> はダウンロード前に止める。</li>
+    <li><strong>許可したマーケットプレイスの中の1つを止める</strong>: マネージドの <code>enabledPlugins</code> でそのプラグインを <code>false</code> に（許可リストはマーケットプレイスの出どころで照合するため）。</li>
+    <li><strong>配る・必須にする</strong>: マネージド設定でマーケットプレイスとプラグインを事前に入れる。グループごとにリリースチャネルを分け、自動更新の方針を決める。</li>
+    <li><strong>プラグインのサブエージェント</strong>はセキュリティのため <code>hooks</code>・<code>mcpServers</code>・<code>permissionMode</code> を使えない（無視される）。</li>
+    <li>マネージド設定で強制できないこと（グループ別の対象指定など）もあり、公式は代わりの方法を示しています（<a href="../../ccar-p/2026-12/domain7/01-packaging.html#limits">CCAR-P 7-1</a>）。</li>
+  </ul>
+  <p><span class="pill">一般知識</span> 共有する前の<strong>品質と安全性の基準</strong>の例:</p>
+  <div class="bar">
+    <div><b>持ち主</b>直す人・問い合わせ先が決まっている</div>
+    <div><b>レビュー</b>中身（プロンプト・スクリプト・権限）を人が確認。MCP はスコープとトークンの扱いも</div>
+    <div><b>評価</b>スキルに小さな評価セット。変更のたびに回す</div>
+    <div><b>版の管理</b>版を付け、段階的に配り、戻せる</div>
+    <div><b>廃止</b>使われないもの、危ないものを止める手順</div>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/plugins/org">Manage Claude Code plugins for your organization</a>（Restrict what users can install、Set update policy、Plan for what managed settings can't enforce） ・ <a href="https://code.claude.com/docs/en/sub-agents">Create custom subagents</a>（plugin subagents）。品質の基準は一般知識。</p>
+
+  <h3 id="picker">試してみる: この要件にはどの設定？</h3>
+  <div class="lab" id="picker-demo">
+    <div class="picks" id="pk-picks"></div>
+    <div class="res" id="pk-out"></div>
+  </div>
+
+  <nav class="pager">
+    <a href="03-unattended.html"><small>← 前へ</small>無人実行とイベント駆動のエージェント運用</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  const C = [
+    { q: '.env を誰にも読ませたくない（上書き不可）', a: 'マネージド設定の <code>permissions.deny</code> に <code>Read(./.env)</code> など。権限ルールをマネージドだけにするなら <code>allowManagedPermissionRulesOnly</code>。' },
+    { q: '承認済みの MCP サーバーだけ使わせたい', a: '<code>allowedMcpServers</code> ＋ <code>allowManagedMcpServersOnly: true</code> をマネージド設定で。ロックがないと利用者が広げられる。' },
+    { q: '全員に社内の MCP サーバーを配りたい（追加は自由）', a: 'マネージド設定の <code>managedMcpServers</code>。利用者が足したサーバーも残る。' },
+    { q: '社内のマーケットプレイス以外からプラグインを入れさせない', a: '<code>strictKnownMarketplaces</code> で許可リスト。<code>--plugin-dir</code> などの抜け道は <code>disableSideloadFlags</code> で。' },
+    { q: '利用状況を全社で集めたい', a: 'マネージド設定で <code>CLAUDE_CODE_ENABLE_TELEMETRY</code> と OTel の exporter を配る。本文は既定で記録しない。' },
+    { q: '開発者に API キーを配りたくない', a: '<b>ゲートウェイ</b>。開発者はゲートウェイ発行の資格情報だけ。既存のゲートウェイなら <code>ANTHROPIC_BASE_URL</code> を配り、<code>allowedProviders: ["customEndpoint"]</code>。' },
+    { q: '設定が取れないまま起動させたくない', a: '<code>forceRemoteSettingsRefresh</code>。サーバー管理の設定を取得できなければ起動せずに終了（fail closed）。' },
+    { q: 'リポジトリのフックや MCP を勝手に入れさせない', a: '<code>strictPluginOnlyCustomization</code>（スキル・エージェント・フック・MCP をプラグイン経由だけに）や <code>allowManagedHooksOnly</code>。' },
+  ];
+  const picks = document.getElementById('pk-picks');
+  C.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.q; b.onclick = () => pick(i); picks.appendChild(b); });
+  function pick(i) { picks.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i)); document.getElementById('pk-out').innerHTML = C[i].a; }
+  pick(0);
+})();
+</script>
+</body>
+</html>

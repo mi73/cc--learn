@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツールの実装 | CCDV-F 分野8</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .where { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .where > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .where .head { padding: 10px 14px; color: #fff; font-weight: 700; }
+  .where .row { padding: 8px 14px; font-size: 13.5px; border-top: 1px solid var(--line); line-height: 1.6; }
+  .where .row small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 600; letter-spacing: .06em; }
+  @media (max-width: 760px) { .where { grid-template-columns: 1fr; } }
+
+  /* ループのステップ実行 */
+  .loop { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .loop .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .loop .lane { border-radius: 12px; padding: 10px 12px; min-height: 120px; }
+  .loop .lane h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; }
+  .loop .app { background: var(--blue-soft); } .loop .app h4 { color: var(--blue); }
+  .loop .model { background: var(--violet-soft); } .loop .model h4 { color: var(--violet); }
+  .loop .msg { font-family: var(--mono); font-size: 12px; background: var(--surface); border-radius: 8px; padding: 6px 8px; margin: 4px 0; white-space: pre-wrap; word-break: break-all; }
+  .loop .msg.now { outline: 2px solid var(--accent); }
+  .loop .ctrl { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .loop .ctrl button { font: inherit; font-size: 13.5px; padding: 7px 16px; border-radius: 99px; border: 0; background: var(--violet); color: #fff; cursor: pointer; }
+  .loop .ctrl button.sub { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .loop .note { font-size: 14px; margin-top: 10px; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  @media (max-width: 640px) { .loop .lanes { grid-template-columns: 1fr; } }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  .vs pre { margin: 6px 0 0; font-size: 12px; white-space: pre-wrap; }
+  @media (max-width: 640px) { .vs { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野8</a> / ツールの実装</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野8</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-tools.html">ツールの実装 <small>4.4%</small></a>
+  <div class="toc">
+    <a href="#contract">ツールの契約と3つの種類</a>
+    <a href="#loop">ハーネスによるディスパッチ</a>
+    <a href="#describe">ツールの説明の書き方</a>
+    <a href="#results">結果の返し方</a>
+    <a href="#errors">エラー処理</a>
+    <a href="#approval">承認パターン</a>
+    <a href="#toolset">ツールセットの作り方</a>
+  </div>
+  <a href="02-mcp.html">MCP サーバーの開発 <small>2.1%</small></a>
+  <a href="03-customize.html">エージェントのカスタマイズ <small>4.1%</small></a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain6/index.html">分野6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">SKILL 8-1 ・ 配点 4.4% ・ 分野8で最大</div>
+  <h1>ツールの実装</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude アプリケーションにおけるツール実装の実践。ツール使用と関数呼び出し、外部システムと連携するための設定、ツールの説明の記述、エラー処理、ツール使用のパターン（エージェントハーネスによるディスパッチ、クライアント側ツールとサーバー側ツール、承認パターン）、ツールセット構築のベストプラクティス。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16。ツールのスキーマ（<code>name</code>・<code>description</code>・<code>input_schema</code>）、<code>strict</code>、<code>tool_choice</code> の4つの値は<a href="../domain2/04-design.html#schema">分野2 スキーマ設計</a>で扱いました。</p>
+
+  <h2 id="contract"><span class="num">01</span>ツールの「契約」と、実行される場所</h2>
+  <p>ツール使用は、アプリとモデルの間の<strong>契約</strong>です。アプリが「使える操作」と入出力の形を決め、Claude が「いつ・どう呼ぶか」を決めます。<strong>モデルは自分では何も実行しません</strong>。構造化された依頼を出し、アプリ（または Anthropic のサーバー）が実行し、結果が会話に戻ります。</p>
+  <div class="where">
+    <div>
+      <div class="head" style="background:var(--blue)">ユーザー定義ツール</div>
+      <div class="row"><small>実行する場所</small>自分のアプリ（クライアント側）</div>
+      <div class="row"><small>自分の仕事</small>スキーマを書き、実行し、<code>tool_result</code> を返す</div>
+      <div class="row"><small>例</small>社内 API、DB の検索、業務ロジック。利用の大半はこれ</div>
+    </div>
+    <div>
+      <div class="head" style="background:var(--violet)">Anthropic スキーマのツール</div>
+      <div class="row"><small>実行する場所</small>自分のアプリ（クライアント側）</div>
+      <div class="row"><small>自分の仕事</small>スキーマは Anthropic が公開。実行と結果の返却は自分</div>
+      <div class="row"><small>例</small><code>memory</code>・<code>bash</code>・<code>text_editor</code>・<code>computer</code>・<code>browser</code>。スキーマが学習済みなので、同じことをする自作ツールより確実に呼ばれる</div>
+    </div>
+    <div>
+      <div class="head" style="background:var(--green)">サーバー実行ツール</div>
+      <div class="row"><small>実行する場所</small>Anthropic のサーバー</div>
+      <div class="row"><small>自分の仕事</small>リクエストで有効にし、最終の答えを読むだけ。<code>tool_result</code> は作らない</div>
+      <div class="row"><small>例</small><code>web_search</code>・<code>web_fetch</code>・<code>code_execution</code>・<code>tool_search</code>。反復の上限に達すると <code>pause_turn</code> で戻る</div>
+    </div>
+  </div>
+  <h3>ツールを使うべきとき・使わないとき</h3>
+  <div class="grid two">
+    <div class="card"><span class="pill green">使う</span><ul style="margin:6px 0 0"><li>副作用のある操作（メール送信、ファイル書き込み、レコード更新）</li><li>新しい・外部のデータ（価格、天気、DB の中身）</li><li>形を保証したい出力</li><li>既存のシステムの呼び出し</li></ul><p class="muted" style="margin:6px 0 0">正規表現でモデルの出力から判断を取り出しているなら、それはツール呼び出しにすべきだった、が公式のサイン。</p></div>
+    <div class="card"><span class="pill red">使わない</span><ul style="margin:6px 0 0"><li>学習した知識だけで答えられる（要約、翻訳、一般知識）</li><li>副作用のない一問一答</li><li>ツールの往復の遅延が、軽い応答の手間を上回る</li></ul></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a></p>
+
+  <h2 id="loop"><span class="num">02</span>エージェントハーネスによるディスパッチ（ツール使用ループ）</h2>
+  <p>クライアント側のツールでは、<strong>アプリがループを回します</strong>。基本の形は <code>stop_reason</code> を見る <code>while</code> ループです。</p>
+  <p>「大阪の天気は？」と聞かれたアプリの1往復を、「次へ」で1手ずつ再生します。左がアプリ、右が Claude（API）で、丸数字は起きた順番です。</p>
+  <div class="loop">
+    <div class="lanes">
+      <div class="lane app"><h4>アプリ（ハーネス）</h4><div id="l-app"></div></div>
+      <div class="lane model"><h4>Claude（API）</h4><div id="l-model"></div></div>
+    </div>
+    <div class="ctrl"><button id="l-next">次へ ▶</button><button class="sub" id="l-reset">最初から</button><span class="muted" id="l-step"></span></div>
+    <div class="note" id="l-note" aria-live="polite"></div>
+  </div>
+  <ul>
+    <li><strong>ディスパッチ</strong>: <code>tool_use</code> ブロックの <code>name</code> で実装を選び、<code>input</code> を渡して実行。結果は <code>tool_use_id</code> で対応づける。</li>
+    <li><strong>形式の決まり</strong>: tool_result は対応する tool_use の<strong>直後</strong>のメッセージに入れる（間に他のメッセージを挟まない）。user メッセージの中では <strong>tool_result を先に</strong>、テキストはその後。</li>
+    <li><strong>並列のツール呼び出し</strong>（既定でオン）: 1回の応答で複数の tool_use が来たら、<strong>すべての結果を1つの user メッセージ</strong>にまとめて返す。止めたいときは <code>tool_choice</code> の中に <code>disable_parallel_tool_use: true</code>。</li>
+    <li><code>tool_use</code> 以外の <code>stop_reason</code>（<code>end_turn</code>・<code>max_tokens</code>・<code>refusal</code> など）でループを抜け、それぞれ処理する。</li>
+    <li><strong>Tool Runner</strong>（SDK、ベータ）: ツールの実行・往復・会話の状態管理を SDK が引き受ける。細かく制御したいときは自分でループを書く。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a>（The agentic loop） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use">Parallel tool use</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner">Tool Runner</a></p>
+
+  <h2 id="describe"><span class="num">03</span>ツールの説明の書き方</h2>
+  <p>公式は、<strong>詳しい <code>description</code> がツールの性能に一番効く</strong>としています。新しく入ったチームメンバーにツールを説明するつもりで、暗黙の前提（専門用語、クエリの書式、資源どうしの関係）をはっきり書きます。</p>
+  <div class="vs">
+    <div class="bad"><b>✕ 短すぎる</b>
+<pre><code>"name": "search",
+"description": "注文を検索する"</code></pre></div>
+    <div class="good"><b>○ 何を・いつ・何を返さないか</b>
+<pre><code>"name": "orders_search",
+"description": "ログイン中の顧客の注文を、注文日と
+状態で検索する。配送状況の問い合わせに使う。返品の
+手続きには使わない（returns_create を使う）。結果は
+新しい順に最大20件で、金額は税込。他の顧客の注文と
+支払い方法の詳細は返さない。"</code></pre></div>
+  </div>
+  <ul>
+    <li>目安は<strong>1つのツールに3〜4文以上</strong>。何をするか、いつ使う（使わない）か、各パラメータの意味、制限や注意点（何を返さないか）。</li>
+    <li>入力が複雑なツール（入れ子、書式に敏感なパラメータ）には <code>input_examples</code> で<strong>スキーマに合う例</strong>を添える（スキーマに合わない例は 400。1例 20〜200 トークン程度かかる）。</li>
+    <li>関連する操作は <code>action</code> パラメータで<strong>少数のツールにまとめる</strong>（<code>create_pr</code>・<code>review_pr</code>・<code>merge_pr</code> を1つに）。</li>
+    <li>名前に<strong>サービス名などの接頭辞</strong>（<code>github_list_prs</code>、<code>slack_send_message</code>）。ツールが増えたとき・tool search で特に効く。</li>
+    <li>パラメータは曖昧にしない（<code>user</code> ではなく <code>user_id</code>）。形は <code>strict: true</code> で強制できる。</li>
+    <li>「なぜこの呼び出しをするか」を聞くパラメータは、推論の過程ではなく<strong>短い説明</strong>を求める（<code>reasoning_extraction</code> による拒否を避ける）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a>（Best practices for tool definitions / Providing tool use examples） ・ <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a></p>
+
+  <h2 id="results"><span class="num">04</span>結果の返し方（文脈を無駄にしない）</h2>
+  <ul>
+    <li><strong>信号の強い情報だけ</strong>を返す。次の判断に要る項目に絞り、内部の低レベルな識別子（<code>uuid</code>、<code>mime_type</code>）より、意味の分かる名前を返す。英数字の <span class="term" tabindex="0" data-tip="UUID: 重ならないように作られる 128 ビットの識別子。人には意味が読めない">UUID</span> を意味のある名前に置き換えるだけで検索の精度が上がった、という報告がある。</li>
+    <li><code>response_format</code>（<code>"concise"</code> / <code>"detailed"</code>）のような enum で、エージェントが詳しさを選べるようにする（公式の例では concise で約3分の1のトークン）。</li>
+    <li>大きくなりうる結果には<strong>ページ送り・範囲指定・絞り込み・切り詰め</strong>を、妥当な既定値つきで。切り詰めたら「絞り込んで再検索して」と案内を添える。</li>
+    <li>全部を返す <code>list_contacts</code> より、探す <code>search_contacts</code>。ログ全体を返す <code>read_logs</code> より、関係する行だけ返す <code>search_logs</code>。</li>
+    <li>参考: Claude Code はツールの応答を既定で 25,000 トークンに制限している（MCP ツールの出力も既定 25,000 トークン。<code>MAX_MCP_OUTPUT_TOKENS</code> で変更）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a>（Returning meaningful context / Optimizing tool responses for token efficiency） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a> ・ <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a>（MCP output limits）</p>
+
+  <h2 id="errors"><span class="num">05</span>エラー処理</h2>
+  <div class="table-wrap"><table>
+    <tr><th>状況</th><th>対応</th></tr>
+    <tr><td>ツールの実行が失敗（ネットワークエラーなど）</td><td><code>tool_result</code> に <code>"is_error": true</code> とエラー内容を入れて返す。Claude はそれを踏まえて利用者に答える</td></tr>
+    <tr><td>必須パラメータの抜けなど、呼び出しが不正</td><td>開発中は <code>description</code> を詳しくする。エラーを tool_result で返せば、Claude は2〜3回直して再試行する。<strong>なくしたいなら <code>strict: true</code></strong></td></tr>
+    <tr><td>サーバーツールのエラー</td><td>Claude が自分で処理する。<code>is_error</code> を扱う必要はない</td></tr>
+  </table></div>
+  <div class="vs">
+    <div class="bad"><b>✕ 役に立たないエラー</b><pre><code>{"is_error": true, "content": "failed"}</code></pre></div>
+    <div class="good"><b>○ 次に何をすべきか分かるエラー</b><pre><code>{"is_error": true, "content": "レート制限を超えました。
+60秒後に再試行してください。"}</code></pre></div>
+  </div>
+  <p>スタックトレースや意味のないエラーコードではなく、<strong>何が悪く、次に何を試せばよいか</strong>を書きます（例: 正しい入力の形を示す）。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls</a>（Handling errors with is_error） ・ <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a></p>
+
+  <h2 id="approval"><span class="num">06</span>承認パターン（人が確認してから実行する）</h2>
+  <p>取り消しにくい操作（送金、削除、外部への投稿）は、モデルの判断だけで実行させず、<strong>人の承認</strong>を挟みます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>どこで</th><th>仕組み</th></tr>
+    <tr><td>自分のループ（Messages API）</td><td>危険なツールの <code>tool_use</code> を受けたら、実行前にアプリが利用者に確認を出し、承認されたら実行。拒否されたらその旨を tool_result で返す<span class="muted">（実装パターンとしての一般論）</span></td></tr>
+    <tr><td>Agent SDK</td><td><code>canUseTool</code> <span class="term" tabindex="0" data-tip="処理が終わったときなどに呼び出されるよう、前もって登録しておく関数や URL">コールバック</span>で実行時に判断。TypeScript SDK では、ツールに <code>permission_policy</code> の <code>always_ask</code> を付けると allow ルールでも自動承認されない</td></tr>
+    <tr><td>Claude Code・SDK のフック</td><td>PreToolUse フックで <code>permissionDecision: "ask"</code> を返して確認させる（<a href="../domain7/02-guardrails.html#hooks">分野7</a>）</td></tr>
+    <tr><td>ツールの設計</td><td>お金を動かすツールを持たせず、「支払いの依頼をキューに入れる」ツールだけにして、人が実行する</td></tr>
+  </table></div>
+  <ul>
+    <li>ツールの注釈（<code>readOnlyHint</code>、<code>destructiveHint</code>）は<strong>メタデータであって強制ではない</strong>。<code>readOnlyHint: true</code> のツールでも、実装が書き込めば書き込める。注釈は実装と一致させる。</li>
+    <li>system に「送金の前に確認して」と書くのは<strong>導くだけで強制しない</strong>。お金を動かすツールの呼び出しは、毎回人が承認する仕組みにする（公式の注意）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/permissions">Configure permissions（Agent SDK）</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/custom-tools">Custom tools（Agent SDK）</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Payments, account numbers, and financial records）</p>
+
+  <h2 id="toolset"><span class="num">07</span>ツールセットの作り方</h2>
+  <ul>
+    <li><strong>ツールは多ければよいわけではない</strong>。既存の API <span class="term" tabindex="0" data-tip="API などで、リクエストを送る先の URL">エンドポイント</span>を1つずつ包んだだけのツールはよくある失敗。影響の大きいワークフローに絞った、よく考えたツールを少数作り、評価に合わせて増やす。</li>
+    <li>複数の操作を1つのツールにまとめてよい: <code>list_users</code>＋<code>list_events</code>＋<code>create_event</code> の代わりに、空きを探して予約する <code>schedule_event</code>。</li>
+    <li>各ツールの<strong>目的をはっきり分ける</strong>。「人間のエンジニアがどれを使うべきか即答できないなら、エージェントにもできない」。機能が重なるツールは迷わせる。</li>
+    <li>ツールが10個以上あり毎回は使わないなら <strong>tool search</strong>（<code>defer_loading</code>）で定義を必要なときに読み込む（<a href="../domain6/02-context.html#bloat">分野6</a>）。</li>
+    <li>ツールも<strong>評価で改善</strong>する: 現実的な評価タスクを作り、呼び出しの誤り（違うツール、誤ったパラメータ、呼ばなさすぎ）を分析して、説明や設計を直す。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>似た2つのツールを取り違える → <strong>説明を詳しくし、違いと「使わない場面」を書く</strong>／重なりをなくしてまとめる</li>
+      <li>必須パラメータの抜けや型の誤りが時々ある → <strong><code>strict: true</code></strong></li>
+      <li>外部 API が落ちたときにエージェントが黙って止まる → <strong><code>is_error: true</code> と次に何をすべきかを返す</strong></li>
+      <li>ツール結果が大きすぎて文脈を圧迫 → <strong>絞り込み・ページ送り・concise な形式</strong>で返す</li>
+      <li>Web 検索のように自分で実装したくない → <strong>サーバーツール</strong>（tool_result は自分で作らない）</li>
+      <li>取り消せない操作 → <strong>人の承認</strong>を挟む（プロンプトでのお願いでは不十分）</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a>（Choosing the right tools / Running an evaluation） ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Tools） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">Manage tool context</a></p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野8の目次と要点</a>
+    <a class="next" href="02-mcp.html"><small>次へ →</small>MCP サーバーの開発</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// ツール使用ループのステップ。side: app / model
+const STEPS = [
+  { side: 'app', m: 'POST /v1/messages\ntools: [weather_get, ...]\nuser: "大阪の天気は？"', n: 'アプリが tools の定義と利用者のメッセージを送ります。' },
+  { side: 'model', m: 'stop_reason: "tool_use"\ntool_use { id: "toolu_01", name: "weather_get",\n  input: { city: "大阪" } }', n: 'Claude は自分では実行せず、「weather_get を大阪で呼んで」という依頼を返します。' },
+  { side: 'app', m: 'dispatch("weather_get") → 実装を実行\n→ 「晴れ 18℃」', n: 'アプリが name で実装を選び（ディスパッチ）、input を渡して実行します。危険なツールなら、ここで人の承認を挟みます。' },
+  { side: 'app', m: 'POST /v1/messages\n…これまでの messages ＋ assistant の応答\nuser: [ tool_result { tool_use_id: "toolu_01",\n  content: "晴れ 18℃" } ]', n: '結果を tool_result にして、直後の user メッセージで返します（tool_use_id で対応づけ）。失敗したら is_error: true。' },
+  { side: 'model', m: 'stop_reason: "end_turn"\ntext: "大阪は晴れで18℃です。"', n: 'stop_reason が tool_use でなくなったので、ループを抜けます。end_turn 以外（max_tokens、refusal）ならそれぞれ処理します。' },
+];
+let at = 0;
+const $ = id => document.getElementById(id);
+function draw() {
+  $('l-app').innerHTML = ''; $('l-model').innerHTML = '';
+  STEPS.slice(0, at + 1).forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'msg' + (i === at ? ' now' : '');
+    d.textContent = '①②③④⑤⑥⑦⑧⑨'[i] + ' ' + s.m;
+    $(s.side === 'app' ? 'l-app' : 'l-model').appendChild(d);
+  });
+  $('l-note').textContent = STEPS[at].n;
+  $('l-step').textContent = `${at + 1} / ${STEPS.length}`;
+  $('l-next').disabled = at === STEPS.length - 1;
+  $('l-next').style.opacity = at === STEPS.length - 1 ? .4 : 1;
+}
+$('l-next').onclick = () => { if (at < STEPS.length - 1) { at++; draw(); } };
+$('l-reset').onclick = () => { at = 0; draw(); };
+draw();
+</script>
+</body>
+</html>

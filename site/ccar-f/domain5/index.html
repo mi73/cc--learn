@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野5 コンテキスト管理と信頼性 | CCAR-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; box-shadow: var(--shadow); }
+  .ring { --p: 15; width: 132px; height: 132px; border-radius: 50%; background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--green); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: var(--green); color: var(--ink); }
+  .tile .ts { font-size: 13px; font-weight: 800; color: var(--green); }
+  .tile h3 { margin: 4px 0 4px; font-size: 16.5px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  .scn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .scn .card { padding: 14px 16px; font-size: 14px; }
+  .scn .card b { display: block; margin-bottom: 4px; }
+  .scn .main { border-top: 4px solid var(--green); } .scn .sub { border-top: 4px solid var(--line); }
+  @media (max-width: 720px) { .scn { grid-template-columns: 1fr; } }
+
+  .order { counter-reset: o; display: grid; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+  .order li { counter-increment: o; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0; font-size: 14.5px; }
+  .order li::before { content: counter(o); width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 800; }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--accent); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / 分野5 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野5</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#tasks">6つのタスク</a>
+    <a href="#scenarios">関係するシナリオ</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">要点のまとめ</a>
+    <a href="#exercise">演習1・3・4</a>
+  </div>
+  <a href="01-context.html">コンテキストの管理 <small>5.1・5.4</small></a>
+  <a href="02-escalation-errors.html">エスカレーションとエラー伝播 <small>5.2・5.3</small></a>
+  <a href="03-review-provenance.html">人のレビューと情報の出所 <small>5.5・5.6</small></a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">分野4 プロンプトと構造化出力 <small>20%</small></a>
+</aside>
+
+<main><div class="content">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--green)">CCAR-F ・ DOMAIN 5</div>
+      <h1>コンテキスト管理と信頼性</h1>
+      <p class="lead">長い会話や探索で<strong>大事な情報を失わない</strong>工夫と、エスカレーション・エラー・人のレビュー・情報の出所といった<strong>本番で信頼できる</strong>仕組みを判断する分野です。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（4章、5章、6章 分野5、8章 演習1・3・4、17章 付録）＋ 公式ドキュメント・Anthropic Engineering の記事（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 15%"><div><span><b>15%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2 id="tasks"><span class="num">TASKS</span>6つのタスクステートメント</h2>
+  <p class="muted">試験ガイドはタスクごとの配点を示していません。分野全体で 15% です。</p>
+  <div class="map">
+    <a class="tile" href="01-context.html"><div class="ts">5.1</div><h3>長いやり取りで重要な情報を保つ</h3>
+      <p>段階的な要約のリスク、ケースの事実ブロック、lost in the middle、ツール出力の切り詰め</p>
+      <div class="kw"><span class="pill">case facts</span><span class="pill">lost in the middle</span></div></a>
+    <a class="tile" href="02-escalation-errors.html"><div class="ts">5.2</div><h3>エスカレーションと曖昧さの解消</h3>
+      <p>人を求められたら即座に、ポリシーの空白、進展なし。感情や自己申告の確信度は指標にしない</p>
+      <div class="kw"><span class="pill">escalate_to_human</span><span class="pill">追加の識別情報</span></div></a>
+    <a class="tile" href="02-escalation-errors.html#structured-error"><div class="ts">5.3</div><h3>マルチエージェントでのエラー伝播</h3>
+      <p>構造化されたエラー、アクセスの失敗と空の結果、握りつぶし・全体停止のアンチパターン</p>
+      <div class="kw"><span class="pill">partial results</span><span class="pill">coverage</span></div></a>
+    <a class="tile" href="01-context.html#degrade"><div class="ts">5.4</div><h3>大規模コードベースの探索</h3>
+      <p>コンテキストの劣化、スクラッチパッド、サブエージェントへの委任、マニフェストで復旧、/compact</p>
+      <div class="kw"><span class="pill">scratchpad</span><span class="pill">manifest</span><span class="pill">/compact</span></div></a>
+    <a class="tile" href="03-review-provenance.html"><div class="ts">5.5</div><h3>人のレビューと確信度のキャリブレーション</h3>
+      <p>全体の精度が隠すもの、ラベル付きデータでのしきい値、層化無作為抽出</p>
+      <div class="kw"><span class="pill">calibration</span><span class="pill">stratified sampling</span></div></a>
+    <a class="tile" href="03-review-provenance.html#claims"><div class="ts">5.6</div><h3>情報の出所と不確実性</h3>
+      <p>主張と情報源の対応、矛盾の注記、公開日・収集日、確立した発見と異論の区別</p>
+      <div class="kw"><span class="pill">provenance</span><span class="pill">conflict</span></div></a>
+  </div>
+
+  <h2 id="scenarios"><span class="num">SCENARIO</span>関係するシナリオ</h2>
+  <p class="muted">分野5は6つのシナリオのうち4つで「主な分野」に挙がっています。</p>
+  <div class="scn">
+    <div class="card main"><b>シナリオ1 カスタマーサポート</b>エスカレーション、ケースの事実の保持、ツール出力の切り詰め（5.1・5.2）</div>
+    <div class="card main"><b>シナリオ3 マルチエージェントリサーチ</b>エラー伝播、出所の保持、矛盾の扱い（5.3・5.6）</div>
+    <div class="card main"><b>シナリオ6 構造化データ抽出</b>人のレビュー、確信度のキャリブレーション（5.5）</div>
+  </div>
+  <p>シナリオ2（Claude Code によるコード生成）でも、長いセッションのコンテキスト管理（5.4）が問われます。</p>
+
+  <h2 id="order"><span class="num">ORDER</span>学習の順番</h2>
+  <ol class="order">
+    <li><span><a href="01-context.html">会話のコンテキストと探索</a> — 何をコンテキストに残すか（5.1・5.4）</span></li>
+    <li><span><a href="02-escalation-errors.html">エスカレーションとエラー伝播</a> — 判断できないとき・失敗したときの流し方（5.2・5.3）</span></li>
+    <li><span><a href="03-review-provenance.html">人のレビューと情報の出所</a> — 結果を信頼できる形で届ける（5.5・5.6）</span></li>
+    <li><span><a href="quiz.html">確認問題</a>（シナリオ形式 12問）</span></li>
+  </ol>
+
+  <h2 id="core"><span class="num">CORE</span>要点のまとめ</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 事実は要約の外に</b><p>金額・日付・注文番号は「ケースの事実」ブロックに抜き出し、毎回のプロンプトに含める。</p></div>
+    <div class="pair"><b>② 溜まる前に削る</b><p>ツールの出力は関係するフィールドだけに。集約した入力は冒頭に要約、見出しで区切る（lost in the middle 対策）。</p></div>
+    <div class="pair"><b>③ 長い探索はファイルと委任で</b><p>スクラッチパッドに発見を書き、特定の問いはサブエージェントへ。フェーズの要約を次に注入。状態はマニフェストに。</p></div>
+    <div class="pair"><b>④ エスカレーションは基準で</b><p>人を求められたら即座に。ポリシーの空白・進展なしでも。感情や自己申告の確信度では決めない。複数一致は確認を求める。</p></div>
+    <div class="pair"><b>⑤ エラーは構造化して伝える</b><p>種類・試したこと・部分的な結果・代替案。失敗と「該当なし」は区別。握りつぶしも全体停止も避ける。</p></div>
+    <div class="pair"><b>⑥ 精度は分けて測る</b><p>全体の 97% は当てにならない。種類・フィールドごとに確かめ、確信度はラベル付きデータでキャリブレーション、自動化後も層化抽出。</p></div>
+    <div class="pair"><b>⑦ 出所と日付を手放さない</b><p>主張と情報源の対応を最後まで保つ。矛盾は両方を出所つきで残し、日付で時間差を見分ける。</p></div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 分野1・2・4とのつながり</span>
+    <p>サブエージェントへのコンテキストの渡し方やセッションの再開（<code>--resume</code>、<code>fork_session</code>）は分野1、MCP の <code>isError</code> や構造化されたエラー応答は分野2、確信度つきの検証パスや few-shot は分野4でも扱います。分野5では「信頼性」の観点からまとめています。</p>
+  </div>
+
+  <h2 id="exercise"><span class="num">PRACTICE</span>試験ガイドの演習（分野5に関係するもの）</h2>
+  <ul>
+    <li><strong>演習1</strong>（マルチツールエージェントとエスカレーション）: 構造化されたエラー（errorCategory、isRetryable）、しきい値を超える操作をフックで止めてエスカレーションへ、複数の用件を含むメッセージ → <a href="02-escalation-errors.html">5.2・5.3</a></li>
+    <li><strong>演習3</strong>（構造化データ抽出）: フィールド単位の確信度、低いものを人に、種類・フィールドごとに精度を分析 → <a href="03-review-provenance.html">5.5</a></li>
+    <li><strong>演習4</strong>（マルチエージェントリサーチ）: 主張・抜粋・URL・公開日を持つ出力、タイムアウトをシミュレートして部分的な結果で続行し<span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の欠落を注記、矛盾するデータで両方の値を保持 → <a href="02-escalation-errors.html#coverage">5.3</a>・<a href="03-review-provenance.html#conflict">5.6</a></li>
+  </ul>
+  <p class="src">出典: 試験ガイド 8章 演習1・3・4 ・ 17章 付録「出題範囲のトピック」（エスカレーションの意思決定、コンテキストウィンドウの最適化、人によるレビューのワークフロー、情報の出所）</p>
+
+  <nav class="pager">
+    <a href="../domain4/index.html"><small>← 分野4</small>プロンプトエンジニアリングと構造化出力</a>
+    <a class="next" href="01-context.html"><small>まずはここから →</small>会話のコンテキストと探索</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

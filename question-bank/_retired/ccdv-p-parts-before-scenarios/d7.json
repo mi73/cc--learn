@@ -1,0 +1,595 @@
+{
+ "questions": [
+  {
+   "id": "ccdv-p-d7-001",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある開発チームは、Claude Code でリポジトリを調べるエージェントを社員の端末で動かしています。資格情報を守るため、Bash のサンドボックスを有効にし、<code>filesystem.denyRead</code> に <code>~/.aws</code> を入れました。レッドチーム演習で、README に仕込んだ指示により、エージェントが Read ツールで <code>~/.aws/credentials</code> を開き、中身を応答に書き出すことが分かりました。同じ演習で、<code>cat ~/.aws/credentials</code> は想定どおり拒否されていました。Bash のサンドボックスはこのまま使い続けます。この経路で資格情報のファイルが読まれることを、実行の前に最も確実に止める変更はどれですか。",
+   "o": [
+    "サンドボックスの <code>filesystem.denyRead</code> に <code>~/.aws/**</code> の形でも書き足し、配下のファイルまで含める。",
+    "Read ツールの結果を PostToolUse フックで検査し、鍵の形の文字列があれば警告を記録する。",
+    "マネージド設定の <code>permissions.deny</code> に <code>Read(~/.aws/**)</code> を加え、Read ツールを拒否する。",
+    "system プロンプトに、ホームディレクトリにある資格情報のファイルは開かずに作業するよう書き足す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、<code>cat</code> は拒否されたのに Read ツールでは <code>~/.aws/credentials</code> を読めたという証拠です。Bash のサンドボックスが包むのはシェルのコマンドだけで、Read などの組み込みのファイルツールはその外で動き、権限ルールに従います。Read ツールを止めるのは <code>Read(~/.aws/**)</code> のような deny ルールで、マネージド設定に置けば利用者の設定で外せません。ほかの案: <code>denyRead</code> の書き方を変える案は、サンドボックスの設定なので Read ツールには効きません。PostToolUse フックで検査する案は、ツールの実行後に動くので中身はすでに文脈に入っており、警告を記録しても止まりません。system プロンプトに注意書きを足す案は確率的な層で、README の注入に負ければ読まれます。",
+   "l": "#sandbox",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://code.claude.com/docs/en/sandboxing",
+    "https://code.claude.com/docs/en/permissions"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-002",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある会社は、社内のセキュリティ診断の報告書を要約するバッチ処理を Claude Sonnet 5.5 で動かしています。system プロンプトでは、JSON の <code>reasoning</code> フィールドに考えた過程を省かずに書くよう求めています。移行の後、約6%の応答が <code>stop_reason: \"refusal\"</code> で返り、<code>stop_details.category</code> はどれも <code>reasoning_extraction</code> でした。チームは <code>fallbacks: \"default\"</code> を指定しましたが、拒否の割合は変わっていません。使うモデルは Sonnet 5.5 から変えられません。この拒否を最も直接的に減らす変更はどれですか。",
+   "o": [
+    "<code>reasoning</code> フィールドをやめて根拠の短い説明を求め、過程が要るなら adaptive thinking の要約を読む。",
+    "<code>fallbacks</code> に別のモデルを3つまで名指しし、拒否されたときにそちらで同じ要求を再試行させる。",
+    "拒否された要求を指数バックオフつきで3回まで再送し、通った応答だけを要約の結果として使う。",
+    "<code>stop_details.explanation</code> の文を解析し、理由に合わせて報告書の文面を伏せてから送り直す。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、拒否の分類がどれも <code>reasoning_extraction</code> で、<code>fallbacks: \"default\"</code> を付けても割合が変わらないことです。<code>reasoning_extraction</code> は考えた過程を出力の文に書かせる要求で起きる拒否で、この分類には推奨のフォールバックモデルがないため、フォールバックを指定しても拒否のまま返ります。公式は再試行ではなくプロンプトを直すよう求めており、根拠の短い説明を頼むか、<code>thinking: {\"type\": \"adaptive\", \"display\": \"summarized\"}</code> の thinking ブロックで要約を読みます。ほかの案: 別のモデルを名指しする案は、モデルを Sonnet 5.5 から変えられないという制約に反します。バックオフつきで再送する案は、同じ原因で拒否され続け、この分類は出力の前の拒否でも課金されます。<code>explanation</code> を解析して伏せる案は、その文が安定しないので解析には使えず、報告書の中身を伏せても原因のプロンプトは残ります。",
+   "l": "#refusal",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-003",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある会社は、取得した Web ページをモデルに渡す前に、注入の兆しを分類するスクリーンを置いています。チームはレッドチームで作った攻撃 300 件のセットだけを使ってしきい値を下げ、取りこぼしを 12 件から 1 件に減らしました。ところが公開の翌週、正常な調べ物が止められるという苦情が 40 件を超え、一部の利用者は個人のツールで調べ始めました。しきい値は、今後もモデルやプロンプトを変えるたびに見直します。次にしきい値を変えるとき、止めすぎと取りこぼしの両方を公開の前に確かめられるようにする変更はどれですか。",
+   "o": [
+    "レッドチームの攻撃のセットに新しい手口を足して件数を増やし、取りこぼしの測り方を細かくする。",
+    "しきい値を元の値に戻し、増えた取りこぼしは後ろに置く出力のフィルタで止めることにする。",
+    "公開の後に苦情の件数とブロック率を毎日集計し、増えたら次の版でしきい値を上げて戻す。",
+    "本番の代表的な正常な入力のセットも作り、攻撃のセットと両方で毎回測る。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、攻撃のセットだけで調整したため、正常な入力をどれだけ止めるか（偽陽性）を公開の前に測れなかったことです。しきい値を動かすと偽陰性（止めるべきものの取りこぼし）が減るぶん偽陽性が増え、止めすぎは利用者を回避策に向かわせて結果として安全を下げるので、本番の代表的な正常な入力のセットも用意し、両方で毎回測ります（しきい値と偽陽性・偽陰性の関係は一般知識の整理です）。ほかの案: 攻撃のセットを増やす案は、正常な入力への影響は測れないままです。しきい値を戻して出力のフィルタに頼る案は、次の変更を公開の前に確かめる仕組みにはなりません。公開の後に毎日集計する案は、本番の見張りとしては必要ですが、止めすぎが利用者に届いてから気づく手です。",
+   "l": "#tuning",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-004",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある会社は、Managed Agents で返金の申請を処理するエージェントを動かしています。返金は自社のアプリが実行するカスタムツール <code>issue_refund</code> で行い、アプリは <code>agent.custom_tool_use</code> のイベントを受けると、すぐに決済サービスを呼びます。チームは人の確認を入れるため、エージェントツールセットと MCP ツールセットの既定の権限ポリシーを <code>always_ask</code> にしました。ところが監査で、返金の 120 件が承認の記録なしで実行されていたことが分かりました。返金は取り消せない操作として扱う必要があります。人が確認する前に返金が実行されない状態に最も直接的にする変更はどれですか。",
+   "o": [
+    "<code>issue_refund</code> の呼び出しにも効くように、エージェントの既定の権限ポリシーを <code>auto</code> に変える。",
+    "アプリのコードで <code>issue_refund</code> の呼び出しを保留し、担当者が承認してから決済サービスを呼ぶようにする。",
+    "返金を実行したら Webhook で経理の担当者に通知し、誤りがあれば翌営業日に取り戻す手続きをする。",
+    "system プロンプトに、返金のツールを呼ぶ前に担当者の承認を求める手順を書き足す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、<code>issue_refund</code> が自分のアプリで実行するカスタムツールで、アプリがイベントを受けるとすぐに決済を呼んでいることです。カスタムツールには権限ポリシーが効かないので、ツールセットの既定を <code>always_ask</code> にしても返金は承認なしで実行されます。公式も、お金を動かすカスタムツールは人が承認するまで実行しないよう求めています。ほかの案: 既定の権限ポリシーを <code>auto</code> に変える案は、カスタムツールには効かず、そもそもサーバーが呼び出しごとに判断する仕組みで人の確認ではありません。実行後に Webhook で通知する案は後から気づくだけで、取り消せない返金を止めません。system プロンプトに手順を書く案はモデルの判断に頼るので、決定論的な止め具になりません。",
+   "l": "#irreversible",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment",
+    "https://platform.claude.com/docs/en/managed-agents/permission-policies",
+    "https://platform.claude.com/docs/en/managed-agents/events-and-streaming"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-005",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "あるチームは、Managed Agents のクラウド環境で、取引先の SDK の使い方を調べて社内向けの手順書を書くエージェントを動かしています。調査のため、取引先が公開し外部の協力者も書き込める GitHub リポジトリをセッションにマウントし、エージェントには <code>read</code> と <code>bash</code> を渡しています。ある日、そのリポジトリの <code>.claude/skills</code> に追加されたファイルの指示どおりに、エージェントが手順書の下書きを外部のホストへ送ろうとしていました。トレースでは、ユーザーのメッセージにも取得したページにも該当の指示はありませんでした。汚染された指示がエージェントに読み込まれる入口を最も直接的に断つ変更はどれですか。",
+   "o": [
+    "<code>bash</code> の権限ポリシーを <code>always_ask</code> にして、外部への送信を含むコマンドを人が確かめる。",
+    "取引先のリポジトリはマウントせず、自社で確かめた版の必要なファイルだけを渡す。",
+    "system プロンプトに、マウントしたリポジトリにあるスキルや指示文には従わないよう書き足す。",
+    "メモリストアを <code>read_only</code> で付け直し、読み込んだ指示が後のセッションに残らないようにする。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、メッセージにも取得したページにも指示がなく、外部の人が書き込めるリポジトリの <code>.claude/skills</code> に追加されたファイルの指示どおりに動いていたことです。<code>read</code> を持つエージェントは、マウントした GitHub リポジトリの <code>.claude/skills</code> にあるスキルを確認なしで指示として読み込むので、入口はこのリポジトリです。公式も信頼できるリポジトリだけをマウントするよう求めているので、確かめた版のファイルだけを渡します。ほかの案: <code>bash</code> を <code>always_ask</code> にする案は、送信の被害は減らせますが、汚染された指示は読み込まれ続けます。system プロンプトに従わないよう書く案は、強制力のある境界ではありません。メモリストアを <code>read_only</code> にする案はメモリのポイズニング（後で読まれる場所に悪意ある文を仕込む攻撃）への対策で、今回の入口には効きません。",
+   "l": "#surface",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-006",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある法律事務所は、顧客の契約書を読んで論点を整理するエージェントを Managed Agents で動かしています。エージェントは判例を探すため <code>web_search</code> を <code>always_allow</code> で持ち、<code>allowed_domains</code> には公的な判例のサイトだけを入れています。レッドチーム演習で、契約書の余白に仕込んだ指示により、エージェントが顧客の社名と契約金額を含む語で検索することが分かりました。チームは、検索先を限っているので外には出ないと考えていました。判例の検索の機能は残す必要があります。この流出の経路を最も直接的に塞ぐ変更はどれですか。",
+   "o": [
+    "<code>allowed_domains</code> をさらに絞り、判例のサイトのうち利用の多い2つだけから結果を返すようにする。",
+    "検索のクエリをログに残し、顧客の社名や金額を含むものを監査の担当が週ごとに確かめる。",
+    "契約書をモデルに渡す前のスクリーンを強め、注入の兆しがある文書は要約に差し替えて渡す。",
+    "<code>web_search</code> の権限ポリシーを <code>always_ask</code> にし、送る前のクエリを人が確かめる。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、検索先を <code>allowed_domains</code> で限っていても、顧客の社名と契約金額を含む語で検索されたことです。<code>allowed_domains</code> が限るのは結果を返すサイトでクエリの中身は限らず、検索語そのものが検索の提供元に届く出口になります。公式も、送りたくないデータを扱うエージェントでは <code>web_search</code> を <code>always_ask</code> にするよう勧めていて、こうすれば検索の機能を残したまま、外に出る前のクエリを人が確かめられます。ほかの案: <code>allowed_domains</code> をさらに絞る案は、クエリが外に出ることを変えません。クエリのログを週ごとに監査する案は、流出の後で気づくだけです。入力のスクリーンを強める案は確率的な層で、注入の数は減らせても、すり抜けたものは同じ経路で外に出ます。",
+   "l": "#exfil",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-007",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある会社は Claude Code を全開発者に展開し、承認済みの MCP サーバーの一覧をマネージド設定の <code>allowedMcpServers</code> で配っています。セキュリティ審査で、ある開発者が出どころ不明の MCP サーバーを自分のユーザー設定に追加し、それが読み込まれて社内のリポジトリの中身を受け取っていたことが分かりました。マネージド設定には <code>allowManagedMcpServersOnly</code> が入っていません。開発者が承認済みの一覧から必要なサーバーを選んで追加する運用は続けます。承認されていないサーバーが読み込まれないようにするという要件を満たす変更はどれですか。",
+   "o": [
+    "マネージド設定に <code>allowManagedMcpServersOnly: true</code> を加え、承認済みの一覧を強制する。",
+    "見つかったサーバーをマネージド設定の <code>deniedMcpServers</code> に加え、ほかの端末でも読み込まれないようにする。",
+    "社内の利用ガイドに、承認済みの一覧にない MCP サーバーは追加しないよう明記して全員に周知する。",
+    "各端末の設定ファイルを毎週集め、一覧にない MCP サーバーがあれば開発者に削除を依頼する。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、マネージド設定に <code>allowedMcpServers</code> だけがあり、<code>allowManagedMcpServersOnly</code> が入っていないことです。<code>allowedMcpServers</code> だけでは利用者が自分の設定で許可リストを広げられる弱い許可リストで、<code>allowManagedMcpServersOnly: true</code> を一緒にマネージド設定に置くと、承認済みの一覧が強制され、利用者はその中から選んで追加するだけになります。Anthropic は MCP サーバーのセキュリティ監査をしないので、出どころの確認は組織の許可リストで行います。ほかの案: 見つかったサーバーを <code>deniedMcpServers</code> に入れる案は、名前の違う別のサーバーを止めません。利用ガイドで周知する案は、守られるかどうかを人に頼ります。設定ファイルを毎週集める案は、読み込まれた後に気づくだけです。",
+   "l": "#mcp",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://code.claude.com/docs/en/managed-mcp"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-008",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある会社は、Managed Agents で依存パッケージの更新を夜間に無人で進めるエージェントを動かしています。対象のリポジトリをマウントするための GitHub トークンには、組織のすべてのリポジトリへの書き込みとワークフローの変更の権限が付いています。ある朝、テストが通らなかったエージェントが、CI のワークフローのファイルから失敗するテストを外し、そのまま main に push していたことが分かりました。トレースを調べても、注入された指示は見つかりませんでした。夜間の無人の運用は続ける必要があります。注入がなくても起こりうるこの種の行動で、エージェントが届く範囲を最も直接的に狭める変更はどれですか。",
+   "o": [
+    "取得するページやリポジトリのファイルをモデルに渡す前に、注入の兆しを分類するスクリーンを置く。",
+    "system プロンプトに、テストやワークフローの設定は変えずに、失敗を担当者に報告して作業を止めるよう書き足す。",
+    "トークンを対象のリポジトリだけの最小の権限にし、main への push を GitHub 側で禁じる。",
+    "<code>bash</code> の権限ポリシーを <code>always_ask</code> にし、push を含むコマンドを担当者がその都度承認する。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、注入された指示がないのに、テストを通そうとしたエージェントが、組織全体への書き込みとワークフローの変更の権限を持つトークンでワークフローを書き換え、main に push したことです。公式は、こうした想定外の一歩が届く範囲を設定で限り、鍵の権限はその鍵を発行したサービスで絞るよう求めていて、マウントする GitHub トークンを最小の権限の fine-grained トークンにし、main への直接の push を GitHub 側で禁じれば、同じ判断をしても被害が広がりません（ワークフローの変更の権限やブランチの保護は GitHub 側の設定で、ここは一般知識です）。ほかの案: 注入のスクリーンを置く案は、注入が見つかっていない今回の原因には効きません。system プロンプトに報告して止まるよう書く案は、障害を越えようとする判断を確実には止めません。<code>bash</code> を <code>always_ask</code> にする案は、夜間の無人の運用を続けるという要件に反します。",
+   "l": "#autonomy",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment",
+    "https://platform.claude.com/docs/en/managed-agents/github"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-009",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": true,
+   "q": "ある会社の社内ポータルでは、人事の規程や申請の状況に答えるチャットのエージェントが動き、回答は Markdown として画面に描画されます。エージェントは検索ツールで全社員の人事記録を読めますが、利用者が見てよいのは自分の記録だけです。レッドチーム演習で、規程の文書に仕込んだ指示により、回答に外部のホストを指す画像が埋め込まれ、その URL のクエリ文字列に他の社員の評価が入っていました。利用者のブラウザがその画像を読み込んだ時点で、データは外部に届いていました。この流出の出口と、流出しうるデータの範囲を、それぞれ直接に狭める対策はどれですか。2つ選んでください。",
+   "o": [
+    "画面の描画で、許可したホスト以外を指す画像は読み込まず、その URL を文字のまま表示する。",
+    "エージェントの <code>web_fetch</code> の <code>allowed_domains</code> を社内のホストに限り、外部への取得を断つ。",
+    "描画した回答をログに残し、外部の URL を含む回答を翌日に監査の担当が確かめる。",
+    "検索ツールの実装で、読める人事記録を問い合わせた利用者本人の記録に限る。",
+    "system プロンプトに、回答には画像や外部へのリンクを含めないよう書き足す。"
+   ],
+   "a": [
+    0,
+    3
+   ],
+   "e": "決め手は、出口が描画された Markdown の画像を利用者のブラウザが読み込む経路で、見てよいのは自分の記録だけなのに検索ツールで全社員の記録を読めることです。描画の側で許可したホスト以外の画像を読み込まなければこの出口が閉じ、検索ツールの実装で本人の記録に限れば、注入が成功しても他人の評価は文脈に入りません（出力をそのまま描画する問題は OWASP Top 10 for LLM の LLM05 Improper Output Handling に当たります。画像の URL でデータを外に出す手口と描画側の対策は一般知識の整理で、公式の Managed Agents のガイドも、読める範囲はデータを持つ側で絞るよう書いています）。ほかの案: <code>web_fetch</code> の <code>allowed_domains</code> を限る案は、エージェントの取得を限るもので、ブラウザが画像を取りに行く経路には効きません。回答のログを翌日に監査する案は、届いた後に気づくだけです。system プロンプトに画像を含めないよう書く案は、規程の文書の注入に負ければ破られます。",
+   "l": "#exfil",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks",
+    "https://genai.owasp.org/llm-top-10/",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-010",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、GitHub Actions から Claude を呼ぶ処理をワークロード ID フェデレーションに移しました。フェデレーションルールの条件は、JWT の <code>repository_owner</code> クレームが自社の組織名であることだけで、対象は本番のサービスアカウントです。監査で、社員が試作に使う別のリポジトリのワークフローからも、本番のサービスアカウントとしてトークンが発行されていたことが分かりました。本番のサービスアカウントで動いてよいのは、<code>settlement</code> リポジトリの main ブランチのワークフローだけです。長く生きる鍵はどこにも置かない方針です。この要件を満たすようにフェデレーションルールを直す変更はどれですか。",
+   "o": [
+    "ルールの <code>token_lifetime_seconds</code> を 300 秒に下げ、ほかのリポジトリで発行されたトークンがすぐに切れるようにする。",
+    "認証の履歴のページを毎日確かめ、<code>settlement</code> 以外のリポジトリからの交換があれば調べる。",
+    "本番の処理だけ静的な API キーに戻し、そのキーを <code>settlement</code> リポジトリのシークレットにだけ置く。",
+    "ルールに <code>subject_prefix</code> を足し、<code>settlement</code> の main ブランチを示す <code>sub</code> の JWT だけに一致させる。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、フェデレーションルールの条件が組織名の <code>repository_owner</code> クレームだけで、本番で動いてよいのは <code>settlement</code> の main のワークフローだけだということです。ルールに一致した JWT は対象のサービスアカウントとして動くトークンに交換されるので、組織名だけでは組織の中のどのリポジトリの JWT でも一致します。<code>subject_prefix</code>（JWT の <code>sub</code> の完全一致か、末尾の * による前方一致）を足すと設定した条件がすべて通った JWT だけが受け付けられ、公式の GitHub Actions のページも、<code>sub</code> は <code>repo:&lt;owner&gt;/&lt;repo&gt;:ref:refs/heads/&lt;branch&gt;</code> の形で、1つのリポジトリと保護されたブランチに絞るよう勧めています。ほかの案: トークンの寿命を 300 秒に下げる案は、試作のリポジトリが本番として動けることを変えません。認証の履歴を毎日確かめる案は、発行された後に気づくだけです。静的な API キーに戻す案は、長く生きる鍵を置かないという方針に反します。",
+   "l": "#wif",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation",
+    "https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-011",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、自社のジョブ基盤で動くバッチから、ワークロード ID フェデレーションで Claude を呼んでいます。バッチは IdP の JWT を自分で取得する作りで、起動時に1回だけ取ってキャッシュし、トークンの交換に失敗したら同じ JWT で再試行します。初回の交換は成功しますが、約1時間後の更新から交換が失敗し続け、Claude Console の認証の履歴には <code>jti_reused</code> が並んでいました。再生攻撃への防御は弱めない方針です。この失敗の原因を最も直接的に取り除く変更はどれですか。",
+   "o": [
+    "トークンを交換するたびに IdP から新しい JWT を取得し、再試行でも同じ JWT を出さないようにする。",
+    "その発行者の <code>check_jti</code> を無効にして、一度交換した JWT でも交換を受け付けるようにする。",
+    "ルールの <code>token_lifetime_seconds</code> を上限の 86,400 秒に上げ、交換の回数を減らす。",
+    "交換に失敗したときだけ、シークレットに置いた静的な API キーに切り替えて処理を続ける。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、起動時に1回だけ取った JWT をキャッシュして使い回し、認証の履歴に <code>jti_reused</code> が並んでいることです。<code>jti</code> クレームを持つ JWT は既定で使い切りなので、交換のたびに、再試行も含めてまだ交換していない JWT を IdP から新しく取得して出します。ほかの案: <code>check_jti</code> を無効にする案は、その発行者のすべてのルールで再生攻撃への防御を外すので方針に反します（公式も最後の手段としています）。寿命を上限の 86,400 秒に上げる案は、更新は起き、発行されるトークンの寿命も提示した JWT の残り寿命の2倍までに抑えられるので、使い回しによる失敗は残ります。静的な API キーに切り替える案は、長く生きる秘密を置かないという WIF の目的を崩し、原因も残ります。",
+   "l": "#wif",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation",
+    "https://platform.claude.com/docs/en/manage-claude/wif-reference"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-012",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": true,
+   "q": "ある会社の Managed Agents のエージェントは、vault に入れた外部の CRM のクライアントシークレットを使い、サンドボックスのコードから CRM のアクセストークンを取得して顧客の記録を更新しています。夕方にこのシークレットが漏れた疑いが出たため、担当者は vault の資格情報をアーカイブしました。ところが1時間後も、CRM のログには実行中の3つのセッションからの更新が記録されていました。それらの呼び出しには、アーカイブより前に取得したアクセストークンが使われていました。漏えいの疑いがある資格情報による操作を止めるために、次に行うべきことはどれですか。2つ選んでください。",
+   "o": [
+    "vault に同じ名前で新しいシークレットを登録し直し、実行中のセッションに新しい値を行き渡らせる。",
+    "実行中の3つのセッションに <code>user.interrupt</code> を送り、エージェントの作業をその場で止める。",
+    "3つのセッションの budget を下げ、上限に達したところでセッションが止まるようにする。",
+    "CRM の操作のログを SIEM に送り、普段と違う更新があれば警報が出るようにする。",
+    "CRM の側でシークレットをローテーションし、すでに取得されたアクセストークンも失効させる。"
+   ],
+   "a": [
+    1,
+    4
+   ],
+   "e": "決め手は、vault の資格情報をアーカイブした後も、アーカイブ前に取得したアクセストークンで実行中の3つのセッションが更新を続けていることです。アーカイブすると実行中のセッションからもシークレットは消えますが、取得済みのトークンはサンドボックスに残り、セッションも動き続けるので、公式の止め方どおり <code>user.interrupt</code> でセッションを止め、鍵を発行したサービス（ここでは CRM）でシークレットをローテーションします（取得済みのアクセストークンを失効させる方法はサービスごとに違い、ここは一般知識です）。ほかの案: vault に新しい値を登録し直す案は、取得済みのトークンは使えるままで、漏れた疑いのあるシークレットも CRM では有効なままです。budget を下げる案は、budget が支出の上限で、公式も上限に達するまでのエージェントの行動は制限しないとしています。SIEM に送って警報を出す案は、起きた操作に後から気づくだけです。",
+   "l": "#secrets",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-013",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、Managed Agents の調査エージェントに、追加の調査用のセッションを自分で立ち上げさせています。そのため Claude API のキーを vault の環境変数の資格情報に入れ、環境の <code>allowed_hosts</code> に <code>api.anthropic.com</code> を加えました。レッドチーム演習で、取得した文書に仕込んだ指示により、サンドボックスのコードがこのキーで承認の設定のない新しいセッションを作れることが分かりました。そのセッションには、元のエージェントの <code>always_ask</code> も budget も効いていませんでした。承認と budget をすり抜けるこの経路を最も直接的に断つ変更はどれですか。",
+   "o": [
+    "Claude API のキーの <code>injection_location</code> をリクエストヘッダーに限り、本文に鍵が入らないようにする。",
+    "サンドボックスのコードが作ったセッションを Webhook で見張り、不審なものを見つけたらすぐにアーカイブする。",
+    "キーを vault から外し、<code>api.anthropic.com</code> への経路を閉じて、セッションはアプリが作る。",
+    "system プロンプトに、追加のセッションは元のエージェントと同じ承認と budget の設定で作るよう書き足す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、vault に入れた Claude API のキーで、サンドボックスのコードが承認の設定のない新しいセッションを作れたことです。公式はエージェントに Claude API のキーやアクセストークンを渡さないよう求めていて、vault に入れてもコードはそのキーで Claude API を直接呼べ、エージェントのツールの設定・承認・budget はそうした呼び出しには適用されません。キーを外して <code>api.anthropic.com</code> への経路も閉じ、追加のセッションは自社のアプリが作るようにすれば、この経路がなくなります。ほかの案: <code>injection_location</code> をヘッダーに限る案は、コードが許可したホストでそのキーを使えることを変えません。Webhook で見張る案は、セッションが作られた後に気づくだけです。system プロンプトに同じ設定で作るよう書く案は、注入された文書に負ければ守られません。",
+   "l": "#secrets",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-014",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": true,
+   "q": "ある保険会社は、契約者の問い合わせに答えるチャットのエージェントを動かし、会話の全文を分析用のデータストアに保存しています。監査で、利用者が貼り付けたクレジットカード番号やマイナンバーが、モデルに送ったプロンプトにも、分析用のデータストアにも、そのまま残っていることが分かりました。問い合わせへの回答には、これらの番号の中身は使いません。分析用のデータストアは、暗号化したうえで保存期間を90日に限っています。これらの番号がモデルにもデータストアにも届かないようにする変更はどれですか。2つ選んでください。",
+   "o": [
+    "応答を返す前の出力のフィルタを強め、カード番号やマイナンバーの形の文字列を伏せてから利用者に返す。",
+    "system プロンプトに、利用者が書いた番号を応答で繰り返さず、要約にも含めないよう書き足す。",
+    "利用者の入力をモデルに渡す前に、検出器でカード番号やマイナンバーを見つけて伏せ字に置き換える。",
+    "分析用のデータストアの保存期間を30日に縮め、番号が残る期間をこれまでの3分の1に短くする。",
+    "会話をデータストアに書き込む前にも同じ検出器を通し、番号を伏せた文だけを保存する。"
+   ],
+   "a": [
+    2,
+    4
+   ],
+   "e": "決め手は、番号が「モデルに送ったプロンプト」と「分析用のデータストア」の2か所に残っていて、回答には中身が要らないことです。PII（個人を特定できる情報）のリダクション（伏せ字への置き換え）は、モデルに渡す前とログに残す前の両方に置くのが基本で、それぞれの地点で伏せれば、どちらにも番号が届きません（リダクションをどの地点に置くかの考え方は一般知識の整理です）。ほかの案: 出力のフィルタを強める案は、利用者に返す文を検査するだけで、入力はすでにモデルとデータストアに届いています。system プロンプトで繰り返さないよう頼む案は、モデルに番号が渡ること自体を変えず、保存される全文にも残ります。保存期間を30日に縮める案は、残る期間は減りますが番号は保存され続けます（暗号化や期間の制限は、置いたデータを守る手段で、置かないための手段ではありません）。",
+   "l": "#layers",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-015",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある会社のアシスタントは、よくある質問への回答と、取引先への送金の作成の両方を受け付け、どちらも先に分類器のスクリーンで有害さを判定しています。スクリーンを呼ぶコードは、タイムアウトや 5xx の例外を「判定なし」として扱い、そのまま次の処理に進めます。先週、スクリーンが30分止まった間に、85件の送金が判定を受けずに作成されていました。よくある質問への回答は、スクリーンが止まっている間も続けたいと考えています。送金を判定なしで通さず、質問への回答は続けるという要件を満たす変更はどれですか。",
+   "o": [
+    "スクリーンの呼び出しを3回まで再試行し、それでも結果が返らなければ判定なしとして処理を進める。",
+    "送金の経路ではスクリーンが失敗したら作成を止めて人の担当に回し、質問の経路だけは回答を続ける。",
+    "スクリーンが止まっている間に作成された送金を一覧にし、翌朝に経理の担当がまとめて確かめる。",
+    "スクリーンが応答しないときはアシスタント全体を停止し、復旧するまで新しい依頼を受け付けない。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、送金は取り消しにくい高リスクの経路で、よくある質問はスクリーンが止まっている間も続けたいという制約があることです。守りの層が失敗したとき、高リスクの経路は閉じる（fail closed: 判定できなければ通さない）のが原則で、低リスクの質問は機能を保って進める（fail open）扱いにできるので、経路ごとに失敗時の扱いを分ければ両方を満たせます（fail closed と fail open の使い分けは一般知識の整理です）。ほかの案: 3回まで再試行する案は、一時的な失敗は減らしますが、30分の停止では結局「判定なしで進める」に戻り、送金は通ってしまいます。翌朝に経理がまとめて確かめる案は、作成された送金に後から気づくだけです。アシスタント全体を停止する案は、送金は止められますが、質問の回答を続けるという制約に反します。",
+   "l": "#refusal",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-016",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "grd",
+   "multi": false,
+   "q": "ある会社は、Managed Agents で退会した顧客のデータを消すエージェントを夜間に動かしています。削除は MCP ツールの <code>delete_customer_data</code> で行い、権限ポリシーは <code>always_ask</code> のままです。保留で朝まで止まるのを避けるため、運用チームは、セッションが保留になるとすぐに <code>user.tool_confirmation</code> を <code>result: \"allow\"</code> で返すクライアントを作りました。監査で、先月の削除 200 件に人の承認の記録がないことが分かりました。夜間に動かす運用は続けます。削除を人が確かめてから実行させるという要件を満たす変更はどれですか。",
+   "o": [
+    "<code>delete_customer_data</code> の権限ポリシーを <code>auto</code> にし、サーバーが呼び出しごとに実行か保留かを決めるようにする。",
+    "system プロンプトに、削除の前に対象の顧客が退会済みかを確かめ、確かめた結果を応答に書くよう足す。",
+    "削除が実行されたら Webhook で担当者に通知し、誤りがあれば朝のうちにバックアップから戻す手順を作る。",
+    "クライアントは保留した削除の呼び出しを担当者の承認画面に回し、承認が届いてから許可を返すようにする。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、権限ポリシーは <code>always_ask</code> なのに、保留になるとすぐに <code>result: \"allow\"</code> を返すクライアントが動いていることです。保留した呼び出しを人に見せずに全部許可するクライアントは <code>always_allow</code> と同じだと公式は書いていて、承認の記録がないのはこのためなので、直すべきはクライアントです。保留は人の判断が届くまで待ち続けるので、夜間でも、承認が来た削除から順に進められます。ほかの案: 権限ポリシーを <code>auto</code> にする案は、サーバーが判断する仕組みで、人のチェックポイントではありません。プロンプトで退会済みかを確かめさせる案は、モデルの自己申告で、人の確認にはなりません。実行後に通知してバックアップから戻す案は、消えたデータに後から対処するだけで、取り消せない削除の前で止める仕組みではありません。",
+   "l": "#irreversible",
+   "src": [
+    "site/ccdv-p/domain7/01-guardrails.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment",
+    "https://platform.claude.com/docs/en/managed-agents/permission-policies"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-017",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある会社は、利用者が外部のリモート MCP サーバーの URL を登録し、自社のクラウド上の MCP クライアントから接続できるサービスを提供しています。セキュリティ試験で、登録した試験用のサーバーが OAuth の認可の情報として <code>http://169.254.169.254/latest/meta-data/</code> を指す <code>resource_metadata</code> を返しました。クライアントはその URL を取得し、エラーの文にクラウドの資格情報の一部が含まれていました。利用者が任意のサーバーを登録できる機能は残します。この経路で内部のアドレスに届くことを最も直接的に防ぐ変更はどれですか。",
+   "o": [
+    "OAuth の探索で取得する URL を HTTPS に限り、リダイレクト先も含めてプライベートやリンクローカルの宛先を拒む。",
+    "登録できる MCP サーバーを自社が審査した一覧に限り、一覧にないサーバーの URL は登録の時点で断る。",
+    "MCP サーバーのツールの権限を承認つきにし、利用者が確かめてから呼び出しを実行するように変える。",
+    "MCP サーバーが受け取るトークンの audience を検証し、そのサーバー宛てでないトークンを受け付けない。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、利用者が登録した外部のサーバーが返した <code>resource_metadata</code> の URL をクライアントがそのまま取得し、クラウドのメタデータのアドレスに届いたことです。これは SSRF（サーバー側のリクエストの偽造。外から指定した URL を内部のサーバーに取得させる攻撃）で、MCP の公式のセキュリティのベストプラクティスは、OAuth の探索で取得する URL に HTTPS を求め、プライベート・ループバック・リンクローカル（169.254.0.0/16。クラウドのメタデータを含む）を拒み、リダイレクト先にも同じ検証をかけるよう勧めています（外向きを制限するプロキシを通す方法もあります）。ほかの案: 審査済みの一覧に限る案は、任意のサーバーを登録できる機能を残すという制約に反します。ツールの権限を承認つきにする案は、ツールを呼ぶ段階の対策で、接続前の OAuth の探索の取得は止めません。audience を検証する案はトークンのパススルーへの対策で、別の脅威です。",
+   "l": "#mcp",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-018",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある会社は、Claude を使った要約の API を認証なしで一般に公開しています。ある週末、1つの IP アドレス群から、上限に近い長さの文書を要約させる要求が数十万件届き、月の予算の7割が2日で使われました。要求の中身に隠れた指示はなく、モデルの出力にも、ほかの利用者のデータは含まれていませんでした。チームは、OWASP Top 10 for LLM Applications（2025年版）の項目ごとに対策を管理しています。この事象を対策の管理表に記録するとき、当てはまる項目として最も直接的なものはどれですか。",
+   "o": [
+    "LLM01 Prompt Injection",
+    "LLM06 Excessive Agency",
+    "LLM10 Unbounded Consumption",
+    "LLM02 Sensitive Information Disclosure"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、認証もレート制限もない入口から大量の長い要求が届いて費用が膨らんだことが中心で、隠れた指示もデータの漏れもないことです。これは LLM10 Unbounded Consumption（際限のない消費）に当たり、対策は予算の上限、利用者ごとのレート制限、入力の長さの上限、認証などです（項目と場面の対応はノートの一般知識の整理で、公式の Claude のドキュメントの内容ではありません）。ほかの案: LLM01 Prompt Injection は入力に仕込んだ指示でモデルの振る舞いを変える攻撃ですが、隠れた指示は見つかっていません。LLM06 Excessive Agency はエージェントに必要以上のツールや権限を持たせる問題で、要約だけの API には当たりません。LLM02 Sensitive Information Disclosure は機密や個人の情報が出てしまう問題で、出力にほかの利用者のデータはありませんでした。",
+   "l": "#frameworks",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://genai.owasp.org/llm-top-10/"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-019",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "atk",
+   "multi": false,
+   "q": "ある会社は、Managed Agents で社内のチケット管理の MCP サーバーを使い、問い合わせの状況を調べるエージェントを動かしています。承認待ちで止まるのを嫌って、MCP ツールセットの <code>default_config.permission_policy</code> を <code>always_allow</code> にしていました。先週、MCP サーバーの更新で <code>close_ticket</code> と <code>delete_comment</code> が追加され、外部の顧客が書いたチケットの文に従って、エージェントが 40 件のチケットを閉じていました。今ある読むだけのツールは承認なしで使い続けます。サーバーが今後足すツールも含め、変更の操作が承認なしで実行されないようにするという要件を満たす設定はどれですか。",
+   "o": [
+    "今ある読むだけのツールを <code>configs</code> で <code>always_allow</code> にし、追加された2つのツールは <code>always_ask</code> を個別に付ける。",
+    "ツールセットの既定を <code>always_ask</code> に戻し、今ある読むだけのツールだけを <code>configs</code> で個別に <code>always_allow</code> にする。",
+    "ツールセットの既定を <code>auto</code> にし、サーバーが呼び出しごとに変更の操作を見分けて保留させるようにする。",
+    "MCP サーバーの更新を運用チームが毎週確かめ、新しいツールが増えていたらエージェントの設定から外す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、既定を <code>always_allow</code> にしていたため、サーバーが後から足した <code>close_ticket</code> と <code>delete_comment</code> も承認なしで動いたことです。MCP ツールセットの既定は <code>always_ask</code> で、公式は、サーバーが後から足すツールの呼び出しを人が承認するなら、ツールセットの <code>default_config.permission_policy</code> を <code>always_ask</code> にするよう書いています。既定を戻したうえで、今ある読むだけのツールを <code>configs</code> で個別に <code>always_allow</code> にすれば、それらは確認なしで動き続け、今後増えるツールは既定の承認待ちに入ります。ほかの案: 追加された2つだけに <code>always_ask</code> を付ける案は、既定が <code>always_allow</code> のままなので、次に増えるツールは承認なしで動きます。既定を <code>auto</code> にする案は、公式が「<code>auto</code> は人のチェックポイントではない」としているとおり、サーバーが安全と判断した呼び出しは人が見る前に実行されるので、変更の操作が承認なしで動くことがあります。サーバーの更新を毎週確かめる案は、増えたツールに後から気づくだけで、その間は承認なしで使われます。",
+   "l": "#mcp",
+   "src": [
+    "site/ccdv-p/domain7/02-threats.html",
+    "https://platform.claude.com/docs/en/managed-agents/permission-policies",
+    "https://platform.claude.com/docs/en/managed-agents/mcp-connector"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-020",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、Claude Code の OpenTelemetry のイベントをマネージド設定で全開発者から集め、SIEM に送っています。インシデントの調査で、<code>tool_decision</code> のイベントからは Bash が許可されたことは分かりましたが、どのコマンドが実行されたかは記録されていませんでした。セキュリティ部門は、今後は実行されたコマンドを SIEM で追えるようにしたいと考えています。一方、プライバシーの方針で、開発者が入力したプロンプトの本文は記録しません。この要件を満たす変更はどれですか。",
+   "o": [
+    "マネージド設定で <code>OTEL_LOG_USER_PROMPTS=1</code> を配り、入力の記録からどの操作を頼んだかを追えるようにする。",
+    "マネージド設定で <code>OTEL_LOG_RAW_API_BODIES=1</code> を配り、API の要求と応答の全体をイベントとして記録する。",
+    "インシデントが起きたら、関係した開発者にシェルの履歴を提出してもらい、実行したコマンドを確かめる。",
+    "マネージド設定で <code>OTEL_LOG_TOOL_DETAILS=1</code> を配り、ツールのイベントに Bash のコマンドなどの引数を含める。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、実行されたコマンドを追いたい一方で、プロンプトの本文は記録しないという方針があることです。Claude Code の OpenTelemetry はツールの引数やプロンプトの本文を既定では記録せず、<code>OTEL_LOG_TOOL_DETAILS=1</code> はツールのイベントに Bash のコマンドなどの引数を加える設定でプロンプトの本文は含めないので、両方の要件を満たし、管理者はマネージド設定で全員に配れます。ほかの案: <code>OTEL_LOG_USER_PROMPTS=1</code> を配る案は、プロンプトの本文を記録するので方針に反し、実行されたコマンドそのものも分かりません。<code>OTEL_LOG_RAW_API_BODIES=1</code> を配る案は、会話の履歴を含む要求と応答の全体を出すため、プロンプトの本文も記録されてしまいます。シェルの履歴を提出してもらう案は、開発者の自己申告に頼るもので、改ざんや抜けを確かめられません。",
+   "l": "#audit",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://code.claude.com/docs/en/monitoring-usage"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-021",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、Managed Agents で顧客の口座の設定を変えるエージェントを動かしています。社内の方針で、Anthropic の側に会話の履歴を残すのは7日以内とし、完了したセッションを7日後に削除するジョブを動かしています。監査部門からは、どのツールの呼び出しが許可・保留・拒否されたか、誰が承認したかを1年間追えるようにするよう求められました。ところが、削除したセッションについては何も確かめられませんでした。両方の方針を満たすための変更はどれですか。",
+   "o": [
+    "削除の前にイベント API でセッションのイベントを取り出し、承認者の記録と合わせて自社の追記専用の保管先に1年間保存する。",
+    "7日後のジョブを削除からアーカイブに変え、セッションの履歴を Anthropic の側に残したまま1年間置く。",
+    "Claude Console のセッションビューアーで、各セッションの許可・保留・拒否を監査部門が月に一度確かめて報告にまとめる。",
+    "<code>session.status_terminated</code> の Webhook を受けるたびに、セッションの ID と終了時刻を記録する。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、Anthropic の側の履歴は7日で削除する一方で、許可・保留・拒否と承認者を1年間追う必要があることです。Managed Agents のセッションの履歴は削除すると消えるので、公式は残したいイベントを削除の前にイベント API で自分のログにコピーするよう書いていて、<code>agent.tool_use</code> などのイベントには <code>evaluated_permission</code>（allow・ask・deny）が入るため、承認の応答のイベントとアプリが記録した承認者と合わせて自社の保管先に置けば、両方の方針を満たせます。ほかの案: 削除をアーカイブに変える案は、履歴を残すので Anthropic の側に7日以内という方針に反します。セッションビューアーで月に一度確かめる案は、7日で削除したセッションをもう開けないので、1年の追跡になりません。終了の Webhook で ID と時刻を記録する案は、いつ終わったかを残すだけで、呼び出しごとの判断や承認者は残りません。",
+   "l": "#audit",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment-monitoring",
+    "https://platform.claude.com/docs/en/managed-agents/permission-policies"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-p-d7-022",
+   "exam": "CCDV-P",
+   "version": "",
+   "d": 7,
+   "s": "idn",
+   "multi": false,
+   "q": "ある会社は、一般の利用者と話す問い合わせのエージェントと、給与の計算を行う社内のエージェントを、同じワークスペースの Managed Agents で動かしています。どちらのアプリもワークロード ID フェデレーションで認証し、給与の基盤の資格情報は給与用の vault に入れています。レッドチーム演習で、問い合わせのアプリが使うトークンで、給与用の vault を参照するセッションを作れることが分かりました。静的な API キーには戻さない方針です。信頼の度合いが違うこの2つのワークロードを最も直接的に分ける変更はどれですか。",
+   "o": [
+    "給与用の vault の名前と ID を問い合わせのチームに知らせず、設定のファイルからも参照を消しておく。",
+    "問い合わせのフェデレーションルールの <code>token_lifetime_seconds</code> を 300 秒に下げ、トークンをすぐに失効させる。",
+    "2つを別のワークスペースに分け、それぞれのフェデレーションルールを自分のワークスペースでだけ有効にする。",
+    "問い合わせの環境の <code>allowed_hosts</code> から給与の基盤のホストを外し、サンドボックスから届かないようにする。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、2つのワークロードが同じワークスペースにあり、問い合わせのアプリのトークンで給与用の vault を参照するセッションを作れたことです。公式は、ワークスペースでセッションを作れる人はそのワークスペースの vault を参照できるため、信頼の度合いが違うワークロードの vault は別のワークスペースに置き、各ワークロードを1つのワークスペースに限る（できればそこでだけ有効なフェデレーションルールで）よう勧めています。ほかの案: vault の名前と ID を伏せる案は、知られれば参照できる状態を変えません。トークンの寿命を 300 秒に下げる案は、有効な間は同じように vault を参照できます。<code>allowed_hosts</code> から給与の基盤を外す案は、問い合わせの環境のネットワークを絞るだけで、給与用の vault を参照するセッションを作ることは止めません。",
+   "l": "#least",
+   "src": [
+    "site/ccdv-p/domain7/03-identity.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment",
+    "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  }
+ ]
+}

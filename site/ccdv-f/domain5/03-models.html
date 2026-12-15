@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モデルの選択とトレードオフ | CCDV-F 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .lineup { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 18px 0; }
+  .mdl .spec dt, .mdl .spec dd { white-space: nowrap; }
+  .mdl { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .mdl .top { padding: 14px 16px 12px; color: #fff; }
+  .mdl .top b { font-size: 18px; display: block; }
+  .mdl .top code { background: rgba(255,255,255,.18); border: 0; color: #fff; font-size: 11.5px; }
+  .mdl .role { padding: 12px 16px; font-size: 13.5px; line-height: 1.6; border-bottom: 1px solid var(--line); flex: 1; }
+  .mdl .spec { padding: 10px 16px; font-size: 13px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .mdl .spec dt { color: var(--ink-3); } .mdl .spec dd { margin: 0; font-weight: 600; text-align: right; }
+  .dots { letter-spacing: 2px; color: var(--accent); }
+  .m-fable .top { background: #6a4fa3; } .m-opus .top { background: #c96442; }
+  .m-sonnet .top { background: #3b6ea8; } .m-haiku .top { background: #3d7a4f; }
+
+  .tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .tri div { text-align: center; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .tri b { display: block; font-size: 22px; } .tri span { font-size: 13px; color: var(--ink-2); }
+
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .path { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .path h3 { margin: 0 0 4px; }
+  .path .for { font-size: 13px; color: var(--ink-3); margin-bottom: 10px; }
+  .path ol { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+  .path li { counter-increment: p; position: relative; padding: 6px 0 6px 34px; font-size: 14px; }
+  .path li::before { content: counter(p); position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--c); }
+  .path li + li { border-top: 1px dashed var(--line); }
+  @media (max-width: 700px) { .paths { grid-template-columns: 1fr; } }
+
+  .combo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .combo .card { text-align: center; }
+  .combo .dia { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
+  .combo .dia span { padding: 6px 12px; border-radius: 8px; color: #fff; }
+  .combo p { font-size: 13.5px; color: var(--ink-2); margin: 0; }
+  @media (max-width: 640px) { .combo { grid-template-columns: 1fr; } }
+
+  .tabs { display: flex; gap: 6px; margin: 14px 0 0; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 10px 10px 0 0; border: 1px solid var(--line); border-bottom: 0; background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .tabs button.on { background: var(--surface); color: var(--ink); font-weight: 700; }
+  .tabpanel { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 14px 18px; }
+  .tabpanel.on { display: block; }
+  .tabpanel li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野5</a> / モデルの選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-llm-basics.html">LLM の基礎 <small>5.2%</small></a>
+  <a href="02-tech.html">技術的な基礎 <small>6.1%</small></a>
+  <a class="active" href="03-models.html">モデルの選択 <small>2.7%</small></a>
+  <div class="toc">
+    <a href="#lineup">現行のモデル</a>
+    <a href="#how">選び方の手順</a>
+    <a href="#combo">モデルを組み合わせる</a>
+    <a href="#breaking">互換性のない変更</a>
+  </div>
+  <a href="04-cost.html">コストとトークン <small>2.8%</small></a>
+  <a href="05-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 5-3 ・ 配点 2.7%</div>
+  <h1>モデルの選択とトレードオフ</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude モデルの性能（Opus、Sonnet、Haiku それぞれのユースケース、適応型思考のサポート）、品質／<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>／コストの各パラメータにわたる<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>、モデルのリリース間で生じる互換性のない動作変更。</p>
+  </div>
+
+  <h2 id="lineup"><span class="num">01</span>現行のモデル（2026-11-16 時点）</h2>
+  <div class="lineup">
+    <div class="mdl m-fable">
+      <div class="top"><b>Fable 5.2</b><code>claude-fable-5-2</code></div>
+      <div class="role">一般公開モデルで<strong>最も高性能</strong>。高度な推論と、長時間のエージェント作業</div>
+      <dl class="spec"><dt>速さ</dt><dd>Moderate</dd><dt>入力 / 出力</dt><dd>$8 / $40</dd><dt>既定 effort</dt><dd><code>high</code></dd></dl>
+    </div>
+    <div class="mdl m-opus">
+      <div class="top"><b>Opus 5.5</b><code>claude-opus-5-5</code></div>
+      <div class="role">長時間のエージェント型コーディングと知識労働。<strong>迷ったらここから</strong></div>
+      <dl class="spec"><dt>速さ</dt><dd>Moderate</dd><dt>入力 / 出力</dt><dd>$4 / $20</dd><dt>既定 effort</dt><dd><code>medium</code></dd></dl>
+    </div>
+    <div class="mdl m-sonnet">
+      <div class="top"><b>Sonnet 5.5</b><code>claude-sonnet-5-5</code></div>
+      <div class="role"><strong>速さと賢さのバランス</strong>が一番良い。日常のコーディングとエージェント作業</div>
+      <dl class="spec"><dt>速さ</dt><dd>Fast</dd><dt>入力 / 出力</dt><dd>$2 / $10</dd><dt>既定 effort</dt><dd><code>high</code></dd></dl>
+    </div>
+    <div class="mdl m-haiku">
+      <div class="top"><b>Haiku 5.5</b><code>claude-haiku-5-5</code></div>
+      <div class="role"><strong>大量・低レイテンシ</strong>。分類・抽出・振り分け、サブエージェントのタスク</div>
+      <dl class="spec"><dt>速さ</dt><dd>Fastest</dd><dt>入力 / 出力</dt><dd>$0.10〜 / $0.50〜</dd><dt>既定 effort</dt><dd><code>medium</code></dd></dl>
+    </div>
+  </div>
+  <p class="muted">料金は 100万トークンあたりの USD。4つとも、コンテキスト 1M・最大出力 128K・知識のカットオフ 2026年6月・適応型思考（Fable 5.2 と Opus 5.5 は常にオン）。<strong>Mythos 5.2</strong> は Fable 5.2 と同じ能力・料金ですが、検証プログラムを通った組織だけが使えます。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/models/overview">Models overview</a> ・ <a href="https://platform.claude.com/docs/en/models/mythos-5-2/overview">Mythos 5.2</a></p>
+
+  <h3>トレードオフの3つの軸</h3>
+  <div class="tri">
+    <div><b>🎯 品質</b><span>難しい推論・長い作業 → 上位モデル、高い effort</span></div>
+    <div><b>⚡ レイテンシ</b><span>すぐ返したい → Haiku・低い effort・ストリーミング</span></div>
+    <div><b>💰 コスト</b><span>大量処理 → 下位モデル・キャッシュ・バッチ</span></div>
+  </div>
+
+  <h2 id="how"><span class="num">02</span>選び方の手順（公式の2つの進め方）</h2>
+  <div class="callout tip">
+    <span class="label">✓ 大原則</span>
+    <p>「<strong>モデルを替えるより、effort を調整するほうが良い手段であることが多い</strong>」。選ぶ基準は 能力・速さ・コスト・effort の4つ。</p>
+  </div>
+  <div class="paths">
+    <div class="path" style="--c:var(--green)">
+      <span class="pill green">Option 1</span><h3>効率から始める</h3>
+      <div class="for">試作、厳しいレイテンシ要件、コスト重視、大量で単純なタスク向け</div>
+      <ol>
+        <li><strong>Haiku 5.5</strong> で始める</li>
+        <li>足りない能力があるときだけ、上位モデルへ上げる</li>
+      </ol>
+    </div>
+    <div class="path" style="--c:var(--accent)">
+      <span class="pill accent">Option 2</span><h3>能力から始める</h3>
+      <div class="for">品質を確保してから最適化したいとき</div>
+      <ol>
+        <li><strong>Opus 5.5</strong> で実装する</li>
+        <li>プロンプトを最適化する</li>
+        <li>effort を下げる、またはモデルを下げる</li>
+        <li><code>xhigh</code>／<code>max</code> でも足りなければ <strong>Fable 5.2</strong></li>
+      </ol>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>こんなとき</th><th>おすすめ</th></tr>
+    <tr><td>とにかく最高の能力が必要</td><td><strong>Fable 5.2</strong></td></tr>
+    <tr><td>複雑なエージェント型コーディング</td><td><strong>Opus 5.5</strong></td></tr>
+    <tr><td>日常のコーディングとエージェント作業</td><td><strong>Sonnet 5.5</strong></td></tr>
+    <tr><td>最低のレイテンシと価格（サブエージェントのタスクを含む）</td><td><strong>Haiku 5.5</strong></td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a></p>
+
+  <h2 id="combo"><span class="num">03</span>モデルを組み合わせる</h2>
+  <div class="combo">
+    <div class="card">
+      <h3 style="margin-top:0">executor → advisor</h3>
+      <div class="dia"><span style="background:var(--green)">安いモデルが実行</span>→<span style="background:var(--violet)">難所だけ上位に相談</span></div>
+      <p>ふだんは安いモデルで進め、難しいところだけ上位モデルの助言を受ける</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">orchestrator → workers</h3>
+      <div class="dia"><span style="background:var(--accent)">上位が指揮</span>→<span style="background:var(--green)">大量の作業は安いモデル</span></div>
+      <p>計画と統合は上位モデル、分けた大量の作業は安いモデルに渡す</p>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a></p>
+
+  <h2 id="breaking"><span class="num">04</span>モデルを替えたときの「互換性のない変更」</h2>
+  <p>新しいモデルに替えると、<strong>前は動いたリクエストが 400 になる</strong>ことがあります。具体例をモデル別に見てみましょう。</p>
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="t-opus">Opus 5.5</button>
+    <button data-t="t-sonnet">Sonnet 5.5</button>
+    <button data-t="t-haiku">Haiku 5.5（4.5 から）</button>
+  </div>
+  <div class="tabpanel on" id="t-opus">
+    <ul>
+      <li><strong>thinking は常にオン</strong>。<code>{"type":"disabled"}</code> や <code>budget_tokens</code> を送ると 400 → effort で調整する。</li>
+      <li><code>tool_choice</code> の <code>any</code>／<code>tool</code> は 400 → <code>auto</code> ＋ <code>strict: true</code>、または structured outputs。</li>
+      <li><code>temperature</code>／<code>top_p</code>／<code>top_k</code> は送らない。prefill は拒否される。</li>
+      <li><strong>既定の effort が <code>high</code>（Opus 5）から <code>medium</code> に変わった</strong>。同じ effort でも思考は増える。</li>
+      <li>thinking ブロックは会話にひも付くので、会話は<strong>追記だけ</strong>にする。</li>
+    </ul>
+    <p class="src">出典: <a href="https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5">What's new in Opus 5.5</a> ・ <a href="https://platform.claude.com/docs/en/models/opus-5-5/migration-guide">Opus 5.5 migration guide</a></p>
+  </div>
+  <div class="tabpanel" id="t-sonnet">
+    <ul>
+      <li>thinking の <code>disabled</code> は 400。最小にするには <code>{"type":"between_tools"}</code>（<code>low</code>〜<code>high</code> のときだけ）。</li>
+      <li><strong>ツールの強制指定は 400</strong>。</li>
+      <li>effort の目安が変わった。</li>
+      <li>キャッシュの読み取りが $0.10 になり、Sonnet 5 の半額。</li>
+    </ul>
+    <p class="src">出典: <a href="https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5">What's new in Sonnet 5.5</a></p>
+  </div>
+  <div class="tabpanel" id="t-haiku">
+    <ul>
+      <li><code>budget_tokens</code>、サンプリングのパラメータ、prefill はエラー。</li>
+      <li><strong>応答が thinking ブロックで始まることがある</strong> → ブロックは位置（<code>content[0]</code>）ではなく <code>type</code> で選ぶ。</li>
+      <li>thinking は既定で表示されない（<code>display: "summarized"</code> で要約が返る）。</li>
+      <li>過去の thinking も文脈に残るので、<strong>入力トークンが増える</strong>。</li>
+      <li>キャッシュの最小長が 4,096 から 512 に下がった。</li>
+    </ul>
+    <p class="src">出典: <a href="https://platform.claude.com/docs/en/models/haiku-5-5/whats-new-haiku-5-5">What's new in Haiku 5.5</a></p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>モデルを上げたら 400 が出るようになった → <strong>移行ガイドで、使えなくなったパラメータを確認</strong>する。</li>
+      <li>応答の最初のブロックを決め打ちで読んでいたら壊れた → <strong>ブロックは <code>type</code> で選ぶ</strong>。</li>
+      <li>切り替えは<strong>評価で確かめてから</strong>（<a href="../domain2/01-requirements.html#model">分野2: モデルのライフサイクル</a>）。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-tech.html"><small>← 前へ</small>技術的な基礎</a>
+    <a class="next" href="04-cost.html"><small>次へ →</small>コストとトークンの管理</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('on', p.id === b.dataset.t));
+  }));
+</script>
+</body>
+</html>

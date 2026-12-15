@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生成の仕組みとモデルのオプション | CCDV-F 新試験 分野5</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .tokens { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0; }
+  .tokens span { padding: 3px 7px; border-radius: 6px; font-size: 14px; background: var(--blue-soft); }
+  .tokens span:nth-child(3n+2) { background: var(--green-soft); } .tokens span:nth-child(3n) { background: var(--amber-soft); }
+  .cw { display: flex; height: 54px; border-radius: 10px; overflow: hidden; margin: 14px 0 4px; font-size: 12px; color: #fff; font-weight: 700; text-align: center; line-height: 1.3; }
+  .cw div { display: grid; place-items: center; padding: 0 4px; }
+  .cw .free { background: var(--surface-2); color: var(--ink-3); }
+  .cw-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  .lv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; }
+  .lv div { border-radius: 10px; padding: 10px 8px; text-align: center; font-size: 12.5px; line-height: 1.5; background: var(--surface); border: 1px solid var(--line); }
+  .lv b { display: block; font-family: var(--mono); font-size: 14px; }
+  .lv .bar { height: 6px; border-radius: 99px; background: var(--blue); margin: 6px auto 0; }
+  @media (max-width: 640px) { .lv { grid-template-columns: repeat(2, 1fr); } }
+  .dx { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .dx .sym { display: grid; gap: 6px; }
+  .dx .sym button { font: inherit; font-size: 14px; text-align: left; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .dx .sym button:hover { border-color: var(--blue); }
+  .dx .sym button.on { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+  .dx .ans { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; min-height: 60px; }
+  .dx .prog { font-size: 12.5px; color: var(--ink-3); margin: 6px 0 0; }
+  .dx .ans .q { display: block; font-size: 12.5px; color: var(--ink-3); margin-bottom: 6px; }
+  .dx .ans b.k { display: inline-block; min-width: 4.5em; color: var(--blue); }
+  .knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+  .knob { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .knob h4 { margin: 0 0 4px; font-size: 15px; }
+  .knob code { white-space: normal; }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野5</a> / 生成の仕組みとモデルのオプション</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-mechanics.html">生成の仕組みとモデルのオプション</a>
+  <div class="toc">
+    <a href="#token">トークン</a>
+    <a href="#context">コンテキストウィンドウ</a>
+    <a href="#sampling">サンプリングと非決定性</a>
+    <a href="#thinking">適応型思考と effort</a>
+    <a href="#diagnose">症状から原因を読む</a>
+  </div>
+  <a href="02-tiers.html">モデルティアの選択とリリース計画</a>
+  <a href="03-cost.html">コストの診断と最適化</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 5-1 ・ 分野5（12%）</div>
+  <h1>生成の仕組みとモデルのオプション</h1>
+  <div class="callout">
+    <span class="label">改訂版試験ガイドの定義</span>
+    <p>トークン、コンテキストウィンドウ、サンプリングと非決定性、およびアダプティブ思考やエフォートレベルなどのモデルのオプションについての理解を応用し、観察された動作を予測、説明、制御すること。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「同じ入力なのに出力が毎回違う」→ 非決定性は仕様。<strong>一貫性は形式の指定・例・structured outputs</strong>で高める（temperature は現行 API にない）</li>
+      <li>「思考が浅い・深すぎる」「遅い・高い」→ まず <strong>effort</strong> を上げ下げする</li>
+      <li>「1リクエストの支出に厳密な上限を」→ <strong><code>max_tokens</code></strong>（effort は厳密な上限ではない）</li>
+      <li>「同じ文章なのにトークン数が増えた」→ <strong>モデルのトークナイザーが違う</strong>。使うモデルで数え直す</li>
+      <li>「thinking ブロックの中身が空」→ 新しいモデルは <strong>既定が <code>display: "omitted"</code></strong>。課金はされている</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18。旧版の「LLM の基礎」と同じ知識が土台です。改訂版では、その知識で<strong>実際の挙動を説明・制御できるか</strong>が問われる書き方になりました（<a href="#diagnose">05</a>）。</p>
+
+  <h2 id="token"><span class="num">01</span>トークン</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../../../ccao-f/2026-12/domain3/02-model-effort.html#what-token">コラム「トークンとコンテキストウィンドウ」</a>（CCAO-F 3-2。入力・出力・思考のトークンと料金の関係）を読むと分かりやすくなります。</p>
+  <p>モデルが読み書きする最小の単位。単語・単語の一部・文字・バイトのどれにもなりえます（下は分け方のイメージ）。</p>
+  <div class="tokens" aria-hidden="true"><span>Claude</span><span> は</span><span>文章</span><span>を</span><span>トー</span><span>クン</span><span>に</span><span>分けて</span><span>読む</span><span>。</span></div>
+  <ul>
+    <li>1トークンが何文字かは<strong>モデルと言語で違う</strong>。</li>
+    <li><strong>Claude Opus 4.7 から新しいトークナイザー</strong>。1M トークンは、新しいトークナイザーで約55.5万語、それ以前のモデルでは約75万語（同じ文章でもトークン数が増える）。</li>
+    <li>見積もりは<strong>使うモデルで</strong> <code>POST /v1/messages/count_tokens</code>（無料・推定値）。</li>
+    <li>モデルは前の文脈から<strong>次のトークンを1つずつ予測</strong>して応答を作る。だから出力が長いほど時間とコストがかかる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a>（Context window の注記） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Token counting</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/glossary">Glossary</a></p>
+
+  <h2 id="context"><span class="num">02</span>コンテキストウィンドウ</h2>
+  <p>応答を作るときに参照できるテキストの全体（「作業用の記憶」）。<strong>応答そのものも含みます</strong>。</p>
+  <div class="cw" aria-label="コンテキストウィンドウに数えられるもの">
+    <div style="flex:1.1;background:var(--violet)">tools<br>定義</div>
+    <div style="flex:1.1;background:var(--blue)">system</div>
+    <div style="flex:3;background:var(--green)">messages<br>（ツール結果・画像・文書・過去の thinking）</div>
+    <div style="flex:1.5;background:var(--accent)">今回の出力<br>（thinking を含む）</div>
+    <div class="free" style="flex:2.6">空き</div>
+  </div>
+  <div class="cw-legend"><span>0</span><span>現行の主要モデルは 1M トークン（最大出力 128K）</span></div>
+  <div class="table-wrap"><table>
+    <tr><th>観察された動作</th><th>仕組みで説明すると</th></tr>
+    <tr><td>入力だけで上限を超え、400 <code>prompt is too long</code></td><td>入力が上限を超えると、どのモデルでも 400</td></tr>
+    <tr><td>生成の途中で <code>stop_reason: "model_context_window_exceeded"</code></td><td>Claude 4.5 以降は「入力＋<code>max_tokens</code>」が上限を超えても受け付け、生成中に上限に達したら止まる</td></tr>
+    <tr><td>ターンを重ねると入力トークンが想定より増える</td><td>Opus 4.5 以降・Sonnet 4.6 以降・Haiku 5.5・Fable などは<strong>過去の thinking ブロックを残す</strong>ため、それが入力として数えられ課金される</td></tr>
+    <tr><td>キャッシュしたのにウィンドウが空かない</td><td>キャッシュは<strong>料金が変わるだけ</strong>。トークンはウィンドウを占める</td></tr>
+    <tr><td>長い会話の後半で指示を忘れる・精度が落ちる</td><td>トークンが増えるほど想起が落ちる（context rot）。対策は<a href="../domain6/01-context.html">分野6</a></td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a></p>
+
+  <h2 id="sampling"><span class="num">03</span>サンプリングと非決定性</h2>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">🎲 サンプリング</h3><p style="margin:0">次のトークンの候補の確率分布から1つを選ぶこと。だから<strong>同じ入力でも出力が変わりうる</strong>。</p></div>
+    <div class="card"><h3 style="margin-top:0">🔀 非決定性</h3><p style="margin:0">旧来の <code>temperature: 0</code> でも<strong>完全には決定的にならない</strong>（公式の用語集）。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ ガイドの「サンプリング」と現行の API</span>
+    <p>Opus 4.7 以降の新しいモデルでは、既定値以外の <code>temperature</code>・<code>top_p</code>・<code>top_k</code> は 400（<code>top_p</code> の既定は <code>0.99</code> なので <code>1</code> も 400、<code>temperature</code> と <code>top_p</code> の同時指定も 400）。API バージョン <code>2026-10-21</code> では全モデルで削除されています。<strong>「temperature を下げて一貫性を出す」は現行では選べない手</strong>です。</p>
+  </div>
+  <p>一貫性を高める公式の方法: <strong>出力形式を厳密に指定</strong>する／<strong>例を示す</strong>／固定の情報（検索結果）に<strong>根拠づける</strong>／タスクを<strong>分割</strong>する／system で<strong>役割を固定</strong>する／<strong>structured outputs</strong> でスキーマを保証する。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Thinking</a>（Sampling parameters） ・ <a href="https://platform.claude.com/docs/en/about-claude/glossary">Glossary</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency">Increase output consistency</a></p>
+
+  <h2 id="thinking"><span class="num">04</span>適応型思考と effort</h2>
+  <div class="knobs">
+    <div class="knob"><h4>適応型思考（adaptive thinking）</h4><code>thinking: {type: "adaptive"}</code><p style="margin:6px 0 0">いつ・どれだけ考えるかを<strong>モデルが決める</strong>。Fable 5.2・Opus 5.5 は<strong>常にオン</strong>（<code>disabled</code> は 400）。単純な依頼では思考しないこともある。</p></div>
+    <div class="knob"><h4>effort</h4><code>output_config.effort</code><p style="margin:6px 0 0">思考を含む<strong>応答全体</strong>の手間を調整する。<strong>深さ・遅延・コストの主なつまみ</strong>。厳密な予算ではなく「指示」。</p></div>
+    <div class="knob"><h4>max_tokens</h4><code>max_tokens</code><p style="margin:6px 0 0">出力（思考＋本文）の<strong>厳密な上限</strong>。達すると <code>stop_reason: "max_tokens"</code>。</p></div>
+    <div class="knob"><h4>思考の表示</h4><code>thinking.display</code><p style="margin:6px 0 0"><code>"summarized"</code>（要約）／<code>"omitted"</code>（空）／<code>"updates"</code>（ベータ。思考は空のまま、ツール呼び出しの間の短い進捗の報告だけ文字で返る。ベータヘッダー <code>thinking-display-updates-2026-08-18</code> が要る）。新しいモデルは<strong>既定が omitted</strong>。省いても<strong>課金は全量</strong>、速くなるのは最初の本文が出るまで。</p></div>
+  </div>
+  <h3>effort の5段階</h3>
+  <div class="lv">
+    <div><b>low</b>最も効率的。単純なタスク、サブエージェント<div class="bar" style="width:20%"></div></div>
+    <div><b>medium</b>バランス。<strong>Opus 5.5・Haiku 5.5 の既定</strong><div class="bar" style="width:40%"></div></div>
+    <div><b>high</b>良い結果に必要なだけ使う。<strong>多くのモデルの既定</strong><div class="bar" style="width:60%"></div></div>
+    <div><b>xhigh</b>最難関の長いコーディング・エージェント作業<div class="bar" style="width:80%"></div></div>
+    <div><b>max</b>上限を測る。トークン費用を考えない<div class="bar" style="width:100%"></div></div>
+  </div>
+  <ul>
+    <li><strong>モデルを替えたら既定が変わる</strong>: Opus 5 までの既定は <code>high</code>、Opus 5.5 は <code>medium</code>。effort を省略したリクエストは1段低く動く。</li>
+    <li><strong>effort は返答の長さをあまり変えない</strong>（Fable 5.2・Opus 5 の案内）。長さや口調は<strong>プロンプトで</strong>指定する。</li>
+    <li>ツールを使うとき、低い effort は呼び出しをまとめて少なくし、前置きを省く。高い effort は呼び出しが増え、計画や要約が詳しくなる。</li>
+    <li>思考を減らす: Sonnet 5.5 は <code>disabled</code> を拒否し、最小は <code>{type: "between_tools"}</code>（<code>low</code>〜<code>high</code> だけ）。Haiku 5.5 は <code>high</code> 以下なら <code>disabled</code> 可。</li>
+    <li>拡張思考（<code>type: "enabled"</code> ＋ <code>budget_tokens</code>）は旧方式。Opus 4.6・Sonnet 4.6 で非推奨、それ以降のモデルでは受け付けない。</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <tr><th>やりたいこと</th><th>公式の使い分け</th></tr>
+    <tr><td>思考ありの処理のコスト・遅延を下げたい</td><td><strong>まず effort を下げる</strong></td></tr>
+    <tr><td>思考が少なすぎる・浅すぎる</td><td><strong>effort を上げる</strong></td></tr>
+    <tr><td>思考を完全に切りたい</td><td>対応モデルで <code>{type: "disabled"}</code>（Sonnet 5.5 は <code>between_tools</code>）</td></tr>
+    <tr><td>支出に厳密な上限</td><td><strong><code>max_tokens</code></strong></td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Thinking</a>（Thinking and effort / Controlling thinking display。<code>"updates"</code> は 2026-12-04 確認） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a></p>
+
+  <section class="is-new">
+  <h2 id="diagnose"><span class="num">05</span>症状から原因を読む <span class="tag-new">NEW</span></h2>
+  <p>改訂版ガイドは「観察された動作を予測、説明、制御する」ことを求めています。症状を選ぶと、仕組みでの説明と打ち手が出ます。<strong>押す前に</strong>、上の 01〜04（トークン・コンテキストウィンドウ・サンプリング・effort と thinking）のどれで説明できるかを考えてから押すと練習になります。</p>
+  <div class="dx">
+    <div class="sym" id="dx-sym"></div>
+    <div class="ans" id="dx-ans" aria-live="polite">症状を1つ選んでください。</div>
+    <p class="prog" id="dx-prog"></p>
+  </div>
+  <p class="muted">症状と打ち手の組み合わせは、上の公式ドキュメントの記述をもとにこのノートでまとめたものです。</p>
+  </section>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野5の目次と要点</a>
+    <a class="next" href="02-tiers.html"><small>次へ →</small>モデルティアの選択とリリース計画</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const DX = [
+    { s: 'Opus 5 から Opus 5.5 に替えたら、同じタスクの答えが浅くなり、コストも下がった',
+      c: '既定の effort が <code>high</code> から <code>medium</code> に変わった。effort を省略したリクエストは1段低く動く。',
+      f: '<code>output_config.effort</code> を明示し、自分の評価セットで effort を振って（スイープして）決め直す。' },
+    { s: 'effort を low にしたのに、返答の文章の長さがほとんど変わらない',
+      c: 'effort は主に思考の量と作業の深さを変える。返答の長さはあまり変わらない。',
+      f: '長さ・形式は<strong>プロンプトで</strong>指定する（「3文以内で」など）。' },
+    { s: 'thinking ブロックの <code>thinking</code> が空文字なのに、output_tokens は多い',
+      c: '新しいモデルは <code>display: "omitted"</code> が既定。中身は返らないが、思考は全量課金される。',
+      f: '中身を見たいなら <code>display: "summarized"</code>。会話を続けるときはブロックをそのまま返す。' },
+    { s: '同じ文書を送っているのに、旧モデルより入力トークンが約3割多い',
+      c: 'Opus 4.7 以降は新しいトークナイザーで、同じ文章でもトークン数が多くなる。',
+      f: '使うモデルで <code>count_tokens</code> を使って数え直し、予算・上限を見直す。' },
+    { s: '長い回答が途中で切れ、<code>stop_reason</code> が <code>max_tokens</code>',
+      c: '<code>max_tokens</code> は思考＋本文の合計の上限。高い effort では思考が増え、本文に回る分が減る。',
+      f: '<code>max_tokens</code> を大きくする（高い effort なら大きめに）か、effort を下げる。' },
+    { s: '同じ入力で分類ラベルが呼び出しごとにぶれる',
+      c: 'サンプリングによる非決定性。temperature は現行 API にない。',
+      f: 'ラベルを enum にした structured outputs、判定基準の明確化、多様な例を入れる。' },
+    { s: '会話のターンが増えるにつれ、1回あたりの入力トークンが急に増える',
+      c: '新しいモデルは過去の thinking ブロックを残すので、それが入力として数えられる。',
+      f: 'キャッシュで料金を抑える、長い会話は compaction する（分野6）。' },
+  ];
+  const sym = document.getElementById('dx-sym'), ans = document.getElementById('dx-ans'), seen = new Set();
+  const prog = () => { document.getElementById('dx-prog').textContent = `見た症状: ${seen.size} / ${DX.length}` + (seen.size === DX.length ? ' — 全部見ました。モデルを替えたときの症状（effort の既定・トークナイザー・thinking の表示）は、まとめて覚えておくと移行のときに役立ちます。' : ''); };
+  prog();
+  DX.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = d.s;
+    b.addEventListener('click', () => {
+      sym.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      seen.add(i); prog();
+      ans.innerHTML = `<span class="q">症状: ${d.s}</span><div><b class="k">原因</b>${d.c}</div><div style="margin-top:6px"><b class="k">打ち手</b>${d.f}</div>`;
+    });
+    sym.appendChild(b);
+  });
+</script>
+</body>
+</html>

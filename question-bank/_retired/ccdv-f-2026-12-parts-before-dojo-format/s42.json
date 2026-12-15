@@ -1,0 +1,179 @@
+{
+ "scenario": {
+  "id": "S42",
+  "name": "教育サービスの機能の移行",
+  "co": "カエデ教育",
+  "short": "旧モデルからの移行と、出力・引用・文脈の扱い",
+  "ctx": "学習塾と通信教育を手がけるカエデ教育では、教育サービス開発部が Claude を使った機能を運用しています。社員向けの IT ヘルプデスクのエージェント、教材の請求書と納品書を照合するサービス、小学生向けの音声の学習アシスタント、教材の購入の領収書を読み取って会計システムに登録するアプリ、教材の仕様書について講師の質問に答えるアプリ、配信基盤のログを分析するエージェントがあります。どの機能もリリースの前に回帰評価を通す決まりで、今期は提供終了が決まった旧モデルからの移行を順に進めています。開発は6人のチームで、評価の結果は毎週の定例で共有しています。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d5-002",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 5,
+   "s": "mech",
+   "multi": false,
+   "q": "社員向けの IT ヘルプデスクのエージェントを Haiku 4.5 から Haiku 5.5 に移すと、長いセッションがこれまでより早くコンテキストの上限に近づくようになりました。ターンごとの使用量を比べると、入力トークンは、前のターンで出力した思考のトークン数とほぼ同じだけ余分に増えていました。プロンプト、ツール定義、会話の進め方は変えておらず、回答の質を保つため、各ターンで思考させる設定は残す必要があります。思考を保ったまま、入力の増え方を最も直接的に抑える変更はどれですか。",
+   "o": [
+    "context editing の <code>clear_thinking_20251015</code> で、古いターンの thinking ブロックを外す。",
+    "<code>thinking: {\"type\": \"disabled\"}</code> を送り、どのターンでも思考のトークンが出ず、次のターンの入力にも残らないようにする。",
+    "会話の履歴の末尾にブレークポイントを置き、過去のターンの分はキャッシュから読ませて入力を抑える。",
+    "Haiku 5.5 の <code>count_tokens</code> で入力を数え直し、トークナイザーの違いの分だけセッションの上限の見積もりを直す。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、入力の余分な増え方が前のターンの思考のトークン数とほぼ同じことです。Haiku 4.5 までは、返した過去の thinking ブロックを API が自動で取り除いていましたが、Haiku 5.5（Opus 4.5 以降・Sonnet 4.6 以降なども同じ）は既定で残し、それが入力として数えられます。context editing（会話の履歴の一部を API 側で消す beta の機能。ベータヘッダー <code>context-management-2025-06-27</code> を付けて使い、Haiku 5.5 は対応モデル）の thinking ブロックの消去を使えば、各ターンの思考は保ったまま古いブロックだけを外せます（ノートでは分野6で扱っています）。ほかの案: 思考をオフにする案は、各ターンで思考させるという要件に反します。キャッシュは料金を下げるだけで、キャッシュした分もウィンドウを占めます。トークナイザーの違いなら文章全体が一様に増えるはずで、思考の量に連動した増え方の説明になりません。",
+   "l": "#context",
+   "src": [
+    "site/ccdv-f/2026-12/domain5/01-mechanics.html",
+    "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+    "https://platform.claude.com/docs/en/build-with-claude/context-editing"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d5-010",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 5,
+   "s": "tier",
+   "multi": false,
+   "q": "教材の請求書と納品書の照合サービスを、Opus 5 から Opus 5.5 に移す準備をしています。今のコードは、照合結果を決まった形で受け取るために <code>tool_choice: {\"type\": \"tool\", \"name\": \"record_match\"}</code> を送っていて、ステージングでモデル ID だけを替えて送ると、このリクエストが 400 エラーになりました。照合結果の形の保証は外せません。形の保証を維持したまま 400 エラーをなくす変更はどれですか。",
+   "o": [
+    "強制のツール指定をやめて <code>tool_choice</code> を <code>auto</code> にし、strict のツール定義か structured outputs で形を保証する。",
+    "<code>tool_choice</code> を <code>{\"type\": \"any\"}</code> に替え、どれかのツールを呼ぶよう強制する形で <code>record_match</code> を使わせ続ける。",
+    "<code>temperature: 0</code> をリクエストに足し、照合結果の形と内容が毎回同じになるようにする。",
+    "ツールの指定をやめ、システムプロンプトに JSON の形と出力例を書いて、応答のテキストを自分のコードでパースする。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、Opus 5.5 の移行ガイドが強制のツール指定（<code>tool_choice</code> の <code>any</code>・<code>tool</code>）を拒否すると定めていて、照合結果の形の保証は外せない点です。強制をやめて <code>auto</code> にし、strict のツール定義か structured outputs で形を保証すれば、400 を避けたまま決まった形で受け取れます（Opus 5.5 は <code>thinking: {\"type\": \"disabled\"}</code> も拒否するので、思考の量は effort で調整します）。ほかの案: <code>any</code> に替える案は、これも強制のツール指定なので同じく 400 になります。<code>temperature: 0</code> を足す案は、形を保証する仕組みではないうえ、<code>temperature</code> などのサンプリングのパラメータは Opus 5.5 では送らないよう案内されており、現行の API バージョン <code>2026-10-21</code> では削除されています。プロンプトに JSON の形を書いてパースする案は、形の保証にならず、外せない要件を満たしません。",
+   "l": "#release",
+   "src": [
+    "site/ccdv-f/2026-12/domain5/02-tiers.html",
+    "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+    "https://platform.claude.com/docs/en/build-with-claude/thinking",
+    "https://platform.claude.com/docs/en/build-with-claude/effort"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-014",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 6,
+   "s": "out",
+   "multi": false,
+   "q": "教材の購入の領収書を読み取るアプリは、structured outputs で受け取った明細を会計システムに登録しています。新しいモデルに移行した後、応答の 6% ほどで <code>content[0].text</code> を読むところで例外が出るようになり、ログではそれらの応答の先頭のブロックの <code>type</code> が <code>thinking</code> でした。読み取りの精度のため、thinking は今のまま使う必要があります。thinking を使い続けたまま、この例外を最も直接的に防ぐ変更はどれですか。",
+   "o": [
+    "thinking をオフにして、応答の先頭のブロックが <code>text</code> になるようにする。",
+    "応答のブロックを位置ではなく <code>type</code> で選び、<code>text</code> のブロックだけをパースする。",
+    "思考に使うトークンの量を小さく抑え、思考のブロックが応答の先頭に出にくくなるようにする。",
+    "例外が出たリクエストは同じ内容で送り直し、先頭が <code>text</code> の応答が返るまで繰り返す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、例外の出た応答の先頭のブロックが <code>thinking</code> で、thinking は使い続ける必要がある点です。thinking を使うモデルでは応答の先頭が thinking ブロックになることがあるので、ブロックは位置ではなく <code>type</code> で選び、<code>text</code> のブロックだけをパースします。ほかの案: thinking をオフにするのは、精度のために thinking を使い続けるという制約に反します。思考の量を小さく抑える案は、思考があるかぎり先頭に thinking ブロックが来ることは変わりません。先頭が <code>text</code> になるまで送り直す案は、費用と時間をかけて偶然に頼るだけで、読み方の誤りは残ります。",
+   "l": "#validate",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/03-output.html",
+    "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-006",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 6,
+   "s": "prm",
+   "multi": false,
+   "q": "小学生向けの音声の学習アシスタントの応答は、そのまま読み上げエンジンに渡しています。回帰評価の 300 件のうち 27 件で、応答に番号付きのリスト、表、URL が含まれて読み上げが不自然になっていて、system プロンプトには「* や - を使わないこと」とだけ書いてありました。失敗した 27 件では禁止していない形式が使われていて、読み上げエンジンの側の処理は変えられません。書いていない形式にも一般化させて、このギャップを最も直接的に埋めるプロンプトの改訂はどれですか。",
+   "o": [
+    "禁止する記号の一覧に、番号付きのリスト、表の罫線、URL の書き方を書き足していく。",
+    "応答は読み上げられるという理由を書き、なめらかな話し言葉の文で答えるよう指示する。",
+    "【重要】の見出しを付けて、記号を使わないという指示を system プロンプトの先頭で繰り返す。",
+    "応答を受け取った後、正規表現で記号や URL を取り除いてから読み上げエンジンに渡す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、失敗した 27 件がどれも、禁止の一覧に書いていない形式だった点です。公式は、指示に理由を添えると Claude が書いていないケースにも一般化できること、また「〜しないで」より「こうして」と望む形を書くほうが効くことを示しています。ほかの案: 禁止の一覧を書き足すやり方は、今回失敗したのと同じ形で、書いていない形式がまた出ます。見出しで強調して繰り返しても、何を避けるべきかの範囲は広がりません。受け取った後に正規表現で取り除くのはプロンプトの改訂ではなく、表を消すと内容が崩れるという症状を隠す手です。",
+   "l": "#clear",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/02-prompt.html",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-030",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 6,
+   "s": "grd",
+   "multi": false,
+   "q": "講師の質問に教材の仕様書から答えるアプリは Citations 機能を使い、仕様書に答えがない質問は人の窓口に回しています。プロンプトには「答えがなければ、その旨を伝えてください」と書いてあり、アプリは「記載がありません」という語を含む答えを窓口に回していますが、答えのない質問の 3 割ほどが「見つかりませんでした」などの別の言い回しで返り、窓口に回らずに表示されていました。Citations 機能は今のまま使う必要があります。答えのない質問を窓口に漏れなく回すという観点で、最も直接的に直す変更はどれですか。",
+   "o": [
+    "窓口に回す判定の語の一覧に、ログで見つかった言い回しを足していき、定期的に見直す。",
+    "structured outputs で <code>found</code> の真偽値を持つ JSON を返させ、その値で窓口に回す。",
+    "答えがなければ <code>NOT_FOUND</code> とだけ返すよう指示し、その文字列との完全一致で判定する。",
+    "答えを返す前に、仕様書に答えがあったかをモデル自身にもう一度確かめさせてから表示する。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、「その旨を伝える」という指示では言い回しが毎回変わり、アプリが語で判定しきれていない点です。答えがないときに返す文字列を <code>NOT_FOUND</code> のように1つに決めれば、下流のコードは完全一致で機械的に分岐できます。ほかの案: 言い回しの一覧に足していくのは、新しい言い回しが出るたびに漏れてから気づく追いかけになります。structured outputs は Citations 機能と併用すると 400 になり、Citations 機能を使い続けるという条件に反します。モデル自身に確かめさせても、答えがないことを伝える言い回しのばらつきは残り、判定の問題は直りません。",
+   "l": "#notfound",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/04-grounding.html",
+    "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+    "https://platform.claude.com/docs/en/build-with-claude/citations",
+    "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d6-002",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S42",
+   "d": 6,
+   "s": "ctx",
+   "multi": false,
+   "q": "配信基盤のログを分析するエージェントで、古いツール結果を消す context editing（<code>clear_tool_uses_20250919</code>）を有効にしました。文脈のあふれは止まりましたが入力の料金が以前より高くなり、応答の <code>context_management</code> を見ると、ほぼ毎ターン削除が起きて1回に消えるのは 2,000 トークン前後で、削除のたびにその位置からプロンプトキャッシュが無効になって書き込みが起きていました。文脈のあふれを防ぐ効果は保つ必要があります。文脈のあふれを防いだまま、料金の増加を最も直接的に抑える設定の変更はどれですか。",
+   "o": [
+    "<code>clear_at_least</code> に 2 万トークン程度を指定し、まとめて消せるときにだけ削除させる。",
+    "<code>keep</code> を 3 から 1 に下げ、1回の削除でより多くの古いツール結果を消させる。",
+    "よく使うツールを <code>exclude_tools</code> に入れ、そのツールの結果を削除の対象から外す。",
+    "プロンプトキャッシュの TTL を 1 時間に延ばし、書き込んだキャッシュを長く残すようにする。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、ほぼ毎ターン 2,000 トークン前後の小さな削除が起き、そのたびにキャッシュが無効になっている点です。<code>clear_at_least</code> は1回の削除で消す最小のトークン数で、その量を消せないときは削除しないため、キャッシュを壊す回数が減り、壊すときは見合う量を消せます（公式も、キャッシュの無効化に見合うだけ消すためにこの設定を使うよう説明しています）。ほかの案: <code>keep</code>（削除の後に残す、ツールの呼び出しと結果の組の数）を下げても、新しい結果が増えるたびに古いものが消えるので、毎ターンの削除は続きます。よく使うツールを <code>exclude_tools</code> に入れると、その結果が消えなくなり、あふれを防ぐ効果が弱まります。TTL を延ばしても、削除による無効化は期限切れとは別の原因なので減りません。",
+   "l": "#techniques",
+   "src": [
+    "site/ccdv-f/2026-12/domain6/01-context.html",
+    "https://platform.claude.com/docs/en/build-with-claude/context-editing"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

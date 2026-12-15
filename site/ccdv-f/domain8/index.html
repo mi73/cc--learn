@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野8 ツールと MCP | CCDV-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 10.6; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--green); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 22px; position: relative; overflow: hidden;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--green); color: var(--ink); }
+  .tile .pct { font-size: 30px; font-weight: 800; color: var(--green); line-height: 1; font-variant-numeric: tabular-nums; }
+  .tile h3 { margin: 8px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tile .fill { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--green); }
+  @media (max-width: 760px) { .map { grid-template-columns: 1fr; } }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--green); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / 分野8 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野8</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#skills">3つのスキル</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+  </div>
+  <a href="01-tools.html">ツールの実装 <small>4.4%</small></a>
+  <a href="02-mcp.html">MCP サーバーの開発 <small>2.1%</small></a>
+  <a href="03-customize.html">エージェントのカスタマイズ <small>4.1%</small></a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain6/index.html">分野6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--green)">CCDV-F ・ DOMAIN 8</div>
+      <h1>ツールと MCP</h1>
+      <p class="lead">53問のうち<strong>約6問</strong>。ツールを「どう作り、どう回すか」と、組み込みツール・カスタムツール・スキル・MCP の<strong>どれを選ぶか</strong>が問われます。試験ガイドのサンプル問題3もこの分野です。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野8）＋ 公式ドキュメント・MCP 仕様（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 10.6%"><div><span><b>10.6%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>3つのスキル</h2>
+  <div class="map">
+    <a class="tile" href="01-tools.html">
+      <div class="pct">4.4%</div><h3>ツールの実装</h3>
+      <p>関数呼び出し、ツールの説明、エラー処理、ハーネスによるディスパッチ、クライアント側とサーバー側、承認パターン、ツールセットの作り方</p>
+      <div class="kw"><span class="pill">tool_use ループ</span><span class="pill">is_error</span><span class="pill">承認</span></div>
+      <div class="fill" style="width:100%"></div>
+    </a>
+    <a class="tile" href="02-mcp.html">
+      <div class="pct">2.1%</div><h3>MCP サーバーの開発</h3>
+      <p>サーバーの作成とデプロイ、Claude との統合、リソース・ツール・プロンプト、通信方式（stdio・HTTP）</p>
+      <div class="kw"><span class="pill">ホスト/クライアント/サーバー</span><span class="pill">stdio</span></div>
+      <div class="fill" style="width:48%"></div>
+    </a>
+    <a class="tile" href="03-customize.html">
+      <div class="pct">4.1%</div><h3>エージェントのカスタマイズ</h3>
+      <p>組み込みツール・カスタムツール・スキル・MCP のトレードオフと選び方</p>
+      <div class="kw"><span class="pill accent">選び方の診断つき</span></div>
+      <div class="fill" style="width:93%"></div>
+    </a>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>スキル</th><th>配点</th><th>試験ガイドの定義（要約）</th></tr>
+    <tr><td><a href="01-tools.html">ツールの実装</a></td><td>4.4%</td><td>ツール使用と関数呼び出し、外部システムと連携する設定、ツールの説明の記述、エラー処理、使用パターン（エージェントハーネスによるディスパッチ、クライアント側とサーバー側、承認パターン）、ツールセット構築のベストプラクティス</td></tr>
+    <tr><td><a href="02-mcp.html">MCP サーバーの開発</a></td><td>2.1%</td><td>サーバーの作成、デプロイ、Claude アプリとの統合、MCP のリソース・ツール・プロンプト、通信パターン（stdio、ソケット、クライアントとサーバー）</td></tr>
+    <tr><td><a href="03-customize.html">エージェントのカスタマイズ</a></td><td>4.1%</td><td>ユースケースに合うアプローチを選ぶための、組み込みツール・カスタムツール・スキル・MCP の<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span></td></tr>
+  </table></div>
+  <p class="src">出典: 試験ガイド v1.0「6. 試験ブループリント」分野8（<code>references/exam-guides/text/CCDV-F_exam-guide_ja.txt</code>）</p>
+
+  <h2 id="order"><span class="num">ORDER</span>学習の順番</h2>
+  <ol>
+    <li><a href="01-tools.html">ツールの実装</a>: すべての土台。ループと tool_result の形を先に押さえる。</li>
+    <li><a href="02-mcp.html">MCP サーバーの開発</a>: ツールを「アプリの外」に出して共有する仕組み。</li>
+    <li><a href="03-customize.html">エージェントのカスタマイズ</a>: 4つの選択肢を比べて、選び方を練習する。</li>
+    <li><a href="quiz.html">確認問題</a>。</li>
+  </ol>
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <p>ツールのスキーマ・<code>strict</code>・<code>tool_choice</code> は<a href="../domain2/04-design.html#schema">分野2 スキーマ設計</a>、ツールが多いときの文脈の管理（tool search など）は<a href="../domain6/02-context.html#bloat">分野6</a>、ツール結果を信頼できないデータとして扱うことやフックによる承認は<a href="../domain7/index.html">分野7</a>、エージェントのループの設計全体は<a href="../domain1/index.html">分野1</a>です。</p>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① モデルは実行しない</b><p>Claude は「呼んで」と依頼するだけ。実行し、結果を <code>tool_result</code> で返すのはアプリ（サーバーツールなら Anthropic）。</p></div>
+    <div class="pair"><b>② 説明が一番効く</b><p>ツールの <code>description</code> は性能に最も効く要素。何を・いつ・何をしないかを3〜4文以上で。</p></div>
+    <div class="pair"><b>③ 少なく、はっきり</b><p>API を1つずつ包んだツールを並べず、ワークフローに合ったツールを少数。目的の重なりをなくす。</p></div>
+    <div class="pair"><b>④ 共有するなら MCP</b><p>複数のアプリで再利用し、独立して保守したい機能は MCP サーバーに。知識や手順ならスキル。</p></div>
+    <div class="pair"><b>⑤ 取り消せない操作は人が承認</b><p>削除・送金・外部への送信は、プロンプトでのお願いではなく承認の仕組み（canUseTool、フック）で。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a> ・ <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a></p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 試験ガイドと最新ドキュメントの差</span>
+    <ul>
+      <li><strong>tool_choice</strong>: 最新モデル（Opus 5.5、Sonnet 5.5、Fable 5.1/5.2 など）では <code>any</code> と <code>tool</code> が 400。「特定のツールを強制する」選択肢が出たら、今なら <code>auto</code>＋<code>strict</code> か structured outputs で考える。</li>
+      <li><strong>MCP 仕様</strong>: 2026-07-28 版でステートレスになり、<code>initialize</code> の<span class="term" tabindex="0" data-tip="通信を始める前に、お互いの版や使える機能を確かめ合うやり取り">ハンドシェイク</span>が廃止された。試験ガイド時点の教材は旧版が前提のことが多い（<a href="02-mcp.html#version">詳しく</a>）。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain7/index.html"><small>← 分野7</small>セキュリティと安全性</a>
+    <a class="next" href="01-tools.html"><small>まずはここから →</small>ツールの実装</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

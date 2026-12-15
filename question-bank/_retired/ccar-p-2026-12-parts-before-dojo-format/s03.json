@@ -1,0 +1,182 @@
+{
+ "scenario": {
+  "id": "S03",
+  "name": "家電メーカーの開発とサポート",
+  "co": "ヨシノ電機",
+  "short": "ファームウェア開発のエージェントとサポートセンターのボット",
+  "ctx": "ヨシノ電機は、家電と業務用の機器を作るメーカーで、製品を動かすソフトウェア（ファームウェア）も自社で開発しています。開発部門では、コードの修正やレビューを手伝うアシスタント、毎晩の品質レポートの生成、使っている OSS のライセンスの調査、リリースの作業に Claude を使っています。サポートセンターでは、製品の FAQ に答えるボットと、製品マニュアルを検索して答えるサポート用のエージェントを動かしています。開発部門とサポートセンターは、それぞれ別の予算と担当者を持ち、評価の仕組みも別々に作っています。製品の品質の問題は、顧客の安全にかかわるため重く扱われます。"
+ },
+ "questions": [
+  {
+   "id": "ccar-p-2026-12-d2-009",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 2,
+   "s": "ctxe",
+   "multi": false,
+   "q": "ヨシノ電機のファームウェアのコード修正のエージェントは Opus 5.5 で動き、ファイルを直すたびに、変えたのが数十行でもファイル全体（平均 9 千トークン）を出力しています。1 セッションは約 30 ターンで、出力したファイルは履歴に残り、後のターンで入力として毎回送り直されています。usage を見ると、費用の大半は出力トークンと、履歴に溜まった過去の出力でした。コードの品質は今のモデルで満たしていて、モデルは変えない方針です。どの行をどう変えたかは、後のターンのレビューで使います。変更の情報を失わずにトークン消費を最も大きく減らす変更はどれですか。",
+   "o": [
+    "履歴の全体にキャッシュのブレークポイントを置き、過去の出力を毎回キャッシュから読ませる。",
+    "しきい値で動く compaction を入れ、過去のターンを要約に置き換えて履歴を短く保つ。",
+    "コードの生成を Haiku 5.5 に任せ、出力のトークン単価を下げて費用を抑えるようにする。",
+    "編集を差分で返すツールに替え、変えた行とその前後だけを出力するよう形式を指定する。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、トークン消費の大半が出力トークンと履歴に溜まった過去の出力で、どの行をどう変えたかは後のレビューで使うことです。現行の主なモデルでは出力の単価が入力の 5 倍で、エージェントのループでは書いたトークンが後のターンの入力として戻ってくるので、変えた行だけを差分で出させれば両方が減り、変更の情報も差分に残ります。ほかの案: 履歴にキャッシュのブレークポイントを置く案は、読み取りの単価を下げてもトークン数は減らず、高い出力の費用にも効きません。しきい値の compaction（古いやり取りを要約に置き換える機能）は、レビューで使う変更の細部を落としうるうえ、出力そのものは減りません。Haiku 5.5 に任せる案は、モデルを変えない方針に反します。",
+   "l": "#parts",
+   "src": [
+    "site/ccar-p/2026-12/domain2/04-context-economics.html",
+    "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+    "https://platform.claude.com/docs/en/build-with-claude/context-windows"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccar-p-2026-12-d4-017",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 4,
+   "s": "cl",
+   "multi": false,
+   "q": "ヨシノ電機の開発部門では、コードレビュー支援のアシスタントと、毎晩の品質レポートの生成に Claude を使っています。月の費用の 55% はレビュー支援のキャッシュ書き込みで、ログで比べると、それらのリクエストのシステムプロンプト・ツールの定義・履歴の前置きは毎回同じなのに、キャッシュの読み取りはゼロでした。レビュー担当者は、ターンの間に 8〜20 分ほど考えてから次の質問を送ります。評価では、下位のモデルに替えるとレビューの指摘の質が下限を割りました。費用の半分以上を占めるレビュー支援について、品質の下限を割らずに費用を最も大きく下げる対策はどれですか。",
+   "o": [
+    "レビュー支援のモデルを下位のモデルに替え、トークンの単価を下げる。",
+    "レビュー支援の <code>max_tokens</code> を半分に下げ、モデルに出力を短くさせる。",
+    "レビュー支援の共通の前置きのキャッシュを、1時間の保持期間にする。",
+    "ツールの定義の並び順を固定し、毎回同じ順番で送るようにする。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、レビュー支援の前置きが毎回同じなのに読み取りがゼロで、ターンの間が 8〜20 分あるため、5分のキャッシュが期限切れになっている点です（キャッシュ診断でも、diagnostics が null で読み取りがゼロなら期限切れを疑うと公式は書いています）。1時間の保持期間にすれば、書き込みは基本の入力単価の 2 倍（5分なら 1.25 倍）になりますが、ターンごとの書き直しが読み取りに変わり、品質も変わりません。ほかの案: 下位のモデルへの切り替えは、評価で下限を割ると分かっています。<code>max_tokens</code> は出力の上限で、短く書かせる指示ではないので、上限で切れる応答が増えるだけです（長さはプロンプトで指示します）。ツールの定義の並び順の固定は、並びが変わってキャッシュが外れるとき（診断では <code>tools_changed</code>）の対策で、今回は前置きが毎回同じです。",
+   "l": "#floor",
+   "src": [
+    "site/ccar-p/2026-12/domain4/05-cost-latency.html",
+    "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+    "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics",
+    "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "references/exam-guides/text/CCAR-P_exam-guide_v1.1-2026-12-07_ja.txt",
+    "https://platform.claude.com/docs/en/about-claude/pricing"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccar-p-2026-12-d5-005",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 5,
+   "s": "inj",
+   "multi": false,
+   "q": "ヨシノ電機は、ファームウェアで使う OSS のライセンスを調べるため、Managed Agents のエージェントに外部の OSS リポジトリをマウントし、結果を社内の Git に PR で書き込ませています。エージェントは <code>bash</code>・<code>read</code>・<code>write</code> と、社内の Git に書き込む MCP ツールを持ち、MCP ツールセットは <code>always_allow</code> です。検証で、OSS の <code>.claude/skills</code> にあった指示に従い、エージェントが無関係なファイルを PR に含めていたことが分かりました。PR は1日に数件で、OSS を調べる業務は続ける必要があります。外部の指示による社内の Git への書き込みのリスクを、最も確実に下げる構成の変更はどれですか。",
+   "o": [
+    "外部のリポジトリを読む役を、Git の MCP ツールのない別のセッションに分ける。",
+    "システムプロンプトに、マウントしたリポジトリの中の指示には従わないよう書き足す。",
+    "インジェクションへの耐性が高い新しいモデルに替え、リポジトリの指示に従いにくくする。",
+    "マージされた PR の差分を、週ごとにまとめてセキュリティの担当者が点検する。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、外部のリポジトリの <code>.claude/skills</code> が指示として読み込まれ、同じエージェントが確認なしで社内の Git に書き込めたことです。公式は、Managed Agents で <code>read</code> を持つエージェントはマウントしたリポジトリの <code>.claude/skills</code> を確認の手順なしに指示として読み込むとし、信頼できるリポジトリだけをマウントするよう求めています。読む役を書き込みのツールを持たない別のセッションに分ければ、指示に従っても社内の Git には書けません（あわせて、Git の MCP ツールを、MCP ツールセットの既定値である <code>always_ask</code> に戻して人が PR を承認するのも有効です）。ほかの案: システムプロンプトに従わないよう書き足す案は、公式が「モデルの振る舞いはセキュリティの統制ではない」とする層で、Git に書き込む経路は残ります。インジェクションへの耐性が高いモデルに替える案も同じくモデルの振る舞いに頼るもので、従ってしまえば書き込めます。マージ後の週ごとの点検は事後の発見で、無関係なファイルはいったん社内に入ります。",
+   "l": "#skills",
+   "src": [
+    "site/ccar-p/2026-12/domain5/02-injection.html",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment",
+    "https://platform.claude.com/docs/en/managed-agents/permission-policies",
+    "https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-005",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 7,
+   "s": "cfg",
+   "multi": false,
+   "q": "ヨシノ電機の開発部門は、Agent SDK で作ったリリース用エージェントを、CI で <code>permissionMode: \"dontAsk\"</code> で動かしています。プロジェクトの設定に ask ルール <code>Bash(git push *)</code> があります。チームは <code>release-</code> で始まるブランチへの push を通すため、PreToolUse フックがその push に <code>allow</code> を返すようにしました。ところがログでは、フックが <code>allow</code> を返しても push は毎回拒否されていました。main への push はエージェントにさせず、人が別の手順で行う決まりです。main への push を許可せずに、release ブランチへの push だけを通す変更はどれですか。",
+   "o": [
+    "フックを managed settings に移して <code>allowManagedHooksOnly</code> を有効にし、フックの判断を優先させる。",
+    "<code>canUseTool</code> のコールバックで、push 先が release ブランチのときだけ許可を返すようにしておく。",
+    "ask ルールを外し、main への push を deny、release への push を allow ルールに入れる。",
+    "権限モードを <code>bypassPermissions</code> に変え、フックの側で main への push だけを拒否させるようにしておく。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、フックが <code>allow</code> を返しても、deny ルールと ask ルールの段階は飛ばせないことです。<code>Bash(git push *)</code> の ask ルールが release ブランチへの push にも当たり、<code>dontAsk</code> では確認になる呼び出しはすべて拒否されます。ask ルールを外し、main への push を deny（どのモードでも効く）、release への push を allow に入れれば、評価の順番（フック → deny → ask → モード → allow → <code>canUseTool</code>）どおりに分かれます。ほかの案: フックを managed に移しても、ask ルールを飛ばせない点は変わりません。<code>dontAsk</code> では確認の代わりに拒否されるので、<code>canUseTool</code> は呼ばれません。<code>bypassPermissions</code> でも明示の ask ルールは自動承認されず、そもそも隔離した環境だけで使うモードです。",
+   "l": "#eval",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/agent-sdk/permissions",
+    "https://code.claude.com/docs/en/permission-modes"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccar-p-2026-12-d2-027",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 2,
+   "s": "tech",
+   "multi": false,
+   "q": "ヨシノ電機のサポートセンターは、製品の FAQ に答えるボットを Haiku 5.5 で動かしています。質問の 9 割は保証期間や付属品のように1文で答えられるもので、評価の正答率は 97% と下限の 95% を上回っています。ところが usage では出力のトークンの 8 割が思考のトークンで、応答の p95 も 5 秒と目標の 2 秒を超えています。チームはすでにシステムプロンプトに「迷ったら考え込まずに直接答えて」と書きましたが、思考のトークンはほとんど減りませんでした。effort は前のモデルから引き継いだ <code>high</code> のままです。正答率の下限を保ったまま、思考の量を最も確実に減らす変更はどれですか。",
+   "o": [
+    "システムプロンプトの指示を「CRITICAL: どの質問でも考えずに答える」という強い言い方に書き換える。",
+    "<code>max_tokens</code> を 300 に下げ、思考と回答に使える出力の合計に上限をかけて短くさせる。",
+    "回答を structured outputs の JSON にし、<code>answer</code> の項目を短く返すスキーマを渡す。",
+    "effort を <code>low</code> に下げて FAQ の評価で正答率を測り直し、下限を保てる段階に決める。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、思考を減らす指示をシステムプロンプトに書いても思考のトークンがほとんど減らず、effort が前のモデルから引き継いだ <code>high</code> のままという事実です。公式は、Haiku 5.5 で思考を減らすには effort を下げるよう書いており、プロンプトで直接答えるよう頼んでも思考は止まらなかったと述べています。effort は較正された制御なので、FAQ の評価で正答率を測りながら段階を決めれば、下限を割らずに思考と待ち時間を減らせます。ほかの案: 指示を強い言い方にするのは、すでに効かなかった言葉での調整を重ねるだけで、仕組みは変わりません。<code>max_tokens</code> を絞ると、思考や回答の途中で出力が切れ、短く考えさせる効果はないまま正答率を落とします。structured outputs は回答の形を保証する手法で、思考の量には効きません。",
+   "l": "#thinking",
+   "src": [
+    "site/ccar-p/2026-12/domain2/03-techniques.html",
+    "https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost",
+    "https://platform.claude.com/docs/en/build-with-claude/effort"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccar-p-2026-12-d3-035",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "c": "S03",
+   "d": 3,
+   "s": "mon",
+   "multi": false,
+   "q": "ヨシノ電機のサポート用エージェントで、製品マニュアルの索引を新しい版に入れ替えた後の 6 週間、回答の正しさがじわじわ下がっていました。四半期の顧客アンケートで初めて分かりましたが、その間に人の窓口へのエスカレーションは 1.8 倍に増え、回答への低い評価のボタンも増えていました。どちらの数字も記録はされていたものの、誰も見ていませんでした。HTTP の成功率と p95 は平常どおりで、<code>stop_reason</code> はほぼすべて <code>end_turn</code> でした。エラーにならない回答の質の低下を、数日のうちに最も確実に検出できたモニタリングはどれですか。",
+   "o": [
+    "本番のトレースから毎日サンプルを取って評価の基準で採点し、前週より点数が下がったら警報を出す。",
+    "p95 の警報のしきい値を SLA の 8 割に下げ、応答の遅れを早く通知させる。",
+    "エスカレーション率と低い評価の割合を四半期ごとに集計し、顧客アンケートと並べて報告する。",
+    "<code>stop_reason</code> の分布を記録し、<code>max_tokens</code> で切れた割合が増えたら警報を出す。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、劣化がエラーにならない回答の質の低下で、HTTP の成功率や p95 には表れないことです。本番のトレースから毎日サンプルを取って評価の基準で採点し、前週と比べれば、質の低下を直接、数日のうちに測れます。ほかの案: p95 は平常どおりで、遅さの警報を厳しくしても質の低下には反応しません。エスカレーション率と低い評価の割合は品質の信号ですが、四半期ごとの集計ではアンケートと同じく気づくのが遅れます（日次や週次の警報にすれば早期の検出に役立ちます）。<code>stop_reason</code> はほぼすべて <code>end_turn</code> で、出力が切れる障害ではありません。",
+   "l": "#dashboard",
+   "src": [
+    "site/ccar-p/2026-12/domain3/04-monitoring.html",
+    "https://platform.claude.com/docs/en/manage-claude/opentelemetry"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リスク・障害モードと HITL | CCAR-P 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* リスク×対策のマトリクス */
+  .matrix { display: grid; grid-template-columns: 70px 1fr 1fr; grid-template-rows: auto auto auto; gap: 8px; margin: 18px 0; }
+  .matrix .ax { font-size: 12.5px; color: var(--ink-3); display: grid; place-items: center; text-align: center; }
+  .matrix .cell { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; min-height: 120px; }
+  .matrix .cell h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; }
+  .matrix .cell ul { margin: 0; padding-left: 1.1em; } .matrix .cell li { margin: 2px 0; }
+  .hh { background: var(--red-soft); } .hh h4 { color: var(--red); }
+  .hl { background: var(--amber-soft); } .hl h4 { color: var(--amber); }
+  .lh { background: var(--violet-soft); } .lh h4 { color: var(--violet); }
+  .ll { background: var(--green-soft); } .ll h4 { color: var(--green); }
+  @media (max-width: 640px) { .matrix { grid-template-columns: 1fr; } .matrix .ax { display: none; } }
+
+  /* HITL の配置 */
+  .hitl-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+  .hitl-flow div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; position: relative; }
+  .hitl-flow b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+  .hitl-flow .tag { font-size: 11.5px; font-weight: 700; color: var(--accent); }
+  @media (max-width: 760px) { .hitl-flow { grid-template-columns: 1fr 1fr; } }
+
+  /* HITL の判定部品 */
+  .picker { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); margin: 16px 0; }
+  .picker .q { display: grid; grid-template-columns: 200px 1fr; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .picker .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .picker button { font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .picker button.on { background: var(--violet); color: #fff; border-color: var(--violet); }
+  .picker .out { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--violet-soft); font-size: 14.5px; }
+  .picker .out b { color: var(--violet); }
+  @media (max-width: 640px) { .picker .q { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野5</a> / リスク・障害モードと HITL</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-guardrails.html">ガードレールと安全管理策</a>
+  <a class="active" href="02-risks-hitl.html">リスク・障害モードと HITL</a>
+  <div class="toc">
+    <a href="#risks">LLM システムの障害モード</a>
+    <a href="#matrix">リスク×対策のマトリクス</a>
+    <a href="#hallucination">ハルシネーションを減らす</a>
+    <a href="#hitl">HITL の置き場所</a>
+    <a href="#aup">高リスク用途の要件</a>
+    <a href="#picker">HITL の選び方を試す</a>
+  </div>
+  <a href="03-compliance.html">規制へのコンプライアンス</a>
+  <a href="04-ethics.html">倫理的な AI</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-P の概要</a>
+  <a href="../domain1/index.html">分野1 設計とアーキテクチャ</a>
+  <a href="../domain2/index.html">分野2 モデル・プロンプト</a>
+  <a href="../domain3/index.html">分野3 統合</a>
+  <a href="../domain4/index.html">分野4 評価・テスト</a>
+  <a href="../domain6/index.html">分野6 ステークホルダー</a>
+  <a href="../domain7/index.html">分野7 開発者の生産性</a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--violet)">分野5 ・ 目標2・3</div>
+  <h1>リスク・障害モードとヒューマン・イン・ザ・ループ</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>LLM システムのリスク、限界、障害モードを特定する。ヒューマン・イン・ザ・ループによる検証戦略を適用する。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16</p>
+
+  <h2 id="risks"><span class="num">01</span>LLM システムの障害モード</h2>
+  <p>本番の LLM システムは「モデルの誤り」だけでなく、<strong>周りの仕組み</strong>（検索、ツール、権限、運用）でも壊れます。症状から原因の層を当てるのが、アーキテクトの仕事です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>障害モード</th><th>典型的な症状</th><th>まず疑う場所・対策</th></tr>
+    <tr><td><strong>ハルシネーション</strong></td><td>自信満々の誤り、存在しない出典</td><td>根拠を渡しているか（検索の質）、「分からない」と言わせているか、引用で検証しているか</td></tr>
+    <tr><td><strong>検索・データの劣化</strong></td><td>文書の更新後に急に誤答が増える</td><td>インデックスの再作成失敗、古い<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>、埋め込みの不一致（試験ガイドのサンプル問題3と同じ考え方）</td></tr>
+    <tr><td><strong>プロンプトインジェクション</strong></td><td>読んだ文書に従って想定外のツールを呼ぶ</td><td>信頼できない入力と強いツールの分離（<a href="01-guardrails.html#least">01 の4節</a>）</td></tr>
+    <tr><td><strong>過剰な権限</strong></td><td>不要な削除・送信・返金ができてしまう</td><td>ツールを外す、承認ポリシー、鍵の権限を絞る</td></tr>
+    <tr><td><strong>非決定性</strong></td><td>同じ入力で結果が変わり、監査で再現できない</td><td>構造化出力・例の提示で一貫性を上げ、入出力とモデル ID を記録する</td></tr>
+    <tr><td><strong>過剰な拒否・ブロック</strong></td><td>正当な依頼が止まる、<code>stop_reason: "refusal"</code></td><td>止まったときの代替経路（人への引き継ぎ、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>）を用意</td></tr>
+    <tr><td><strong>モデルの変更</strong></td><td>移行後に口調・長さ・コストが変わる、400 エラー</td><td>固定のモデル ID、移行前の評価、廃止日の管理（<a href="../domain6/03-lifecycle.html#model">分野6</a>）</td></tr>
+    <tr><td><strong>コストとループの暴走</strong></td><td>エージェントが同じ操作を繰り返し、費用が跳ねる</td><td>セッション・ワークスペースの予算、停止手順、アラート</td></tr>
+    <tr><td><strong>データの漏えい</strong></td><td>個人情報や機密が出力・ログ・外部 URL に出る</td><td>入力の最小化、出力の検査、<code>web_fetch</code> の制限（URL でデータを運べる）</td></tr>
+  </table></div>
+  <p class="src">出典: 試験ガイド v1.0 サンプル問題3の解説 ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（web_fetch の推奨理由・予算） ・ 表の分類は一般的な整理（<span class="pill">一般知識</span>）</p>
+
+  <h2 id="matrix"><span class="num">02</span>リスク×対策のマトリクス</h2>
+  <p>経営層や法務に説明するときは、<strong>起きやすさ × 影響の大きさ</strong>で並べ、象限ごとに対策の強さを変えます。<span class="pill">一般知識</span>（リスク管理の一般的な手法を、LLM の例に当てはめたもの）</p>
+  <div class="matrix">
+    <div></div><div class="ax">起きにくい</div><div class="ax">起きやすい</div>
+    <div class="ax">影響<br>大</div>
+    <div class="cell lh"><h4>影響大・起きにくい → 予防＋止める手段</h4><ul><li>インジェクションによる不正送金</li><li>規制データの国外処理</li></ul><p style="margin:6px 0 0">権限の除去、人の承認、契約と設定で物理的に防ぐ</p></div>
+    <div class="cell hh"><h4>影響大・起きやすい → 設計を変える</h4><ul><li>医療・与信の判断で誤りが出る</li><li>顧客向けの誤った回答</li></ul><p style="margin:6px 0 0">完全自動にしない。資格のある人の確認、根拠の提示を必須に</p></div>
+    <div class="ax">影響<br>小</div>
+    <div class="cell ll"><h4>影響小・起きにくい → 受容して監視</h4><ul><li>まれな書式の崩れ</li></ul><p style="margin:6px 0 0">ログとダッシュボードで傾向を見る</p></div>
+    <div class="cell hl"><h4>影響小・起きやすい → 自動の検査</h4><ul><li>口調のぶれ、軽い誤字</li><li>過剰な拒否</li></ul><p style="margin:6px 0 0">構造化出力、出力チェック、評価で継続的に改善</p></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>影響が大きい領域では、モデルを大きくするより<strong>統制（権限・承認・根拠の提示）を変える</strong>。</li>
+      <li>「リスクをゼロにする」案より、<strong>受容するリスクを明示して記録する</strong>案が現実的な正解になりやすい。</li>
+    </ul>
+  </div>
+
+  <h2 id="hallucination"><span class="num">03</span>ハルシネーションを減らす（限界を前提に）</h2>
+  <ul>
+    <li><strong>「分からない」と言ってよい</strong>と明示する。誤情報が大きく減る。</li>
+    <li>長い文書（2万トークン超）は、まず<strong>原文の引用を抜き出させ</strong>、その引用だけで答えさせる。</li>
+    <li>各主張に<strong>引用と出典</strong>を付けさせ、支える引用が見つからない主張は撤回させる。</li>
+    <li>提供した文書<strong>以外の知識を使わない</strong>よう指示する。</li>
+    <li>同じプロンプトを複数回実行して<strong>結果を比べる</strong>（食い違いはハルシネーションの兆候）。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ 公式の注意</span>
+    <p>これらはハルシネーションを<strong>大きく減らすが、なくしはしない</strong>。重要な情報、特に影響の大きい判断では必ず検証する、と公式は書いています。これが次の節の <span class="term" tabindex="0" data-tip="HITL（Human-in-the-loop）: 処理の途中に、人の確認や判断を入れる設計">HITL</span> の根拠です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a></p>
+
+  <h2 id="hitl"><span class="num">04</span>HITL の置き場所</h2>
+  <p>「人が確認する」と書くだけでは設計になりません。<strong>いつ・誰が・何を見て・どんな権限で</strong>判断するかを決めます。</p>
+  <div class="hitl-flow">
+    <div><span class="tag">実行の前</span><b>事前承認</b>取り消せない操作の直前で止め、人が許可する（例: <code>always_ask</code>）</div>
+    <div><span class="tag">条件で</span><b>例外の引き上げ</b>規則・スコア・金額のしきい値を超えたときだけ人へ回す</div>
+    <div><span class="tag">届ける前</span><b>下書きレビュー</b>AI は下書きまで。資格のある人が直して送る</div>
+    <div><span class="tag">実行の後</span><b>抜き取り監査</b>一部を事後に読み、傾向を評価と改善に回す</div>
+  </div>
+  <ul>
+    <li><strong>全件承認は形骸化しやすい</strong>。件数が多いと人は中身を見ずに承認しがち（自動化バイアス）。<span class="pill">一般知識</span></li>
+    <li>Managed Agents の公式ガイドも、長い処理で人がすべての呼び出しを承認するのは無理なので <code>auto</code> でサーバーに評価させ、<strong>人の確認が必要なら <code>always_ask</code></strong> を使う、と分けています。<code>auto</code> は人のチェックポイントではありません。</li>
+    <li>確認する人には、<strong>判断に必要な根拠</strong>（引用、元データ、AI の推論の要約）を一緒に見せる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/managed-agents/secure-deployment">Secure your Managed Agents deployment</a>（Approve risky actions）・ <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a></p>
+
+  <h2 id="aup"><span class="num">05</span>高リスク用途の要件（Usage Policy）</h2>
+  <p>Anthropic の Usage Policy は、人の健康・法的権利・お金・仕事・住まい・教育などに影響する<strong>高リスクの用途</strong>について、次を<strong>必須</strong>にしています。</p>
+  <div class="grid">
+    <div class="card"><h4 style="margin:0 0 4px">資格のある人の確認</h4><p style="margin:0;font-size:14px">その分野を評価できる訓練・経験（法律で必要なら免許）を持つ人が、<strong>変更する権限を持って</strong>、届ける・実行する前に意味のある確認をする。責任はその人に残る。</p></div>
+    <div class="card"><h4 style="margin:0 0 4px">AI を使ったことの開示</h4><p style="margin:0;font-size:14px">助言を受ける人・判断の対象になる人に、AI を使ったことをはっきり伝える。Anthropic や Claude の名前を出す必要はない。</p></div>
+    <div class="card"><h4 style="margin:0 0 4px">物理的な動作の安全</h4><p style="margin:0;font-size:14px">機器を止められる人を置き、接続が切れたら安全な状態で止まる。速度・力などの限界は<strong>モデルの出力とは独立に</strong>機器側で守る。</p></div>
+  </div>
+  <p class="muted">Usage Policy の3つの区分と高リスク分野の詳しい説明（除外の一覧を含む）は <a href="../../ccao-f/domain6/01-use-cases.html#highrisk">CCAO-F 分野6「高リスクの分野」</a>にあります。ここでは設計判断に必要な部分だけを書きます。</p>
+  <p>対象の領域の例: 法律、医療、金融（個別の投資推奨・税）、与信、保険、住宅、雇用、教育と資格、医療へのアクセスなど。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>採用の書類選考や与信の判断を<strong>完全自動にする設計は選ばない</strong>。資格のある人が変更権限を持って確認し、本人に AI の使用を開示する。</li>
+      <li>「確認者がボタンを押すだけ」の形は、<strong>意味のある確認</strong>に当たらない。</li>
+      <li>Usage Policy は現地の法律の代わりにはならない。法律が追加の要求をするなら、そちらに従う。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/legal/aup">Usage Policy</a>（High-risk Use Case Requirements、2026-11-12 発効版）</p>
+
+  <h2 id="picker"><span class="num">06</span>HITL の選び方を試す</h2>
+  <p>作ろうとしている AI の処理を1つ思い浮かべ、3つの条件をそれぞれ選んでください。すすめる確認の形と、<strong>どの条件が決め手になったか</strong>が出ます（このページの整理にもとづく目安です）。条件を1つずつ切り替えて、結果が変わる境目を探してみてください。</p>
+  <div class="picker" id="hitl-picker">
+    <div class="q"><span>取り消せるか</span><div class="opts" data-k="rev" role="group" aria-label="取り消せるか"><button type="button" data-v="yes" class="on">取り消せる</button><button type="button" data-v="no">取り消せない</button></div></div>
+    <div class="q"><span>人への影響</span><div class="opts" data-k="impact" role="group" aria-label="人への影響"><button type="button" data-v="low" class="on">小さい</button><button type="button" data-v="high">高リスク領域（与信・採用・医療など）</button></div></div>
+    <div class="q"><span>1日の件数</span><div class="opts" data-k="vol" role="group" aria-label="1日の件数"><button type="button" data-v="few" class="on">少ない</button><button type="button" data-v="many">非常に多い</button></div></div>
+    <div class="out" id="out"></div>
+  </div>
+
+  <nav class="pager">
+    <a href="01-guardrails.html"><small>← 前へ</small>ガードレールと安全管理策</a>
+    <a class="next" href="03-compliance.html"><small>次へ →</small>規制へのコンプライアンス</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const st = { rev: 'yes', impact: 'low', vol: 'few' };
+function why() {
+  if (st.impact === 'high') return '人への影響が「高リスク領域」。この場合はほかの2つの条件にかかわらず同じ答えになります';
+  if (st.rev === 'no' && st.vol === 'few') return '「取り消せない」＋「件数が少ない」。人が1件ずつ許可できる量です';
+  if (st.rev === 'no') return '「取り消せない」＋「件数が非常に多い」。全件を人が承認すると確認が形だけになります';
+  if (st.vol === 'many') return '「取り消せる」＋「件数が非常に多い」。誤りは後から直せるので、事後に確かめます';
+  return '「取り消せる」＋「件数が少ない」＋影響が小さい。怪しいものだけ人が見れば足ります';
+}
+function rec() {
+  if (st.impact === 'high') return '<b>下書きレビュー（必須）</b>: AI は推奨・下書きまで。資格のある人が変更権限を持って確認してから届ける。本人に AI の使用を開示する。件数が多いなら、優先度づけや要約で確認者を支援するが、確認そのものは省かない。';
+  if (st.rev === 'no' && st.vol === 'few') return '<b>事前承認</b>: 取り消せない操作の直前で止め、人が許可する（例: そのツールだけ <code>always_ask</code>）。';
+  if (st.rev === 'no') return '<b>設計を変える＋例外の引き上げ</b>: 取り消せない操作を大量に人が承認するのは形骸化する。狭い custom tool でアプリ側の検査を入れ、しきい値（金額など）を超えたものだけ人に回す。';
+  if (st.vol === 'many') return '<b>自動の検査＋抜き取り監査</b>: 出力チェックとログで回し、一部を事後に読んで評価と改善へ。';
+  return '<b>例外の引き上げ</b>: 通常は自動で進め、規則やスコアで怪しいものだけ人へ。';
+}
+document.querySelectorAll('#hitl-picker .opts').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  st[g.dataset.k] = b.dataset.v;
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+})));
+function render() { document.getElementById('out').innerHTML = rec() + `<p style="margin:8px 0 0;font-size:13px;color:var(--ink-2)">決め手: ${why()}</p>`; }
+render();
+</script>
+</body>
+</html>

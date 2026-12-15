@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCDV-P 分野4</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  :root { --teal: #0f766e; --teal-soft: #ddf3ef; }
+  @media (prefers-color-scheme: dark) { :root { --teal: #5ec8b8; --teal-soft: #17302c; } }
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+  /* 長いコード名で横にはみ出さないように */
+  .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+  .grid > *, .card { min-width: 0; }
+  /* ---- 分かりやすくするための追加（ここから）: 進め方・選択肢の札・次の問題へ・未回答へ・結果の欄 ---- */
+  .qx-howto { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 8px 14px; margin: 10px 0 0; }
+  .q, .summary { scroll-margin-top: 170px; }
+  .q:focus, .summary:focus { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .qx-badge { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1.7;
+    white-space: nowrap; vertical-align: 1px; background: var(--surface); border: 1px solid var(--ink-3); color: var(--ink-2); }
+  .qx-badge.ans { border-color: var(--green); color: var(--green); }
+  .qx-nav { margin-top: 10px; }
+  .qx-nav button, .qx-actions button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .qx-nav button:hover, .qx-actions button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.qx-unans { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .scoreboard button.qx-unans[hidden] { display: none; }
+  .qx-pending { margin: 8px 0 0; }
+  .summary [hidden] { display: none !important; }
+  .qx-extra h3 { font-size: 15px; margin: 18px 0 6px; }
+  .qx-wrong { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .qx-wrong li { margin: 2px 0; }
+  .qx-next { margin: 0; font-size: 14.5px; }
+  .qx-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .qx-actions button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .qx-actions button.primary:hover { color: #fff; opacity: .9; }
+  /* ---- 分かりやすくするための追加（ここまで） ---- */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野4</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-diagnosis.html">複雑な障害の診断</a>
+  <a href="02-incident.html">インシデント対応と学習ループ</a>
+  <a class="active" href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">QUIZ ・ 分野4 高度なデバッグとインシデント対応</div>
+  <h1>確認問題（オリジナル10問）</h1>
+  <p class="lead">本番の運用の場面を想定した<strong>シナリオ形式</strong>の択一式と、一部「2つ選ぶ」問題です。</p>
+  <!-- ---- 分かりやすくするための追加: 進め方 ---- -->
+  <p class="qx-howto"><strong>進め方:</strong> 選ぶ → 「答え合わせ」 → 解説と「ノートで確認する」のリンクを読む。全問答えると、ページの最後にスキルごとの結果と、読み直すページが出ます。</p>
+  <p class="muted">試験問題・試験ガイドのサンプル問題・対策サイトの問題を写したものではありません。すべてオリジナルです。選択肢の順番は表示のたびに入れ替わります。作成日 2026-11-18。</p>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>スキルごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低いスキルは、ノートの該当ページを読み直しましょう。</p>
+  </section>
+
+  <nav class="pager">
+    <a href="02-incident.html"><small>← 前へ</small>インシデント対応と学習ループ</a>
+    <a class="next" href="../domain5/index.html"><small>次の分野へ →</small>分野5 評価エンジニアリングと品質保証</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  diag: { name: '複雑な障害の診断', page: '01-diagnosis.html' },
+  inc: { name: 'インシデント対応と学習ループ', page: '02-incident.html' },
+};
+const Q = [
+  { s: 'diag', q: '返金を扱うサポートエージェントで、長いセッションの終盤だけ「1万円を超える返金は人の承認に回す」という最初の指示が守られません。トレースでは、問題のターンより前に自動コンパクションが起き、要約にこの指示が残っていませんでした。指示が守られない原因になった層と、その対処の組み合わせとして正しいものはどれですか。',
+    o: ['モデルの出力。上位のモデルに替えれば、長い会話でも最初の指示を覚えていられるようになる。',
+        'エージェントハーネス。恒久の決まりはシステムプロンプトに置き、高額の返金は決定論的なチェックでも止める。',
+        'データ。返金の規程の文書が古いので、索引を作り直して最新の規程が検索で取れるようにする。',
+        'ツール。返金 API が金額の上限を確かめていないので、API 側の検証だけを追加すれば十分である。'],
+    a: [1], e: '決め手は、問題のターンより前に自動コンパクション（文脈が長くなったときに古いターンを要約に置き換える処理）が起き、要約に最初の指示が残っていなかった点です。履歴をどう扱うかはモデルを動かすループの側（エージェントハーネス。Agent SDK や自前のループなど）の設計なので、ずっと守らせる決まりはシステムプロンプトに置き、取り消しのできない高額の返金は決定論的なチェックでも止めます。ほかの案: 上位のモデルに替える案は、要約から落ちた指示はどのモデルにも見えないので直りません。索引を作り直す案は、規程の文書の新旧は問題になっておらず、要約で指示が落ちたことに効きません。API 側の検証だけを足す案は、高額の返金は止められても、指示が要約から落ちるハーネスの問題が残り、人の承認に回す流れも戻りません。', l: '#multiturn' },
+  { s: 'diag', q: 'デューデリジェンスの要約を作るマルチエージェントで、売上高が前年の数字になっていました。トレースを追うと、財務担当のサブエージェントは <code>get_financials(year=2026)</code> を正しく呼んでいましたが、ツールのスパンの結果は 2025 年度のデータでした。サブエージェントと親は、受け取った数字をそのまま使っていました。誤りの発生源を最も直接的に修正する変更はどれですか。',
+    o: ['親エージェントのプロンプトに「数字は最新の年度を使うこと」と書き足し、統合の段階で古い数字を見つけさせる。',
+        'ツールが年度の引数を無視している不具合を直し、返すデータに年度を含めて、呼び出し側で照合できるようにする。',
+        '財務担当のサブエージェントを上位のモデルに替えて、ツールの結果が古いかどうかを自分で判断できるようにする。',
+        '同じ依頼を3回実行して、3回とも同じ数字が出たときだけ要約に載せる多数決の仕組みをサブエージェントに入れる。'],
+    a: [1], e: '決め手は、サブエージェントは <code>get_financials(year=2026)</code> を正しく呼んでいたのに、ツールのスパンの結果が 2025 年度のデータだった点です。誤りが最初に入ったのはツールで、モデルは正しい引数で呼び、返った結果を妥当に使っているので、発生源のツールを直し、結果に年度を含めて照合できるようにします。ほかの案: 親のプロンプトに最新の年度を使うよう書く案は、返ったデータに年度が無ければ古さを見分けられず、発生源も残ります。上位のモデルに替える案は、結果に年度の手がかりが無い以上、モデルが古さを判断する材料がありません。3回の多数決の案は、毎回同じ誤ったデータが返るので、3回とも同じ誤りがそろって通ります。', l: '#origins' },
+  { s: 'diag', q: '請求書から項目を抜き出す処理が、本番で8件に1件ほど失敗します。担当者はプロンプトを修正し、失敗した請求書で1回試して成功したので「修正済み」としてデプロイしようとしています。修正が効いたかを判断するために、デプロイの前に次に行うべきことはどれですか。',
+    o: ['1回成功したことを記録に残してデプロイし、本番で失敗が続いたら、そのときにもう一度プロンプトを見直す。',
+        '入力を固定して修正の前後で同じ回数ずつ実行し、失敗率を比べたうえで、回帰評価のスイートでも確かめておく。',
+        '失敗した請求書を学習用の例としてプロンプトに追加し、同じ請求書では二度と失敗しないようにしてから出す。',
+        'temperature を 0 に設定して出力を決定的にし、同じ請求書なら毎回同じ結果が出る状態にしてから出す。'],
+    a: [1], e: '決め手は、失敗が8件に1件ほどなのに、失敗した請求書で1回だけ試して「修正済み」としている点です。失敗率 12.5% の障害は1回の試行ではかなりの確率で「たまたま成功」するので、入力を固定して修正の前後で同じ回数ずつ実行して率で比べ、ほかを壊していないか<span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>評価でも確かめます。ほかの案: 1回の成功を記録してデプロイする案は、修正が効いたかを判断する根拠にならず、本番の利用者に失敗を見つけさせることになります。失敗した請求書をプロンプトの例に足す案は、その1件に合わせるだけで、ほかの請求書の失敗率が下がったかは分かりません。temperature を 0 にする案は、現行のモデルでは temperature が使えず、使えても完全には決定的になりません。', l: '#nondet' },
+  { s: 'diag', q: 'セキュリティログを分析する機能で、リリース後に拒否率が 0.1% から 4% に増えました。カテゴリはほぼ <code>cyber</code> で、依頼の中身は正当な業務です。調べると、<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>の設定はメインの処理にはあるものの、再試行の処理とバックグラウンドのジョブには入っていませんでした。正当な業務の依頼が拒否されたまま止まる原因に、最も直接的に対処する変更はどれですか。',
+    o: ['拒否された依頼を同じモデルに最大3回まで再送し、それでも拒否されたら利用者にエラーを表示する。',
+        'フォールバックを依頼ごとの設定として持たせ、再試行やバックグラウンドを含むすべての経路に入れる。',
+        '<code>stop_details.explanation</code> の文言をパースして、正当な依頼かどうかを判定する処理を加える。',
+        '拒否を HTTP エラーとして扱うよう変換し、既存の 5xx の監視とアラートで検知できるようにしておく。'],
+    a: [1], e: '決め手は、フォールバックの設定がメインの処理にはあるのに、再試行の処理とバックグラウンドのジョブには入っていなかった点です。フォールバックは拒否されたときに別のモデルで答え直させる仕組みなので、設定のない経路では拒否されたまま止まります。公式も、再試行・エラー回復・バックグラウンドのジョブなどすべての経路に、共有のフラグ任せにせず依頼ごとの設定として入れるよう勧めています。ほかの案: 同じモデルに3回まで再送する案は、再び拒否されがちで、最後は利用者にエラーを見せるだけです。explanation の文言をパースする案は、文言が安定しないので判定に使えません。拒否を HTTP エラーに変換して監視する案は、検知できるようになるだけで、利用者の依頼は止まったままです。', l: '#refusal' },
+  { s: 'diag', multi: true, q: '社内規程の Q&amp;A で、改定前の金額を答える苦情が昨日から増えています。トレースを見ると、検索結果には旧版の<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>しかなく、新版の文書は保存先にありますが、索引の再作成のジョブが失敗し続けていました。適切な対応はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['索引の再作成のジョブを直して新版を索引に入れ、索引の鮮度と再作成の成否を監視に加える。',
+        'システムプロンプトに「最新の規程に基づいて答えること」と書き足し、古い金額を答えないようにする。',
+        '回答の品質を上げるため、上位のモデルに切り替えて、文書の新旧をモデル自身に見分けさせる。',
+        '新版に関する質問と期待する回答を回帰評価に加え、索引の更新の後に自動で確かめられるようにする。'],
+    a: [0, 3], e: '決め手は、検索結果に旧版のチャンクしかなく、新版は保存先にあるのに、索引の再作成のジョブが失敗し続けていた点です。発生源はデータ（索引）で、モデルは渡された旧版を正しく引用しているので、ジョブを直して索引の鮮度と再作成の成否を監視し、新版の質問を回帰評価に加えて同じ失敗を捕まえられるようにします。ほかの案: システムプロンプトに最新の規程に基づくよう書く案は、渡されていない新版の内容をモデルは出せません。上位のモデルに新旧を見分けさせる案も、検索結果に旧版しかない以上、見分ける相手の新版がありません。どちらも索引の再作成が止まっているという発生源を直さないので、同じ失敗が続きます。', l: '#retrieval' },
+  { s: 'diag', q: '法務文書の Q&amp;A で citations を使っています。ある回答では、引用は提供した文書の正しい位置を指していますが、引用された文は回答の主張を裏付けていませんでした。モデルへの入力には、主張と関係する正しい文書が入っていました。証拠から見て、この障害の段階と原因の組み合わせとして正しいものはどれですか。',
+    o: ['検索の段階のデータの問題。索引のチャンクが大きすぎるので、細かく切り直して検索の精度を上げる。',
+        '文脈の組み立てのハーネスの問題。取得した文書がモデルへの入力から落ちているので、組み立ての処理を直す。',
+        '生成・引用の段階のモデルの出力の問題。先に引用を抜き出させ、裏付けのない主張は消すよう指示する。',
+        'ツールの問題。citations の機能が壊れて誤った位置を返しているので、引用の機能を一時的に止める。'],
+    a: [2], e: '決め手は、引用は提供した文書の正しい位置を指し、主張と関係する正しい文書も入力に入っていたのに、引用された文が主張を裏付けていなかった点です。citations は提供した文書への有効な参照を保証するので、主張と引用が合わないのは生成・引用の段階の問題で、引用を先に抜き出させ、裏付けのない主張は消させます。ほかの案: 検索の段階でチャンクが大きすぎるという案は、正しい文書が入力に入っていたという証拠と合いません。文脈の組み立てで文書が落ちているという案も、入力に文書が入っていたので当たりません。citations の機能が壊れているという案は、引用は正しい位置を指していたので、機能を止めても直りません。', l: '#retrieval' },
+  { s: 'inc', q: '午前にプロンプトの新しい版を全トラフィックに出した後、サンプルした回答の評価の合格率が 92% から 80% に落ちました。HTTP のエラーや拒否は増えていません。前の版は問題なく動いていました。インシデントの対応として、最初に行うべきことはどれですか。',
+    o: ['新しい版を使い続けながら、不合格になった回答を1件ずつ読んで原因を突き止め、直した版を出す。',
+        '前の版に戻して、評価の合格率が元の水準に戻ったことを確かめてから、新しい版の原因を詳しく調べる。',
+        'エラーが増えていないので利用者への影響は小さいと判断し、次の定例のリリースで直す。',
+        '上位のモデルに切り替えて、新しい版のプロンプトのままでも合格率が戻るかどうかを試す。'],
+    a: [1], e: '決め手は、午前に出したプロンプトの新しい版と合格率の低下の時刻が一致し、前の版は問題なく動いていた点です。元に戻せる<span class="term" tabindex="0" data-tip="変更を取り消して、前の正常に動いていた版に戻すこと">ロールバック</span>で影響を止めるのが先で、合格率が戻ったことを確かめてから原因を詳しく調べます。ほかの案: 新しい版を使い続けて1件ずつ原因を調べる案は、調べている間ずっと品質の落ちた回答を出し続けます。エラーが増えていないので次の定例のリリースで直す案は、品質の回帰が HTTP 200 で返るので、エラーがないことは影響が小さい理由になりません。上位のモデルに切り替えて試す案は、新たな変更を重ねて原因を分かりにくくし、戻せば済む前の版を使いません。', l: '#mitigate' },
+  { s: 'inc', q: '夕方、Claude の呼び出しで <code>overloaded_error</code>（529）が急増し、状況ページでもエラーの増加が告知されています。自分たちは直近に何もデプロイしていません。自分たちの側で取れる緩和の手として、利用者への影響を最も大きく抑えるものはどれですか。',
+    o: ['失敗した依頼をすぐに再試行し、成功するまで間を空けずに繰り返して、利用者を待たせないようにする。',
+        '直近の安定していた版のプロンプトに戻し、何も変えていないことを確かめる意味でもロールバックしておく。',
+        'ゆらぎ付きの指数バックオフとサーキットブレーカーで呼び出しを抑え、急がない処理はキューに回す。',
+        '<code>max_tokens</code> を大きくして1回の呼び出しで多くの処理を終わらせ、呼び出しの回数を減らす。'],
+    a: [2], e: '決め手は、状況ページでもエラーの増加が告知されていて、自分たちは直近に何もデプロイしていない点です。上流の過負荷なので、ゆらぎ付きの指数<span class="term" tabindex="0" data-tip="失敗したら、再試行までの待ち時間を少しずつ長くすること（指数バックオフなら 1秒・2秒・4秒…と倍々に）">バックオフ</span>と<span class="term" tabindex="0" data-tip="失敗が続く呼び出し先への送信をいったん止め、障害が連鎖するのを防ぐ仕組み。しばらくしたら少しずつ再開する">サーキットブレーカー</span>で呼び出しを抑え、急がない処理はキューに回し、必要なら機能の差に注意して別のモデルやプラットフォームへのフォールバックを使います。ほかの案: 間を空けずに再試行し続ける案は、過負荷の相手にさらに負荷をかけ、回復を遅らせます。安定していた版のプロンプトに戻す案は、何もデプロイしていない以上、上流の過負荷には効きません。<code>max_tokens</code> を大きくする案は、出力の上限を変えるだけで、呼び出しの数も上流の過負荷も減りません。', l: '#mitigate' },
+  { s: 'inc', q: '本番で使っているモデルの引退日が来週です。新しいモデルでは、あるタスクの種類だけ品質が下がることが分かっています。チームは「問題が出たら、引退日の後でも旧モデルに戻せばよい」と考えています。この計画が抱えるリスクを正しく指摘しているものはどれですか。',
+    o: ['旧モデルに戻すにはモデル ID の書き換えが必要で、プロンプトの版の管理と合わせると作業が二重になる。',
+        '引退したモデルへのリクエストは失敗するので戻れない。引退前に対策と評価を済ませ、別の緩和策も用意する。',
+        '新しいモデルのほうが料金が高いため、旧モデルに戻すとコストのダッシュボードの比較が難しくなる。',
+        '引退の通知は少なくとも 60 日前に来るので、来週が引退日ということはありえず、計画の前提が誤っている。'],
+    a: [1], e: '決め手は、引退日が来週に迫り、チームが「引退日の後でも旧モデルに戻せばよい」と考えている点です。引退後のモデルへのリクエストは失敗して「戻れる先」がなくなるので、引退前にそのタスクの種類の対策（プロンプトの調整、別のモデル、機能の縮退など）と評価を済ませ、別の緩和策も用意しておきます。ほかの案: モデル ID の書き換えで作業が二重になるという案は、手間の話で、戻る先そのものがなくなるという本当のリスクを見ていません。コストのダッシュボードの比較が難しくなるという案も、引退後に戻れないという問題に触れていません。60 日前に通知が来るので前提が誤りだという案は、通知が 60 日前でも移行が遅れて引退が迫ることは起こりうるので、前提を否定できません。', l: '#rollback' },
+  { s: 'inc', multi: true, q: '在庫照会のエージェントで、社内 API のタイムアウトをツールが空の結果として返し、3時間にわたって「在庫なし」と答えていました。気づいたきっかけは顧客からの苦情でした。ポストモーテムの改善策として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['ツールのタイムアウトを再現するケースを回帰評価に入れ、エージェントが「確認できない」と答えることを CI で確かめる。',
+        '当番だった担当者が苦情に気づくのが遅かったので、今後は当番の確認の手順を増やし、担当者本人にも注意して再発を防ぐ。',
+        'ツールごとのエラーと空の結果の割合を監視に加え、急に増えたら知らせるアラートを作って苦情より先に気づけるようにする。',
+        '上位のモデルに切り替えて、ツールから空の結果が返ったときにタイムアウトの可能性を自分で推測して伝えられるようにする。'],
+    a: [0, 2], e: '決め手は、ツールがタイムアウトを空の結果として返して3時間「在庫なし」と答え続け、気づいたきっかけが顧客からの苦情だった点です。インシデントは回帰評価と監視の対象範囲に変えるので、失敗の形をテストケースにして CI で確かめ、ツールごとのエラーと空の結果の割合のアラートで苦情より先に気づけるようにします。ほかの案: 当番の手順を増やして担当者に注意する案は、ポストモーテム（障害の後に、時系列・原因・改善策をまとめる振り返り）が非難しない形で人ではなく仕組みを直すものなので、改善策になりません。上位のモデルにタイムアウトを推測させる案は、空の結果とタイムアウトをモデルは見分けられず、ツールが失敗を隠したままです。発生源のツールは、失敗を <code>is_error</code>（ツールの結果がエラーであることを示す印）で返すよう直すべきです。', l: '#learn' },
+];
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span>${item.nw ? '<span class="tag-new">NEW</span>' : ''}<span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+
+// ---- 分かりやすくするための追加（ここから）----
+// 選択肢の札・次の問題へ・未回答へ・結果の欄の作り直し・間違えた問題だけ解き直す。
+// 上の Q / SKILLS / state / KEYS / root / update と、#summary・#bars・.scoreboard・#reset を使う。問題データには触れない。
+// 全問正解のときに案内するページ（ページごとに書き換える）
+const QX_NEXT = [
+  { href: '../domain5/quiz.html', text: '分野5の確認問題' },
+  { href: '../mock-exam-story.html', text: '共通シナリオ型の模擬試験（70問・120分）' },
+];
+(() => {
+  const arts = [...root.querySelectorAll('.q')];
+  arts.forEach((el, i) => { el.id = 'quiz-q' + (i + 1); el.tabIndex = -1; });
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sum = document.getElementById('summary');
+  sum.tabIndex = -1;
+  // 固定の得点バーの高さ（スマホでは折り返して高くなる）の分だけ上を空けて移る。scrollIntoView が効かない環境があるため scrollTo を使う
+  const go = el => {
+    const sb = document.querySelector('.scoreboard');
+    const off = sb ? (parseFloat(getComputedStyle(sb).top) || 0) + sb.offsetHeight + 12 : 80;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? 'smooth' : 'auto' });
+    el.focus({ preventScroll: true });
+  };
+  const unanswered = () => state.map((s, i) => s.done ? -1 : i).filter(i => i >= 0);
+  const qLink = (i, text) => `<a href="#quiz-q${i + 1}" data-qx-go="${i}">${text}</a>`;
+
+  // 得点バーの「未回答へ」
+  const unBtn = document.createElement('button');
+  unBtn.type = 'button'; unBtn.className = 'qx-unans';
+  document.getElementById('reset').before(unBtn);
+  unBtn.addEventListener('click', () => { const u = unanswered(); if (u.length) go(arts[u[0]]); });
+
+  // 結果の欄に足す部品（元の #bars と説明の一文はそのまま使い、表示を切り替える）
+  const bars = document.getElementById('bars');
+  const note = [...sum.querySelectorAll('p.muted')].pop();
+  const pending = document.createElement('p');
+  pending.className = 'qx-pending';
+  sum.querySelector('h2').after(pending);
+  const extra = document.createElement('div');
+  extra.className = 'qx-extra';
+  bars.after(extra);
+
+  // 次の問題へ: 自分より後ろの未回答 → 前の未回答 → 結果
+  function nextTarget(i) {
+    const u = unanswered();
+    const n = u.find(k => k > i) ?? u[0];
+    return n === undefined ? -1 : n;
+  }
+  function refreshNav() {
+    arts.forEach((el, i) => {
+      const b = el.querySelector('.qx-nav button'); if (!b) return;
+      b.textContent = nextTarget(i) < 0 ? '結果を見る ↓' : '次の問題へ ↓';
+    });
+  }
+
+  // 答え合わせの後（元の処理のあとに動く）: 札と「次の問題へ」を付ける
+  root.addEventListener('click', ev => {
+    const check = ev.target.closest('.check'); if (!check) return;
+    const el = check.closest('.q'), i = arts.indexOf(el), st = state[i];
+    if (!st || !st.done || el.querySelector('.qx-nav')) return;
+    el.querySelectorAll('.opt').forEach(x => {
+      const j = +x.dataset.j, t = x.children[1];
+      if (st.sel.has(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge mine">あなたの答え</span>');
+      if (Q[i].a.includes(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge ans">正解</span>');
+    });
+    const nav = document.createElement('div');
+    nav.className = 'qx-nav';
+    nav.innerHTML = '<button type="button"></button>';
+    nav.firstChild.addEventListener('click', () => { const n = nextTarget(i); go(n < 0 ? sum : arts[n]); });
+    el.querySelector('.result').appendChild(nav);
+    refreshNav();
+  });
+
+  // ページ内の問題へのリンク（未回答・間違えた問題）
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-qx-go]'); if (!a) return;
+    ev.preventDefault(); go(arts[+a.dataset.qxGo]);
+  });
+
+  // 間違えた問題だけ解き直す: 回答を消し、選択肢を入れ替え直す（正解した問題はそのまま）
+  function retryWrong() {
+    const wrong = state.map((s, i) => s.done && !s.ok ? i : -1).filter(i => i >= 0);
+    if (!wrong.length) return;
+    wrong.forEach(i => {
+      const item = Q[i], el = arts[i], st = state[i];
+      const order = item.o.map((_, j) => j);
+      for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+      const orig = item.o;
+      item.o = order.map(j => orig[j]);
+      item.a = item.a.map(a => order.indexOf(a)).sort();
+      st.sel.clear(); st.done = false; st.ok = false;
+      el.classList.remove('correct', 'wrong');
+      el.querySelectorAll('.opt').forEach(x => {
+        const j = +x.dataset.j;
+        x.disabled = false; x.classList.remove('sel', 'is-answer', 'is-wrong');
+        x.children[1].innerHTML = item.o[j];
+      });
+      el.querySelector('.check').disabled = true;
+      el.querySelector('.result .v').textContent = '';
+      el.querySelector('.result > b:not(.v)').textContent = item.a.map(k => KEYS[k]).join('・');
+      el.querySelector('.qx-nav')?.remove();
+    });
+    update();
+    go(arts[wrong[0]]);
+  }
+
+  function render() {
+    const u = unanswered();
+    unBtn.hidden = u.length === 0;
+    unBtn.textContent = `未回答へ（${u.length}）`;
+    refreshNav();
+    sum.classList.add('show');
+    const all = u.length === 0;
+    bars.hidden = !all; extra.hidden = !all; pending.hidden = all;
+    if (note) note.hidden = true;
+    if (!all) {
+      pending.innerHTML = `あと <b>${u.length}</b> 問で結果がそろいます。` + qLink(u[0], `未回答の問題（問${u[0] + 1}）へ`);
+      return;
+    }
+    // スキルごと（元の #bars に割合を足す）
+    const stats = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      return { sk, n: idx.length, c: idx.filter(i => state[i].ok).length };
+    }).filter(x => x.n > 0);
+    const wrong = state.map((s, i) => s.ok ? -1 : i).filter(i => i >= 0);
+    let html = '';
+    if (wrong.length) {
+      html += `<h3>間違えた問題（${wrong.length}問）</h3><ul class="qx-wrong">` +
+        wrong.map(i => `<li>${qLink(i, `問${i + 1}`)} ${SKILLS[Q[i].s].name}</li>`).join('') + '</ul>';
+      const low = Math.min(...stats.map(x => x.c / x.n));
+      const worst = stats.filter(x => x.c / x.n === low);
+      html += '<h3>次にやること</h3><p class="qx-next">' +
+        `正答率が一番低いのは${worst.map(x => `「<a href="${x.sk.page}">${x.sk.name}</a>」（${x.c} / ${x.n}）`).join('と')}です。` +
+        'ノートのそのページを読み直してから、間違えた問題を解き直しましょう。間違えた問題の解説にある「ノートで確認する」のリンクから、該当の見出しへ直接移れます。</p>' +
+        '<div class="qx-actions"><button type="button" class="primary" data-qx-retry>間違えた問題だけ解き直す</button></div>';
+    } else {
+      html += '<h3>次にやること</h3><p class="qx-next">全問正解です。' +
+        QX_NEXT.map(x => `<a href="${x.href}">${x.text}</a>`).join('や') + 'に進みましょう。</p>';
+    }
+    extra.innerHTML = html;
+    extra.querySelector('[data-qx-retry]')?.addEventListener('click', retryWrong);
+  }
+  const baseUpdate = update;
+  update = function () { baseUpdate(); render(); };
+  update();
+})();
+// ---- 分かりやすくするための追加（ここまで）----
+</script>
+</body>
+</html>

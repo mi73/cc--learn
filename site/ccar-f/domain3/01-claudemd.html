@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLAUDE.md の階層とパス別ルール | CCAR-F 分野3</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* CLAUDE.md の階層図 */
+  .tree { display: grid; gap: 6px; margin: 18px 0; }
+  .lv { display: grid; grid-template-columns: 130px 1fr 150px; gap: 12px; align-items: center; padding: 11px 16px; border-radius: 10px; font-size: 14px; }
+  .lv b { font-size: 14.5px; }
+  .lv code { white-space: normal; font-size: 12.5px; }
+  .lv .who { font-size: 12.5px; text-align: right; }
+  .lv.m { background: var(--violet-soft); } .lv.u { background: var(--amber-soft); } .lv.p { background: var(--blue-soft); }
+  .lv.l { background: var(--surface-2); } .lv.d { background: var(--green-soft); margin-left: 28px; }
+  .tree-note { font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 640px) { .lv { grid-template-columns: 1fr; gap: 2px; } .lv .who { text-align: left; } .lv.d { margin-left: 0; } }
+
+  /* 診断カード */
+  .diag { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 8px; align-items: center; margin: 10px 0; }
+  .diag .card { padding: 12px 16px; font-size: 14px; }
+  .diag .arrow { text-align: center; font-size: 22px; color: var(--accent); }
+  .diag h4 { margin: 0 0 4px; font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 640px) { .diag { grid-template-columns: 1fr; } .diag .arrow { transform: rotate(90deg); } }
+
+  /* ルール判定の部品 */
+  .matcher { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .matcher .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .matcher .files button { font: inherit; font-family: var(--mono); font-size: 12.5px; padding: 4px 10px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .matcher .files button.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+  .matcher input { font: inherit; font-family: var(--mono); font-size: 13.5px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .rules { display: grid; gap: 6px; margin-top: 12px; }
+  .matcher .sum { margin: 10px 0 0; font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+  .matcher .lbl { display: block; font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+  .rule { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); font-size: 13.5px; transition: background .2s; }
+  .rule code { white-space: normal; }
+  .rule .st { font-weight: 700; text-align: right; font-size: 12.5px; color: var(--ink-3); }
+  .rule.hit { background: var(--green-soft); border-color: transparent; } .rule.hit .st { color: var(--green); }
+  .rule.always { background: var(--blue-soft); border-color: transparent; } .rule.always .st { color: var(--blue); }
+  @media (max-width: 640px) { .rule { grid-template-columns: 1fr; } .rule .st { text-align: left; } }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .vs .card ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野3</a> / CLAUDE.md とパス別ルール</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-claudemd.html">CLAUDE.md とルール <small>3.1・3.3</small></a>
+  <div class="toc">
+    <a href="#hierarchy">設定の階層</a>
+    <a href="#diagnose">階層の問題を診断する</a>
+    <a href="#import">@import でモジュール化</a>
+    <a href="#rules">.claude/rules/ で分割</a>
+    <a href="#paths">paths でパス別に読み込む</a>
+    <a href="#try">試す: どのルールが読み込まれる？</a>
+    <a href="#dir-vs-rule">ディレクトリの CLAUDE.md と比べる</a>
+  </div>
+  <a href="02-skills.html">コマンドとスキル <small>3.2</small></a>
+  <a href="03-plan-iterate.html">プランモードと反復改良 <small>3.4・3.5</small></a>
+  <a href="04-cicd.html">CI/CD への統合 <small>3.6</small></a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain4/index.html">分野4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">分野5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 3.1 ・ 3.3</div>
+  <h1>CLAUDE.md の階層とパス別ルール</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>3.1</strong> 適切な階層、スコープ設定、モジュール構成で CLAUDE.md ファイルを設定する。<br>
+    <strong>3.3</strong> 規約を条件付きで読み込むために、パス固有のルールを適用する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野3、8章 演習2）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ2 コード生成</span> <span class="pill blue">シナリオ5 CI</span></p>
+
+  <h2 id="hierarchy"><span class="num">01</span>設定の階層: 「誰に届くか」で置き場所を決める</h2>
+  <p>CLAUDE.md は置いた場所によって<strong>届く範囲</strong>が変わります。見つかったファイルは上書きし合わず、<strong>すべてつなげて</strong>読み込まれます（広い範囲 → 狭い範囲の順）。</p>
+  <div class="tree">
+    <div class="lv m"><b>組織（管理）</b><code>/Library/Application Support/ClaudeCode/CLAUDE.md</code>（macOS）など<span class="who">組織の全員・除外できない</span></div>
+    <div class="lv u"><b>ユーザー</b><code>~/.claude/CLAUDE.md</code><span class="who"><strong>自分だけ</strong>（全プロジェクト）</span></div>
+    <div class="lv p"><b>プロジェクト</b><code>./CLAUDE.md</code> または <code>./.claude/CLAUDE.md</code><span class="who"><strong>Git でチーム全員</strong></span></div>
+    <div class="lv l"><b>ローカル</b><code>./CLAUDE.local.md</code>（.gitignore に入れる）<span class="who">自分だけ（このプロジェクト）</span></div>
+    <div class="lv d"><b>ディレクトリ</b><code>packages/api/CLAUDE.md</code> などサブディレクトリ<span class="who">そこのファイルを扱ったときに読み込み</span></div>
+  </div>
+  <p class="tree-note">作業ディレクトリとその上の階層の CLAUDE.md は起動時に読み込まれる。サブディレクトリの CLAUDE.md は、Claude がそこのファイルを読む・書く・編集したときに読み込まれる（オンデマンド）。</p>
+  <ul>
+    <li>試験ガイドの3階層は「ユーザー／プロジェクト／ディレクトリ」。現行ドキュメントでは、これに<strong>組織の管理ポリシー</strong>と<strong>ローカル（CLAUDE.local.md）</strong>が加わっています。</li>
+    <li>CLAUDE.md は<strong>システムプロンプトではなく、その後のユーザーメッセージとして</strong>渡されます。従うよう努めますが、厳密に守られる保証はありません。「必ず毎回」実行させたいことはフック（分野1）や権限ルールで強制します。</li>
+    <li>1ファイルは<strong>200行未満</strong>が目安。長いほどコンテキストを使い、指示が守られにくくなります。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project（memory）</a> ・ <a href="https://code.claude.com/docs/en/best-practices">Best practices</a></p>
+
+  <h2 id="diagnose"><span class="num">02</span>階層の問題を診断する</h2>
+  <p>よく出るのは「<strong>ある人には効くのに、別の人には効かない</strong>」という症状です。原因はたいてい、指示を置いた階層です。</p>
+  <div class="diag">
+    <div class="card"><h4>症状</h4>新しく入ったメンバーの環境だけ、Claude がテストの命名規約を守らない</div>
+    <div class="arrow">→</div>
+    <div class="card"><h4>原因と対処</h4>規約が古参メンバーの <code>~/.claude/CLAUDE.md</code>（ユーザー）にしか書かれていない → <strong>プロジェクトの CLAUDE.md に移して Git にコミット</strong></div>
+  </div>
+  <div class="diag">
+    <div class="card"><h4>症状</h4>同じリポジトリなのに、セッションによって挙動が違う</div>
+    <div class="arrow">→</div>
+    <div class="card"><h4>確認方法</h4><code>/memory</code> で読み込まれているメモリファイルの一覧を見る。現行版では <code>/context all</code> の <strong>Memory files</strong> でも起動時に読み込まれたファイルを確認できる</div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ /memory と /context</span>
+    <p>試験ガイドは <code>/memory</code> で「どのメモリファイルが読み込まれているか」を確認するとしています。現行の <code>/memory</code> は、ユーザー・プロジェクトの CLAUDE.md や CLAUDE.local.md の場所を一覧し、開いて編集できるコマンドです（自動メモリのオン・オフもここ）。実際に起動時に読み込まれたかの確認には、ドキュメントは <code>/context all</code> の Memory files を案内しています。サブディレクトリの CLAUDE.md はオンデマンドなので、起動直後の一覧には出ません。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>チーム全員に効かせたい規約 → <strong>プロジェクトレベル</strong>（リポジトリ内の CLAUDE.md）。<code>~/.claude/CLAUDE.md</code> はバージョン管理で共有されない。</li>
+      <li>個人の好み（自分の<span class="term" tabindex="0" data-tip="サンドボックス（sandbox、もとは「砂場」）: 中で何をしても外に影響が出ないよう、届く範囲（ファイル・ネットワーク・資格情報）を仕組みで制限した隔離された実行場所。Managed Agents ではツールが動くコンテナ、Claude Code では Bash が届く範囲を OS で制限する機能、コード実行ツールでは Anthropic 側のコンテナを指す">サンドボックス</span> URL など）→ ユーザーレベルか <code>CLAUDE.local.md</code>。チームに押し付けない。</li>
+      <li>「人によって挙動が違う」→ まず<strong>どの階層のファイルが読み込まれているか</strong>を確かめる。</li>
+    </ul>
+  </div>
+
+  <h2 id="import"><span class="num">03</span>@import でモジュール化する</h2>
+  <p>CLAUDE.md の中に <code>@path/to/file</code> と書くと、そのファイルが展開されて一緒に読み込まれます。</p>
+<pre><code><span class="c"># packages/billing/CLAUDE.md（請求パッケージのメンテナーが書く）</span>
+請求まわりは金額を必ず整数（最小通貨単位）で扱う。
+
+@../../docs/standards/money-handling.md
+@../../docs/standards/api-errors.md
+<span class="c"># ※ UI の規約（ui-components.md）はこのパッケージに関係ないので取り込まない</span></code></pre>
+  <ul>
+    <li>相対パスは<strong>取り込む側のファイルから</strong>の位置で解決される（作業ディレクトリからではない）。</li>
+    <li>取り込んだ先でさらに取り込める（<strong>最大4段</strong>）。</li>
+    <li>バッククォートで囲んだ <code>`@README`</code> は取り込まれず、文字のまま残る。</li>
+    <li>作業ディレクトリの外のファイルを取り込むと、最初に承認ダイアログが出る。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「全部の標準を1つのファイルに詰める」のではなく、<strong>各パッケージの CLAUDE.md が、そのパッケージに関係する標準ファイルだけを選んで @import</strong> する。何が関係するかを知っているのはメンテナー。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory#import-additional-files">memory — Import additional files</a></p>
+
+  <h2 id="rules"><span class="num">04</span>.claude/rules/ でトピック別に分割する</h2>
+  <p>大きくなった CLAUDE.md は、<code>.claude/rules/</code> に<strong>1トピック1ファイル</strong>で分けられます。サブフォルダも再帰的に読み込まれます。</p>
+<pre><code>.claude/
+├── CLAUDE.md
+└── rules/
+    ├── testing.md          <span class="c"># paths なし → 起動時に常に読み込み</span>
+    ├── api-conventions.md  <span class="c"># paths: src/api/** → 該当ファイルを扱うときだけ</span>
+    └── deployment.md</code></pre>
+  <ul>
+    <li><code>paths</code> のないルールは、<code>.claude/CLAUDE.md</code> と同じ優先度で<strong>起動時に</strong>読み込まれる。</li>
+    <li>個人用のルールは <code>~/.claude/rules/</code>（全プロジェクトに効く。プロジェクトのルールより先に読み込まれる）。</li>
+    <li>シンボリックリンクで、共通のルール集を複数のプロジェクトに配れる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/">memory — Organize rules with .claude/rules/</a></p>
+
+  <h2 id="paths"><span class="num">05</span>paths でパス別に読み込む（3.3）</h2>
+  <p>ルールファイルの先頭の YAML フロントマターに <code>paths</code>（glob パターン）を書くと、<strong>一致するファイルを扱うときだけ</strong>そのルールが読み込まれます。</p>
+<pre><code>---
+paths:
+  - "terraform/**/*"
+---
+# Terraform の規約
+- リソース名は snake_case
+- state を直接編集しない</code></pre>
+  <ul>
+    <li>読み込まれるきっかけは、Claude が一致するファイルに <strong>Read・Write・Edit</strong> を使ったとき（<code>cat</code> など読み取りにあたる Bash も含む）。</li>
+    <li>パターンはルールの基準ディレクトリ（<code>.claude</code> フォルダがある場所）からの相対。<code>**/*.test.tsx</code> なら<strong>どのディレクトリにあっても</strong>一致する。</li>
+    <li><code>{ts,tsx}</code> のような波かっこの展開も使える。</li>
+    <li>ルールのフロントマターで読まれるのは <code>paths</code> だけ。YAML が壊れていると <code>paths</code> がないものとして<strong>常に</strong>読み込まれる（<code>claude --debug</code> で確認）。</li>
+    <li>効果: 関係のない規約がコンテキストに入らないので、<strong>トークンと注意の無駄が減る</strong>。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ compact の後</span>
+    <p>パス別ルールとサブディレクトリの CLAUDE.md は、読み込まれた時点で会話の履歴に入るため、<code>/compact</code> で要約されると消えます。次に一致するファイルを扱ったときに再び読み込まれます。compact 後も必ず残したいなら、<code>paths</code> を外すかプロジェクトルートの CLAUDE.md に移します。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory#path-specific-rules">memory — Path-specific rules</a> ・ <a href="https://code.claude.com/docs/en/context-window">Explore the context window（What survives compaction）</a></p>
+
+  <h2 id="try"><span class="num">06</span>試す: このファイルを編集すると、どのルールが読み込まれる？</h2>
+  <div class="matcher">
+    <p style="margin-top:0">場面: 下の6つのルールがあるリポジトリで、Claude がファイルを1つ編集します。ファイルを選ぶか、パスを入力してください。緑が「このファイルを扱ったので読み込まれる」ルール、青の「常に（起動時）」は paths がないので起動時から入っているルールです。</p>
+    <p style="font-size:13.5px;color:var(--ink-2)">見比べるところ: <code>Button.test.tsx</code> と <code>invoice.test.ts</code>（どちらもテストだが、react.md に一致するのは片方だけ）、<code>README.md</code>（paths 付きのルールは1つも読み込まれない）。</p>
+    <div class="files" id="files">
+      <button type="button">src/components/Button.test.tsx</button>
+      <button type="button">src/api/orders/handler.ts</button>
+      <button type="button">terraform/modules/vpc/main.tf</button>
+      <button type="button">packages/billing/src/invoice.test.ts</button>
+      <button type="button">README.md</button>
+    </div>
+    <label class="lbl" for="path">編集するファイルのパス（リポジトリのルートから）</label>
+    <input id="path" value="src/components/Button.test.tsx">
+    <div class="rules" id="rules-demo"></div>
+    <p class="sum" id="rules-sum" aria-live="polite"></p>
+  </div>
+  <p class="muted">※ glob の判定はこのページ用の簡易版です（<code>**</code>・<code>*</code>・<code>{a,b}</code> のみ）。</p>
+
+  <h2 id="dir-vs-rule"><span class="num">07</span>ディレクトリの CLAUDE.md と、パス別ルールのどちらを使うか</h2>
+  <div class="vs">
+    <div class="card"><h4>📁 サブディレクトリの CLAUDE.md</h4>
+      <ul><li>そのディレクトリの中に置く</li><li>そのディレクトリのファイルを扱うと読み込まれる</li><li>向いている: <strong>ディレクトリの持ち主</strong>が自分の規約を管理し、コードと一緒にバージョン管理したいとき</li></ul></div>
+    <div class="card"><h4>🎯 .claude/rules/ ＋ paths</h4>
+      <ul><li>ルートの <code>.claude/</code> に集めて置く</li><li>glob に一致するファイルを扱うと読み込まれる</li><li>向いている: <strong>同じ規約がコードベース全体に散らばったファイル</strong>に効くとき（例: すべてのテストファイル）</li></ul></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>テストファイルがコードの隣に散らばっている（<code>Button.tsx</code> の隣に <code>Button.test.tsx</code>）→ ディレクトリごとの CLAUDE.md では全部に置くことになる。<strong><code>paths: ["**/*.test.tsx"]</code> のルール</strong>が正解。</li>
+      <li>「ファイルの種類に応じて規約を<strong>自動で</strong>当てたい」→ パス別ルール。スキルは呼び出されたときだけなので、自動適用には向かない。</li>
+      <li>巨大な CLAUDE.md の「どの節が該当するかを Claude に推測させる」構成は信頼性が低い。</li>
+    </ul>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「パス別ルールにすれば絶対に守られる」わけではありません。読み込まれる<strong>タイミング</strong>を制御する仕組みで、中身は CLAUDE.md と同じく Claude が読んで判断する指示です。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/large-codebases#choose-between-per-directory-claude-md-and-path-scoped-rules">Set up Claude Code in a monorepo or large codebase</a> ・ 試験ガイド 6章 タスク 3.3</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野3の目次と要点</a>
+    <a class="next" href="02-skills.html"><small>次へ →</small>カスタムコマンドとスキル</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const RULES = [
+  { name: 'CLAUDE.md（ルート）', paths: null },
+  { name: 'rules/general.md', paths: null },
+  { name: 'rules/testing.md', paths: ['**/*.test.*'] },
+  { name: 'rules/react.md', paths: ['src/components/**/*.tsx'] },
+  { name: 'rules/api.md', paths: ['src/api/**/*.ts'] },
+  { name: 'rules/terraform.md', paths: ['terraform/**/*'] },
+];
+function expand(p) {
+  const m = p.match(/\{([^{}]*)\}/);
+  if (!m) return [p];
+  return m[1].split(',').flatMap(x => expand(p.replace(m[0], x)));
+}
+function toRe(glob) {
+  let s = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*') { s += (glob[i + 2] === '/') ? '(?:.*/)?' : '.*'; i += glob[i + 2] === '/' ? 2 : 1; }
+    else if (c === '*') s += '[^/]*';
+    else s += c.replace(/[.+?^$()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp('^' + s + '$');
+}
+const match = (path, pats) => pats.some(p => expand(p).some(g => toRe(g).test(path)));
+const box = document.getElementById('rules-demo'), input = document.getElementById('path');
+function render() {
+  const path = input.value.trim().replace(/^\.?\//, '');
+  box.innerHTML = RULES.map(r => {
+    const always = !r.paths, hit = !always && match(path, r.paths);
+    const cls = always ? 'always' : hit ? 'hit' : '';
+    const st = always ? '常に（起動時）' : hit ? '✓ 読み込む' : '読み込まない';
+    return `<div class="rule ${cls}"><b>${r.name}</b><span>${always ? 'paths なし' : 'paths: <code>' + r.paths.join(', ') + '</code>'}</span><span class="st">${st}</span></div>`;
+  }).join('');
+  const hits = RULES.filter(r => r.paths && match(path, r.paths)).map(r => r.name);
+  const nAlways = RULES.filter(r => !r.paths).length;
+  document.getElementById('rules-sum').innerHTML = `読み込まれるルール: <b>${nAlways + hits.length} 個</b>（常に入る${nAlways}つ` + (hits.length ? ` ＋ paths に一致した ${hits.join('・')}）` : '。paths に一致したルールはなし）') + `。残りの ${RULES.length - nAlways - hits.length} 個はコンテキストに入らないので、トークンと注意を使いません。`;
+  document.querySelectorAll('#files button').forEach(b => b.classList.toggle('on', b.textContent === path));
+}
+document.querySelectorAll('#files button').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; render(); }));
+input.addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

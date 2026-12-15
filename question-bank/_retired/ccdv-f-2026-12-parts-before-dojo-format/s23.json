@@ -1,0 +1,149 @@
+{
+ "scenario": {
+  "id": "S23",
+  "name": "大学の教育と研究の支援",
+  "co": "ミヤマ大学",
+  "short": "英会話の練習・学習アプリ・学内文書の検索と報告書づくり",
+  "ctx": "ミヤマ大学（学生約1万2,000人）は、学内の教育と研究の支援に Claude を取り入れています。語学センターでは、学生がオンラインで英会話を練習するアシスタントを運用し、学習アプリはブラウザから大学のバックエンドを通して Claude API を呼びます。研究推進部は、学内の規程や研究報告を探せる文書検索を教職員に広げようとしていて、長い報告書の下書きの生成や、産学連携の相手先に向けた市場の調査レポートの作成にも Claude を使っています。開発と運用は、情報基盤センターの4人が担当しています。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d1-030",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S23",
+   "d": 1,
+   "s": "diag",
+   "multi": false,
+   "q": "語学センターの英会話のアシスタントに、受講者の苦手な表現を次のレッスンで生かすため、API の memory ツールを入れました。ところが、翌日のレッスンでは前日の内容を覚えていませんでした。トレースでは、前日に Claude が /memories/weak_points.md を create し、アプリは成功を返していました。翌日の最初には Claude が <code>/memories</code> を view していますが、空のディレクトリが返っています。アプリは <code>/memories</code> を、リクエストごとの一時ディレクトリに対応づけていました。受講者の間で記憶が混ざってはいけません。前日の内容を覚えていない原因に最も直接的に対処する変更はどれですか。",
+   "o": [
+    "前日までのレッスンの会話の全文を、次のレッスンの最初にシステムプロンプトに入れてから始める。",
+    "<code>/memories</code> を受講者ごとの永続的な保存先に対応づけ、次のレッスンでも同じ保存先を読み書きさせる。",
+    "<code>/memories</code> を受講者の全員で共通の永続的なディレクトリに対応づけ、どのレッスンからも読めるようにする。",
+    "システムプロンプトに、レッスンを始める前にメモリを確かめ、学んだことをその都度こまめに書き込むよう指示を足す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、Claude は前日に書き込み、翌日も最初に読みに行っているのに、アプリが毎回新しい一時ディレクトリを渡していることです。memory ツールはクライアント側のツールで、実際の保存はアプリが担うので、<code>/memories</code> を受講者ごとの永続的な保存先に対応づければ、次のレッスンでも同じ内容を読めて、受講者の間で混ざることもありません。ほかの案: 会話の全文を毎回システムプロンプトに入れる案は、文脈を圧迫し、必要なときに取りに行く形から外れます。全員で共通のディレクトリにする案は、覚えてはいられても受講者の間で記憶が混ざり、要件に反します。メモリを確かめて書き込むよう指示する案は、Claude がすでにそうしているので効きません。",
+   "l": "#memory",
+   "src": [
+    "site/ccdv-f/2026-12/domain1/03-diagnosis.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d7-010",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S23",
+   "d": 7,
+   "s": "key",
+   "multi": false,
+   "q": "学習アプリは、ブラウザから大学のバックエンドを呼び、バックエンドが API キーを付けて Claude API に転送しています。キーはサーバーの外に出ていません。ところが今月、使用量が想定の 5 倍になりました。プロキシのログでは、トークンの約 40% がログインのセッションを持たないスクリプトからのリクエストで、同じエンドポイントを 1 秒に何十回も呼んでいました。正規の利用者の使い方は先月と変わっていません。正規の利用者へのサービスを保ったまま、この使われ方を最も直接的に止める変更はどれですか。",
+   "o": [
+    "API キーをローテーションし、新しいキーをバックエンドのシークレットマネージャーに入れ直す。",
+    "プロキシでログイン中のセッションを必須にし、利用者ごとのリクエスト数に上限を設ける。",
+    "本番ワークスペースの spend limit を下げ、月の上限に達したら Claude API の呼び出しが止まるようにする。",
+    "プロキシをやめ、難読化したキーをブラウザに渡して Claude API を直接呼ぶ形に切り替える。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、キーは漏れておらず、セッションを持たないスクリプトが認証のないプロキシを中継として使っていることです。公式はブラウザではなく自前のバックエンドから Claude API を呼ぶよう案内しています。そのバックエンドの入り口で利用者を認証し、利用者ごとの上限を設けるのは、公開する API の一般的な守り方です（一般知識）。ほかの案: キーのローテーションは漏えいへの対応で、プロキシが誰でも呼べる限り新しいキーも同じように使われます。spend limit を下げると、上限に達した時点で正規の利用者へのサービスも止まります。難読化したキーをブラウザに渡すと、復元の処理ごと配られるので誰でもキーを読めます。",
+   "l": "#proxy",
+   "src": [
+    "site/ccdv-f/2026-12/domain7/03-keys.html",
+    "https://platform.claude.com/docs/en/manage-claude/authentication",
+    "https://platform.claude.com/docs/en/manage-claude/api-keys"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-018",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S23",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "研究推進部は、学内の文書検索をリモートの MCP サーバー（Streamable HTTP）として公開し、教職員が Claude Code の <code>/mcp</code> から OAuth でサインインして使う計画です。トークンは学内の ID 基盤が発行し、MCP サーバーがそれを検証します。試験運用では、トークンのない要求に本文が「unauthorized」だけの 401 が返り、<code>/.well-known/oauth-protected-resource</code> は 404 でした。Claude Code はサインインを始められませんでした。教職員ごとに OAuth で同意を取る方式は変えられません。Claude Code がサインインを始められない原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "各教職員が ID 基盤で取ったトークンを、<code>--header</code> の <code>Authorization</code> に固定で付けて登録させる。",
+    "トークンのない要求に 401 ではなく 403 を返し、権限が足りないことを伝えてサインインを促す。",
+    "Protected Resource Metadata で ID 基盤の場所を公開し、401 の <code>WWW-Authenticate</code> にその URL を入れる。",
+    "ツールの説明に ID 基盤のログイン画面の URL を書き、サインインの手順を Claude に案内させる。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、401 に <code>WWW-Authenticate</code> がなく、保護リソースのメタデータの既定の場所も 404 だという点です。MCP の認可の仕様では、MCP サーバーは OAuth 2.0 Protected Resource Metadata（RFC 9728）で認可サーバーの場所を示さなければならず、クライアントは 401 の <code>WWW-Authenticate</code> の <code>resource_metadata</code> か既定の well-known の URL からそれを見つけます。どちらもないので、Claude Code はどこでサインインすればよいかを知れません。ほかの案: 固定のトークンを <code>--header</code> で付ける案は動きますが、教職員ごとに OAuth で同意を取る方式という制約に反します。403 は MCP の仕様でもトークンのスコープが足りないときの応答（<code>insufficient_scope</code>）で、トークンのない要求に返すと認可の流れが始まりません。ツールの説明にログインの URL を書く案は、プロトコルの層の問題をモデルへの案内で補おうとする層の取り違えで、ツールの一覧を取る前の認可には届きません。",
+   "l": "#auth",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-020",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S23",
+   "d": 2,
+   "s": "res",
+   "multi": false,
+   "q": "報告書の下書きを生成するサービスは、長い報告書を書かせるために <code>max_tokens</code> を 100,000 にし、ストリーミングなしで Messages API を呼んでいます。報告書は 3〜6 万トークンになります。以前の自作の HTTP クライアントでは、一部のリクエストが十数分後に応答のないまま切れていました。Python SDK に替えたところ、送る前に、長い処理にはストリーミングを使うよう求めるエラーが出るようになりました。報告書は依頼から数分以内に完成した形で保存する必要があります。この問題を最も直接的に解消する変更はどれですか。",
+   "o": [
+    "SDK のタイムアウトを 30 分に延ばし、ストリーミングなしのまま同じリクエストを送る。",
+    "<code>max_tokens</code> を 8,000 に下げ、1 回の応答が短い時間で終わるようにする。",
+    "SDK のストリーミングで受け取り、最後にまとめた完成のメッセージを保存するようにする。",
+    "リクエストを Message Batches API に移し、処理が終わったら結果を取り出して保存する。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、大きな <code>max_tokens</code> をストリーミングなしで送っていて、以前は十数分で接続が切れ、今は送る前に止められている点です。ネットワークは応答のない長い接続を途中で切ることがあり、SDK もストリーミングなしの呼び出しが 10 分を超えそうなら送る前に止めるので、ストリーミングで受け取り、SDK がまとめた完成のメッセージを保存すればどちらも解消します。ほかの案: SDK のタイムアウトを 30 分に延ばす案は、送る前のチェックは外れても（公式の SDK の説明のとおり）、応答のない長い接続をネットワークが切る問題が残り、以前と同じ失敗が起きえます。<code>max_tokens</code> を 8,000 に下げる案は、3〜6 万トークンの報告書が途中で切れます。Message Batches API に移す案は、処理に最大 24 時間かかることがあり、数分以内に保存するという要件に合いません。",
+   "l": "#errors",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/04-resilience.html",
+    "https://platform.claude.com/docs/en/api/errors",
+    "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-014",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S23",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "産学連携センターは、市場の調査レポートを、Messages API の <code>web_search</code> と <code>code_execution</code> のサーバーツールを使うアプリで作っています。調べる範囲の広い依頼では、<code>code_execution</code> で作った集計のファイルを後の手順で使います。こうした依頼で、レポートが途中で切れたまま利用者に表示されることが週に20件ほどありました。ログを見ると、その応答の <code>stop_reason</code> はすべて <code>pause_turn</code> で、アプリは <code>end_turn</code> と同じく最終の回答として扱っていました。調べる範囲と使うツールは変えられません。途中で切れたレポートを出さずに、集計のファイルも使って調査を最後まで続けさせるという要件を満たす、アプリの変更はどれですか。",
+   "o": [
+    "<code>max_tokens</code> を2倍に上げ、1回の応答で長いレポートを最後まで書き切らせるようにする。",
+    "止まった応答を assistant のメッセージとして足し、同じ <code>tools</code> と <code>container</code> の ID を付けて再送する。",
+    "<code>pause_turn</code> が返ったら元の依頼だけを送り直し、新しい調査として最初から始め直させる。",
+    "<code>web_search</code> の <code>max_uses</code> を下げ、サーバー側のループが止まる前に調査を終わらせる。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、<code>stop_reason</code> が <code>pause_turn</code> なのに最終の回答として扱っている点と、途中の手順で <code>code_execution</code> のファイルを使う点です。サーバーツールは API の側のループで実行され、長いターンでは API がループを一時停止して <code>pause_turn</code> を返します。続けるには、止まった応答をそのまま messages に足し、同じツールを付けて再送します（まだ実行されていない <code>server_tool_use</code> が残っていることがあるため）。<code>code_execution</code> を使うときは応答の <code>container</code> の ID も送り返します。送らないと新しいコンテナで動き、それまでのファイルが失われます。ほかの案: <code>max_tokens</code> を上げる案は、<code>stop_reason</code> が <code>max_tokens</code> のときの手で、別の問題に効きます。最初から始め直す案は、それまでの検索と集計を捨て、同じところでまた止まりえます。<code>max_uses</code> を下げる案は、調べる範囲は変えられないという制約に反します。",
+   "l": "#side",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

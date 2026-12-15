@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野4 ワークフロー統合とソリューション設計 | CCAO-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 16; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--green); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .goals { counter-reset: g; list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+  .goals li { counter-increment: g; position: relative; padding: 10px 14px 10px 50px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 0; }
+  .goals li::before { content: "4-" counter(g); position: absolute; left: 12px; top: 10px; font-size: 12px; font-weight: 800; color: var(--green); }
+  .goals li a { font-size: 13px; margin-left: 6px; }
+
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--green); color: var(--ink); }
+  .tile .step { font-size: 12px; font-weight: 800; color: var(--green); letter-spacing: .08em; }
+  .tile h3 { margin: 6px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  .cycle { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+  .cycle div { flex: 1; min-width: 110px; text-align: center; padding: 12px 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+  .cycle div b { display: block; font-size: 15px; color: var(--green); }
+  .cycle span { color: var(--ink-3); font-weight: 800; }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--green); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / 分野4 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野4</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#goals">試験ガイドの目標</a>
+    <a href="#cycle">導入の流れ</a>
+    <a href="#pages">ページと学習順</a>
+    <a href="#core">5つの原則</a>
+  </div>
+  <a href="01-requirements-research.html">要件分析と調査・計画</a>
+  <a href="02-design-integrate.html">設計とワークフローへの統合</a>
+  <a href="03-stakeholders.html">価値と限界を伝える</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスとリスク <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--green)">CCAO-F ・ DOMAIN 4</div>
+      <h1>ワークフロー統合とソリューション設計</h1>
+      <p class="lead">60問のうち<strong>約10問</strong>。1回の会話を超えて、<strong>仕事の流れそのものに Claude を組み込む</strong>力が問われます。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野4）＋ ヘルプセンター（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 16%"><div><span><b>16%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <div class="callout warn">
+    <span class="label">⚠ 改定の予定</span>
+    <p>CCAO-F は <strong>2026-12-07 に出題内容が改定</strong>されます。このページは v1.0（2026年7月）のガイドにもとづいています。Cowork・スキル・コネクタなどの機能は、ガイドの発行後も更新が続いています。</p>
+  </div>
+
+  <h2 id="goals"><span class="num">GOALS</span>試験ガイドの目標（5つ）</h2>
+  <ol class="goals">
+    <li>要件とユースケースの分析に Claude を適用する <a href="01-requirements-research.html#requirements">→ ページ1</a></li>
+    <li>調査、計画、プロセスの最適化に Claude を活用する <a href="01-requirements-research.html#plan">→ ページ1</a></li>
+    <li>ソリューションの設計、開発、反復的な改善を支援するために Claude を使用する <a href="02-design-integrate.html#design">→ ページ2</a></li>
+    <li>既存のワークフローに Claude を統合し、ワークフローを強化または再設計する <a href="02-design-integrate.html#integrate">→ ページ2</a></li>
+    <li>Claude の価値と限界を<span class="term" tabindex="0" data-tip="その取り組みに関わり、影響を受ける人や部署（経営、法務、利用者、運用チームなど）">ステークホルダー</span>に伝える <a href="03-stakeholders.html">→ ページ3</a></li>
+  </ol>
+  <p class="src">出典: 試験ガイド v1.0「6. 試験内容の概要」分野4</p>
+
+  <h2 id="cycle"><span class="num">FLOW</span>業務に Claude を導入する流れ（このノートの整理）</h2>
+  <div class="cycle">
+    <div><b>① 見つける</b>どの業務に使えるか</div><span>→</span>
+    <div><b>② 分析する</b>要件・今の流れ</div><span>→</span>
+    <div><b>③ 設計する</b>部品と人の確認点</div><span>→</span>
+    <div><b>④ 試す</b>小さく試して測る</div><span>→</span>
+    <div><b>⑤ 広げる・伝える</b>改善し、関係者に説明</div>
+  </div>
+  <p class="muted">5つの目標を、導入の順に並べ直したものです（このノートの作成者による整理）。</p>
+
+  <h2 id="pages"><span class="num">PAGES</span>ページと学習順</h2>
+  <div class="map">
+    <a class="tile" href="01-requirements-research.html">
+      <div class="step">STEP 1 ・ 目標 4-1, 4-2</div><h3>要件分析と調査・計画</h3>
+      <p>ヒアリングから要件を整理し、使いどころを選ぶ。今の業務の流れを描いて、ボトルネックを見つける。</p>
+      <div class="kw"><span class="pill green">使いどころの判定</span><span class="pill">要件の整理</span></div>
+    </a>
+    <a class="tile" href="02-design-integrate.html">
+      <div class="step">STEP 2 ・ 目標 4-3, 4-4</div><h3>設計とワークフローへの統合</h3>
+      <p>プロジェクト・スキル・コネクタ・Cowork・定期タスクを組み合わせる。強化か再設計か。人の確認点。</p>
+      <div class="kw"><span class="pill">部品の比較</span><span class="pill green">前後の比較図</span></div>
+    </a>
+    <a class="tile" href="03-stakeholders.html">
+      <div class="step">STEP 3 ・ 目標 4-5</div><h3>価値と限界を伝える</h3>
+      <p>経営・現場・法務や IT など、相手に合わせて、期待しすぎず控えすぎずに伝える。</p>
+      <div class="kw"><span class="pill">相手別の伝え方</span><span class="pill">言い換え例</span></div>
+    </a>
+    <a class="tile" href="quiz.html">
+      <div class="step">CHECK</div><h3>確認問題（10問）</h3>
+      <p>業務シナリオ形式のオリジナル問題。択一式と「2つ選ぶ」問題。</p>
+      <div class="kw"><span class="pill green">答え合わせつき</span></div>
+    </a>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 業務から考える</b><p>「Claude で何ができるか」より先に、<strong>どの業務の、どの手順に時間や手間がかかっているか</strong>を見る。</p></div>
+    <div class="pair"><b>② 小さく試して測る</b><p>いきなり全社に広げず、<strong>一部の業務で試し、時間や品質の変化を測って</strong>から広げる。</p></div>
+    <div class="pair"><b>③ 人の確認点を設計に入れる</b><p>送信・削除・公表など<strong>結果が重い操作の前に、人が確認する</strong>場所を決めておく。</p></div>
+    <div class="pair"><b>④ くり返しは仕組みに</b><p>毎回同じ説明をしているなら、<strong>プロジェクト・スキル・定期タスク</strong>にして、誰がやっても同じ品質にする。</p></div>
+    <div class="pair"><b>⑤ 限界も正直に伝える</b><p>価値だけでなく、<strong>ハルシネーション・データの扱い・人の確認が必要なこと</strong>も関係者に伝える。技術的すぎる作業は専門家に回す。</p></div>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0「1. この認定資格について」「4. MQC」 ・ <a href="https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude">Claude Cowork and chat are one Claude</a> ・ <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are skills?</a>（原則の整理はこのノートの作成者による）</p>
+
+  <div class="callout">
+    <span class="label">おすすめの公式教材</span>
+    <ul>
+      <li><a href="https://anthropic.skilljar.com/introduction-to-claude-cowork">Introduction to Claude Cowork</a></li>
+      <li><a href="https://anthropic.skilljar.com/introduction-to-agent-skills">Introduction to agent skills</a></li>
+      <li><a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>: 「Delegation（何を任せるか）」の章</li>
+    </ul>
+    <p class="muted">分野とコースの対応づけは、このノートの作成者による提案です。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain3/index.html"><small>← 分野3</small>製品とモデルの選択</a>
+    <a class="next" href="01-requirements-research.html"><small>まずはここから →</small>要件分析と調査・計画</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

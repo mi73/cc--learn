@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロンプトの構築 | CCAO-F 新試験 分野1</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .part { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; border-top: 4px solid var(--c); }
+  .part b { display: block; font-size: 15.5px; color: var(--c); }
+  .part p { margin: 4px 0 0; font-size: 14px; line-height: 1.65; }
+  .part .ex { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 4px 10px; }
+  .part.wide { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .parts { grid-template-columns: 1fr; } }
+
+  .inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .inputs span { padding: 4px 12px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+  .inputs i { font-style: normal; color: var(--ink-3); }
+
+  .know { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .know button { font: inherit; text-align: left; font-size: 14px; line-height: 1.55; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; min-height: 92px; }
+  .know button:hover { border-color: var(--blue); }
+  .know button small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-3); }
+  .know button.no { border-color: var(--red); background: var(--red-soft); }
+  .know button.yes { border-color: var(--green); background: var(--green-soft); }
+  @media (max-width: 700px) { .know { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px) { .know { grid-template-columns: 1fr; } }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 14px; padding: 14px 16px; border: 1px solid var(--line); background: var(--surface); }
+  .vs .bad { border-color: color-mix(in srgb, var(--red) 40%, transparent); }
+  .vs .good { border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+  .vs h4 { margin: 0 0 6px; font-size: 14px; } .vs .bad h4 { color: var(--red); } .vs .good h4 { color: var(--green); }
+  .vs .txt { font-size: 14.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; line-height: 1.75; }
+  .vs ul { font-size: 13.5px; margin: 8px 0 0; }
+  @media (max-width: 700px) { .vs { grid-template-columns: 1fr; } }
+  .hlbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .hlbar button { font: inherit; font-size: 13px; padding: 3px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .hlbar button.on { color: #fff; border-color: transparent; }
+  .seg { border-radius: 4px; transition: background .2s; }
+  .seg.lit { background: color-mix(in srgb, var(--c) 28%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 50%, transparent); }
+
+  .rw { display: grid; grid-template-columns: 1fr 30px 1fr; gap: 8px; align-items: center; margin: 8px 0; font-size: 14.5px; }
+  .rw .a { background: var(--red-soft); border-radius: 10px; padding: 8px 12px; } .rw .b { background: var(--green-soft); border-radius: 10px; padding: 8px 12px; }
+  .rw .m { text-align: center; color: var(--ink-3); }
+  @media (max-width: 640px) { .rw { grid-template-columns: 1fr; } .rw .m { transform: rotate(90deg); } }
+
+  .checks { display: grid; gap: 6px; margin: 12px 0; }
+  .checks label { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 14.5px; }
+  .checks input { margin-top: 6px; }
+  .meter { font-weight: 800; font-size: 18px; color: var(--blue); }
+  .hl-note { font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; margin: 6px 0 0; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野1</a> / プロンプトの構築</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-prompt.html">プロンプトの構築</a>
+  <div class="toc">
+    <a href="#fit">目的に合う最初の応答</a>
+    <a href="#parts">プロンプトの部品</a>
+    <a href="#unknown">Claude が知らないこと</a>
+    <a href="#compare">良い例と悪い例</a>
+    <a href="#tips">効く書き方</a>
+    <a href="#source">元資料の渡し方</a>
+    <a href="#check">送る前のチェック</a>
+  </div>
+  <a href="02-decompose.html">タスクの分解と順序付け</a>
+  <a href="03-diagnose.html">プロンプトの診断と反復改善</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow">分野1 ・ スキル1（15%）</div>
+  <h1>プロンプトの構築</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>業務上の目的、その対象読者、制約、元資料に対してプロンプトの構造を適用し、目的に適した最初の応答を得ること。これには、役割、コンテキスト、タスク、出力形式、および Claude がデフォルトでは持っていないコンテキストが含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野1 プロンプトの構築</p>
+  </div>
+  <p class="muted">確認日 2026-11-18</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>業務の場面を読み、<strong>依頼に欠けている部品</strong>（読み手・目的・形式・制約・元資料）はどれかを選べるか。</li>
+      <li>Claude が<strong>既定では知らない事情</strong>（社内の決まり、過去の経緯、最新の数字）を、依頼に入れるべきだと気づけるか。</li>
+      <li>「1回目から目的に合う」応答に近いのは、どの書き方かを比べられるか。</li>
+    </ul>
+  </div>
+
+  <h2 id="fit"><span class="num">01</span>目的に合う最初の応答をねらう</h2>
+  <p>改訂版ガイドは、プロンプトの構築を「<strong>目的に適した最初の応答</strong>を得ること」と定義しています。何回も直せばいつかは良くなりますが、試験では<strong>最初の依頼の質</strong>が問われます。</p>
+  <p>依頼を書く前に、手元の4つの材料を確かめます。</p>
+  <div class="inputs"><span>業務上の目的</span><i>＋</i><span>対象読者</span><i>＋</i><span>制約</span><i>＋</i><span>元資料</span><i>→</i><strong>プロンプトの構造に当てはめる</strong></div>
+  <p>公式のベストプラクティスは、Claude を「<strong>優秀だが、あなたの職場の決まりや流れを知らない新人</strong>」にたとえます。書いたプロンプトを、事情を知らない同僚に見せて、そのとおりに作業できるかを想像します（キーテスト）。同僚が迷うなら、Claude も迷います。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#be-clear-and-direct">Prompting best practices – Be clear and direct</a></p>
+
+  <h2 id="parts"><span class="num">02</span>プロンプトの部品</h2>
+  <p>ガイドが名指しする部品は、<strong>役割・コンテキスト・タスク・出力形式・Claude が既定では持っていないコンテキスト</strong>です。これに、業務の<strong>制約</strong>と<strong>元資料</strong>を足して考えます。</p>
+  <div class="parts">
+    <div class="part" style="--c:var(--violet)"><b>役割</b><p>どの立場で答えるか。一文でも効く。</p><span class="ex">例: 「採用経験の長い人事担当者として」</span></div>
+    <div class="part" style="--c:var(--blue)"><b>コンテキスト</b><p>なぜ必要か、誰が読むか、どう使うか。</p><span class="ex">例: 「部長会で、研修を続けるかを決める材料」</span></div>
+    <div class="part" style="--c:var(--accent)"><b>タスク</b><p>何をしてほしいか。動詞で、範囲をはっきり。</p><span class="ex">例: 「アンケートの結果を要約し、課題を3つ挙げる」</span></div>
+    <div class="part" style="--c:var(--green)"><b>出力形式</b><p>表・箇条書き・文章・ファイル。長さ・構成。</p><span class="ex">例: 「結論1文＋箇条書き3つ＋集計表。1ページ以内」</span></div>
+    <div class="part" style="--c:var(--amber)"><b>制約</b><p>守ること、成功の条件、分からないときの扱い。</p><span class="ex">例: 「データにないことは推測せず『不明』と書く」</span></div>
+    <div class="part" style="--c:var(--ink-2)"><b>元資料</b><p>何を根拠にするか。ファイル・リンク・コネクタ。</p><span class="ex">例: 「添付の『研修アンケート.csv』だけを使う」</span></div>
+    <div class="part wide" style="--c:var(--red)"><b>Claude が既定では持っていないコンテキスト</b><p>社内の略語、過去の経緯、読み手の好み、自社の数字、最新の出来事など。<strong>あなたが書かない限り、Claude は知りません</strong>（次の節）。</p></div>
+  </div>
+  <p class="src">出典: 試験ガイド v1.1 分野1 ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（役割・文脈・形式・例） ・ <a href="https://support.claude.com/en/articles/7996853-introduction-to-prompt-design">Introduction to prompt design</a>。部品の並べ方と例はこのノートで作成。</p>
+
+  <h2 id="unknown"><span class="num">03</span>Claude が既定では知らないこと</h2>
+  <p>6枚のカードは、依頼に入れるか迷いやすい情報です。押す前に「Claude は<strong>何も言われなくても知っているか</strong>」を考えてから押すと、答えが出ます。もう一度押すと元に戻ります。</p>
+  <div class="know" id="know-demo">
+    <button data-k="no">自社の「Q3 重点施策」が何を指すか<small>押して確かめる</small></button>
+    <button data-k="no">部長が「結論から短く」を好むこと<small>押して確かめる</small></button>
+    <button data-k="yes">ビジネスメールの一般的な書き方<small>押して確かめる</small></button>
+    <button data-k="no">先月の取引先との打ち合わせで決まったこと<small>押して確かめる</small></button>
+    <button data-k="no">知識の時点より後に発表された数字<small>押して確かめる</small></button>
+    <button data-k="yes">SWOT 分析のような一般的な枠組み<small>押して確かめる</small></button>
+  </div>
+  <p class="muted" id="know-prog" style="font-size:13px" aria-live="polite">確かめたカード: 0 / 6</p>
+  <p class="muted">メモリやプロジェクトのナレッジに入っていれば使えることもあります。ただし、入っているかどうかを確かめずに当てにしないのが基本です（分野3・分野5）。</p>
+  <div class="callout tip">
+    <span class="label">✓ 知らない前提は「依頼に書く」か「資料で渡す」</span>
+    <p>短い前提は依頼の文章に書き、長い前提（規程・過去の資料）はファイルで渡します。毎回同じ前提を書いているなら、Project の指示やナレッジに移すサインです（分野5）。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#add-context-to-improve-performance">Prompting best practices – Add context to improve performance</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a>（モデルには信頼できる知識の時点がある）。カードの例はこのノートで作成。</p>
+
+  <h2 id="compare"><span class="num">04</span>良い例と悪い例を比べる</h2>
+  <p>同じ「アンケートをまとめる」依頼の、悪い例と良い例です。部品のボタンを押すと、良い例のどこにその部品があるかが光り、悪い例に欠けていると何が起きるかが下に出ます。6つ全部を順に押してみてください。</p>
+  <div class="hlbar" id="hl-demo">
+    <button data-c="role" style="--c:var(--violet)">役割</button>
+    <button data-c="ctx" style="--c:var(--blue)">コンテキスト</button>
+    <button data-c="task" style="--c:var(--accent)">タスク</button>
+    <button data-c="fmt" style="--c:var(--green)">出力形式</button>
+    <button data-c="cons" style="--c:var(--amber)">制約</button>
+    <button data-c="src" style="--c:var(--ink-2)">元資料</button>
+  </div>
+  <p class="hl-note" id="hl-note" aria-live="polite">部品のボタンを1つ押してください。</p>
+  <div class="vs">
+    <div class="bad">
+      <h4>✕ 部品が足りない</h4>
+      <div class="txt">このアンケート、まとめておいて。</div>
+      <ul><li>誰が何に使うのか分からない</li><li>長さ・形式が決まっていない</li><li>データにない内容で補うおそれ</li></ul>
+    </div>
+    <div class="good">
+      <h4>✓ 目的に合う最初の応答をねらう</h4>
+      <div class="txt">
+        <span class="seg" data-c="role" style="--c:var(--violet)">あなたは社内研修の効果測定に慣れた人事担当者です。</span>
+        <span class="seg" data-c="ctx" style="--c:var(--blue)">来週の部長会で、この研修を来年度も続けるかを決めます。部長たちは忙しく、1分で読める長さを好みます。</span>
+        <span class="seg" data-c="task" style="--c:var(--accent)">結果を要約し、続けるかどうかの判断材料をまとめてください。</span>
+        <span class="seg" data-c="src" style="--c:var(--ink-2)">使うのは添付の「研修アンケート.csv」（回答者120名）だけです。</span>
+        <span class="seg" data-c="fmt" style="--c:var(--green)">形式: ①結論1文 ②良かった点と課題を各3つの箇条書き ③満足度の集計表。</span>
+        <span class="seg" data-c="cons" style="--c:var(--amber)">数字は CSV から計算し、自由記述の引用には回答番号を付けてください。データから言えないことは「不明」と書いてください。</span>
+      </div>
+      <ul><li>読み手と目的が分かるので、要点の選び方が決まる</li><li>根拠の範囲が決まり、あとで確かめやすい</li></ul>
+    </div>
+  </div>
+  <p class="muted">例文はこのノートで作成した架空のものです。</p>
+
+  <h2 id="tips"><span class="num">05</span>効く書き方</h2>
+  <h3>理由を添える</h3>
+  <p>指示の理由を書くと、Claude は目的をくんで、書いていない場面にも応用できます。</p>
+  <div class="rw"><div class="a">専門用語を使わないで。</div><div class="m">→</div><div class="b">新入社員向けの資料なので、専門用語は避け、使うときは一言で説明を添えて。</div></div>
+  <h3>「してほしい形」で書く</h3>
+  <p>「〜しないで」より「〜で書いて」のほうが、形式をうまく操れます。</p>
+  <div class="rw"><div class="a">箇条書きにしないで。</div><div class="m">→</div><div class="b">段落がなめらかにつながる文章で書いて。</div></div>
+  <h3>例を見せる</h3>
+  <p>トーンや形式をそろえたいときは、例を見せるのが確実です。公式は <strong>3〜5個</strong>、実際の用途に近く、<strong>ばらつきのある例</strong>をすすめています。似た例ばかりだと、意図しない共通点までまねされます。</p>
+  <h3>長い資料は先、質問は後</h3>
+  <p>長い資料はプロンプトの前のほうに置き、質問や指示は最後に書きます。資料が複数あるときは、資料ごとに名前を付けて区別します。チャットでは「## 資料」「## 指示」のような見出しで区切っても、目的は果たせます（見出しでの代用はこのノートの補足）。</p>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「いい感じに」「ちゃんと」など、人によって意味が変わる言葉だけで頼む。</li>
+      <li>「絶対に！」「最重要！」と強い言葉を重ねれば守られると考える（理由を書くほうが効く）。</li>
+      <li>大事な前提を「言わなくても分かるだろう」と省く。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Add context / Control the format of responses / Use examples effectively / Long context prompting）。日本語の例はこのノートで作成。</p>
+
+  <h2 id="source"><span class="num">06</span>元資料の渡し方</h2>
+  <div class="table-wrap"><table>
+    <tr><th>やること</th><th>理由</th><th>頼み方の例</th></tr>
+    <tr><td>根拠にする範囲を決める</td><td>一般論や推測が混ざるのを防ぐ</td><td>「添付の就業規則だけをもとに答えて」</td></tr>
+    <tr><td>分からないときの扱いを決める</td><td>すき間を推測で埋めるのを防ぐ</td><td>「資料にないことは『記載なし』と書いて」</td></tr>
+    <tr><td>資料に名前を付ける</td><td>どの資料の話かが分かり、確かめやすい</td><td>「資料A: 今年度の予算表、資料B: 昨年度の実績」</td></tr>
+    <tr><td>関係する資料だけを渡す</td><td>関係ない資料はノイズになる</td><td>「第3章だけを読んで」</td></tr>
+  </table></div>
+  <p>公式は、資料にない推測を減らすため、<strong>「分からない」と言ってよいと許可する</strong>ことと、<strong>渡した資料だけを使わせる</strong>ことをすすめています。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting">Long context prompting</a></p>
+
+  <h2 id="check"><span class="num">07</span>送る前のチェック</h2>
+  <p>自分の依頼を思い浮かべて、当てはまるものにチェックを入れます。</p>
+  <div class="checks" id="check-demo">
+    <label><input type="checkbox" data-s="目的"> 何を作り、何に使うのか（目的）が書いてある</label>
+    <label><input type="checkbox" data-s="読み手"> 読み手と、その人が知っていること・知りたいことが書いてある</label>
+    <label><input type="checkbox" data-s="Claude が知らない事情"> Claude が知らない社内の事情や略語を説明した</label>
+    <label><input type="checkbox" data-s="元資料と範囲"> 根拠にする元資料と、その範囲を示した</label>
+    <label><input type="checkbox" data-s="形式と長さ"> 出力の形式と長さを具体的に指定した</label>
+    <label><input type="checkbox" data-s="制約と分からないときの扱い"> 守るべき制約と、分からないときの扱いを決めた</label>
+    <label><input type="checkbox" data-s="理由と「してほしい形」"> 指示に理由を添え、「してほしい形」で書いた</label>
+    <label><input type="checkbox" data-s="同僚のテスト"> 事情を知らない同僚が読んでも迷わない</label>
+  </div>
+  <p><span class="meter" id="check-count">0 / 8</span> <span class="muted" id="check-msg">チェックを入れてください。</span></p>
+  <p class="muted" id="check-miss" style="font-size:13px;margin-top:-8px" aria-live="polite"></p>
+  <p class="muted">チェック項目は上の各節の出典をもとに、このノートの作成者がまとめたものです。</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野1の目次と要点</a>
+    <a class="next" href="02-decompose.html"><small>次へ →</small>タスクの分解と順序付け</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const knowSeen = new Set(), knowBtns = document.querySelectorAll('#know-demo button');
+  knowBtns.forEach((b, i) => {
+    const orig = b.innerHTML;
+    b.addEventListener('click', () => {
+      if (b.classList.contains('yes') || b.classList.contains('no')) { b.className = ''; b.innerHTML = orig; return; }
+      const k = b.dataset.k;
+      knowSeen.add(i);
+      document.getElementById('know-prog').textContent = '確かめたカード: ' + knowSeen.size + ' / ' + knowBtns.length + (knowSeen.size === knowBtns.length
+        ? ' — 全部見ました。✕ の4枚は自社・読み手・過去の経緯・最新の数字、✓ の2枚は一般的な知識です。次にやること: 自分の依頼から ✕ に当たる前提を探し、依頼に書くか資料で渡します。' : '');
+      b.classList.add(k);
+      b.innerHTML = b.firstChild.textContent + (k === 'yes'
+        ? '<small>✓ 一般的な知識。言わなくても知っている</small>'
+        : '<small>✕ 知らない。依頼に書くか資料で渡す</small>');
+    });
+  });
+  const HL = {
+    role: '<b>役割</b>: 良い例は「人事担当者」の立場を一文で決めています。悪い例には立場がなく、どの視点で要点を選ぶかが決まりません。',
+    ctx: '<b>コンテキスト</b>: 良い例は「部長会で続けるかを決める」「1分で読める長さ」と、使い道と読み手を書いています。悪い例では、誰が何に使うのか分かりません。',
+    task: '<b>タスク</b>: 良い例は「要約し、判断材料をまとめる」と動詞で範囲を決めています。悪い例の「まとめておいて」だけでは、どこまでやるかがあいまいです。',
+    fmt: '<b>出力形式</b>: 良い例は「結論1文＋箇条書き＋集計表」と構成を決めています。悪い例では長さ・形式が決まっていません。',
+    cons: '<b>制約</b>: 良い例は「CSV から計算」「言えないことは『不明』」と、分からないときの扱いまで決めています。悪い例では、データにない内容で補うおそれがあります。',
+    src: '<b>元資料</b>: 良い例は「添付の CSV だけ」と根拠の範囲を決めています。悪い例では何を根拠にするかが分からず、あとで確かめにくくなります。'
+  };
+  const hlSeen = new Set();
+  document.querySelectorAll('#hl-demo button').forEach(b => b.addEventListener('click', () => {
+    const on = !b.classList.contains('on');
+    const note = document.getElementById('hl-note');
+    if (on) { hlSeen.add(b.dataset.c); note.innerHTML = HL[b.dataset.c] + ' <span style="color:var(--ink-3)">（見た部品 ' + hlSeen.size + ' / 6）</span>'; }
+    else note.textContent = '部品のボタンを1つ押してください。';
+    document.querySelectorAll('#hl-demo button').forEach(x => { x.classList.remove('on'); x.style.background = ''; });
+    document.querySelectorAll('.seg').forEach(s => s.classList.remove('lit'));
+    if (on) {
+      b.classList.add('on'); b.style.background = 'var(--c)';
+      document.querySelectorAll('.seg[data-c="' + b.dataset.c + '"]').forEach(s => s.classList.add('lit'));
+    }
+  }));
+  const boxes = document.querySelectorAll('#check-demo input');
+  boxes.forEach(x => x.addEventListener('change', () => {
+    const n = [...boxes].filter(y => y.checked).length;
+    document.getElementById('check-count').textContent = n + ' / ' + boxes.length;
+    document.getElementById('check-msg').textContent = n === boxes.length ? '送ってよい状態です。' : n >= 6 ? 'あと少し。欠けている部品を足しましょう。' : '部品が足りません。1回目から目的に合う応答は出にくい状態です。';
+    const miss = [...boxes].filter(y => !y.checked).map(y => y.dataset.s);
+    document.getElementById('check-miss').textContent = miss.length && n > 0 ? '次に足すもの: ' + miss.join('、') : '';
+  }));
+</script>
+</body>
+</html>

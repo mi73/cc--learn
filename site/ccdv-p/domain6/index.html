@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野6 大規模環境でのコストとレイテンシの最適化 | CCDV-P</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; box-shadow: var(--shadow); }
+  .ring { --p: 8; width: 132px; height: 132px; border-radius: 50%; background: conic-gradient(#0f766e calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: #0f766e; } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+  .fromf { border: 2px solid color-mix(in srgb, #0f766e 40%, transparent); background: color-mix(in srgb, #0f766e 5%, var(--surface)); border-radius: 16px; padding: 18px 22px; margin: 20px 0; }
+  .fromf h2 { margin-top: 0; }
+  .mapping { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px 12px; align-items: center; font-size: 14px; margin: 10px 0; }
+  .mapping .o { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+  .mapping .n { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .mapping .ar { color: var(--ink-3); }
+  @media (max-width: 640px) { .mapping { grid-template-columns: 1fr; } .mapping .ar { display: none; } }
+  .map { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: #0f766e; color: var(--ink); }
+  .tile .no { font-size: 12px; color: var(--ink-3); font-weight: 700; letter-spacing: .1em; }
+  .tile h3 { margin: 8px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 760px) { .map { grid-template-columns: 1fr; } }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; }
+  .route span { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; }
+  .route .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: #0f766e; }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / 分野6 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野6</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#fromf">CCDV-F からの発展</a>
+    <a href="#skills">2つのスキル</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+  </div>
+  <a href="01-cost-architecture.html">大規模環境でのコストアーキテクチャ</a>
+  <a href="02-latency.html">レイテンシエンジニアリング</a>
+  <a href="02-latency.html#what-latency" style="padding-left:22px;font-size:13px">コラム: レイテンシの指標</a>
+  <a href="quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:#0f766e">CCDV-P ・ DOMAIN 6</div>
+      <h1>大規模環境でのコストとレイテンシの最適化</h1>
+      <p class="lead">採点対象の60問のうち<strong>約5問</strong>。1つのリクエストの節約ではなく、<strong>フリート全体と<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>単位</strong>でコストを設計し、<strong><span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の目標</strong>に照らして区間ごとにレバーを選ぶ力が問われます。</p>
+      <p class="muted">作成日 2026-11-18 ／ 出典: CCDV-P 試験ガイド v1.0（5章 分野6）、公式ドキュメント（2026-11-18 確認、料金は同日時点）</p>
+    </div>
+    <div class="ring" aria-label="配点 8%"><div><span><b>8%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <section class="fromf" id="fromf">
+    <h2><span class="num">FROM F</span>CCDV-F からの発展</h2>
+    <p>CCDV-F（改定後の新試験）の分野5「モデルの選択と最適化」で学ぶ<strong>1つの<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>のコストの診断</strong>が土台です。Professional では、それを<strong>多数のワークロードとテナント</strong>に広げ、レイテンシを独立したスキルとして扱います。</p>
+    <div class="mapping">
+      <div class="o">CCDV-F 5-3 コストの診断と最適化: 主要なコスト要因、ブレークポイントの置き方、バッチ、トークン予算、効果の定量化</div><div class="ar">→</div><div class="n"><a href="01-cost-architecture.html">6-1 コストアーキテクチャ</a>: <strong>コストのモデル化と予測</strong>、<strong>キャッシュの診断</strong>、バッチとリアルタイムの経済性、<strong>テナントごとの予算</strong></div>
+      <div class="o">CCDV-F 5-2 モデルティアの選択: 必須の制約で絞る、モデルを組み合わせる</div><div class="ar">→</div><div class="n"><a href="01-cost-architecture.html#routing">6-1 のうち</a> モデルファミリー全体の<strong>ルーティングとカスケード</strong>（失敗の信号、effort の曲線に勝つか）</div>
+      <div class="o">CCDV-F 5-1 生成の仕組み（effort、思考）／ CCAR-P 4-6 のレイテンシのレバー</div><div class="ar">→</div><div class="n"><a href="02-latency.html">6-2 レイテンシエンジニアリング</a>: <strong><span class="term" tabindex="0" data-tip="TTFT（Time To First Token）: リクエストを送ってから、最初の文字が返ってくるまでの時間">TTFT</span> と全体の区別</strong>、ストリーミング、ツールの並列実行、キャッシュのチェックポイント、effort</div>
+    </div>
+    <ul>
+      <li>料金の倍率やブレークポイントの基本は繰り返しません。<a href="../../ccdv-f/2026-12/domain5/03-cost.html">CCDV-F 分野5「コストの診断と最適化」</a>、<a href="../../ccar-p/2026-12/domain4/05-cost-latency.html">CCAR-P 分野4「コストとレイテンシの最適化」</a>にリンクしています。</li>
+      <li>Professional で新しく効いてくる観点は、<strong>予測</strong>（ターン数・トラフィックの構成・トークナイザー）、<strong>組織の仕組み</strong>（ワークスペースの上限、集計 API の遅れ、キャッシュの分離）、<strong>区間で考えるレイテンシ</strong>の3つです。</li>
+    </ul>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>2つのスキル</h2>
+  <div class="map">
+    <a class="tile" href="01-cost-architecture.html">
+      <div class="no">SKILL 6-1</div><h3>大規模環境でのコストアーキテクチャ</h3>
+      <p>コストのモデル化と予測、ルーティングとカスケード、キャッシング戦略と診断、バッチとリアルタイム、テナントごとの予算の適用</p>
+      <div class="kw"><span class="pill">cost per task</span><span class="pill">cache diagnostics</span><span class="pill accent">フリートの試算・カスケード・テナントの設計</span></div>
+    </a>
+    <a class="tile" href="02-latency.html">
+      <div class="no">SKILL 6-2</div><h3>レイテンシエンジニアリング</h3>
+      <p>レイテンシのプロファイル、TTFT と全体のどちらに効くか、ストリーミング、ツールの並列実行、キャッシュのチェックポイント、effort</p>
+      <div class="kw"><span class="pill">TTFT</span><span class="pill">parallel tools</span><span class="pill accent">内訳のシミュレーター</span></div>
+    </a>
+  </div>
+
+  <h2 id="order"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <span>① 費用をモデル化し、集中箇所を読む</span><span class="a">→</span>
+    <span>② ルーティング・キャッシュ・バッチ・予算を設計</span><span class="a">→</span>
+    <span>③ レイテンシを区間に分けて目標と比べる</span><span class="a">→</span>
+    <span>④ 確認問題 8問</span>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <ul>
+      <li>トークンとコストの<span class="term" tabindex="0" data-tip="動いているシステムから集める計測データ（ログ・メトリクス・トレースなど）">テレメトリ</span>、<span class="term" tabindex="0" data-tip="SLI（サービスレベル指標）: サービスの良さを測る指標（例: 完了率、応答時間）">SLI</span>・<span class="term" tabindex="0" data-tip="SLO（サービスレベル目標）: SLI の目標値（例: 28日間で完了率 99.5%）。社内で決める目標">SLO</span> とアラートは <a href="../domain3/index.html">分野3</a>。再試行・<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>・<span class="term" tabindex="0" data-tip="受け手が処理しきれないときに、送り手に速度を落とさせる仕組み（キューが詰まったら受け付けを絞る、など）">バックプレッシャー</span>、<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>と分離は <a href="../domain2/index.html">分野2</a>。</li>
+      <li>コストを下げる変更が品質の下限を割らないかは <a href="../domain5/index.html">分野5</a> の評価で確かめる。長時間のエージェントのコンテキストの方針（圧縮・編集）は <a href="../domain1/index.html">分野1</a>。</li>
+    </ul>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① タスクあたりで比べる</b><p>トークン単価ではなく、完了したタスクあたりのコスト。中央値ではなく裾（難しい上位 1 割）で比べる。</p></div>
+    <div class="pair"><b>② 品質を落とさないレバーが先</b><p>キャッシュ → 入力の削減 → 待てる処理のバッチ。effort の引き下げや下位モデルは、評価で下限を確かめてから。</p></div>
+    <div class="pair"><b>③ 組み合わせは曲線に勝つときだけ</b><p>カスケード・advisor・orchestrator は、1つのモデルの effort の曲線全体に勝つときに採用。失敗の信号がないカスケードは失敗を通す。</p></div>
+    <div class="pair"><b>④ 止める層を選ぶ</b><p>集計 API は最大 24 時間遅れる。リアルタイムの歯止めはアプリ側の計量、最後の歯止めはワークスペースの上限。ワークスペースを分けるとキャッシュも分かれる。</p></div>
+    <div class="pair"><b>⑤ 区間でレイテンシを見る</b><p>体感の TTFT か全体かで効くレバーが違う。ストリーミングは全体を縮めない。fast mode は TTFT を縮めない。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency">Reducing latency</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/fast-mode">Fast mode</a></p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 読むときの注意</span>
+    <ul>
+      <li>料金・倍率・測定の数値は 2026-11-18 時点の公式の値です。公式も「モデルと価格の変化で数字は動く。方法は同じ」としています。<mark>考え方</mark>で覚えましょう。</li>
+      <li>「カスケード」「キャッシュのチェックポイント」はガイドの用語です。公式ドキュメントでは、失敗だけ高い effort で再実行する方法・advisor・orchestrator、<code>cache_control</code> のブレークポイントとして説明されています。</li>
+      <li>旧来のサービスティア（Priority Tier）はレガシーで、新しく購入できません。Spend Limits API は Claude Enterprise のメンバー向けで、API のテナントの予算の仕組みではありません。</li>
+    </ul>
+  </div>
+
+  <div class="callout tip">
+    <span class="label">✓ この分野のコラム</span>
+    <p><a href="02-latency.html#what-latency"><strong>コラム「レイテンシの指標」</strong></a>: TTFT・全体の時間、p50/p95/p99 を分布の図で。用語に慣れていなければ、ページを読む前に目を通すと分かりやすくなります。ほかのコラムは<a href="../../index.html#columns">ホームの一覧</a>にあります。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain5/index.html"><small>← 分野5</small>評価エンジニアリングと品質保証</a>
+    <a class="next" href="01-cost-architecture.html"><small>まずはここから →</small>大規模環境でのコストアーキテクチャ</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

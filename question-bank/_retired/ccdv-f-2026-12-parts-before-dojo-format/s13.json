@@ -1,0 +1,178 @@
+{
+ "scenario": {
+  "id": "S13",
+  "name": "規程の厳しい開発組織",
+  "co": "シノノメ製薬",
+  "short": "120人の Claude Code の権限管理、テストを直すエージェント、障害対応",
+  "ctx": "医薬品メーカーのシノノメ製薬では、研究所と IT 部門の開発者約120人が Claude Code を使っています。品質と情報管理の規程が厳しく、各チームはリポジトリの <code>.claude/settings.json</code> に権限のルールを持ち、本番のデータベースやクラウドの操作には制限をかけています。IT 部門の SRE チームは、障害対応にも Claude Code を使っています。情報システム部は、失敗したテストを直すエージェントを Managed Agents で動かす計画も進めています。監査は年に2回あり、権限の設定と操作の記録が確かめられます。違反が見つかった場合は、部門長への報告が必要です。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d2-015",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 2,
+   "s": "cfg",
+   "multi": false,
+   "q": "ある研究チームの <code>.claude/settings.json</code>（コミット済み）の <code>permissions.allow</code> には <code>Bash(git *)</code> が入っています。ある開発者は <code>git push</code> を毎回確認させたいと考え、<code>.claude/settings.local.json</code> の <code>allow</code> を <code>Bash(git status)</code> と <code>Bash(git diff *)</code> の 2 つだけにしました。ところが、<code>git push</code> は確認なしに実行され続けています。<code>/status</code> では、両方のファイルが読み込まれていました。ほかのメンバーの設定を変えずに、この開発者の環境で <code>git push</code> を毎回確認させる変更はどれですか。",
+   "o": [
+    "<code>settings.local.json</code> の <code>allow</code> を空の配列にして、共有の設定にある <code>allow</code> を打ち消す。",
+    "<code>~/.claude/settings.json</code> に <code>allow</code> を書き直して、共有のプロジェクト設定より優先させる。",
+    "<code>settings.local.json</code> の <code>permissions.ask</code> に <code>Bash(git push *)</code> を入れる。",
+    "共有の <code>.claude/settings.json</code> から <code>Bash(git *)</code> を消してコミットし直す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、両方のファイルが読み込まれているのに、共有の <code>Bash(git *)</code> の allow で <code>git push</code> が確認なしに通っている点です。<code>permissions.allow</code> のような配列はすべての段の内容が結合され、ルールは deny、ask、allow の順に評価されるので、<code>settings.local.json</code> の <code>ask</code> に入れれば allow があっても確認が出ます。ほかの案: ローカルの <code>allow</code> を空の配列にする案は、結合されるだけで共有の allow を打ち消せません。<code>~/.claude/settings.json</code> に書き直す案は、ユーザー設定が共有のプロジェクト設定より弱いうえ、こちらも結合されます。共有の設定から消す案は、変えられないほかのメンバーの設定まで変わります。",
+   "l": "#settings",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/03-config.html",
+    "https://code.claude.com/docs/en/settings",
+    "https://code.claude.com/docs/en/permissions"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d7-005",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 7,
+   "s": "guard",
+   "multi": false,
+   "q": "クラウド基盤のチームは、<code>.claude/settings.json</code> で <code>aws</code> コマンドを制限しています。deny ルールに <code>Bash(aws *)</code>、allow ルールに <code>Bash(aws s3 ls *)</code> を入れましたが、<code>aws s3 ls</code> も拒否されます。チームは「より具体的な allow が広い deny に勝つ」と考えていました。求めているのは、バケットの一覧を確認なしで取れることと、それ以外の <code>aws</code> コマンドを実行させないことです。これらの要件を満たす設定の変更はどれですか。",
+   "o": [
+    "allow ルールを <code>Bash(aws s3 ls s3://team-bucket/*)</code> のように、さらに具体的なパターンに書き直す。",
+    "広い deny ルールを外し、<code>aws s3 ls</code> 以外の <code>aws</code> コマンドを拒否する PreToolUse フックを置く。",
+    "deny ルールは残し、<code>aws s3 ls</code> のときに <code>allow</code> を返す PreToolUse フックを追加する。",
+    "deny ルールを ask ルールに変え、<code>aws</code> のコマンドは実行の前に担当者が確かめるようにする。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、ルールが deny → ask → allow の順に評価され、具体性では順番が変わらないことです。広い deny を外し、例外つきの判定（<code>aws s3 ls</code> 以外は拒否）をフックで決定的に行えば、一覧は既存の allow で確認なしに通り、ほかの <code>aws</code> は止まります（末尾が「 *」の allow は、その前の部分だけのコマンドにも一致するので、引数なしの <code>aws s3 ls</code> も通ります）。ほかの案: allow をさらに具体的にしても、deny が先に一致するので結果は同じです。フックが <code>allow</code> を返しても、deny ルールと ask ルールはそのまま評価されるので、一覧は拒否されたままです。ask ルールに変えると、一覧も確認を求められ、ほかの <code>aws</code> も確認しだいで実行できてしまいます。",
+   "l": "#permissions",
+   "src": [
+    "site/ccdv-f/2026-12/domain7/02-guardrails.html",
+    "https://code.claude.com/docs/en/permissions",
+    "https://code.claude.com/docs/en/hooks"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d7-013",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 7,
+   "s": "guard",
+   "multi": false,
+   "q": "シノノメ製薬では、入社時のスクリプトで各自のユーザー設定（<code>~/.claude/settings.json</code>）に <code>permissions.disableBypassPermissionsMode</code> を <code>\"disable\"</code> で入れています。監査で、14 人がこの行を消して <code>--dangerously-skip-permissions</code> で作業していたことが分かり、そのうち 1 人のセッションが共有のディレクトリを消していました。各チームはリポジトリの <code>.claude/settings.json</code> に独自の権限ルールを持っていて、今後も使い続けます。チームの権限ルールを維持したまま、開発者が自分で外せない形で bypass モードを止める変更はどれですか。",
+   "o": [
+    "<code>CLAUDE.md</code> に bypass モードを使わない決まりを書き、会社の全リポジトリに置いて読ませる。",
+    "各自のユーザー設定を毎週走査し、該当の行を消していた開発者を担当者とその上長に知らせる。",
+    "マネージド設定に、bypass モードを禁止する <code>disableBypassPermissionsMode</code> を入れる。",
+    "マネージド設定で <code>allowManagedPermissionRulesOnly</code> を有効にし、権限の設定をマネージド設定に一本化する。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、ユーザー設定は開発者が自分で編集できるので、14 人に外されたことです。マネージド設定は組織が配る設定で、ユーザー設定やプロジェクトの設定からは上書きできません。公式も <code>permissions.disableBypassPermissionsMode</code>（<code>\"disable\"</code> で bypass モードを禁止）はマネージド設定に置くと上書きされず最も役に立つとしています。ほかの案: <code>CLAUDE.md</code> は Claude が読む指示で、開発者がどのモードで起動するかは決められません。毎週の走査は、消された後で気づくだけです。<code>allowManagedPermissionRulesOnly</code> は権限ルールの出どころをマネージド設定だけにする似た機能で、チームの <code>.claude/settings.json</code> のルールが使われなくなるうえ、bypass モードの禁止そのものではありません。",
+   "l": "#permissions",
+   "src": [
+    "site/ccdv-f/2026-12/domain7/02-guardrails.html",
+    "https://code.claude.com/docs/en/permissions",
+    "https://code.claude.com/docs/en/settings"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d3-007",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 3,
+   "s": "ext",
+   "multi": false,
+   "q": "臨床データの基盤チームは、本番のデータベースへのマイグレーションを止めるため、PreToolUse のフック（マッチャーは <code>Bash</code>、<code>type: \"prompt\"</code>）でモデルに「本番へのマイグレーションか」を判定させています。ところが過去1か月で、<code>npm run db:migrate -- --env=production</code> が 120 回中 2 回、フックを通り抜けていました。止めたいのは <code>db:migrate</code> と <code>--env=production</code> を両方含むコマンドです。ほかの Bash のコマンドは、これまでどおり確認なしで動かす必要があります。ほかのコマンドの動きを変えずに、該当のコマンドを最も確実に止めるフックの直し方はどれですか。",
+   "o": [
+    "フックを <code>type: \"command\"</code> にし、コマンドの文字列を調べて終了コード 2 で止める。",
+    "フックのプロンプトに本番の判定の例を10件ほど足し、判定に使うモデルも上位のものに替える。",
+    "フックのイベントを PostToolUse に移し、本番へのマイグレーションを見つけたら担当者に通知する。",
+    "フックをやめ、Bash のコマンドの実行の前に毎回人の承認を求める <code>ask</code> のルールを置く。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、モデルに判定させる <code>prompt</code> 型のフックが 120 回中 2 回すり抜けていて、止める条件は <code>db:migrate</code> と <code>--env=production</code> の2つの文字列で決まることです。判断の要らない条件なら、<code>command</code> 型のフックでツールの入力（<code>tool_input.command</code>）を調べ、該当すれば終了コード 2 で終わるようにすると、PreToolUse はそのツールの呼び出しを毎回止めます。ほかの案: 判定の例を足して上位のモデルに替える案は、<code>prompt</code> 型がモデルの判断のままなので決定論的にはならず、すり抜けの余地が残ります。PostToolUse に移す案は実行した後のイベントなので、通知では本番へのマイグレーションを止められません。すべての Bash に <code>ask</code> のルールを置く案は、ほかのコマンドを確認なしで動かすという要件に反し、作り込みすぎです。",
+   "l": "#hooks",
+   "src": [
+    "site/ccdv-f/2026-12/domain3/02-extend.html",
+    "https://code.claude.com/docs/en/hooks",
+    "https://code.claude.com/docs/en/hooks-guide"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-011",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 2,
+   "s": "bnd",
+   "multi": false,
+   "q": "情報システム部は Claude Managed Agents で、社内リポジトリの失敗したテストを直すエージェントを動かす計画です。情報管理の規程では、ソースコードのファイルそのものとビルドの成果物は社内のネットワークの外に置けません。一方で、モデルに渡すツールの結果（コマンドの出力や差分の抜粋）は社外に送ってよいと承認されています。検証では既定のクラウド環境を使い、サンドボックスにリポジトリを丸ごとクローンしていました。セッションの管理は Managed Agents の仕組みをそのまま使う方針です。規程を満たす構成はどれですか。",
+   "o": [
+    "クラウド環境のまま使い、セッションが終わるたびにサンドボックスとセッションを削除する。",
+    "環境をセルフホストのサンドボックスに替え、bash とファイルのツールを社内のワーカーで動かす。",
+    "クラウド環境のまま使い、クローンする範囲をテストに関係するディレクトリだけに絞る。",
+    "Managed Agents をやめ、Messages API とアプリ側のツールでエージェントを作り直す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、ソースコードのファイルと成果物は社外に置けないがツールの結果は送ってよいという規程と、セッションの管理は Managed Agents の仕組みをそのまま使う方針の2つです。クラウド環境ではサンドボックスのファイルと状態が Anthropic 側に置かれますが、セルフホストのサンドボックスなら bash とファイルのツールは社内のワーカーで動き、ファイルは社内に残ります（ツールの結果はどちらの環境でも Managed Agents のサービスに届きますが、それは承認済みです）。ほかの案: 終わるたびに削除する案は、作業中はファイルが社外にあります。クローンする範囲を絞る案は、絞ってもクローンしたソースコードは社外に置かれます。Messages API で作り直す案は、Managed Agents のセッション管理をそのまま使う方針に反します。",
+   "l": "#cross",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/02-boundary.html",
+    "https://platform.claude.com/docs/en/managed-agents/choosing-an-environment"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-009",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S13",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "SRE チームは、障害対応にも Claude Code を使っています。メンバーは障害のたびに、同じ切り分けの手順書（約40手順）を会話に貼り付けています。手順書は障害対応のときだけ使えればよく、ふだんの開発の文脈には入れたくありません。手順書を貼り付ける手作業を、障害対応のときだけ読み込むという要件を満たして置き換える手段はどれですか。",
+   "o": [
+    "切り分けの手順書を Skill にし、障害の切り分けを頼んだときに読み込まれるよう説明を書く。",
+    "切り分けの手順書を CLAUDE.md に書き、毎回のセッションの最初に読み込まれるようにする。",
+    "<code>UserPromptSubmit</code> フックで、指示のたびに切り分けの手順書を会話に足すようにする。",
+    "手順書を読んで要点を返すサブエージェントを作り、障害のたびにメインの会話から呼び出させる。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、同じ手順書を障害のたびに会話に貼っていて、しかも障害対応のときだけ使えればよい点です。公式の Claude Code の案内も、同じ手順を繰り返し貼るなら Skill としています。Skill は起動時に名前と説明だけが文脈に入り、依頼が説明に合ったときに本文が読み込まれるので、障害対応のときだけ使う要件に合います。ほかの案: CLAUDE.md は毎回読み込まれるので、ふだんの開発の文脈に入れないという要件に反します。<code>UserPromptSubmit</code> フックで足す案は、障害と関係のない指示にも手順書が入る重すぎる手です。サブエージェントは文脈を分ける仕組みで、要点を会話に返させれば結局メインの文脈に入り、どの依頼で使うかの条件も決まりません。",
+   "l": "#skills",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://code.claude.com/docs/en/features-overview",
+    "https://code.claude.com/docs/en/skills"
+   ],
+   "checked": "2026-12-11",
+   "status": "draft"
+  }
+ ]
+}

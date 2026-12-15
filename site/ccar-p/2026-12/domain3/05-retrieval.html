@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>検索アーキテクチャの選択 | CCAR-P 新試験 分野3</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .arch3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .arch3 .card { padding: 14px 16px; } .arch3 h3 { margin: 0 0 4px; font-size: 16px; }
+  .arch3 ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 13.5px; }
+  @media (max-width: 760px) { .arch3 { grid-template-columns: 1fr; } }
+  .cr { display: grid; gap: 6px; margin: 14px 0; }
+  .cr .row { display: grid; grid-template-columns: 260px 1fr 50px; gap: 10px; align-items: center; font-size: 13.5px; }
+  .cr .track { height: 12px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .cr .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .cr .row { grid-template-columns: 1fr 50px; } .cr .track { grid-column: 1 / -1; } }
+  .chooser { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .chooser .ctl { display: grid; grid-template-columns: 200px 1fr; gap: 8px 14px; align-items: center; font-size: 14px; }
+  .chooser select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+  .chooser .out { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--green-soft); font-size: 14.5px; }
+  .chooser .out b.t { color: var(--green); font-size: 16px; }
+  @media (max-width: 640px) { .chooser .ctl { grid-template-columns: 1fr; gap: 2px 14px; } .chooser .ctl select { margin-bottom: 8px; } }
+  .chooser .ctl label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; align-items: center; }
+  .presets > b { font-size: 13.5px; margin-right: 4px; }
+  .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .presets button.on { border-color: var(--green); background: var(--green-soft); }
+  .pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; min-height: 1.2em; }
+  .rt-path { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  .rt-path li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; color: var(--ink-2); }
+  .rt-path li .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--ink-3); }
+  .rt-path li.hit { color: var(--ink); font-weight: 700; } .rt-path li.hit .ic { background: var(--green); }
+  .rt-path li.skip { opacity: .55; }
+  .chooser .sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野3</a> / 検索アーキテクチャ</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-least-privilege.html">最小権限のツール構成</a>
+  <a href="02-auth.html">認証と認可の態勢</a>
+  <a href="03-performance.html">性能の制約要因の解消</a>
+  <a href="04-monitoring.html">計装とモニタリング</a>
+  <a class="active" href="05-retrieval.html">検索アーキテクチャ</a>
+  <div class="toc">
+    <a href="#three">3つの検索アーキテクチャ</a>
+    <a href="#chooser">条件から選ぶ</a>
+    <a href="#contextual">コンテキスト付き検索</a>
+    <a href="#fallback">フォールバックの構成</a>
+    <a href="#ops">索引の運用</a>
+  </div>
+  <a href="06-connection.html">接続手段と段階的な検出</a>
+  <a href="07-reliability.html">本番の信頼性制御</a>
+  <a href="quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ スキル 5</div>
+  <h1>検索アーキテクチャの選択</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>コーパスの特性、クエリのパターン、<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>とコストの上限に基づいて、検索アーキテクチャ（構築済みのRAGパイプライン、ツールを使ったエージェント型検索、コーパス全体をコンテキストに含める方法）から選択し、インデックス作成を選択した場合は、それらの上限の範囲内で検索品質を最大化するコンテキスト付き検索と<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>の構成を明示すること。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18（公式の記事は 2026-11-18 取得） ／ 旧 v1.0 の目標5「RAG のチャンキングとインデックス」と目標6「検索戦略」をまとめたスキル（統合）。<strong>「チャンキング」の語は消え</strong>、3つの検索アーキテクチャから選ぶ形になりました。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>コーパスの<strong>大きさ・変わる頻度・構造</strong>と、クエリの<strong>形（固有名の一発検索か、多段の調査か）</strong>、上限から、3つのどれかを選ぶ。</li>
+      <li>索引を作るなら、<strong>コンテキスト付き検索</strong>（<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>に文書の文脈を足す）と BM25 の組み合わせ、再ランク、そして<strong>見つからないときのフォールバック</strong>まで決める。</li>
+      <li>「とりあえずベクトル DB」は正解とは限らない。小さなコーパスは全部入れてキャッシュが一番単純。</li>
+    </ul>
+  </div>
+
+  <h2 id="three"><span class="num">01</span>3つの検索アーキテクチャ</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="../../../ccao-f/2026-12/domain5/02-connectors-knowledge.html#what-rag">コラム「埋め込みと RAG の仕組み」</a>（CCAO-F 5-2）を読むと分かりやすくなります。</p>
+  <div class="arch3">
+    <div class="card"><span class="pill green">コーパス全体を入れる</span><h3>検索しない</h3><ul>
+      <li>Anthropic の記事: 知識ベースが <strong>20 万トークン（約 500 ページ）</strong>より小さいなら、全部をプロンプトに入れればよい</li>
+      <li>プロンプトキャッシュで速く安くなる（記事では、レイテンシは 2 倍以上速く、コストは最大 90% 減）</li>
+      <li>弱点: 大きいと入らない・注意が散る。利用者ごとに見てよい文書が違うと使いにくい</li></ul></div>
+    <div class="card"><span class="pill blue">構築済みの RAG パイプライン</span><h3>事前に索引を作り、1回で取る</h3><ul>
+      <li>文書をチャンクに分け、埋め込み（意味）と BM25（語の一致）で索引を作る。質問ごとに上位を渡す</li>
+      <li>大きくて比較的静的なコーパス、レイテンシの上限が厳しい単発の質問に向く</li>
+      <li>弱点: チャンクで文脈が壊れる、索引の更新の運用、多段の質問に弱い</li></ul></div>
+    <div class="card"><span class="pill accent">ツールを使ったエージェント型検索</span><h3>エージェントが探しながら読む</h3><ul>
+      <li>検索・grep・ファイルの読み取り・API などのツールで、必要な情報を<strong>その場で</strong>探す。軽い目印（パス・リンク）だけ持つ</li>
+      <li>よく変わるコーパス、複数の文書をたどる多段の質問、構造化データ（SQL・API）に向く</li>
+      <li>弱点: 探す分だけ遅く高い。ツールの設計しだい</li></ul></div>
+  </div>
+  <p>Anthropic の記事は、Claude Code が<strong>ハイブリッド</strong>（CLAUDE.md は最初に入れ、ファイルは glob や grep で必要なときに探す）だと紹介しています。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（A note on simply using a longer prompt） ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>（Context retrieval and agentic search）</p>
+
+  <h2 id="chooser"><span class="num">02</span>条件から選ぶ（試してみる）</h2>
+  <p><a href="#three">01</a> の3つの方式のどれを選ぶかを、5つの条件から決めます。判定は下の順番で、最初に当てはまった行で決まります。<strong>まず「例」を順に押して</strong>、どの条件が決め手になるかを見てから、条件を自由に変えてください。</p>
+  <div class="chooser" id="ret-demo">
+    <div class="presets" id="rt-presets">
+      <b>例:</b>
+      <button type="button" data-p="hand">1. 小さな社内規程</button>
+      <button type="button" data-p="handacl">2. 同じ規程で、部署ごとに閲覧権限</button>
+      <button type="button" data-p="kb">3. 大きなサポート記事</button>
+      <button type="button" data-p="news">4. 毎日変わる在庫情報</button>
+      <button type="button" data-p="sales">5. 売上の集計</button>
+    </div>
+    <p class="pnote" id="rt-pnote" aria-live="polite"></p>
+    <div class="ctl">
+      <label for="rt-size">コーパスの大きさ<small>全部をコンテキストに入れられる量か</small></label><select id="rt-size"><option value="s">20 万トークン未満</option><option value="l">それ以上（数千〜数百万の文書）</option></select>
+      <label for="rt-chg">変わる頻度<small>索引を作ってもすぐ古くならないか</small></label><select id="rt-chg"><option value="lo">ほとんど変わらない・定期的に改定</option><option value="hi">毎時・毎日どんどん変わる</option></select>
+      <label for="rt-q">クエリのパターン<small>どんな質問が来るか</small></label><select id="rt-q"><option value="one">単発（1回の検索で答えの材料がそろう）</option><option value="multi">多段（文書をたどる、比較する）</option><option value="num">数値の集計（売上、件数）</option></select>
+      <label for="rt-lat">レイテンシの上限<small>検索を何度も繰り返す時間があるか</small></label><select id="rt-lat"><option value="tight">厳しい（数秒の対話）</option><option value="loose">ゆるい（数分かかってよい）</option></select>
+      <label for="rt-acl">文書ごとの閲覧権限<small>人によって見てよい文書が違うか</small></label><select id="rt-acl"><option value="no">なし（全員が全部見てよい）</option><option value="yes">あり（利用者ごとに違う）</option></select>
+    </div>
+    <div class="sub">判定の順番（上から確かめ、最初に当てはまった行で決まる）</div>
+    <ol class="rt-path" id="rt-path"></ol>
+    <div class="out" id="rt-out" aria-live="polite"></div>
+  </div>
+  <p class="muted">判定はこのノートの整理による学習用の目安です（一般知識を含む）。</p>
+
+  <h2 id="contextual"><span class="num">03</span>索引を作るなら: コンテキスト付き検索 <span class="tag-new">NEW</span></h2>
+  <section class="is-new">
+    <p>チャンクに分けると文脈が壊れます。「売上は前四半期比 3% 増えた」というチャンクは、どの会社のいつの話か分かりません。<strong>Contextual Retrieval</strong> は、各チャンクの前に、文書全体から見たそのチャンクの説明（たいてい 50〜100 トークン）を Claude に書かせて足してから、埋め込みと BM25 の索引を作ります。</p>
+    <p style="font-size:14px;margin-bottom:4px">記事の測定（上位 20 チャンクでの検索の失敗率の減少）:</p>
+    <div class="cr">
+      <div class="row"><span>Contextual Embeddings</span><div class="track"><i style="width:35%"></i></div><span>35%</span></div>
+      <div class="row"><span>＋ Contextual BM25</span><div class="track"><i style="width:49%"></i></div><span>49%</span></div>
+      <div class="row"><span>＋ 再ランク</span><div class="track"><i style="width:67%"></i></div><span>67%</span></div>
+    </div>
+    <ul>
+      <li>文脈づけの費用は、プロンプトキャッシュで文書を1回だけキャッシュすれば抑えられる（記事の試算で文書 100 万トークンあたり 1.02 ドル。当時のモデルと料金での値）。</li>
+      <li>再ランク: 多めに取って（記事では上位 150）関連の強さで並べ直し、上位（記事では 20）だけ渡す。精度は上がるが、1段分のレイテンシとコストが増える。</li>
+      <li>Anthropic は自社の埋め込みモデルを提供していません。公式のガイドは Voyage AI を例に挙げています。</li>
+      <li>自社の検索結果は <code>search_result</code> ブロックで出典つきで渡すと、Claude が引用つきで答えます。</li>
+    </ul>
+  </section>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a></p>
+
+  <h2 id="fallback"><span class="num">04</span>フォールバックの構成 <span class="tag-new">NEW</span> <span class="pill">一般知識</span></h2>
+  <section class="is-new">
+    <p>ガイドは「フォールバックの構成」を明示するよう求めていますが、Anthropic の公式ドキュメントに検索のフォールバックの決まった形はありません。以下は一般的な設計の整理です。</p>
+    <div class="table-wrap"><table>
+      <tr><th>きっかけ</th><th>フォールバック</th><th>上限への配慮</th></tr>
+      <tr><td>上位のスコアが低い（関連する文書が見つからない）</td><td>質問を言い換えて再検索（クエリの書き換え）、または範囲を広げる。それでもだめなら「見つからない」と答えて人へ</td><td>再検索は1回までなど、回数の上限を決める</td></tr>
+      <tr><td>固有名・型番・条番号の質問で、意味検索が外す</td><td>BM25（キーワード）を組み合わせる・重みを上げる</td><td>ハイブリッドは最初から入れておくのが基本</td></tr>
+      <tr><td>多段の質問で、1回の検索では材料がそろわない</td><td>エージェント型の検索に切り替える（検索を繰り返す）</td><td>レイテンシの上限がゆるい経路だけに使う</td></tr>
+      <tr><td>埋め込みのサービスや再ランクが落ちた</td><td>BM25 だけで返す（質を落として可用性を保つ）</td><td>劣化したことを記録・監視する</td></tr>
+      <tr><td>数値の集計の質問</td><td>ベクトル検索ではなく SQL や API のツールへ回す</td><td>—</td></tr>
+    </table></div>
+  </section>
+
+  <h2 id="ops"><span class="num">05</span>索引の運用</h2>
+  <ul>
+    <li>文書の追加・改定・<strong>削除</strong>を索引に反映する仕組み（差分の取り込み、古い版の削除、失敗の検知）を作る（一般知識）。</li>
+    <li>アクセス制御や鮮度のためのメタデータ（部署、公開範囲、改定日、版）をチャンクに付け、検索のときに絞り込む（一般知識）。</li>
+    <li>索引を作った埋め込みモデルと、クエリを埋め込むモデルは同じでなければならない。モデルを変えたら索引を作り直す（一般知識）。</li>
+    <li>検索だけの評価（正解の文書が上位 k 件に入る割合。記事も 1 − recall@20 で測定）と、回答の評価を分けて持つ。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（評価の指標） ・ 運用の項目は一般知識</p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>300 ページの社内規程に、ベクトル DB と再ランクの RAG を作る → 全部入れてキャッシュのほうが単純で、取りこぼしもない。</li>
+      <li>毎時変わる在庫やチケットを、夜間に作る索引で検索する → 古い情報で答える。API を呼ぶエージェント型の検索。</li>
+      <li>見つからないときに何もしない → モデルが知識で推測して答える。「見つからない」の扱いを決めておく。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="04-monitoring.html"><small>← 前へ</small>計装とモニタリング</a>
+    <a class="next" href="06-connection.html"><small>次へ →</small>接続手段と段階的な検出</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const RTP = {
+  hand: [['s', 'lo', 'one', 'tight', 'no'], '小さく、あまり変わらず、全員が全部見てよい → 全体を入れるのが一番単純。'],
+  handacl: [['s', 'lo', 'one', 'tight', 'yes'], '例1と違うのは閲覧権限だけ。全体を入れる方式が使えなくなり、権限で絞れる RAG になる。'],
+  kb: [['l', 'lo', 'one', 'tight', 'no'], '大きく比較的静的で、数秒で答える → 構築済みの RAG。'],
+  news: [['l', 'hi', 'one', 'tight', 'no'], '例3と違うのは変わる頻度だけ。索引がすぐ古くなるので、最新を取りに行くエージェント型になる。'],
+  sales: [['l', 'lo', 'num', 'tight', 'no'], '集計は検索ではなく問い合わせ。ほかの条件に関係なく、SQL・API のツールになる。'],
+};
+const RTID = ['rt-size', 'rt-chg', 'rt-q', 'rt-lat', 'rt-acl'];
+document.querySelectorAll('#rt-presets button').forEach(b => b.addEventListener('click', () => {
+  const p = RTP[b.dataset.p];
+  RTID.forEach((id, i) => document.getElementById(id).value = p[0][i]);
+  document.querySelectorAll('#rt-presets button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('rt-pnote').textContent = '見るところ: ' + p[1];
+  choose();
+}));
+function choose() {
+  const g = id => document.getElementById(id).value;
+  const size = g('rt-size'), chg = g('rt-chg'), q = g('rt-q'), lat = g('rt-lat'), acl = g('rt-acl');
+  let t, d = [];
+  if (q === 'num') { t = 'ツールを使ったエージェント型検索（SQL・API）'; d.push('集計や絞り込みは検索ではなく問い合わせ。ベクトル検索では答えられない。'); }
+  else if (size === 's' && acl === 'no' && chg === 'lo') { t = 'コーパス全体をコンテキストに入れる（プロンプトキャッシュつき）'; d.push('20 万トークン未満で、全員が全部見てよく、あまり変わらない。索引を作る手間も取りこぼしもない。'); }
+  else if (chg === 'hi' || (q === 'multi' && lat === 'loose')) { t = 'ツールを使ったエージェント型検索'; d.push(chg === 'hi' ? '索引はすぐ古くなる。最新を API や検索ツールで取りに行く。' : '多段の質問は検索を繰り返す必要がある。レイテンシに余裕がある。'); }
+  else { t = '構築済みの RAG パイプライン'; d.push('大きく比較的静的なコーパスで、数秒で答える必要がある。'); d.push('コンテキスト付き検索（埋め込み＋BM25）と再ランクで品質を上げ、スコアが低いときのフォールバックを決める。'); if (q === 'multi') d.push('多段の質問は、レイテンシの上限がゆるい経路だけエージェント型の検索にフォールバックする。'); }
+  if (acl === 'yes') d.push('閲覧権限は、チャンクのメタデータで利用者の権限に絞り込んでから検索する（全文を入れる方式は使いにくい）。');
+  // 判定の順番（上のロジックと同じ条件を表示する）
+  const steps = [
+    ['クエリが数値の集計か', q === 'num', 'ツール（SQL・API）'],
+    ['小さい・閲覧権限なし・あまり変わらない の3つがそろうか', size === 's' && acl === 'no' && chg === 'lo', '全体をコンテキストに入れる'],
+    ['よく変わる、または「多段」で「レイテンシがゆるい」か', chg === 'hi' || (q === 'multi' && lat === 'loose'), 'エージェント型検索'],
+    ['上のどれにも当たらない', true, '構築済みの RAG'],
+  ];
+  const hitAt = steps.findIndex(x => x[1]);
+  document.getElementById('rt-path').innerHTML = steps.map((x, i) => `<li class="${i === hitAt ? 'hit' : i > hitAt ? 'skip' : ''}"><span class="ic">${i === hitAt ? '✓' : i > hitAt ? '–' : '✕'}</span><span>${i + 1}. ${x[0]} → ${x[2]}${i === hitAt ? '（ここで決定）' : i < hitAt ? '（当たらない）' : ''}</span></li>`).join('');
+  document.getElementById('rt-out').innerHTML = `<small style="color:var(--ink-2)">おすすめの方式</small><br><b class="t">${t}</b><ul style="margin:6px 0 0">${d.map(x => `<li>${x}</li>`).join('')}</ul><p style="margin:6px 0 0;font-size:13px"><b>次にやること:</b> ${t.includes('RAG') ? '<a href="#contextual">03</a> のコンテキスト付き検索と再ランクで、索引の品質を上げる方法を確かめましょう。' : '<a href="#three">01</a> のカードで、この方式の代償（弱いところ）も確かめましょう。'}</p>`;
+}
+RTID.forEach(id => document.getElementById(id).addEventListener('change', () => {
+  document.querySelectorAll('#rt-presets button').forEach(x => x.classList.remove('on'));
+  document.getElementById('rt-pnote').textContent = '';
+  choose();
+}));
+choose();
+</script>
+</body>
+</html>

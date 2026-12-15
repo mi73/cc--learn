@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野6 プロンプトとコンテキストのエンジニアリング | CCDV-F 新試験</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .hero { display: grid; grid-template-columns: 1fr 150px; gap: 24px; align-items: center; }
+  .ring { width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--violet) 0 15%, var(--surface-2) 15% 100%); }
+  .ring > div { width: 108px; height: 108px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; text-align: center; line-height: 1.3; }
+  .ring b { font-size: 26px; } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } .ring { margin: 0 auto; } }
+  .rev { border: 2px solid #d6336c; border-radius: 16px; padding: 18px 20px; background: color-mix(in srgb, #d6336c 4%, var(--surface)); margin: 22px 0; }
+  .rev h2 { margin-top: 0; }
+  .rev .from { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 8px; align-items: center; margin: 10px 0; }
+  .rev .from .old, .rev .from .new { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.6; }
+  .rev .from .old { background: var(--surface-2); color: var(--ink-2); }
+  .rev .from .new { background: var(--violet-soft); }
+  .rev .from .ar { text-align: center; color: #d6336c; font-weight: 800; }
+  @media (max-width: 640px) { .rev .from { grid-template-columns: 1fr; } .rev .from .ar { transform: rotate(90deg); } }
+  .map { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 16px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .tile:hover { border-color: var(--violet); color: var(--ink); }
+  .tile .no { font-size: 12px; font-weight: 800; color: var(--violet); letter-spacing: .08em; }
+  .tile h3 { margin: 4px 0 6px; }
+  .tile p { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+  .route { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .route a { padding: 8px 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; font-size: 14px; color: var(--ink); }
+  .route a:hover { border-color: var(--violet); }
+  .route span { color: var(--ink-3); }
+  .pairs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .pair { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { display: block; margin-bottom: 4px; } .pair p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  @media (max-width: 640px) { .content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } .content .pill { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCDV-F 新試験</a> / <a href="index.html">分野6</a> / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 新試験 分野6</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#revision">この分野の改定ポイント</a>
+    <a href="#skills">4つのスキル</a>
+    <a href="#route">学習の順番</a>
+    <a href="#core">要点</a>
+  </div>
+  <a href="01-context.html">長時間実行セッションのコンテキスト管理</a>
+  <a href="02-prompt.html">プロンプトの改訂</a>
+  <a href="03-output.html">構造化出力と防御的パース</a>
+  <a href="04-grounding.html">グラウンディングと出典の引用</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-F 新試験のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>17%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>20%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>8%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>10%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>12%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>15%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--violet)">CCDV-F 新試験 ・ DOMAIN 6</div>
+      <h1>プロンプトとコンテキストのエンジニアリング <span class="tag-up">重み増</span></h1>
+      <p class="lead">長い会話の文脈を保ち、評価で見つかったズレをプロンプトで直し、出力を安全に受け取り、<strong>与えた文書に根拠づけて答えさせる</strong>分野。採点対象60問のうち<strong>約9問</strong>で、分野1・2に次いで3番目に大きい分野です。</p>
+      <p class="muted">作成日 2026-11-18 ／ 出典: 改訂版試験ガイド v1.1（2026-12-07 発効）5章 分野6、旧ガイド v1.0、公式ドキュメント（2026-11-18 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 15%"><div><span><b>15%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <section class="rev" id="revision">
+    <h2><span class="num">REVISION</span>この分野の改定ポイント</h2>
+    <p>新旧の対応は<a href="../../../revision-2026-12.html#ccdv-f">新旧の徹底比較</a>の対応表とそろえています（6-1〜6-3 は「名称変更」で、<span class="tag-new">NEW</span> は追加された要素に付けています。6-4 はスキルごと NEW）。</p>
+    <p><strong>配点は 11.0% → 15% に上がりました</strong> <span class="tag-up">重み増</span>。3スキルが4スキルになり、<strong>「グラウンディングと出典の引用」が新しいスキル</strong>として加わりました。</p>
+    <div class="from">
+      <div class="old"><b>旧 6-1 コンテキストエンジニアリング（3.8%）</b><br>コンテキストウィンドウの管理、<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>と肥大化の防止（ツール出力の刈り込み、コンパクション）、サブエージェントによる分離</div>
+      <div class="ar">→</div>
+      <div class="new"><b>新 長時間実行セッションのコンテキスト管理</b><br>同じ手法に加え、<strong>新しいセッションを始める基準</strong> <span class="tag-moved">移動</span> 旧 分野2「セッションハイジーン」から（※）</div>
+    </div>
+    <div class="from">
+      <div class="old"><b>旧 6-2 プロンプトエンジニアリング（4.6%）</b><br>指示の明確さ、few-shot、system と user の配置、出力の制約、反復的な改良、入力のサニタイズ</div>
+      <div class="ar">→</div>
+      <div class="new"><b>新 プロンプトの改訂</b><br><strong><span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>評価で見つかったギャップを埋め、埋まった状態を保つ</strong> <span class="tag-new">NEW</span>／zero・single・multi-shot <span class="tag-moved">移動</span> 旧 分野5 から</div>
+    </div>
+    <div class="from">
+      <div class="old"><b>旧 6-3 出力の処理（2.6%）</b><br>構造化出力のパターン、応答の検証、防御的なパース、自信のある出力を鵜呑みにしない</div>
+      <div class="ar">→</div>
+      <div class="new"><b>新 構造化出力と防御的パース</b><br><strong>厳格なスキーマ検証</strong>、<strong>自由形式テキストの<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>の防御的パース</strong> <span class="tag-new">NEW</span></div>
+    </div>
+    <div class="from">
+      <div class="old"><b>（旧版にはスキルとしてなし）</b><br>旧版のノートではハルシネーション対策の一部として引用に触れた程度</div>
+      <div class="ar">→</div>
+      <div class="new"><b>新 グラウンディングと出典の引用</b><br>文書に根拠づけ、出典を示し、答えがなければ「not found」。全部入れるか検索で絞るかの判断 <span class="tag-new">NEW</span></div>
+    </div>
+    <div class="grid two" style="margin-bottom:0">
+      <div class="card">
+        <h3 style="margin-top:0">新しく入った知識</h3>
+        <ul style="margin:0;font-size:14px">
+          <li>Citations 機能・search result ブロックで出典を返す</li>
+          <li>「文書にない」ときに not found を返させる設計と検証</li>
+          <li>コーパスのサイズ・コスト・鮮度で、全文を入れるか RAG かを決める</li>
+          <li>回帰評価の失敗ケースから直し、評価セットに足して再発を防ぐ</li>
+          <li>strict なスキーマ検証と、自由形式テキストに落ちたときの安全な取り出し</li>
+          <li>セッションを捨てて新しく始める判断の基準</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">消えた範囲・移った範囲</h3>
+        <ul style="margin:0;font-size:14px">
+          <li><strong>「自信のある出力を鵜呑みにしない」</strong>: 出力の処理の説明から消え、考え方はグラウンディング（根拠の検証）に引き継がれた</li>
+          <li><strong>「コンポーネント間での指示の配置」</strong>: 明記されなくなった（system と user の配置は残る）</li>
+          <li><strong>メモリの管理</strong>: 旧 6-1 の「コンテキストとメモリの管理」から「メモリ」の語が消えた（エージェントのメモリは分野1のパターン診断に残る）</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted" style="font-size:13px">※ 比較ページでは「新しいセッションを始める基準」を 6.1 の「追加された要素」としていますが、旧 v1.0 の分野2「Claude アプリケーションの設計」に「セッションハイジーン」が明記されていたため、このノートでは「移動」としています。</p>
+    <p class="src">出典: 改訂版試験ガイド v1.1 5章（分野6）と旧ガイド v1.0 5章（分野6・分野5・分野2）の読み比べ。「NEW」「移動」の判定はこのノートによるもので、公式の対応表ではありません。</p>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>4つのスキル</h2>
+  <p class="muted">改訂版ガイドはスキルごとの配点を公開していません。</p>
+  <div class="map">
+    <a class="tile" href="01-context.html">
+      <div class="no">SKILL 6-1</div><h3>長時間実行セッションのコンテキスト管理</h3>
+      <p>肥大化とドリフトを見分け、コンパクション・ツール出力の削減・サブエージェント・新しいセッションを選ぶ。</p>
+      <span class="pill">名称変更</span> <span class="pill">compaction</span> <span class="tag-moved">移動</span> <small class="muted">を含む</small>
+    </a>
+    <a class="tile" href="02-prompt.html">
+      <div class="no">SKILL 6-2</div><h3>プロンプトの改訂</h3>
+      <p>回帰評価で見えた「意図と実際の差」を、指示・配置・例・出力の制約・サニタイズで閉じ、閉じたままにする。</p>
+      <span class="pill">名称変更</span> <span class="pill">few-shot</span> <span class="tag-new">NEW</span> <small class="muted">を含む</small>
+    </a>
+    <a class="tile" href="03-output.html">
+      <div class="no">SKILL 6-3</div><h3>構造化出力と防御的パース</h3>
+      <p>strict なスキーマ、応答の検証、自由形式テキストのフォールバックの扱いで、下流のコードを守る。</p>
+      <span class="pill">名称変更</span> <span class="pill">structured outputs</span> <span class="tag-new">NEW</span> <small class="muted">を含む</small>
+    </a>
+    <a class="tile" href="04-grounding.html">
+      <div class="no">SKILL 6-4</div><h3>グラウンディングと出典の引用</h3>
+      <p>文書に根拠づけ、出典を示し、なければ not found。全文をコンテキストに入れるか、検索で絞るか。</p>
+      <span class="tag-new">NEW</span> <span class="pill">スキルごと新しい</span> <span class="pill">citations</span>
+    </a>
+  </div>
+
+  <h2 id="route"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <a href="02-prompt.html">① プロンプトの改訂</a><span>→</span>
+    <a href="03-output.html">② 構造化出力</a><span>→</span>
+    <a href="04-grounding.html">③ グラウンディング</a><span>→</span>
+    <a href="01-context.html">④ 長時間のコンテキスト</a><span>→</span>
+    <a href="quiz.html">確認問題 12問</a>
+  </div>
+  <p>1回のリクエストの組み立て（①②③）から始め、最後に「何十ターンも続くとどうなるか」（④）へ進むと分かりやすい順です。旧版で学んだ人は、<strong>③ グラウンディング</strong>を最優先に。</p>
+
+  <h2 id="core"><span class="num">CORE</span>要点</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 直す前に失敗を集める</b><p>評価で外れたケースのパターンを見てから直す。直したケースは評価セットに足して、再発を検知する。</p></div>
+    <div class="pair"><b>② 理由を添えて具体的に</b><p>大文字や「絶対に」を増やすより、何を・なぜ・どの形式でを書く。例は多様に。</p></div>
+    <div class="pair"><b>③ 形の保証は structured outputs</b><p>それでも <code>stop_reason</code>（refusal・max_tokens）を確かめ、業務ルールは自分のコードで検証する。</p></div>
+    <div class="pair"><b>④ 根拠は機能で返させる</b><p>Citations は与えた文書への正しい参照を保証する。答えがなければ not found を許す。</p></div>
+    <div class="pair"><b>⑤ 小さいコーパスは全部入れる</b><p>公式の目安は約20万トークン（約500ページ）未満なら全部入れてキャッシュ。大きい・頻繁に変わるなら検索。</p></div>
+    <div class="pair"><b>⑥ 文脈は有限の資源</b><p>古いツール結果を消す、要約する、調べ物はサブエージェントに。目的が変わったら新しいセッション。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a> ・ <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a></p>
+
+  <nav class="pager">
+    <a href="../domain5/index.html"><small>← 分野5</small>モデルの選択と最適化</a>
+    <a class="next" href="02-prompt.html"><small>まずはここから →</small>プロンプトの改訂</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

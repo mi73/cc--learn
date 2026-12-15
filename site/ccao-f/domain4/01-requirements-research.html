@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要件分析と調査・計画 | CCAO-F 分野4</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .fit { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 20px; }
+  .fit label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; cursor: pointer; }
+  .fit label:last-of-type { border-bottom: 0; }
+  .fit input { margin-top: 6px; accent-color: var(--green); }
+  .fit .neg { color: var(--red); font-size: 12px; font-weight: 700; }
+  .fit .out { margin-top: 10px; border-radius: 12px; padding: 10px 14px; background: var(--surface-2); font-size: 14.5px; }
+  .fit .grp { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 10px 0 0; }
+  .fit .grp:first-of-type { margin-top: 4px; }
+  .fit .tally { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+  .fit .rule { font-size: 12.5px; color: var(--ink-3); margin: 8px 0 0; }
+  .fit-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .fit-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .fit-presets button, .fit-reset { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .fit-presets button.on { border-color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--surface)); font-weight: 700; }
+  .fit-hint { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; min-height: 1.6em; }
+  .proc button.seen:not(.on) small::after { content: ' ・ ✓ 見た'; }
+  .proc-sum { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+
+  .req { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 6px; align-items: center; margin: 14px 0; }
+  .req .card { font-size: 13.5px; line-height: 1.7; }
+  .req .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .req .ar { text-align: center; color: var(--green); font-weight: 800; font-size: 20px; }
+  @media (max-width: 700px) { .req { grid-template-columns: 1fr; } .req .ar { transform: rotate(90deg); } }
+
+  .proc { display: flex; gap: 6px; align-items: stretch; flex-wrap: wrap; margin: 12px 0; }
+  .proc button { flex: 1; min-width: 120px; font: inherit; font-size: 13.5px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; color: var(--ink); line-height: 1.55; }
+  .proc button b { display: block; font-size: 14px; }
+  .proc button small { color: var(--ink-3); }
+  .proc button.on { border-color: var(--green); background: var(--green-soft); }
+  .proc button.slow { border-style: dashed; }
+  .pinfo { border-radius: 12px; padding: 10px 14px; background: var(--surface-2); font-size: 14px; min-height: 48px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野4</a> / 要件分析と調査・計画</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-requirements-research.html">要件分析と調査・計画</a>
+  <div class="toc">
+    <a href="#usecase">使いどころを見つける</a>
+    <a href="#requirements">要件を分析する</a>
+    <a href="#research">調査に使う</a>
+    <a href="#plan">計画を立てる</a>
+    <a href="#optimize">プロセスを最適化する</a>
+  </div>
+  <a href="02-design-integrate.html">設計とワークフローへの統合</a>
+  <a href="03-stakeholders.html">価値と限界を伝える</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスとリスク <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">目標 4-1 ・ 4-2 ・ 分野4（16%）</div>
+  <h1>要件分析と調査・計画・プロセスの最適化</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <ul>
+      <li>要件とユースケースの分析に Claude を適用する。</li>
+      <li>調査、計画、プロセスの最適化に Claude を活用する。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-16</p>
+
+  <h2 id="usecase"><span class="num">01</span>使いどころ（ユースケース）を見つける</h2>
+  <p>試験ガイドは、合格者に期待することとして<strong>「Claude を使ってプロセスを改善できる機会を特定する」</strong>を挙げています。Anthropic Academy の AI Fluency コースでも、<strong>何を AI に任せるか（Delegation）</strong>と、それをプロジェクトの計画にどう生かすかを学びます。</p>
+  <p>候補の業務を1つ決めて、当てはまるものにチェックを入れてみましょう。上の4つは<strong>向いている点</strong>、下の3つは<strong>注意点</strong>です。思い浮かばなければ「例」を押すと、チェックがそろいます。</p>
+  <div class="fit" id="fit">
+    <div class="fit-presets" id="fit-presets"><b>例:</b>
+      <button type="button" data-a="1,1,1,1,0,0,0" data-hint="社内の問い合わせメールへの返信の下書き。向いている点が4つそろい、注意点はありません。">社内問い合わせの返信</button>
+      <button type="button" data-a="1,1,1,1,1,0,0" data-hint="1つ前の例と「機密・個人情報」の1項目だけが違います（顧客からの問い合わせで、個人情報を含む）。判定がどう変わるかを見てください。">顧客の問い合わせの返信</button>
+      <button type="button" data-a="0,1,1,0,0,0,0" data-hint="年に1回だけ書く短い挨拶文。くり返しがなく、下書きの効果も小さい業務です。">年1回の挨拶文</button>
+    </div>
+    <p class="fit-hint" id="fit-hint"></p>
+    <p class="grp">向いている点</p>
+    <label><input type="checkbox" data-w="1"> くり返し発生する（毎週・毎日、または件数が多い）</label>
+    <label><input type="checkbox" data-w="1"> 文章・資料・データの読み書きや整理が中心</label>
+    <label><input type="checkbox" data-w="1"> 出力を人が読んで、良し悪しを判断できる</label>
+    <label><input type="checkbox" data-w="1"> 下書き・たたき台があるだけで、作業がかなり楽になる</label>
+    <p class="grp">注意点</p>
+    <label><input type="checkbox" data-w="-1"> <span>扱うデータが機密・個人情報で、組織のルールで制限されている <span class="neg">注意</span></span></label>
+    <label><input type="checkbox" data-w="-1"> <span>間違いが許されず、人が確かめる手段もない <span class="neg">注意</span></span></label>
+    <label><input type="checkbox" data-w="-1"> <span>社内システムとの自動連携など、開発が必要 <span class="neg">注意</span></span></label>
+    <div class="out" id="fitout" aria-live="polite">チェックを入れると、目安が表示されます。</div>
+    <p class="rule">判定の決め方: 向いている点が3つ以上か、注意点が1つ以上あるか、の組み合わせで4段階に分けています。</p>
+    <p style="margin:8px 0 0"><button type="button" class="fit-reset" id="fit-reset">チェックを全部外す</button></p>
+  </div>
+  <p class="muted">チェック項目と判定はこのノートの作成者による目安です（一般知識）。データの扱いは<a href="../domain6/index.html">分野6</a>、技術的な作業のエスカレーションは<a href="02-design-integrate.html#escalate">次のページ</a>で扱います。</p>
+  <p class="src">出典: 試験ガイド v1.0「2. 資格の目的と価値」 ・ <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>（カリキュラムの「Delegation」「Project planning and Delegation」）</p>
+
+  <h2 id="requirements"><span class="num">02</span>要件を分析する</h2>
+  <p>要件分析とは、<strong>「何が必要か」をはっきりさせる</strong>ことです。Claude はヒアリングのメモや問い合わせの記録から、要件を整理する手伝いができます。</p>
+  <div class="req">
+    <div class="card"><h3>📝 材料</h3>関係者へのヒアリングのメモ（5人分）、今の手順書、よくある不満のメール</div>
+    <div class="ar">→</div>
+    <div class="card"><h3>📋 Claude に整理させるもの</h3>
+      ・必須の要件と、あると良い要件<br>
+      ・関係者ごとの困りごと<br>
+      ・要件どうしの食い違い<br>
+      ・はっきりしない点（追加で聞くべき質問）<br>
+      ・完了の条件（何ができれば成功か）</div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 頼み方の例</span>
+    <p>「添付の5人分のヒアリングメモから、新しい経費精算の手順に求められる要件を整理してください。<strong>必須とあると良いを分け</strong>、それぞれ<strong>誰の発言にもとづくか</strong>を書いてください。メモどうしで<strong>食い違う点</strong>と、<strong>まだ決まっていない点（次に誰に何を聞くか）</strong>も挙げてください。メモにないことは推測しないでください。」</p>
+  </div>
+  <ul>
+    <li>根拠（誰の発言か）を付けさせると、<strong>確かめられる</strong>要件表になる（<a href="../domain2/02-verify.html#factcheck">分野2: 主張ごとに出典</a>）。</li>
+    <li>Claude が整理した要件は<strong>たたき台</strong>。最後は関係者と合意する。</li>
+  </ul>
+  <p class="muted">要件分析の進め方は一般知識。頼み方の例はこのノートで作成。</p>
+
+  <h2 id="research"><span class="num">03</span>調査に使う</h2>
+  <p>解決策の候補を比べる、他社の事例を集める、規制を確かめる、などの調査には、<strong>Research</strong>（多くの情報源を出典つきでまとめる）や<strong>ウェブ検索</strong>（単純な事実確認）を使います。Research はウェブに加えて、つないだ Google Workspace などのコネクタの情報も調べられます。</p>
+  <ul>
+    <li><strong>成功の条件</strong>（何が分かれば調査完了か）と、<strong>比べる観点</strong>を先に書く。</li>
+    <li>複数の情報源で確かめるよう頼み、出典は自分でも開いて確かめる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/11088861-use-research-on-claude">Use research on Claude</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#research-and-information-gathering">Research and information gathering</a>（詳しくは<a href="../domain1/03-task-types.html#research-tools">分野1</a>）</p>
+
+  <h2 id="plan"><span class="num">04</span>計画を立てる</h2>
+  <div class="table-wrap"><table>
+    <tr><th>計画の要素</th><th>Claude への頼み方の例</th></tr>
+    <tr><td>作業の分解</td><td>「この導入を、2週間ごとの段階に分けて。各段階の成果物と担当の役割も」</td></tr>
+    <tr><td>リスクの洗い出し</td><td>「この計画で起こりうる問題を、起きやすさと影響の大きさで並べて。対策案も」</td></tr>
+    <tr><td>前提の確認</td><td>「この計画が前提にしていることを挙げて。確かめていない前提はどれ？」</td></tr>
+    <tr><td>スケジュール</td><td>「この作業一覧から、依存関係を考えた順番の表を作って」（表計算のファイルにもできる）</td></tr>
+  </table></div>
+  <p>ヘルプセンターも、<strong>総合的なプロジェクト計画</strong>は effort を上げたり思考を使ったりすると効果が出やすい作業に挙げています。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings – Choose the right settings</a>（頼み方の例はこのノートで作成）</p>
+
+  <h2 id="optimize"><span class="num">05</span>プロセスを最適化する</h2>
+  <p>まず<strong>今の流れ（As-Is）</strong>を書き出し、時間がかかる手順や手戻りの多い手順を見つけます。次に、Claude で<strong>どの手順を支援できるか</strong>を考えます。下は「月次の営業レポート作成」の例です。手順をクリックしてみましょう（点線は時間のかかる手順）。</p>
+  <div class="proc" id="proc">
+    <button data-i="0" class="slow"><b>① データ集め</b><small>3つの資料から手で転記 ・ 4時間</small></button>
+    <button data-i="1"><b>② 集計</b><small>表計算で集計 ・ 1時間</small></button>
+    <button data-i="2" class="slow"><b>③ コメント作成</b><small>傾向と要因を文章に ・ 3時間</small></button>
+    <button data-i="3"><b>④ 上長の確認</b><small>差し戻しが多い ・ 1時間</small></button>
+    <button data-i="4"><b>⑤ 配布</b><small>メールで送付 ・ 15分</small></button>
+  </div>
+  <p class="proc-sum">今の流れの合計: 約 9時間15分。そのうち点線の2つ（①・③）で 7時間です。</p>
+  <div class="pinfo" id="pinfo" aria-live="polite">手順を選ぶと、Claude で支援できるかが出ます。まず、時間のかかる点線の手順から見てみましょう。</div>
+  <p class="muted">業務の例はこのノートで作成した架空のものです。</p>
+  <div class="callout tip">
+    <span class="label">✓ 最適化のコツ</span>
+    <ul>
+      <li>Claude に今の流れを説明し、「<strong>時間がかかる手順と、その原因の仮説</strong>」を出させる。最後に判断するのは人。</li>
+      <li>改善の前に、<strong>今かかっている時間</strong>を記録しておく。効果を示すときに使う（<a href="03-stakeholders.html#measure">ページ3</a>）。</li>
+    </ul>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>Claude を使う業務を選ぶ → <strong>くり返しが多く、文章・資料が中心で、人が確かめられる</strong>業務から。</li>
+      <li>ヒアリングのメモから要件をまとめる → <strong>必須・あると良い・食い違い・未決の点</strong>に分け、<strong>根拠</strong>を付けさせる。</li>
+      <li>改善の提案 → 先に<strong>今の流れを書き出し</strong>、時間のかかる手順を見つけてから。</li>
+    </ul>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>「AI で何かやろう」と道具から考え、業務の困りごとを見ない。</li>
+      <li>Claude が整理した要件を、関係者に確かめずに確定させる。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野4の目次と要点</a>
+    <a class="next" href="02-design-integrate.html"><small>次へ →</small>設計とワークフローへの統合</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const fitBoxes = document.querySelectorAll('#fit input');
+  const fitHint = document.getElementById('fit-hint');
+  fitBoxes.forEach(b => b.addEventListener('change', () => {
+    document.querySelectorAll('#fit-presets button').forEach(x => x.classList.remove('on'));
+    fitHint.textContent = '';
+    fitJudge();
+  }));
+  document.querySelectorAll('#fit-presets button').forEach(p => p.addEventListener('click', () => {
+    p.dataset.a.split(',').forEach((v, i) => { fitBoxes[i].checked = v === '1'; });
+    document.querySelectorAll('#fit-presets button').forEach(x => x.classList.toggle('on', x === p));
+    fitHint.textContent = p.dataset.hint;
+    fitJudge();
+  }));
+  document.getElementById('fit-reset').addEventListener('click', () => {
+    fitBoxes.forEach(x => { x.checked = false; });
+    document.querySelectorAll('#fit-presets button').forEach(x => x.classList.remove('on'));
+    fitHint.textContent = '';
+    fitJudge();
+  });
+  function fitJudge() {
+    let pos = 0, neg = 0;
+    fitBoxes.forEach(x => { if (x.checked) { if (+x.dataset.w > 0) pos++; else neg++; } });
+    const out = document.getElementById('fitout');
+    if (!pos && !neg) { out.textContent = 'チェックを入れると、目安が表示されます。'; return; }
+    let t;
+    if (neg >= 1 && pos >= 3) t = '<b>有望。ただし先に条件を整える</b>: 注意の項目（データのルール、確認の手段、開発の要否）を、管理者や技術担当と確かめてから試しましょう。';
+    else if (neg >= 1) t = '<b>慎重に</b>: 注意の項目が当てはまります。組織のポリシーの確認、人が確かめる手段の用意、技術担当への相談が先です。';
+    else if (pos >= 3) t = '<b>有望な使いどころ</b>: 小さく試して、かかる時間や品質の変化を測ってみましょう。';
+    else t = '<b>効果は限られるかも</b>: くり返しが少ない、または文章・資料が中心でない業務かもしれません。ほかの候補とも比べましょう。';
+    out.innerHTML = `<span class="tally">向いている点 ${pos} / 4 ・ 注意点 ${neg} / 3</span>` + t;
+  }
+
+  const PROC = [
+    '<b>支援できる</b>: コネクタで Google Drive などの資料を読ませる、またはファイルを渡して1つの表にまとめさせる。毎月なら定期タスクも候補（<a href="02-design-integrate.html#blocks">次のページ</a>）。転記ミスがないか、元の資料と照合する手順は残す。',
+    '<b>支援できる</b>: コード実行で集計し、式の入った .xlsx で受け取れる。ただし今の表計算で問題なく速いなら、無理に置き換えなくてよい。',
+    '<b>支援できる（いちばん効果が大きい候補）</b>: 集計結果から、傾向の下書きを作らせる。過去の良いコメントを例として見せ、要因の推測には「データから言えること」と「仮説」を分けさせる。',
+    '<b>人が残る手順</b>: 確認は人の仕事。ただし差し戻しの理由を集めて、③のプロンプトや確認のチェックリストに反映すれば、差し戻しを減らせる。',
+    '<b>小さな改善</b>: 送付文の下書きは作れるが、時間は短い。送信は人が確認してから行う。',
+  ];
+  document.querySelectorAll('#proc button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#proc button').forEach(x => x.classList.toggle('on', x === b));
+    b.classList.add('seen');
+    const seen = document.querySelectorAll('#proc button.seen').length;
+    document.getElementById('pinfo').innerHTML = PROC[+b.dataset.i] + (seen === 5 ? '<br><small style="color:var(--ink-2)">5つの手順をすべて見ました。改善の前に、今かかっている時間を記録しておきます（下の「最適化のコツ」）。</small>' : '');
+  }));
+</script>
+</body>
+</html>

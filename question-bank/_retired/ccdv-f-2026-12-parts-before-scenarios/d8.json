@@ -1,0 +1,545 @@
+{
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d8-001",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "配送会社の問い合わせ窓口のエージェントに、荷物の状況を返す <code>shipment_track</code> ツールを持たせています。ログを見ると、200件の呼び出しのうち31件で <code>tracking_number</code> に注文番号（<code>ORD-</code> で始まる番号）が入り、「該当なし」が返っていました。ツールにはすでに <code>strict: true</code> を付けていて、型や必須項目の誤りは0件です。ツールの説明は「荷物を追跡する。」の一文だけで、注文番号から追跡番号を引く <code>order_lookup</code> ツールも別にあります。ツールの数と構成は変えられません。誤った番号を渡す原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "システムプロンプトに「<code>tracking_number</code> には正しい番号を渡すこと」と強い言葉で書き足す。",
+    "<code>shipment_track</code> が「該当なし」を返したら、ハーネスが同じ入力で最大3回まで再試行する。",
+    "ツールの説明に追跡番号の形式と例を書き、注文番号しかないときは <code>order_lookup</code> を使うよう書き足す。",
+    "<code>shipment_track</code> と <code>order_lookup</code> を1つのツールにまとめ、番号の種類を自動で判定させる。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、<code>strict: true</code> で型や必須項目の誤りが0件なのに、値の意味（注文番号を追跡番号の欄に入れる）を取り違えている点と、説明が一文しかない点です。<code>strict: true</code> は入力がスキーマに合うことを保証しますが、値の意味までは守らせません。モデルはツールの呼び方を決めるときに説明を読むので、何を渡すか・形式と例・足りないときにどのツールを使うかを説明に書くのが最も効きます（公式は詳しい説明をツールの性能に最も効く要素としています）。ほかの案: システムプロンプトに強い言葉で書き足しても、「正しい番号」とは何か（追跡番号の形式や、注文番号との見分け方）という情報は増えないので、取り違えの原因は残ります。同じ入力での再試行は、同じ「該当なし」が返るだけで原因は残ります。2つのツールをまとめる案は、「ツールの数と構成は変えられない」という制約に反します。",
+   "l": "#schema",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-002",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "通販会社のサポートエージェントを Agent SDK で作り、返金を実行する <code>issue_refund</code> ツールを持たせています。システムプロンプトには「返金の前に担当者の確認を取ること」と書いてあります。先月の監査では、返金412件のうち9件が担当者の確認なしに実行されていました。ツールの結果は <code>PostToolUse</code> フックで記録していて、監査はその記録から行っています。返金の判断そのものは、これからもエージェントに提案させる必要があります。確認のない返金を実行の前に止める仕組みとして最も確実なものはどれですか。",
+   "o": [
+    "<code>canUseTool</code> コールバックで <code>issue_refund</code> の呼び出しを受け、担当者が承認したときだけ実行を許す。",
+    "<code>PostToolUse</code> フックの記録を毎時集計し、確認のない返金が見つかったら担当者に通知する。",
+    "システムプロンプトの確認の指示を冒頭に移し、「例外なく確認を取る」と強い言い方に書き直す。",
+    "<code>issue_refund</code> の注釈に <code>destructiveHint: true</code> を付け、取り消せない操作だとモデルに示す。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、プロンプトに書いた確認の指示が412件中9件で守られなかったことと、止めたいのが「実行の前」である点です。Agent SDK の <code>canUseTool</code> は、ルールやモードで決まらなかったツールの呼び出しを実行時に受け取るコールバックで、担当者の承認がなければ拒否を返せます（そのため <code>issue_refund</code> を事前承認の <code>allowedTools</code> に入れないようにします）。エージェントは返金を提案し続けられ、実行だけが人の承認を通ります。ほかの案: <code>PostToolUse</code> の記録を集計して通知する案は、返金が実行された後に気づくだけです。指示を強い言い方に変える案は、すでに守られなかったプロンプトでのお願いのままです。<code>destructiveHint</code> のようなツールの注釈は、MCP の仕様ですべてクライアントへのヒントとされていて、実行を止める強制ではありません。",
+   "l": "#approval",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://code.claude.com/docs/en/agent-sdk/permissions",
+    "https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-003",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "社内の障害調査エージェントに、ログを検索する <code>logs_search</code> ツールを持たせています。ツールは一致した行のうち先頭の50行だけを返し、切り詰めたことは結果のどこにも書いていません。調査の記録を見ると、一致が数千行ある日でも、エージェントは「エラーは50件だけです」と報告していました。1回の結果を50行より大きくすると文脈が足りなくなることは、以前の検証で分かっています。件数を取り違える原因に最も直接的に対処するツールの変更はどれですか。",
+   "o": [
+    "1回に返す行数の上限を50行から2,000行に上げ、一致した行がほぼ全部結果に入るようにする。",
+    "システムプロンプトに「ログの検索結果は一部だけのことがある」と書き、件数の報告に注意させる。",
+    "結果を返す前にハーネスで重複する行をまとめ、50行の中により多くの種類のエラーが入るようにする。",
+    "結果に一致した総件数と切り詰めた旨を入れ、時間帯やレベルで絞るか次のページを取るよう添える。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、ツールが50行で切り詰めているのに、そのことを結果に書いていない点です。モデルは受け取った結果しか見られないので、50行を全件だと読んでしまいます。大きくなりうる結果は、ページ送りや絞り込みを用意し、切り詰めたときは総件数と「条件を絞って再検索して」のような次の一手を結果に添えるのが公式のすすめる形です。ほかの案: 上限を2,000行に上げる案は、50行より大きくすると文脈が足りなくなるという既知の事実に反します。システムプロンプトで注意させる案は、どの結果が切り詰められたかをモデルが知る手段がないままです。重複行をまとめる案は、結果の中身を改善しますが、切り詰めを知らせないという原因は残ります。",
+   "l": "#shaping",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "https://www.anthropic.com/engineering/writing-tools-for-agents"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-004",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": true,
+   "q": "開発支援のエージェントに、GitHub・Jira・Confluence・社内 CI の4つのサービスのツールを合わせて48個定義しています。定義だけで毎回約3万トークンを使い、1回の依頼で使うのはそのうち2〜4個です。誤った呼び出しを分析すると、<code>search</code> や <code>get_page</code> のように名前の似たツールの取り違えが多く、Jira の課題を Confluence の検索で探していました。プロンプトキャッシュはすでに有効にしていて、料金は下がりましたが取り違えは減っていません。各サービスのツールの機能そのものは変えられません。名前の似たツールの取り違えを減らす変更はどれですか。2つ選んでください。",
+   "o": [
+    "キャッシュの有効期間を1時間に延ばし、ツールの定義の部分がより長くキャッシュから読まれるようにする。",
+    "<code>defer_loading: true</code> と tool search で、依頼に要るツールだけを読み込ませる。",
+    "コンテキストウィンドウの大きいモデルに替え、48個の定義を入れても会話に十分な余裕が残るようにする。",
+    "ツールの結果を要約してから返すようにし、会話の履歴に残るツールの結果の量を減らす。",
+    "ツール名にサービス名の接頭辞（<code>jira_search</code> など）を付け、説明に使い分けを書く。"
+   ],
+   "a": [
+    1,
+    4
+   ],
+   "e": "決め手は、48個のツールが毎回すべて読み込まれ、似た名前のツールを取り違えている点です。公式は、使えるツールが30〜50個を超えると選ぶ精度が下がるとし、tool search（<code>defer_loading: true</code> のツールを必要なときだけ読み込む仕組み）で依頼に要る数個に絞ると、選ぶ精度が保たれ、定義の文脈も減るとしています。サービス名の接頭辞で名前空間を分けて説明に使い分けを書けば、Jira と Confluence の検索を取り違えにくくなります。ほかの案: キャッシュの期間を延ばす案は料金に効くだけで、文脈に入る定義の数は変わらず、すでに取り違えが減らなかった手の延長です。大きいウィンドウのモデルは余裕を増やすだけで、48個から選ぶ難しさは残ります。ツールの結果の要約は、結果の量という別の問題に効く手です。",
+   "l": "#toolset",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-005",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "データ分析チームが、社内のデータウェアハウスにつなぐ MCP サーバーを作っています。クエリを実行する機能は、すでにツールとして公開しています。分析者からは「毎月の売上レビューの手順（見る指標・比べる期間・まとめ方）を、MCP クライアントのメニューから選んで始めたい」という要望が出ています。この手順はモデルの判断で使われるのではなく、分析者が自分で選んだときだけ使われる必要があります。手順の中身は、分析チームが MCP サーバーの側で更新します。これらの要件を満たす手順の公開のしかたはどれですか。",
+   "o": [
+    "手順を返すツール <code>get_review_steps</code> を追加し、説明に「月次レビューのときに呼ぶ」と書く。",
+    "手順を MCP のプロンプトとして公開し、指標や比べる期間を引数で受け取れるようにする。",
+    "手順を MCP のリソースとして公開し、クライアントが必要に応じて文脈に読み込めるようにする。",
+    "手順を Skill として作って各分析者の PC に配り、レビューを頼んだときに読み込ませる。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、手順を「分析者が自分で選んだときだけ」使い、中身を MCP サーバーの側で更新するという要件です。MCP のプロンプトは利用者が明示的に選ぶためのもの（user-controlled）で、クライアントのメニューなどに出し、引数で指標や期間を受け取れます。ほかの案: ツールはモデルが判断して呼ぶもの（model-controlled）なので、分析者が選んだときだけという要件に合いません。リソースは、どう文脈に入れるかをホストのアプリが決める参照データ（application-driven）で、利用者がメニューから選んで始める手順の形ではありません。Skill を各 PC に配る案は、中身を MCP サーバーの側で更新するという要件に反し、説明に合う依頼でモデルが読み込む点でも要件と違います。",
+   "l": "#primitives",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/prompts"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-006",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "あるチームは、社内のチケット管理 API を呼ぶ stdio の MCP サーバーを作り、リポジトリの <code>.mcp.json</code> で Claude Code の設定をチームに共有しています。サーバーは API キーで認証しますが、いまはキーの値そのものを <code>.mcp.json</code> の <code>env</code> に書いてコミットしています。セキュリティ審査で、キーがリポジトリの履歴に残っていると指摘されました。設定はこれからも <code>.mcp.json</code> でチームに共有し、キーは開発者ごとに別のものを使う必要があります。指摘に対処しつつ、これらの要件を満たす資格情報の渡し方はどれですか。",
+   "o": [
+    "stdio のサーバーにも OAuth 2.1 の認可の流れを実装し、起動のたびにブラウザで同意を取らせる。",
+    "サーバーの登録を local スコープに移し、各開発者が自分の設定ファイルにキーを書いて使う。",
+    "キーを <code>.mcp.json</code> から外し、ツールを呼ぶたびにモデルが引数としてキーを渡すようにする。",
+    "<code>env</code> にはキーの代わりに <code>${TICKET_API_KEY}</code> と書き、各開発者の環境変数から渡す。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、stdio のサーバーであることと、設定を <code>.mcp.json</code> で共有しながらキーは開発者ごとに分けるという要件です。MCP の認可の仕様では、stdio の実装は OAuth の流れに従わず、環境から資格情報を取ることになっています。Claude Code の <code>.mcp.json</code> は <code>${VAR}</code> の展開に対応しているので、設定は共有したまま、値は各自の環境変数から渡せます（履歴に残ったキーは無効にして発行し直します）。ほかの案: stdio に OAuth 2.1 を実装する案は、HTTP 向けの仕組みを持ち込む重すぎる手で、仕様のすすめにも反します。local スコープに移す案はキーを個人の設定に置けますが、設定を <code>.mcp.json</code> で共有するという要件に反します。モデルに引数でキーを渡させる案は、キーを会話とログにさらす層の取り違えです。",
+   "l": "#auth",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "https://code.claude.com/docs/en/mcp"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-007",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "ある会社は、Messages API の MCP connector を使うサポートアプリをクラウドで動かしています。社内の在庫を調べる MCP サーバーは、開発者の PC で stdio のサーバーとして動かして試してきました。本番の構成で <code>mcp_servers</code> にこのサーバーを指定しようとしましたが、API からは「サーバーに接続できない」というエラーが返っていました。アプリのチームは MCP のクライアントを自前で実装せず、MCP connector を使い続ける方針です。在庫のデータは、社内の認証で保護したまま提供する必要があります。MCP connector を使い続ける方針と認証の要件を満たす構成はどれですか。",
+   "o": [
+    "在庫のサーバーを Streamable HTTP で公開し、OAuth のトークンを <code>authorization_token</code> で渡す。",
+    "<code>mcp_servers</code> にサーバーの起動コマンドと引数を書き、API の側で stdio のサーバーを起動させる。",
+    "在庫のサーバーのツール定義を写して <code>tools</code> に並べ、アプリの中で呼び出しを受けて処理する。",
+    "開発者の PC で動くサーバーを <code>http://localhost</code> の URL のまま <code>mcp_servers</code> に指定して使う。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、MCP connector を使い続ける方針と、認証で保護したまま提供するという要件です。MCP connector は HTTP で公開されたサーバーにだけつなげ、ローカルの stdio のサーバーには直接つなげません。在庫のサーバーを Streamable HTTP のリモートサーバーとして公開し、アプリが取得した OAuth の Bearer トークンを <code>mcp_servers</code> の <code>authorization_token</code> で渡せば、両方の要件を満たせます。ほかの案: <code>mcp_servers</code> に起動コマンドを書く案は、connector が stdio のサーバーを起動しないので成り立ちません。ツール定義を写してアプリで処理する案は、カスタムツールとして動きますが、MCP のクライアントの仕事を自前で持つことになり、方針に反します。<code>localhost</code> の URL は Anthropic の側から届かず、公開されたサーバーという条件を満たしません。",
+   "l": "#integrate",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-008",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "ある開発者が、チームの設計ドキュメントを検索するリモートの MCP サーバーを <code>claude mcp add --transport http docs &lt;URL&gt;</code> で Claude Code に追加しました。自分の環境では使えていますが、同じリポジトリで作業する同僚の Claude Code には現れません。設定を調べると、このサーバーは自分の <code>~/.claude.json</code> の中の、このプロジェクトの項目に書かれていました。サーバーはチーム全員が同じ URL で使い、設定はリポジトリで管理する必要があります。同僚も同じサーバーを使えるようにする方法として最も直接的なものはどれですか。",
+   "o": [
+    "同じコマンドに <code>--scope user</code> を付けて登録し直し、どのプロジェクトでも使えるようにする。",
+    "リポジトリの CLAUDE.md にサーバーの URL と使い方を書き、同僚の Claude Code にも読み込ませる。",
+    "<code>--scope project</code> で登録し直し、できた <code>.mcp.json</code> をコミットする。",
+    "同僚に <code>~/.claude.json</code> の該当の項目を送り、各自のファイルに貼り付けてもらう。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、サーバーが <code>~/.claude.json</code> のプロジェクトの項目に書かれている点です。これは既定の local スコープで、そのプロジェクトで自分だけが使えます。チームで共有するには project スコープで登録し、プロジェクトのルートにできる <code>.mcp.json</code> をコミットします（同僚は初めて使う前に承認します）。ほかの案: <code>--scope user</code> は自分のすべてのプロジェクトで使えるようにするだけで、同僚には届きません。CLAUDE.md に URL を書いても、指示が増えるだけで MCP サーバーは登録されません。<code>~/.claude.json</code> の項目を各自に貼ってもらう案は動きますが、設定をリポジトリで管理するという要件に反します。",
+   "l": "#integrate",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://code.claude.com/docs/en/mcp"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-009",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": true,
+   "q": "SRE チームは、Claude Code で障害対応をしています。メンバーは障害のたびに、同じ切り分けの手順書（約40手順）を会話に貼り付けています。また、障害管理システムの画面を開き、アラートや対応履歴をコピーして会話に貼っています。障害管理システムは社内のネットワークにあり、API は社内の認証で守られています。手順書は障害対応のときだけ使えればよく、ふだんの開発の文脈には入れたくありません。手順書は障害対応のときだけ読み込むという要件を満たしつつ、これらの手作業を置き換える手段はどれですか。2つ選んでください。",
+   "o": [
+    "切り分けの手順書を Skill にし、障害の切り分けを頼んだときに読み込まれるよう説明を書く。",
+    "切り分けの手順書を CLAUDE.md に書き、毎回のセッションの最初に読み込まれるようにする。",
+    "<code>UserPromptSubmit</code> フックで、指示のたびに障害管理システムの最新のアラートを全件足す。",
+    "障害管理システムの API につなぐ MCP サーバーを用意し、アラートや対応履歴をツールで取らせる。",
+    "手順書とアラートをまとめて返すサブエージェントを作り、障害のたびにメインから呼び出させる。"
+   ],
+   "a": [
+    0,
+    3
+   ],
+   "e": "決め手は、同じ手順を何度も会話に貼っていることと、社内のシステムからデータをコピーし続けていることです。公式の Claude Code の案内も、同じ手順を繰り返し貼るなら Skill、ブラウザのタブからデータをコピーし続けるなら MCP としています。Skill は起動時に名前と説明だけが文脈に入り、依頼が説明に合ったときに本文が読み込まれるので、障害対応のときだけ使う要件に合います。MCP サーバーは、社内の認証を担いながら障害管理システムの API をツールとして公開できます。ほかの案: CLAUDE.md は毎回読み込まれるので、ふだんの開発の文脈に入れないという要件に反します。<code>UserPromptSubmit</code> フックで全件を足す案は、障害と関係のない指示にもアラートが入る重すぎる手です。サブエージェントは文脈を分ける仕組みで、それだけでは障害管理システムへの接続も手順書の置き場も生まれません。",
+   "l": "#skills",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://code.claude.com/docs/en/features-overview",
+    "https://code.claude.com/docs/en/skills"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-010",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "ある会社の社内ポータルのアプリは、Messages API で社員の質問に答えています。社内 Wiki を読ませるために組み込みの <code>web_fetch</code> ツールを有効にしましたが、Wiki のページの取得はすべて失敗しました。Wiki は社内のネットワークにあり、社員ごとの閲覧権限で守られています。アプリのサーバーは、ログイン中の社員の権限で Wiki を読むクライアントをすでに持っています。Wiki を読む機能はこのアプリでしか使わず、別のサーバーを運用する人員もいません。Wiki を読めるようにする手段のうち、これらの条件を満たすものはどれですか。",
+   "o": [
+    "<code>web_fetch</code> の許可するドメインに Wiki のホスト名を足し、社内のページも取りに行けるようにする。",
+    "社員の権限で Wiki を読むカスタムツールをアプリに定義し、アプリのサーバーで実行して結果を返す。",
+    "Wiki を読むリモートの MCP サーバーを新しく立て、MCP connector からアプリにつなぐ。",
+    "Wiki の全ページを毎晩まとめてシステムプロンプトに入れ、質問のたびに読ませる。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、Wiki が社内のネットワークにあって社員ごとの権限で守られていることと、アプリのサーバーがその権限で Wiki を読むクライアントをすでに持っていることです。<code>web_fetch</code> は Anthropic のサーバーで実行されるサーバーツールで、公式もプライベートなアドレスへの取得は Anthropic 側の制限で拒否される（<code>url_not_allowed</code>）としています。社員ごとの権限にもつながりません。データと権限がアプリの側にあり、1つのアプリでしか使わないなら、アプリの中で実行するカスタムツールが最も手間が少ない手段です。ほかの案: 許可するドメインを足す案は取得先の絞り込みの設定で、社内のネットワークに届かないという原因は変わりません。リモートの MCP サーバーは複数のアプリで共有するときに向く形で、別のサーバーを運用する人員がいないという条件に反します。全ページをシステムプロンプトに入れる案は重すぎるうえ、社員ごとの閲覧権限を守れません。",
+   "l": "#four",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-011",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "経理チームが、請求書の照合の手順をまとめた Skill を Claude Code 用に作り、プラグインで配りました。ところが「今月の請求書を発注書と突き合わせて」と頼んでも、Skill は使われませんでした。<code>/invoice-tools</code> と打って呼び出せば、手順どおりに動きます。Skill の <code>description</code> は「経理用の便利ツール集。」の一文だけでした。手順は照合を頼まれたときだけ文脈に入れ、ふだんは読み込ませたくありません。依頼に応じて Skill が使われない原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "Skill の本文を CLAUDE.md に移し、照合の手順がいつでも文脈にあるようにする。",
+    "Skill の本文を半分ほどに短くまとめ直し、読み込まれたときに使う文脈の量を減らす。",
+    "<code>description</code> に、請求書と発注書を照合することと、いつ使うかを書く。",
+    "照合の手順を返す MCP サーバーを作り、手順を MCP のプロンプトとして公開する。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、手動で呼べば動くのに依頼では使われないことと、<code>description</code> が中身の分からない一文だけである点です。Skill は起動時に名前と <code>description</code> だけが文脈に入り、Claude はそれを見て使うかを決めます。何をするかといつ使うかを、主な用途を先に書けば、照合の依頼で本文が読み込まれるようになります。ほかの案: CLAUDE.md に移す案は、ふだんは読み込ませたくないという要件に反します。本文を短くする案は、読み込まれた後の文脈の量に効くだけで、使うかの判断には本文は使われません。MCP のプロンプトは利用者が選んで使う形で、依頼に応じて読み込まれるようにはならず、サーバーを作る手間も増えます。",
+   "l": "#skills",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://code.claude.com/docs/en/skills",
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-012",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "あるチームは、データ基盤チームが保守する社内 DB の MCP サーバーを Claude Code から使い、売上の集計を頼んでいます。クエリの実行そのものは問題なく動いています。ところが集計の結果を調べると、30件のうち8件で、返品を含む <code>gross_amount</code> を売上として足していました。分析チームの決まりでは、売上には返品を引いた <code>net_amount</code> を使います。テーブルの意味や集計の決まりは分析チームが持っていて、データ基盤チームの MCP サーバーには手を入れられません。誤った列を使う原因に対処しつつ、保守の分担に合う手段はどれですか。",
+   "o": [
+    "DB の MCP サーバーに <code>sales_summary</code> ツールを足し、正しい列で集計させる。",
+    "集計のたびに、使った列が決まりに合っているかを Claude に尋ね、合っていると答えたら結果を使う。",
+    "MCP サーバーの代わりに、SQL を実行するカスタムツールを分析チームが自分たちで作り直す。",
+    "テーブルの意味と集計の決まり（売上は <code>net_amount</code>）を Skill にまとめ、分析チームが保守する。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、クエリの実行は動いていて、足りないのは「どの列を売上とするか」という分析チームの知識である点と、MCP サーバーには手を入れられない点です。MCP は外部のシステムにつなぎ、Skill はそれをどう上手に使うかを教えるので、両者は競合しません。テーブルの意味と集計の決まりを Skill にまとめれば、集計を頼んだときに読み込まれ、分析チームが自分で更新できます。ほかの案: MCP サーバーにツールを足す案は、データ基盤チームのサーバーに手を入れられないという制約に反します。使った列が正しいかを Claude に尋ねる案は、決まりを知らないモデルの自己申告に頼るだけです。カスタムツールで作り直す案は重すぎるうえ、列の意味を知らないという原因は残ります。",
+   "l": "#combine",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://code.claude.com/docs/en/features-overview",
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-013",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "あるホテルチェーンの予約エージェントは、Messages API で <code>reserve_room</code> ツールを使っています。ログでは、1,000件の呼び出しのうち46件で、必須の <code>check_in</code> が抜けているか、<code>guests</code> に <code>\"2\"</code> のような文字列が入っていました。ハーネスはそのたびに <code>is_error: true</code> を返し、Claude が直して呼び直すため、応答が平均4秒遅れています。ツールの説明には各パラメータの意味・形式・例をすでに書いてあり、値の意味の取り違えはありません。入力の項目と型は予約システムに合わせてあり、変えられません。スキーマに合わない呼び出しとその呼び直しを最も直接的になくす変更はどれですか。",
+   "o": [
+    "ツールの説明に、<code>check_in</code> と <code>guests</code> の正しい形式の例をさらに3つずつ書き足す。",
+    "ハーネスの再試行の上限を1回に下げ、呼び直しで応答が遅れる時間を短く抑える。",
+    "ツールの定義に <code>strict: true</code> を付け、入力がスキーマに合う形でだけ生成されるようにする。",
+    "<code>guests</code> の型を string に変え、ハーネスで数値に直してから予約システムに渡す。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、誤りが「必須の抜け」と「型の違い」というスキーマへの不適合だけで、値の意味の取り違えはない点です。<code>strict: true</code> はモデルの出力をスキーマに合うものに制約して生成させる仕組みで、必須の抜けや型の誤りをなくします。公式も、不正な呼び出しに <code>is_error</code> を返すと Claude は直して呼び直すので、それ自体をなくしたいなら strict tool use を使うよう案内しています。ほかの案: 説明に例を足す案は、すでに意味・形式・例を書いてある部分の延長で、スキーマへの適合を保証しません。再試行の上限を下げる案は、遅れを短くするだけで不正な呼び出しは残り、直せないまま失敗する件が増えます。<code>guests</code> を string に変える案は、入力の型は変えられないという制約に反し、<code>check_in</code> の抜けも直りません。",
+   "l": "#schema",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-014",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": true,
+   "q": "ある調査会社は、Messages API の <code>web_search</code> と <code>code_execution</code> のサーバーツールで、市場の調査レポートを作るアプリを運用しています。調べる範囲の広い依頼では、<code>code_execution</code> で作った集計のファイルを後の手順で使います。こうした依頼で、レポートが途中で切れたまま利用者に表示されることが週に20件ほどありました。ログを見ると、その応答の <code>stop_reason</code> はすべて <code>pause_turn</code> で、アプリは <code>end_turn</code> と同じく最終の回答として扱っていました。調べる範囲と使うツールは変えられません。途中で切れたレポートを出さずに調査を最後まで続けさせるアプリの変更はどれですか。2つ選んでください。",
+   "o": [
+    "<code>max_tokens</code> を2倍に上げ、1回の応答で長いレポートを最後まで書き切らせるようにする。",
+    "止まった応答を assistant のメッセージとして足し、同じ <code>tools</code> を付けて再送する。",
+    "<code>pause_turn</code> が返ったら元の依頼だけを送り直し、新しい調査として最初から始め直させる。",
+    "応答の <code>container</code> の ID を続きのリクエストにも付け、同じコンテナで続けさせる。",
+    "<code>web_search</code> の <code>max_uses</code> を下げ、サーバー側のループが止まる前に調査を終わらせる。"
+   ],
+   "a": [
+    1,
+    3
+   ],
+   "e": "決め手は、<code>stop_reason</code> が <code>pause_turn</code> なのに最終の回答として扱っている点と、途中の手順で <code>code_execution</code> のファイルを使う点です。サーバーツールは API の側のループで実行され、長いターンでは API がループを一時停止して <code>pause_turn</code> を返します。続けるには、止まった応答をそのまま messages に足し、同じツールを付けて再送します（まだ実行されていない <code>server_tool_use</code> が残っていることがあるため）。<code>code_execution</code> を使うときは応答の <code>container</code> の ID も送り返します。送らないと新しいコンテナで動き、それまでのファイルが失われます。ほかの案: <code>max_tokens</code> を上げる案は、<code>stop_reason</code> が <code>max_tokens</code> のときの手で、別の問題に効きます。最初から始め直す案は、それまでの検索と集計を捨て、同じところでまた止まりえます。<code>max_uses</code> を下げる案は、調べる範囲は変えられないという制約に反します。",
+   "l": "#side",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-015",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "tool",
+   "multi": false,
+   "q": "ある会社の経費精算アプリは、Messages API のツール使用のループを自前で書き、Claude に <code>pay_reimbursement</code> ツールで社員への振り込みを実行させています。システムプロンプトには「振り込みの前に経理担当の確認を取ること」と書いてあります。ところが先月は、振り込み230件のうち5件が確認なしに実行されていました。振り込みは実行した後には取り消せません。アプリは Agent SDK も Claude Code も使っておらず、移行する予定もありません。この構成のまま確認のない振り込みを実行の前に止める変更として最も確実なものはどれですか。",
+   "o": [
+    "ループが <code>pay_reimbursement</code> の <code>tool_use</code> を受けたら実行を保留し、担当者が承認したときだけ実行する。",
+    "入力スキーマに <code>approved_by_staff</code> を必須で足し、Claude が <code>true</code> を入れたときだけ実行する。",
+    "<code>PreToolUse</code> フックで <code>permissionDecision: \"ask\"</code> を返し、振り込みの前に担当者の確認を求める。",
+    "振り込みの記録を毎日照合し、確認のない振り込みが見つかったら経理担当に知らせて対応させる。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、ループを自前で書いていることと、プロンプトの指示が230件中5件で守られなかったこと、振り込みが取り消せないことです。ツールを実行するのはモデルではなくアプリなので、<code>tool_use</code> を受けた時点でアプリが実行を止め、担当者の承認を待てます。拒否されたら、その旨を <code>tool_result</code> で返せば Claude は次の対応を決められます。ほかの案: <code>approved_by_staff</code> を足す案は、承認したかどうかをモデルの自己申告に任せるだけで、人の確認を経た保証になりません。<code>PreToolUse</code> フックは Claude Code や Agent SDK の仕組みで、それらを使わない自前のループには層が合いません。毎日の照合は振り込みの後に気づくだけで、取り消せない操作は止められません。",
+   "l": "#approval",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/01-tools.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-016",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "ある会社の開発チームは、約200本の API 仕様書を返す社内の MCP サーバーを Claude Code につないでいます。いまは仕様書を <code>get_spec</code> ツールとして公開していて、どの仕様書を読むかは Claude が判断しています。呼び出しを調べると、10回に3回は依頼と違う版の仕様書が読まれていました。開発者からは「読ませる仕様書を自分で選んで会話に添えたい」という要望が出ています。仕様書は読み取り専用で、200本すべてを毎回の文脈に入れる余裕はありません。読ませる仕様書を開発者が自分で選ぶという要望を、文脈の余裕を保ったまま満たす公開のしかたはどれですか。",
+   "o": [
+    "<code>get_spec</code> の説明に版の選び方を詳しく書き、Claude が依頼に合った版を選べるようにする。",
+    "200本の仕様書の要約を CLAUDE.md にまとめ、毎回のセッションで全部が文脈に入るようにする。",
+    "<code>get_spec</code> が1回で返す量の上限を上げ、関係しそうな版の仕様書をまとめて返すようにする。",
+    "仕様書を MCP のリソースとして公開し、開発者が <code>@</code> で選んで会話に添えられるようにする。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、仕様書が読み取り専用の参照データで、どれを読ませるかを開発者が自分で選びたいという要望です。MCP のツールはモデルが判断して呼ぶもので、リソースはホストのアプリが文脈への入れ方を決める参照データです。Claude Code では、MCP サーバーのリソースをファイルと同じように <code>@</code> で選び（<code>@サーバー名:プロトコル://パス</code> の形）、会話に添えられます。選んだものだけが入るので文脈の余裕も保てます。ほかの案: <code>get_spec</code> の説明を詳しくする案は、版の取り違えには効きますが、選ぶのは Claude のままで要望を満たしません。CLAUDE.md に全部の要約を入れる案は、毎回の文脈に入れる余裕がないという条件に反します。返す量を増やす案は、違う版を読む症状を薄めるだけで文脈をさらに使います。",
+   "l": "#primitives",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://code.claude.com/docs/en/mcp",
+    "https://modelcontextprotocol.io/docs/learn/server-concepts"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-017",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "あるモバイルアプリのチームは、各開発者の Mac で動く iOS シミュレーターを操作し、ローカルのビルドログを読む MCP サーバーを作っています。開発者はこのサーバーを Claude Code から使います。プラットフォームチームからは、1か所で保守できるようにクラウドのリモートサーバーとして公開する案が出ました。シミュレーターとビルドログは各開発者の Mac にしかありません。社内の規程で、開発者の Mac のポートをネットワークに公開することは認められていません。これらの条件を満たすサーバーの動かし方はどれですか。",
+   "o": [
+    "サーバーをクラウドに Streamable HTTP で置き、OAuth で認証して全員が同じ URL でつなぐ。",
+    "サーバーをパッケージで配り、各開発者が <code>claude mcp add --transport stdio</code> で自分の Mac で起動させる。",
+    "各開発者の Mac で HTTP のサーバーを動かし、そのポートを社内のネットワークに開いて URL を登録する。",
+    "Messages API の MCP connector から各開発者の Mac のサーバーにつなぎ、操作の結果を Claude Code に渡す。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、操作する対象（シミュレーターとビルドログ）が各開発者の Mac にしかないことと、Mac のポートを公開できないことです。stdio のサーバーは、クライアント（Claude Code）が同じマシンでサブプロセスとして起動し、標準入出力でやり取りするので、ネットワークに何も公開せずにローカルの資源を扱えます。保守は、配るパッケージの版を更新する形で行えます。ほかの案: クラウドのリモートサーバーは複数の利用者で共有するには向きますが、各開発者の Mac のシミュレーターには届きません。Mac で HTTP のサーバーを動かしてポートを開く案は、規程に反します。MCP connector は公開された HTTP のサーバーにだけつなげる Messages API の機能で、ローカルのサーバーには直接つなげず、Claude Code から使うという前提とも合いません。",
+   "l": "#transport",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports",
+    "https://code.claude.com/docs/en/mcp"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-018",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "mcp",
+   "multi": false,
+   "q": "ある会社は、社内の文書検索をリモートの MCP サーバー（Streamable HTTP）として公開し、社員が Claude Code の <code>/mcp</code> から OAuth でサインインして使う計画です。トークンは社内の ID 基盤が発行し、MCP サーバーがそれを検証します。試験運用では、トークンのない要求に本文が「unauthorized」だけの 401 が返り、<code>/.well-known/oauth-protected-resource</code> は 404 でした。Claude Code はサインインを始められませんでした。社員ごとに OAuth で同意を取る方式は変えられません。Claude Code がサインインを始められない原因を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "各社員が ID 基盤で取ったトークンを、<code>--header</code> の <code>Authorization</code> に固定で付けて登録させる。",
+    "トークンのない要求に 401 ではなく 403 を返し、権限が足りないことを伝えてサインインを促す。",
+    "Protected Resource Metadata で ID 基盤の場所を公開し、401 の <code>WWW-Authenticate</code> にその URL を入れる。",
+    "ツールの説明に ID 基盤のログイン画面の URL を書き、サインインの手順を Claude に案内させる。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、401 に <code>WWW-Authenticate</code> がなく、保護リソースのメタデータの既定の場所も 404 だという点です。MCP の認可の仕様では、MCP サーバーは OAuth 2.0 Protected Resource Metadata（RFC 9728）で認可サーバーの場所を示さなければならず、クライアントは 401 の <code>WWW-Authenticate</code> の <code>resource_metadata</code> か既定の well-known の URL からそれを見つけます。どちらもないので、Claude Code はどこでサインインすればよいかを知れません。ほかの案: 固定のトークンを <code>--header</code> で付ける案は動きますが、社員ごとに OAuth で同意を取る方式という制約に反します。403 は MCP の仕様でもトークンのスコープが足りないときの応答（<code>insufficient_scope</code>）で、トークンのない要求に返すと認可の流れが始まりません。ツールの説明にログインの URL を書く案は、プロトコルの層の問題をモデルへの案内で補おうとする層の取り違えで、ツールの一覧を取る前の認可には届きません。",
+   "l": "#auth",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/02-mcp.html",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-019",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "ある会社は、Agent SDK で作った営業支援のエージェントから、外部の SaaS の顧客管理サービスを使っています。いまはサービスの REST API を包むカスタムツールを12個、自分たちで書いて保守しています。この2か月で、サービス側の API の変更によりカスタムツールが3回動かなくなり、そのたびに直すのに数日かかりました。サービスの提供元は、自社で保守するリモートの MCP サーバー（OAuth に対応）を公開しています。チームは、サービスとの接続の部分を自分たちで保守するのをやめたいと考えています。接続の部分の保守を自分たちから外すという要件を満たす手段はどれですか。",
+   "o": [
+    "提供元のリモートの MCP サーバーを <code>mcpServers</code> に登録し、OAuth で得たトークンを <code>headers</code> で渡す。",
+    "REST API の仕様と呼び方を Skill にまとめ、エージェントが毎回 API の呼び出しを組み立てるようにする。",
+    "カスタムツールの結合テストを毎晩動かし、API の変更で壊れたらすぐに担当者へ知らせるようにする。",
+    "提供元の MCP サーバーのツール定義を写してカスタムツールを作り直し、自分たちのアプリで実行する。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、提供元が自社で保守するリモートの MCP サーバーを公開していることと、接続の部分の保守をやめたいという要件です。MCP サーバーは、そのサービスの持ち主がアプリと独立に更新でき、API が変わっても提供元のサーバーの側で吸収されます。Agent SDK は <code>mcpServers</code> でリモートのサーバーにつなげ、OAuth の流れはアプリで済ませてアクセストークンを <code>headers</code> で渡します（SDK 自身はブラウザでの OAuth の流れを行いません）。ほかの案: Skill にまとめる案は、Skill 自体は外部への接続を持たず、仕様を書いた Skill の更新も自分たちに残ります。毎晩のテストは壊れたことに早く気づくだけで、保守は自分たちのままです。ツール定義を写して作り直す案は、実行と保守がまた自分たちのアプリに戻ります。",
+   "l": "#axes",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://code.claude.com/docs/en/agent-sdk/mcp"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccdv-f-2026-12-d8-020",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "d": 8,
+   "s": "deliv",
+   "multi": false,
+   "q": "ある保険会社は、Messages API で Skill を使い、見積もり書を決まった書式で作るアプリを運用しています。Claude Code で作って試したときは、Skill に同梱したスクリプトが社内の料率 API を呼び、最新の料率で計算できていました。同じ Skill を API にアップロードして使うと、スクリプトからの料率 API の呼び出しが毎回接続エラーで失敗しました。料率は毎日変わり、料率 API はアプリのサーバーから社内の認証で呼べます。書式と計算の手順は、これからも Skill として保守します。Skill として保守する方針を変えずに、最新の料率で見積もり書を作れるようにする変更はどれですか。",
+   "o": [
+    "スクリプトの冒頭で HTTP のライブラリを <code>pip install</code> し直し、料率 API を呼べるようにする。",
+    "料率の表を Skill のファイルに同梱してアップロードし、スクリプトからその表を読ませるようにする。",
+    "Skill をやめて書式と手順をシステムプロンプトに書き、料率は <code>web_fetch</code> で取らせるようにする。",
+    "料率を返すカスタムツールをアプリのサーバーで実行し、その結果を Skill の計算に使わせるようにする。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、Claude Code では動いた呼び出しが API では接続エラーになることと、料率 API がアプリのサーバーから呼べることです。Skill が動く環境は使う場所で違い、Claude Code では利用者の PC と同じネットワークに出られますが、API ではコード実行のコンテナにネットワークがなく、外部の API を呼べません。そこで、料率はアプリのサーバーで実行するカスタムツールで取り、Skill は書式と計算の手順を担うように分けます。ほかの案: <code>pip install</code> し直す案は、API のコンテナでは実行中にパッケージを入れられず、そもそも原因はネットワークがないことです。料率の表を同梱する案は、毎日変わる料率がアップロードの時点で古くなります。システムプロンプトと <code>web_fetch</code> に替える案は、Skill として保守する方針に反し、<code>web_fetch</code> は社内の API にも届きません。",
+   "l": "#skills",
+   "src": [
+    "site/ccdv-f/2026-12/domain8/03-mechanism.html",
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+    "https://platform.claude.com/docs/en/build-with-claude/skills-guide"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  }
+ ]
+}

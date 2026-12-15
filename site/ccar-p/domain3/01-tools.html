@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツールの構成と肥大化 | CCAR-P 分野3</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .sym { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .sym .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .sym .card p { margin: 0; font-size: 13.5px; }
+  .sym .big { font-size: 26px; font-weight: 800; color: var(--red); line-height: 1.1; }
+  @media (max-width: 760px) { .sym { grid-template-columns: 1fr; } }
+
+  .sim { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .sim .row { display: grid; grid-template-columns: 180px 1fr 70px; gap: 12px; align-items: center; font-size: 14px; margin: 4px 0; }
+  .sim .row input[type=range] { width: 100%; }
+  .sim .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .sim label.ck { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; margin: 8px 14px 0 0; cursor: pointer; }
+  .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .meters > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
+  .meters b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .meters .tr { height: 8px; border-radius: 99px; background: var(--surface); overflow: hidden; margin-top: 6px; }
+  .meters .tr i { display: block; height: 100%; transition: width .2s; }
+  .sim .note { font-size: 13.5px; margin-top: 10px; color: var(--ink-2); }
+  .sim .row label small, .sim label.ck small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  .sim label.ck { align-items: flex-start; }
+  .sim label.ck input { margin-top: 4px; }
+  @media (max-width: 640px) { .sim .row { grid-template-columns: 1fr 60px; gap: 2px 10px; } .sim .row input { grid-column: 1 / -1; grid-row: 2; } .meters { grid-template-columns: 1fr; } }
+  .ex-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; align-items: center; }
+  .ex-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .ex-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; text-align: left; }
+  .ex-presets button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .ex-note { font-size: 13px; color: var(--ink-2); margin: 2px 0 8px; min-height: 1em; }
+  .sim .sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 12px 0 0; }
+  .meters .tr { position: relative; overflow: visible; }
+  .meters .tr i { border-radius: 99px; }
+  .meters .tk { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink-2); }
+  .meters .ax { position: relative; height: 16px; font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+  .meters .ax span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .meters .ax span:first-child { transform: none; }
+  .meters .ax span:last-child { transform: translateX(-100%); }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+  .steps li { counter-increment: s; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 52px; margin: 0; font-size: 14.5px; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野3</a> / ツールの構成と肥大化</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野3</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-tools.html">ツールの構成と肥大化</a>
+  <div class="toc">
+    <a href="#symptoms">肥大化の症状</a>
+    <a href="#sim">ツールの数を動かしてみる</a>
+    <a href="#order">対策の順番</a>
+    <a href="#design">ツール自体の設計</a>
+    <a href="#four">コンテキストを減らす4つの手段</a>
+  </div>
+  <a href="02-auth.html">認証と認可</a>
+  <a href="03-protocols.html">統合方式とディスカバリー</a>
+  <a href="04-rag.html">RAG の設計</a>
+  <a href="05-tradeoffs.html">精度・レイテンシと監視</a>
+  <a href="06-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 3 ・ 目標 1</div>
+  <h1>ツールとエージェントの構成を、肥大化の観点で評価する</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <p>ツールやエージェントの構成を、機能の肥大化の観点から評価する。</p>
+  </div>
+  <p>「つなげるものは全部つなぐ」と、エージェントは遅く・高く・不正確になり、しかも危険になります。Anthropic の記事は、よくある失敗として<strong>機能を詰め込みすぎた、どれを使うべきかがあいまいなツールの集まり</strong>を挙げ、「人のエンジニアがどのツールを使うか断言できないなら、エージェントにも期待できない」と書いています。ツールの実装の基礎は <a href="../../ccdv-f/domain8/01-tools.html">CCDV-F 分野8: ツール</a>にあります。</p>
+
+  <h2 id="symptoms"><span class="num">01</span>肥大化の3つの症状</h2>
+  <div class="sym">
+    <div class="card"><div class="big">〜55K</div><h3>コンテキストの圧迫</h3><p>GitHub・Slack・Sentry・Grafana・Splunk のような複数サーバーの構成では、作業の前に<strong>ツールの定義だけで約 5.5 万トークン</strong>を使うことがある（公式の例）。</p></div>
+    <div class="card"><div class="big">30〜50</div><h3>選択の正確さの低下</h3><p>使えるツールが <strong>30〜50 個を超えると</strong>、正しいツールを選ぶ力が落ちる（公式）。似た操作の取り違えが増える。</p></div>
+    <div class="card"><div class="big">⚠</div><h3>攻撃対象の拡大</h3><p>使わないツールも、プロンプトインジェクションの際には使われうる。不要な書き込み・削除・送金のツールは<strong>リスクそのもの</strong>（<a href="02-auth.html#least">02 最小権限</a>）。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Tools）</p>
+
+  <h2 id="sim"><span class="num">02</span>ツールの数を動かしてみる</h2>
+  <p>1つのツールの定義を約 1,000 トークンと仮定した作例です。公式の数値（30〜50 個で選択が落ちる、Tool Search で 85% 以上減る、必要な 3〜5 個だけ読み込む）を目安に、傾向をつかんでください。</p>
+  <p>場面は「社内のサービスを次々に MCP でつないだら、エージェントが遅く、ツールを取り違えるようになった」です。ツールの数と2つの対策を選ぶと、<strong>①コンテキストの量</strong>と<strong>②選択の混乱しやすさ</strong>の2つのメーターが動きます。まず「例」を押してください。例2と例3は、同じ 45 個に別の対策を当てた対比です。</p>
+  <div class="sim">
+    <div class="ex-presets" id="t-presets">
+      <b>例:</b>
+      <button type="button" data-p="few">1. 少数（8個）</button>
+      <button type="button" data-p="cache">2. 45個＋キャッシュだけ</button>
+      <button type="button" data-p="search">3. 45個＋Tool Search</button>
+      <button type="button" data-p="huge">4. 200個をそのまま</button>
+    </div>
+    <p class="ex-note" id="t-pnote" aria-live="polite"></p>
+    <div class="row"><label for="t-n">つないだツールの数<small>エージェントに渡しているツールの合計</small></label><input type="range" id="t-n" min="5" max="200" value="45"><span class="v" id="t-nv"></span></div>
+    <p class="sub">対策</p>
+    <label class="ck" for="t-search"><input type="checkbox" id="t-search"><span>Tool Search を使う（<code>defer_loading</code>）<small>ツールを検索して、必要な 3〜5 個だけ読み込む</small></span></label>
+    <label class="ck" for="t-cache"><input type="checkbox" id="t-cache"><span>ツールの定義をキャッシュする<small>料金と待ち時間を下げる。トークン数は減らない</small></span></label>
+    <div class="meters">
+      <div><span class="muted">① 最初から読み込むツール定義</span><br><b id="t-tok"></b><div class="tr" aria-hidden="true"><i id="t-tokbar"></i><span class="tk" style="left:10%"></span><span class="tk" style="left:25%"></span></div><div class="ax" aria-hidden="true"><span style="left:0">0</span><span style="left:10%">20K</span><span style="left:25%">50K</span><span style="left:100%">200K</span></div></div>
+      <div><span class="muted">② ツール選択の混乱しやすさ（目安）</span><br><b id="t-acc"></b><div class="tr" aria-hidden="true"><i id="t-accbar"></i><span class="tk" style="left:18.75%"></span><span class="tk" style="left:37.5%"></span><span class="tk" style="left:62.5%"></span></div><div class="ax" aria-hidden="true"><span style="left:0">0</span><span style="left:18.75%">15</span><span style="left:37.5%">30</span><span style="left:62.5%">50</span><span style="left:100%">80個</span></div></div>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin:6px 0 0">読み方: ① はトークン数（緑 20K まで・黄 50K まで・赤それ以上）。② は一度に見えるツールの数で決まり、目盛りの 15・30・50 個で「低い → やや高い → 高い → とても高い」に上がります。</p>
+    <div class="note" id="t-note" aria-live="polite"></div>
+  </div>
+
+  <h2 id="order"><span class="num">03</span>対策の順番</h2>
+  <ol class="steps">
+    <li><strong>棚卸しして削る。</strong>その役割に必要のないツールは外す。使われていない・ほかと重なるツールを見つける（使用ログが手がかり）。</li>
+    <li><strong>まとめる・名前を付け直す。</strong>公式は、関連する操作を <code>action</code> 引数を持つ少数のツールにまとめ（<code>create_pr</code>・<code>review_pr</code>・<code>merge_pr</code> を1つに）、サービス名で名前空間を付ける（<code>github_list_prs</code>、<code>slack_send_message</code>）ようすすめる。</li>
+    <li><strong>Tool Search で必要なときだけ読み込む。</strong>ツールに <code>defer_loading: true</code> を付け、Claude がカタログ（名前・説明・引数）を検索して必要なものだけ読み込む。公式は 10 個以上で検討をすすめる。代わりに、ツールを探す1ターン分の<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>が増える。</li>
+    <li><strong>それでも領域が混ざるなら、専門のエージェントに分ける。</strong>CRM・マーケティング・チャットのように領域がはっきり分かれ、振り分けが明確なときだけ（<a href="../domain1/04-multiagent.html#when">分野1: マルチエージェント</a>）。</li>
+  </ol>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>ツールが多すぎて取り違える → いきなり<strong>エージェントを5つに分ける</strong>。調整のトークンと保守の手間が増える。先に削る・まとめる・Tool Search。</li>
+      <li>「あとで使うかも」と、<strong>書き込み系のツールまで全部</strong>つなぐ → 機能の肥大化は、セキュリティの肥大化でもある。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a>（Best practices for tool definitions） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">Manage tool context</a> ・ <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a>。手順 1 の棚卸しの進め方は一般知識</p>
+
+  <h2 id="design"><span class="num">04</span>ツール自体の設計（公式のベストプラクティス）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>原則</th><th>中身</th></tr>
+    <tr><td><strong>説明をとても詳しく</strong></td><td>ツールの性能で<strong>群を抜いて大事な要素</strong>。何をするか、いつ使うか（使わないか）、各引数の意味、注意点を書く</td></tr>
+    <tr><td>複雑な入力には例を</td><td>入れ子や形式に厳しい引数には <code>input_examples</code> でスキーマに合う例を添える</td></tr>
+    <tr><td>少なく、能力の高いツールに</td><td>操作ごとにツールを作らず、関連する操作をまとめる。選ぶときのあいまいさが減る</td></tr>
+    <tr><td>名前空間</td><td>サービスの名前を前に付ける。ツールが増えるほど、また Tool Search を使うほど大事</td></tr>
+    <tr><td>結果は高シグナルだけ</td><td>意味のある安定した ID（スラッグや <span class="term" tabindex="0" data-tip="UUID: 重ならないように作られる 128 ビットの識別子。人には意味が読めない">UUID</span>）を返し、次の判断に要る項目だけを含める。膨らんだ結果はコンテキストを無駄にする</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a>（Best practices for tool definitions ／ Providing tool use examples）</p>
+
+  <h2 id="four"><span class="num">05</span>ツールのコンテキストを減らす4つの手段</h2>
+  <p>公式は、どこでトークンを使っているかに合わせて4つを選び、組み合わせるようすすめています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>手段</th><th>減らすもの</th><th>向くとき</th></tr>
+    <tr><td><strong>Tool Search</strong></td><td>最初から読み込むツールの定義</td><td>ツールが多く（10 個以上）、毎ターンほとんど使わない</td></tr>
+    <tr><td><strong>Programmatic tool calling</strong></td><td><code>tool_result</code> の往復</td><td>1つのスクリプトにできる、ツール呼び出しの連鎖。途中の結果は会話の履歴に入らない</td></tr>
+    <tr><td><strong>プロンプトキャッシング</strong></td><td>繰り返すツール定義の料金（トークン数自体は減らない）</td><td>ツールの一覧が大きいが固定</td></tr>
+    <tr><td><strong>Context editing</strong></td><td>履歴の古い <code>tool_result</code></td><td>長い会話で、初めのほうの結果がもう要らない</td></tr>
+  </table></div>
+  <p>公式がすすめる大量処理のエージェントの始め方: ① 最初からツール定義をキャッシュ（書き込みの 25% 増しは2回目のヒットで回収）→ ② ツールが 10 個以上になったら Tool Search → ③ 会話が長くなったら context editing → ④ 小さな呼び出しの繰り返しが目立つなら programmatic tool calling。</p>
+  <div class="callout warn">
+    <span class="label">⚠ 規制がある場合</span>
+    <p>Programmatic tool calling はコード実行の環境の上で動き、<strong><span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>・<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> の対象外</strong>です。Tool Search は ZDR の対象ですが HIPAA の対象外です（2026-11-16 時点の一覧）。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">Manage tool context</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（Feature eligibility）</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>ツールが増えて選択を誤る・コンテキストを圧迫 → <strong>削る・まとめる・名前空間・Tool Search</strong>。エージェントを分けるのは、その後。</li>
+      <li>役割に要らないツールが付いている → <strong>構成から外す</strong>（ログや確認を足すのは補う統制（compensating control。本来の対策をとれないときに、代わりにリスクを下げる対策。危険な操作ができる状態そのものは残る。一般的なセキュリティの用語））。</li>
+      <li>ツール呼び出しの往復が多く、途中の結果で履歴が膨らむ → <strong>programmatic tool calling</strong>（ただし規制の対象かを確認）。</li>
+      <li>ツールの一覧が大きいが固定 → <strong>キャッシュ</strong>で料金を下げる。数そのものは減らない。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 前へ</small>分野3の目次と要点</a>
+    <a class="next" href="02-auth.html"><small>次へ →</small>認証と認可</a>
+  </nav>
+</div></main>
+</div>
+<script>
+function sim() {
+  const n = +document.getElementById('t-n').value, ts = document.getElementById('t-search').checked, ca = document.getElementById('t-cache').checked;
+  document.getElementById('t-nv').textContent = n + ' 個';
+  const loaded = ts ? Math.min(n, 4) : n;           // Tool Search なら 3〜5 個だけ（目安 4）
+  const tok = loaded * 1000 + (ts ? 500 : 0);       // 検索ツール自体の定義を少し足す
+  document.getElementById('t-tok').textContent = '約 ' + (tok / 1000).toFixed(1) + 'K トークン' + (ca && !ts ? '（キャッシュで料金は下がる）' : '');
+  document.getElementById('t-tokbar').style.cssText = `width:${Math.min(100, tok / 2000)}%;background:${tok > 50000 ? 'var(--red)' : tok > 20000 ? 'var(--amber)' : 'var(--green)'}`;
+  const eff = ts ? 4 : n;
+  const conf = eff <= 15 ? '低い' : eff <= 30 ? 'やや高い' : eff <= 50 ? '高い' : 'とても高い';
+  document.getElementById('t-acc').textContent = conf;
+  document.getElementById('t-accbar').style.cssText = `width:${Math.min(100, eff / 80 * 100)}%;background:${eff > 30 ? 'var(--red)' : eff > 15 ? 'var(--amber)' : 'var(--green)'}`;
+  const notes = [];
+  if (!ts && n >= 10) notes.push('公式は 10 個以上で Tool Search の検討をすすめています。');
+  if (!ts && n > 30) notes.push('30〜50 個を超えると選択の正確さが落ちる（公式）。');
+  if (ts) notes.push('毎回読み込むのは必要な 3〜5 個だけ。代わりに、ツールを探す1ターン分のレイテンシが増えます。');
+  if (ca && !ts) notes.push('キャッシュはトークン数を減らさず、料金とレイテンシを下げます。');
+  const msg = notes.join(' ') || 'この程度なら、説明と名前空間を整えれば十分なことが多い構成です。';
+  const next = !ts && n >= 10 ? '次にやること: 下の「03 対策の順番」のとおり、まず棚卸しして削る・まとめる。それでも多ければ Tool Search。' : '次にやること: ツールの説明と名前空間を整え、使用ログで使われていないツールがないかを定期的に見る。';
+  document.getElementById('t-note').innerHTML = `${msg}<br><b>${next}</b>`;
+}
+const TP = {
+  few: [8, false, false, '8個なら、どちらのメーターも緑。説明と名前空間を整えれば十分です。'],
+  cache: [45, false, true, 'キャッシュは料金とレイテンシを下げますが、① のトークン数と ② の混乱しやすさは変わりません。'],
+  search: [45, true, false, '例2と同じ 45 個でも、Tool Search なら読み込むのは数個。① も ② も下がります。代わりに探す1ターン分の時間がかかります。'],
+  huge: [200, false, false, '200個をそのまま読み込むと、作業の前にツール定義だけで約 200K トークン。選択も「とても高い」混乱です。']
+};
+const tpb = document.querySelectorAll('#t-presets button');
+tpb.forEach(btn => btn.addEventListener('click', () => {
+  const p = TP[btn.dataset.p];
+  document.getElementById('t-n').value = p[0]; document.getElementById('t-search').checked = p[1]; document.getElementById('t-cache').checked = p[2];
+  tpb.forEach(x => x.classList.toggle('on', x === btn));
+  document.getElementById('t-pnote').textContent = p[3];
+  sim();
+}));
+['t-n', 't-search', 't-cache'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+  tpb.forEach(x => x.classList.remove('on'));
+  document.getElementById('t-pnote').textContent = '';
+  sim();
+}));
+sim();
+</script>
+</body>
+</html>

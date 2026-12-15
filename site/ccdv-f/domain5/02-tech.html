@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技術的な基礎 | CCDV-F 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .layers { display: grid; gap: 0; margin: 18px 0; max-width: 620px; }
+  .lyr { padding: 14px 18px; display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+  .lyr b { font-size: 15px; }
+  .lyr span { font-size: 13.5px; }
+  .lyr:first-child { border-radius: 14px 14px 0 0; } .lyr:last-child { border-radius: 0 0 14px 14px; }
+  .lyr.app { background: var(--surface-2); }
+  .lyr.sdk { background: var(--accent-soft); } .lyr.sdk b { color: var(--accent); }
+  .lyr.http { background: var(--blue-soft); } .lyr.http b { color: var(--blue); }
+  .lyr.api { background: var(--ink); color: var(--bg); }
+  .lyr-arrow { text-align: center; font-size: 12px; color: var(--ink-3); padding: 2px 0; background: var(--bg); }
+  @media (max-width: 640px) { .lyr { grid-template-columns: 1fr; gap: 2px; } }
+
+  .langs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .langs span { padding: 6px 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  .proto { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .proto h3 { margin: 0 0 10px; }
+  .wire { display: grid; grid-template-columns: 70px 1fr 70px; align-items: center; gap: 6px; margin: 10px 0 14px; font-size: 12px; font-weight: 700; text-align: center; }
+  .wire .end { padding: 8px 4px; border-radius: 8px; background: var(--surface-2); }
+  .wire .lines { display: grid; gap: 5px; }
+  .wire .ln { height: 18px; position: relative; font-size: 11px; color: var(--ink-3); font-weight: 400; line-height: 18px; }
+  .wire .ln::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--c); }
+  .wire .ln.r::after { content: "▶"; position: absolute; right: -4px; top: 0; color: var(--c); font-size: 11px; }
+  .wire .ln.l::after { content: "◀"; position: absolute; left: -4px; top: 0; color: var(--c); font-size: 11px; }
+  .wire .ln span { position: relative; background: var(--surface); padding: 0 6px; }
+  .proto ul { margin: 0; font-size: 14px; }
+  @media (max-width: 700px) { .duo { grid-template-columns: 1fr; } }
+
+  .where { display: grid; gap: 8px; margin: 12px 0; }
+  .where div { display: grid; grid-template-columns: 210px 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .where b { font-size: 14px; }
+  @media (max-width: 640px) { .where div { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野5</a> / 技術的な基礎</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-llm-basics.html">LLM の基礎 <small>5.2%</small></a>
+  <a class="active" href="02-tech.html">技術的な基礎 <small>6.1%</small></a>
+  <div class="toc">
+    <a href="#sdk">REST API と SDK</a>
+    <a href="#sse-ws">SSE と WebSocket</a>
+    <a href="#ws-where">WebSocket が出てくる場所</a>
+  </div>
+  <a href="03-models.html">モデルの選択 <small>2.7%</small></a>
+  <a href="04-cost.html">コストとトークン <small>2.8%</small></a>
+  <a href="05-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 5-2 ・ 配点 6.1%</div>
+  <h1>技術的な基礎</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>AI アプリケーション開発を支える基礎的な技術概念。基本的なエンジニアリングの実践（<strong>REST API をラップする SDK との統合、WebSocket</strong>）。</p>
+  </div>
+  <p>配点は分野5で一番大きいものの、範囲はせまいスキルです。エラー処理や再試行などの詳細は<a href="../domain2/03-swe.html">分野2 ソフトウェアエンジニアリングの基礎</a>で扱っています。</p>
+
+  <h2 id="sdk"><span class="num">01</span>REST API と、それをラップする SDK</h2>
+  <p>Claude API は <code>https://api.anthropic.com</code> の <strong>REST API</strong>。SDK はその上にかぶせた層で、細かい作業を引き受けてくれます。</p>
+  <div class="layers">
+    <div class="lyr app"><b>あなたのアプリ</b><span><code>client.messages.create(...)</code> を呼ぶだけ</span></div>
+    <div class="lyr-arrow">↓</div>
+    <div class="lyr sdk"><b>Client SDK</b><span>認証・API バージョン・content-type のヘッダーを<strong>自動で付ける</strong>／リクエストの組み立て／<strong>自動再試行（既定2回）</strong>／例外の型／ストリーミングのヘルパー</span></div>
+    <div class="lyr-arrow">↓ HTTPS</div>
+    <div class="lyr http"><b>REST（HTTP + JSON）</b><span><code>POST /v1/messages</code> ＋ ヘッダー ＋ JSON ボディ</span></div>
+    <div class="lyr-arrow">↓</div>
+    <div class="lyr api"><b>Claude API</b><span>api.anthropic.com</span></div>
+  </div>
+  <h3>公式の SDK（7言語）</h3>
+  <div class="langs"><span>Python</span><span>TypeScript</span><span>C#</span><span>Go</span><span>Java</span><span>PHP</span><span>Ruby</span></div>
+  <ul>
+    <li>公式のツールは <strong>CLI（<code>ant</code>）</strong>・<strong>Client SDK</strong>・<strong>Libraries</strong> の3種類。SDK は Managed Agents と Admin API の大部分もカバーする。</li>
+    <li><strong>SDK のメジャーバージョンごとに、既定の API バージョンが決まっている</strong> → SDK を上げると、使われる API バージョンも変わることがある。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>SDK を使う利点 → 認証ヘッダー・再試行・エラーの型・ストリーミングの処理を<strong>自分で書かなくてよい</strong>。</li>
+      <li>SDK の外側で再試行を重ねない（<a href="../domain2/03-swe.html#sdk">分野2: 再試行の二重がけ</a>）。</li>
+    </ul>
+  </div>
+  <p class="muted">※「SDK が REST をラップする」という文言そのものは公式ドキュメントにありません。「Claude API は RESTful API」「SDK が統合を簡単にする」という2つの記述が根拠です。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/api/overview">API overview</a> ・ <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/overview">CLI, SDKs and libraries</a></p>
+
+  <h2 id="sse-ws"><span class="num">02</span>SSE と WebSocket</h2>
+  <p>どちらも「サーバーから少しずつデータを受け取る」ための仕組みですが、性質が違います。</p>
+  <div class="duo">
+    <div class="proto">
+      <span class="pill blue">Messages API のストリーミング</span>
+      <h3>SSE（Server-Sent Events）</h3>
+      <div class="wire">
+        <div class="end">アプリ</div>
+        <div class="lines">
+          <div class="ln r" style="--c:var(--ink-3)"><span>リクエスト1回</span></div>
+          <div class="ln l" style="--c:var(--blue)"><span>イベント</span></div>
+          <div class="ln l" style="--c:var(--blue)"><span>イベント</span></div>
+          <div class="ln l" style="--c:var(--blue)"><span>イベント</span></div>
+        </div>
+        <div class="end">サーバー</div>
+      </div>
+      <ul>
+        <li>普通の HTTP の上で、<strong>サーバー → クライアントの一方向</strong>に流す</li>
+        <li>Claude の Messages API（<code>"stream": true</code>）と Managed Agents が使う</li>
+        <li>イベントには <code>message_start</code> などの名前が付く</li>
+      </ul>
+    </div>
+    <div class="proto">
+      <span class="pill violet">常時接続・双方向</span>
+      <h3>WebSocket</h3>
+      <div class="wire">
+        <div class="end">クライアント</div>
+        <div class="lines">
+          <div class="ln r" style="--c:var(--violet)"><span>送る</span></div>
+          <div class="ln l" style="--c:var(--violet)"><span>押し出し（push）</span></div>
+          <div class="ln r" style="--c:var(--violet)"><span>送る</span></div>
+          <div class="ln l" style="--c:var(--violet)"><span>押し出し（push）</span></div>
+        </div>
+        <div class="end">サーバー</div>
+      </div>
+      <ul>
+        <li>接続を張りっぱなしにして、<strong>双方向</strong>にいつでも送れる</li>
+        <li><strong>サーバー側からイベントを押し出したい</strong>用途に向く</li>
+        <li>Claude の Messages API では使わない</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある勘違い</span>
+    <p>「Claude API のストリーミングは WebSocket で受け取る」→ <strong>SSE です</strong>。公式ドキュメントでも、Messages API と Managed Agents に WebSocket の記述はありません。</p>
+  </div>
+  <p class="muted">※ SSE と WebSocket を直接比べた公式ページはありません。上の比較は一般的な知識と、Claude Code の MCP のページの説明をもとにしています。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a></p>
+
+  <h2 id="ws-where"><span class="num">03</span>Claude の周辺で WebSocket が出てくる場所</h2>
+  <div class="where">
+    <div><b>Claude Code の MCP サーバー</b><span>接続方式に <code>type: "ws"</code> がある。サーバーからイベントを push したいとき向け。<strong>応答するだけなら HTTP を使う</strong>（ws は <span class="term" tabindex="0" data-tip="OAuth: パスワードを渡さずに、別のアプリに限られた権限だけを与える標準の仕組み">OAuth</span> と <code>--transport</code> に非対応）。なお SSE 方式の MCP は非推奨で、HTTP が推奨</span></div>
+    <div><b>Claude Code の Monitor ツール ／ Agent SDK</b><span><code>ws</code> のソースで、WebSocket のテキストを1つずつイベントとして受け取れる</span></div>
+    <div><b>MCP tunnels（研究プレビュー）</b><span><span class="term" tabindex="0" data-tip="通信を中継するサーバー。社内から外への通信の監視や制限に使う">プロキシ</span>が WebSocket で待ち受け、その中で TLS を張る</span></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>MCP サーバーとの接続方式を選ぶ → <strong>リクエストに応答するだけなら HTTP</strong>、<strong>サーバーから通知を押し出す必要があるなら WebSocket</strong>。古い SSE 方式は選ばない。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> ・ <a href="https://code.claude.com/docs/en/tools-reference">Tools reference</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-tunnels/concepts">MCP tunnels concepts</a></p>
+
+  <nav class="pager">
+    <a href="01-llm-basics.html"><small>← 前へ</small>LLM の基礎</a>
+    <a class="next" href="03-models.html"><small>次へ →</small>モデルの選択とトレードオフ</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

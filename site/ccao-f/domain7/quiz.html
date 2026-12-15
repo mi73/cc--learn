@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCAO-F 分野7</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+  /* ---- 分かりやすくするための追加（ここから）: 進め方・選択肢の札・次の問題へ・未回答へ・結果の欄 ---- */
+  .qx-howto { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 8px 14px; margin: 10px 0 0; }
+  .q, .summary { scroll-margin-top: 170px; }
+  .q:focus, .summary:focus { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .qx-badge { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1.7;
+    white-space: nowrap; vertical-align: 1px; background: var(--surface); border: 1px solid var(--ink-3); color: var(--ink-2); }
+  .qx-badge.ans { border-color: var(--green); color: var(--green); }
+  .qx-nav { margin-top: 10px; }
+  .qx-nav button, .qx-actions button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .qx-nav button:hover, .qx-actions button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.qx-unans { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .scoreboard button.qx-unans[hidden] { display: none; }
+  .qx-pending { margin: 8px 0 0; }
+  .summary [hidden] { display: none !important; }
+  .qx-extra h3 { font-size: 15px; margin: 18px 0 6px; }
+  .qx-wrong { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .qx-wrong li { margin: 2px 0; }
+  .qx-next { margin: 0; font-size: 14.5px; }
+  .qx-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .qx-actions button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .qx-actions button.primary:hover { color: #fff; opacity: .9; }
+  /* ---- 分かりやすくするための追加（ここまで） ---- */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / <a href="index.html">分野7</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野7</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-diagnose.html">問題の特定・診断・解決</a>
+  <a href="02-iterate.html">フィードバックで調整する</a>
+  <a href="03-optimize.html">ワークフローの最適化</a>
+  <a class="active" href="quiz.html">確認問題 <small>10問</small></a>
+  <div class="toc">
+    <a href="#quiz">問題</a>
+    <a href="#summary">目標ごとの結果</a>
+  </div>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスと責任ある利用 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">QUIZ ・ 分野7 トラブルシューティングと最適化</div>
+  <h1>確認問題（オリジナル10問）</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（分野7）</span>
+    <p>期待どおりに機能しないプロンプトや質の低い出力の特定・診断・解決／フィードバックと結果に基づく調整／効率と効果を高めるワークフローの最適化。</p>
+  </div>
+  <p class="lead">本番と同じ<strong>択一式と複数選択式</strong>。業務の場面を想定した問題です。選択肢を選んで「答え合わせ」を押すと、正誤と解説が出ます。</p>
+  <!-- ---- 分かりやすくするための追加: 進め方 ---- -->
+  <p class="qx-howto"><strong>進め方:</strong> 選ぶ → 「答え合わせ」 → 解説と「ノートで確認する」のリンクを読む。全問答えると、ページの最後に目標ごとの結果と、読み直すページが出ます。</p>
+  <p class="muted">試験問題や対策サイトの問題を写したものではありません。すべてオリジナルです。製品の仕様は 2026-11-16 時点のヘルプセンターにもとづきます。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「いきなり道具を替えない」「原因に合った最小限の直し方」「上限の種類を見分ける」。迷ったら<a href="index.html#loop">直すときの4ステップ</a>に戻りましょう。</p>
+  </div>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>目標ごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低い目標は、ノートの該当ページを読み直しましょう。</p>
+  </section>
+  <p class="src">出典: 試験ガイド v1.0（CCAO-F）6章 分野7 ・ 各問の解説のリンク先のノート（ヘルプセンターの記事にもとづく）</p>
+
+  <nav class="pager">
+    <a href="03-optimize.html"><small>← 前へ</small>ワークフローの最適化</a>
+    <a class="next" href="../index.html"><small>試験の概要へ →</small>試験の概要</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  diag: { name: '問題の特定・診断・解決', page: '01-diagnose.html' },
+  iter: { name: 'フィードバックで調整する', page: '02-iterate.html' },
+  opt:  { name: 'ワークフローの最適化', page: '03-optimize.html' },
+};
+const Q = [
+  { s: 'diag', q: '地方の工務店で広報を担当するあなたは、「新しいモデルハウスのお知らせを書いて」とだけ Claude に頼みました。返ってきた文章は、どの会社にも当てはまる一般的な内容でした。最初に試すべき改善として最も適切なのはどれですか。',
+    o: ['地域に合った表現が出やすいよう、より高性能なモデルに切り替えて同じ依頼を送る。', '読み手・目的（見学会の予約）・伝えたい特徴・字数などの背景と条件を依頼に足す。', '良い文章が出るまで同じ依頼を何度か送り直し、いちばん具体的なものを選ぶ。', 'effort を最大にして、じっくり考えさせたうえで同じ依頼をもう一度送る。'],
+    a: [1], e: '一般論ばかりになる主な原因は背景の不足です。公式のヘルプも、背景をできるだけ入れ、何も知らない人に頼むつもりで書くようすすめています。伝え方を直さずにモデルや effort を替えても、根本の原因は残ります。', l: '#table' },
+  { s: 'diag', q: 'あなたは Claude に「取引先にこの内容でメールを送っておいて」と頼み、Claude は「送信しました」と答えました。ところが取引先には届いていません。この会話では、メールのコネクタはつないでいませんでした。「送信しました」と答えた原因の理解と、その対応として正しいものはどれですか。',
+    o: ['送信の処理に時間がかかっていると考え、しばらく待ってから取引先にもう一度確認する。', '未連携の道具は使えないのに送信済みと誤答することがある。下書きを作らせて自分で送る。', '迷惑メールのフォルダに振り分けられた可能性があるので、取引先に確認を頼む。', 'Claude に「本当に送ったか」と聞き直し、送信日時などの記録を答えれば送れたと判断する。'],
+    a: [1], e: 'Claude は、明示的に連携されていない道具（メール、ワープロ、ファイル転送など）を使えません。それでも「できた」と答えることがあり、公式はこれを能力のハルシネーションと説明しています。聞き直しても確かめたことにはなりません。', l: '#table' },
+  { s: 'diag', multi: true, q: '経理部のあなたは、グラフが多く入った Word ファイルの決算資料を添付して「グラフから読み取れる傾向をまとめて」と頼みましたが、Claude はグラフに触れず、本文の文字だけをもとに答えました。有効な対策はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['グラフを画像（PNG など）として別に添付する。', '資料を100ページ以下の PDF にして添付する。', 'effort を最大にして、同じファイルで同じ依頼を送る。', 'Word ファイルをプロジェクトのナレッジに入れ直す。'],
+    a: [0, 1], e: 'PDF 以外の文書は文字だけが読まれ、埋め込まれた画像は読めません。PDF なら100ページ以下で図や画像も解析されます。effort を上げてもファイルの読み取り方は変わらず、プロジェクトのファイルも文字の抽出が基本です。', l: '#table' },
+  { s: 'iter', q: '新商品の紹介文の下書きが「硬くて長い」と感じました。次に返すフィードバックとして最も効果が期待できるものはどれですか。',
+    o: ['「硬い印象なので、もっと柔らかく親しみやすい感じで、全体的に読みやすく直してください」。', '「長すぎて読みにくいので、要点だけを残して半分くらいの長さに短くしてください」。', '「SNS の20〜30代向けに、くだけた口調の150字以内で、最後に購入を促す1文を入れてください」。', '「前の版より良くなるよう、プロの広告コピーライターになったつもりで書き直してください」。'],
+    a: [2], e: '良いフィードバックは、どこがどう違い、どうしてほしいかを具体的に示します。あいまいな評価だけでは、Claude は何を変えればよいか分かりません。「もっと柔らかく」や「半分くらいに」は硬さか長さの片方にしか触れず、読み手や目的も伝わりません。プロのコピーライターになったつもりで、と役を与えても、どこが硬くて長いのかは伝わりません。', l: '#specific' },
+  { s: 'iter', q: 'あなたは1つの会話で2週間、企画書づくりを続けています。最近は直しを頼むたびに、以前に却下した案が混ざって出てきます。却下した案が混ざる原因に最も直接的に対処する方法はどれですか。',
+    o: ['同じ会話のまま、却下した案は使わないよう毎回の依頼の最初に注意を書き足し続ける。', '確定した方針と却下した案を短くまとめさせ、それを持って新しい会話で続ける。', 'これまでの流れを理解しているので、モデルを最上位に変えて同じ会話のまま続ける。', '却下した案が混ざらないよう、企画書全体を最初から書き直すよう同じ会話で頼む。'],
+    a: [1], e: '長い会話は古い前提や途中の誤りに引きずられやすく、利用枠も多く使います。要点をまとめて新しい会話を始め、繰り返し使う資料はプロジェクトに置くのが、公式の上限への対処とも合う方法です。毎回注意を書き足しても、長い会話に引きずられる原因は残ります。モデルを最上位に変えても、同じ会話を続ける限り古い前提を抱えたままです。同じ会話で全体を書き直させても、却下した案を含む流れの中で作ることになります。', l: '#choose' },
+  { s: 'iter', q: 'カスタマーサクセス担当のあなたは、顧客向けプロジェクトで回答を作るたびに「結論から書いて」「専門用語には説明を添えて」と同じ直しを頼んでいます。同じ直しを頼む手間を最も大きく減らす方法はどれですか。',
+    o: ['直しのメッセージを定型文として保存しておき、回答を作るたびにコピーして貼り付ける。', 'この2つのルールをプロジェクトの指示に書き足し、新しい会話で効いているか試す。', '直しが必要な回答に 👎 ボタンを押し、理由欄に同じルールを書いて伝える。', '同じ直しが要らなくなるよう、文章の得意なモデルに毎回切り替えて回答を作る。'],
+    a: [1], e: '同じ直しを毎回しているなら、効いた方法を設定に移すサインです。その業務で毎回守らせたいルールはプロジェクトの指示に置きます。評価ボタンは Anthropic への製品のフィードバックで、目の前の会話の設定は変わりません。', l: '#keep' },
+  { s: 'opt', q: '研究企画のあなたは、同じ5本の参考資料（PDF）を毎回新しい会話に添付して質問しており、週の利用枠にすぐ達してしまいます。質問の多くは5本をまたいで答えるもので、どこが関係するかは事前に分かりません。同じ資料で質問を続けながら、利用枠の消費を最も大きく減らす改善はどれですか。',
+    o: ['資料をプロジェクトのナレッジに入れ、そのプロジェクトの中で質問する。', '会話のたびに、5本の資料のうち質問に関係する部分だけを選んで貼り付ける。', '毎回 Research を使い、資料に書かれた内容を Web から探して答えさせる。', 'effort を最大にして、1回の質問でできるだけ多くの答えを出させる。'],
+    a: [0], e: 'プロジェクトに入れた内容はキャッシュされ、再利用すると利用枠への影響が小さくなります。公式も、何度も参照するものはプロジェクトに入れるようすすめています。関係する部分だけを選んで貼る案は、質問が資料をまたぐため、どこを抜き出すかを毎回決められず、抜けも出ます。Research や高い effort は、かえって利用量を増やします。', l: '#levers' },
+  { s: 'opt', q: '最初のメッセージで300ページの議事録全文を貼ったところ、「Your message will exceed the length limit for this chat」と表示されました。このエラーの原因に最も直接的に対処する方法はどれですか。',
+    o: ['利用枠の上限に達したので、5時間後のリセットを待ってから同じメッセージを送る。', '議事録を章ごとに分けて順に扱うか、関係する部分だけを抜き出してから渡す。', '一時的な混雑によるエラーなので、時間をおいて同じメッセージを送り直す。', 'effort を下げて処理を軽くすれば、同じ長さのままでも送れるようになる。'],
+    a: [1], e: 'これは利用枠ではなく長さの上限（コンテキストウィンドウ）のエラーです。待っても1回で送れる量は増えません。公式は、内容を小さく分ける、要点を抜き出してから送る、新しい会話を始める、を挙げています。', l: '#limits' },
+  { s: 'opt', q: '経営企画のあなたは、競合8社のサービス・料金・最近の動きを、Web と社内のメールを横断して調べ、出典つきのレポートにまとめたいと考えています。これらの要件を満たす機能はどれですか。',
+    o: ['Web 検索をオンにして、8社それぞれについて1回ずつ質問して結果をつなげる。', 'Research を使い、Web と社内のメールを横断して調べさせる。', '拡張思考をオンにして、8社の比較をじっくり考えさせたうえでまとめさせる。', 'メールのコネクタだけをつなぎ、社内のメールに書かれた情報からまとめさせる。'],
+    a: [1], e: 'Research は、多くの検索を数分かけて行い、Web と連携先の情報を横断して出典つきのレポートにまとめる機能です。8社に1回ずつ Web 検索してつなげる方法は、1〜2回で済む事実の確認に向く使い方で、社内のメールは横断できません。拡張思考は最新情報が要らない深い検討に向く機能で、新しい情報を集めません。メールのコネクタだけでは、Web にある料金や最近の動きが抜けます。', l: '#features' },
+  { s: 'opt', multi: true, q: 'あなたは毎日、定型の社内メールの下書きを Claude で何十通も作っています。品質は今のままで十分ですが、利用枠の減りが早いと感じています。今は1通ごとに新しい会話を開き、背景は短く伝えています。品質を大きく落とさずに利用量を減らす方法として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['定型作業なので、effort を低め（low や medium）にする。', 'その会話で使わないコネクタやツールをオフにする。', '品質を保つため、下書きのたびに Research を使って調べてから書かせる。', '品質をそろえるため、1通ごとの新しい会話で、毎回の背景をより詳しく書いて渡す。'],
+    a: [0, 1], e: '公式は、定型の作業には低めの effort で利用枠を長持ちさせること、不要なツールやコネクタをオフにすることを挙げています（どちらも多くのトークンを使うため）。下書きのたびに Research を使うと、調べる分だけ利用量が増えます。背景をより詳しく書くと、1通ごとに読み込む量が増えて利用量はかえって増えます。くり返す背景は、プロジェクトの指示に置けば毎回書かずに済みます。', l: '#levers' },
+];
+
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span><span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+
+// ---- 分かりやすくするための追加（ここから）----
+// 選択肢の札・次の問題へ・未回答へ・結果の欄の作り直し・間違えた問題だけ解き直す。
+// 上の Q / SKILLS / state / KEYS / root / update と、#summary・#bars・.scoreboard・#reset を使う。問題データには触れない。
+// 全問正解のときに案内するページ（ページごとに書き換える）
+const QX_NEXT = [
+  { href: '../mock-exam.html', text: '本番形式の模擬試験（60問・120分）' },
+  { href: '../cheatsheet.html', text: 'チートシート' },
+];
+(() => {
+  const arts = [...root.querySelectorAll('.q')];
+  arts.forEach((el, i) => { el.id = 'quiz-q' + (i + 1); el.tabIndex = -1; });
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sum = document.getElementById('summary');
+  sum.tabIndex = -1;
+  // 固定の得点バーの高さ（スマホでは折り返して高くなる）の分だけ上を空けて移る。scrollIntoView が効かない環境があるため scrollTo を使う
+  const go = el => {
+    const sb = document.querySelector('.scoreboard');
+    const off = sb ? (parseFloat(getComputedStyle(sb).top) || 0) + sb.offsetHeight + 12 : 80;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? 'smooth' : 'auto' });
+    el.focus({ preventScroll: true });
+  };
+  const unanswered = () => state.map((s, i) => s.done ? -1 : i).filter(i => i >= 0);
+  const qLink = (i, text) => `<a href="#quiz-q${i + 1}" data-qx-go="${i}">${text}</a>`;
+
+  // 得点バーの「未回答へ」
+  const unBtn = document.createElement('button');
+  unBtn.type = 'button'; unBtn.className = 'qx-unans';
+  document.getElementById('reset').before(unBtn);
+  unBtn.addEventListener('click', () => { const u = unanswered(); if (u.length) go(arts[u[0]]); });
+
+  // 結果の欄に足す部品（元の #bars と説明の一文はそのまま使い、表示を切り替える）
+  const bars = document.getElementById('bars');
+  const note = [...sum.querySelectorAll('p.muted')].pop();
+  const pending = document.createElement('p');
+  pending.className = 'qx-pending';
+  sum.querySelector('h2').after(pending);
+  const extra = document.createElement('div');
+  extra.className = 'qx-extra';
+  bars.after(extra);
+
+  // 次の問題へ: 自分より後ろの未回答 → 前の未回答 → 結果
+  function nextTarget(i) {
+    const u = unanswered();
+    const n = u.find(k => k > i) ?? u[0];
+    return n === undefined ? -1 : n;
+  }
+  function refreshNav() {
+    arts.forEach((el, i) => {
+      const b = el.querySelector('.qx-nav button'); if (!b) return;
+      b.textContent = nextTarget(i) < 0 ? '結果を見る ↓' : '次の問題へ ↓';
+    });
+  }
+
+  // 答え合わせの後（元の処理のあとに動く）: 札と「次の問題へ」を付ける
+  root.addEventListener('click', ev => {
+    const check = ev.target.closest('.check'); if (!check) return;
+    const el = check.closest('.q'), i = arts.indexOf(el), st = state[i];
+    if (!st || !st.done || el.querySelector('.qx-nav')) return;
+    el.querySelectorAll('.opt').forEach(x => {
+      const j = +x.dataset.j, t = x.children[1];
+      if (st.sel.has(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge mine">あなたの答え</span>');
+      if (Q[i].a.includes(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge ans">正解</span>');
+    });
+    const nav = document.createElement('div');
+    nav.className = 'qx-nav';
+    nav.innerHTML = '<button type="button"></button>';
+    nav.firstChild.addEventListener('click', () => { const n = nextTarget(i); go(n < 0 ? sum : arts[n]); });
+    el.querySelector('.result').appendChild(nav);
+    refreshNav();
+  });
+
+  // ページ内の問題へのリンク（未回答・間違えた問題）
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-qx-go]'); if (!a) return;
+    ev.preventDefault(); go(arts[+a.dataset.qxGo]);
+  });
+
+  // 間違えた問題だけ解き直す: 回答を消し、選択肢を入れ替え直す（正解した問題はそのまま）
+  function retryWrong() {
+    const wrong = state.map((s, i) => s.done && !s.ok ? i : -1).filter(i => i >= 0);
+    if (!wrong.length) return;
+    wrong.forEach(i => {
+      const item = Q[i], el = arts[i], st = state[i];
+      const order = item.o.map((_, j) => j);
+      for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+      const orig = item.o;
+      item.o = order.map(j => orig[j]);
+      item.a = item.a.map(a => order.indexOf(a)).sort();
+      st.sel.clear(); st.done = false; st.ok = false;
+      el.classList.remove('correct', 'wrong');
+      el.querySelectorAll('.opt').forEach(x => {
+        const j = +x.dataset.j;
+        x.disabled = false; x.classList.remove('sel', 'is-answer', 'is-wrong');
+        x.children[1].innerHTML = item.o[j];
+      });
+      el.querySelector('.check').disabled = true;
+      el.querySelector('.result .v').textContent = '';
+      el.querySelector('.result > b:not(.v)').textContent = item.a.map(k => KEYS[k]).join('・');
+      el.querySelector('.qx-nav')?.remove();
+    });
+    update();
+    go(arts[wrong[0]]);
+  }
+
+  function render() {
+    const u = unanswered();
+    unBtn.hidden = u.length === 0;
+    unBtn.textContent = `未回答へ（${u.length}）`;
+    refreshNav();
+    sum.classList.add('show');
+    const all = u.length === 0;
+    bars.hidden = !all; extra.hidden = !all; pending.hidden = all;
+    if (note) note.hidden = true;
+    if (!all) {
+      pending.innerHTML = `あと <b>${u.length}</b> 問で結果がそろいます。` + qLink(u[0], `未回答の問題（問${u[0] + 1}）へ`);
+      return;
+    }
+    // スキルごと（元の #bars に割合を足す）
+    const stats = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      return { sk, n: idx.length, c: idx.filter(i => state[i].ok).length };
+    }).filter(x => x.n > 0);
+    const wrong = state.map((s, i) => s.ok ? -1 : i).filter(i => i >= 0);
+    let html = '';
+    if (wrong.length) {
+      html += `<h3>間違えた問題（${wrong.length}問）</h3><ul class="qx-wrong">` +
+        wrong.map(i => `<li>${qLink(i, `問${i + 1}`)} ${SKILLS[Q[i].s].name}</li>`).join('') + '</ul>';
+      const low = Math.min(...stats.map(x => x.c / x.n));
+      const worst = stats.filter(x => x.c / x.n === low);
+      html += '<h3>次にやること</h3><p class="qx-next">' +
+        `正答率が一番低いのは${worst.map(x => `「<a href="${x.sk.page}">${x.sk.name}</a>」（${x.c} / ${x.n}）`).join('と')}です。` +
+        'ノートのそのページを読み直してから、間違えた問題を解き直しましょう。間違えた問題の解説にある「ノートで確認する」のリンクから、該当の見出しへ直接移れます。</p>' +
+        '<div class="qx-actions"><button type="button" class="primary" data-qx-retry>間違えた問題だけ解き直す</button></div>';
+    } else {
+      html += '<h3>次にやること</h3><p class="qx-next">全問正解です。' +
+        QX_NEXT.map(x => `<a href="${x.href}">${x.text}</a>`).join('や') + 'に進みましょう。</p>';
+    }
+    extra.innerHTML = html;
+    extra.querySelector('[data-qx-retry]')?.addEventListener('click', retryWrong);
+  }
+  const baseUpdate = update;
+  update = function () { baseUpdate(); render(); };
+  update();
+})();
+// ---- 分かりやすくするための追加（ここまで）----
+</script>
+</body>
+</html>

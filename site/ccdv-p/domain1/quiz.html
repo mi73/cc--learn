@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCDV-P 分野1</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 200px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .stream, .loopbox { flex-wrap: wrap; }
+  }
+  .qhead .no { color: #0f766e; }
+  .qfoot .check { background: #0f766e; }
+  .opt:hover:not(:disabled) { border-color: #0f766e; }
+  /* ---- 分かりやすくするための追加（ここから）: 進め方・選択肢の札・次の問題へ・未回答へ・結果の欄 ---- */
+  .qx-howto { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 8px 14px; margin: 10px 0 0; }
+  .q, .summary { scroll-margin-top: 170px; }
+  .q:focus, .summary:focus { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .qx-badge { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1.7;
+    white-space: nowrap; vertical-align: 1px; background: var(--surface); border: 1px solid var(--ink-3); color: var(--ink-2); }
+  .qx-badge.ans { border-color: var(--green); color: var(--green); }
+  .qx-nav { margin-top: 10px; }
+  .qx-nav button, .qx-actions button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .qx-nav button:hover, .qx-actions button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.qx-unans { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .scoreboard button.qx-unans[hidden] { display: none; }
+  .qx-pending { margin: 8px 0 0; }
+  .summary [hidden] { display: none !important; }
+  .qx-extra h3 { font-size: 15px; margin: 18px 0 6px; }
+  .qx-wrong { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .qx-wrong li { margin: 2px 0; }
+  .qx-next { margin: 0; font-size: 14.5px; }
+  .qx-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .qx-actions button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .qx-actions button.primary:hover { color: #fff; opacity: .9; }
+  /* ---- 分かりやすくするための追加（ここまで） ---- */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野1</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a class="active" href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">QUIZ ・ 分野1 高度なエージェントアーキテクチャ</div>
+  <h1>確認問題（オリジナル12問）</h1>
+  <p class="lead">CCDV-P と同じ<strong>シナリオ形式</strong>の択一式と複数選択式です。本番で運用している場面を読み、<strong>原因に直接効く</strong>選択肢を選んでください。</p>
+  <!-- ---- 分かりやすくするための追加: 進め方 ---- -->
+  <p class="qx-howto"><strong>進め方:</strong> 選ぶ → 「答え合わせ」 → 解説と「ノートで確認する」のリンクを読む。全問答えると、ページの最後にスキルごとの結果と、読み直すページが出ます。</p>
+  <p class="muted">試験問題や試験ガイドのサンプル問題、対策サイトの問題を写したものではありません。すべてオリジナルです。選択肢の順番は表示のたびに入れ替わります。作成日 2026-11-18。</p>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>スキルごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低いスキルは、ノートの該当ページを読み直しましょう。</p>
+  </section>
+
+  <nav class="pager">
+    <a href="04-context-memory.html"><small>← 前へ</small>コンテキストとメモリのアーキテクチャ</a>
+    <a class="next" href="../domain2/index.html"><small>次の分野へ →</small>分野2 本番環境の統合、信頼性、知識グラウンディング</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  orch: { name: 'マルチエージェントのオーケストレーション', page: '01-orchestration.html' },
+  dur:  { name: '耐久性のある実行と状態管理', page: '02-durable.html' },
+  arch: { name: '大規模環境でのアーキテクチャの選択', page: '03-architecture.html' },
+  ctx:  { name: 'コンテキストとメモリのアーキテクチャ', page: '04-context-memory.html' },
+};
+const Q = [
+  { s: 'orch', q: '監査チームが、Managed Agents の動的ワークフローで 600 件の取引記録を並列に点検しています。実行の結果は毎回 <code>completed</code> ですが、最終レポートには点検されていない記録が混ざっていました。スレッドを調べると、一部のワーカーがエラーで止まっていました。最も効果的な改善はどれですか。',
+    o: ['実行の結果を信じず、全件の結果を見直す検証役の段をワークフローに加え、失敗したスレッドの記録をやり直させる。', 'SDK の再試行回数を増やし、ワーカーのエラーが起きても最終的には成功するまで同じ呼び出しを繰り返させる。', 'ワーカーのモデルを最上位のモデルに替え、エラーで止まる頻度そのものを下げてから同じ構成で再実行する。', '並列に動く数を1にして順番に点検させ、どの記録で止まったかをログから追いやすくしておく。'],
+    a: [0], e: '決め手は、実行の結果が毎回 completed なのに、一部のワーカーがエラーで止まり、点検されていない記録がレポートに混ざっている点です。ワークフローの実行は途中のスレッドが失敗しても completed で終わることがあり、「完了」は作業の合格を意味しないので、各スレッドの結果を検証して抜けをやり直す段を入れるのが根本の対策です。ほかの案: SDK の再試行回数を増やす案は、それでも失敗したスレッドの抜けを検出できず、レポートはそのまま作られます。ワーカーを最上位のモデルに替える案は、止まる頻度を下げうるだけで、止まったときに抜けが黙って混ざる構造は残ります。並列に動く数を1にする案は、処理を遅くするだけで、止まった記録を見つけてやり直す仕組みにはなりません。', l: '#failure' },
+  { s: 'orch', multi: true, q: '顧客の個人情報を返す CRM の MCP サーバーを、Managed Agents の「照合担当」のサブエージェントだけに使わせたいと考えています。メインのエージェントやその場で定義されるエージェントからは使えないようにする設定として、正しいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['CRM の MCP サーバーは照合担当の定義にだけ宣言し、メインのエージェントの定義には入れない。', '<code>subagents</code> と <code>workflows</code> の両方で <code>inline_agents</code> を無効にし、リストしたエージェントだけに限る。', 'CRM 用の Vault をセッションではなく照合担当のスレッドにだけ渡し、他のスレッドが認証できないようにする。', 'メインのエージェントの system プロンプトに、照合担当以外は CRM のツールを使わないよう明記する。', 'CRM のツールの権限ポリシーを <code>always_allow</code> にして、照合担当が承認待ちで止まらないようにする。'],
+    a: [0, 1], e: '決め手は、CRM の MCP サーバーを照合担当だけに使わせ、メインのエージェントとその場で定義されるエージェントからは使えないようにするという要件です。MCP サーバーはエージェントの定義ごとに宣言するので照合担当の定義にだけ置き、インラインのエージェントはメインのツールと MCP を使えるので、subagents と workflows の両方でインラインを無効にします。ほかの案: Vault を照合担当のスレッドにだけ渡す案は、Vault（Managed Agents で資格情報を預けておく保管庫）の認証情報がセッションのすべてのエージェントで共有され、スレッドごとには渡せないので成り立ちません。system プロンプトに明記する案は強制力がなく、ほかのエージェントが CRM のツールを呼ぶ経路は残ります。<code>always_allow</code> にする案は、承認待ちをなくすだけで誰が使えるかは絞れず、確認もかえって減ります。', l: '#boundary' },
+  { s: 'orch', q: '返金エージェントで、5万円を超える返金は必ず人が確認する決まりです。チームは返金ツールの権限ポリシーを <code>auto</code> にし、「高額ならサーバーが承認待ちにしてくれる」と考えていました。ところが高額の返金が確認なしで実行された記録が見つかりました。高額の返金が確認なしで実行される原因を最も直接的に修正する変更はどれですか。',
+    o: ['返金ツールを <code>always_ask</code> にし、人の確認を必ず挟む。金額の上限はツールの実装でも強制する。', 'system プロンプトに「5万円を超える返金の前は必ず承認を求めること」と書き加え、auto のまま運用する。', '<code>user.message</code> に毎回「高額の返金は慎重に」と添えて、auto の判定が承認待ちに傾くようにする。', '返金ツールの説明文に金額の上限を書き、モデルが自分で高額の返金を避けるように誘導しておく。'],
+    a: [0], e: '決め手は、チームが auto を「高額ならサーバーが承認待ちにしてくれる」設定だと考えていたのに、高額の返金が確認なしで実行された点です。auto は人の確認ではなく、サーバーが安全と判断すれば誰も見ないうちに実行されるので、人が必ず見るべきツールには <code>always_ask</code> を付け、取り消せない金額の条件は実装で決定論的に強制します。ほかの案: system プロンプトに承認を求めるよう書く案は、auto のままで強制力がなく、モデルが守らなければそのまま実行されます。user.message に「慎重に」と添える案は、auto の判定に人の確認を加えるものではなく、確認なしで通る経路が残ります。ツールの説明文に上限を書く案は、モデルが自分で避けることに頼るだけで、決まりを強制しません。', l: '#hitl' },
+  { s: 'dur', q: 'Agent SDK で作ったサポートのエージェントを、オートスケールするコンテナで動かしています。利用者が翌日に続きを頼むと、保存しておいたセッション ID で <code>resume</code> しても「セッションが見つからない」となることがあります。原因と対策として正しいものはどれですか。',
+    o: ['セッション ID には24時間の有効期限があるので、毎晩セッションを1件ずつ fork して新しい ID に付け替え、利用者の記録を更新する処理を入れる。', '記録は作ったマシンのディスクにあるので、SessionStore で共有のストレージに写し、同じ作業ディレクトリで再開する。', 'continue を使えば ID が要らないので、resume をやめて利用者の処理を一律に continue に切り替える。', 'resume は同じプロセスの中でしか使えないので、利用者ごとに専用のコンテナを常駐させておく。'],
+    a: [1], e: '決め手は、オートスケールするコンテナで動かしていて、翌日に保存したセッション ID で resume すると「見つからない」になる点です。Agent SDK はセッションを作ったマシンの ~/.claude/projects/ に書くので、ワーカーが入れ替わる環境では SessionStore のアダプターで記録を共有のストレージに出し、元と同じ cwd で resume します。ほかの案: 24時間の有効期限を前提に毎晩 fork して ID を付け替える案は、記録が別のマシンのディスクにあるという原因を直さず、共有のストレージに出さない限り別のコンテナからは見つからないままです。一律に continue に切り替える案は、continue が最新の1件を続けるだけなので、利用者ごとのセッションを扱うマルチユーザーには向きません。利用者ごとに専用のコンテナを常駐させる案は、記録を共有すれば要らない費用で、オートスケールの利点も捨てます。', l: '#sdk' },
+  { s: 'dur', q: '請求の調整エージェントは、各ステップの後に進み具合を外部のデータベースに記録しています。それでも、プロセスが落ちて再起動した後に、同じ顧客への返金が二重に実行されることがまれにあります。障害の記録を見ると、二重になった 4 件はどれも、返金の API が成功を返した後、その結果を記録する前にプロセスが落ちていました。返金の二重実行を最も直接的に防ぐ変更はどれですか。',
+    o: ['進み具合を記録する間隔をステップごとから API の呼び出しごとに細かくし、落ちたときにやり直す範囲をできるだけ小さくする。', '再起動の後は記録を使わずに毎回最初のステップからやり直させ、途中から再開したことによる状態の食い違いをなくす。', '返金のツールに、タスクとステップから作った冪等キーを渡し、同じキーの2回目を受け手が無視するようにする。', 'Agent SDK のファイルのチェックポイントを有効にし、落ちた後は rewind で返金を実行する前の状態に戻してから再開する。'],
+    a: [2], e: '決め手は、二重になった4件がどれも、返金の API が成功を返した後、その結果を記録する前にプロセスが落ちていた点です。この境目は記録をどれだけ細かくしても残るので、副作用のある操作を冪等（何回やっても1回やったのと同じ結果）にするのが根本で、受け手はキーと結果を一緒に保存し、同じキーの2回目は実行せずに前の結果を返します。ほかの案: 記録の間隔を API の呼び出しごとに細かくする案は、「成功の後・記録の前」の境目が残り、二重実行は防げません。毎回最初のステップからやり直させる案は、実行済みの返金をもう一度行うことになり、二重実行をかえって増やします。ファイルのチェックポイントと rewind の案は、ファイルを巻き戻すだけで、外部で実行された返金を取り消しません。', l: '#idempotent' },
+  { s: 'dur', q: 'Managed Agents で数日かかる移行作業のセッションが多数動いています。使っているモデルが Deprecated になり、退役日が示されました。運用を止めずに新しいモデルへ移すという要件を満たす方法はどれですか。',
+    o: ['動いている各セッションの設定を更新して <code>model</code> を新しいモデルに書き換え、その場で切り替える。', 'エージェントの定義を新しいモデルに更新すれば、動いている既存のセッションも次のターンから自動的に新しい版のモデルを使い始める。', '退役日まで待ち、旧モデルへのリクエストが失敗し始めたセッションから順に作り直していく。', '新しいモデルのエージェントの版を作って評価し、新しいセッションから段階的に使う。状態はメモリストアやファイルで引き継ぐ。'],
+    a: [3], e: '決め手は、数日かかるセッションが多数動いている中で、運用を止めずに新しいモデルへ移すという要件です。セッションはエージェントの版に固定され、作成後に変えられるのは tools と <code>mcp_servers</code> だけなので、新しい版を評価してから新しいセッションで使い、状態はメモリストアやファイルなどモデルに依存しない形で引き継ぎます。ほかの案: 各セッションの model を書き換える案は、モデルをセッションの途中で変えられないので実行できません。エージェントの定義を更新すれば既存のセッションも切り替わるという案は、セッションが作成時の版に固定されるので起きません。退役日まで待つ案は、旧モデルへのリクエストが失敗してから作り直すので、運用を止めないという要件に反します。', l: '#model' },
+  { s: 'arch', q: '問い合わせの一次対応を、すべてエージェント型で処理しています。月の件数が3倍になり、コストと <span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span> の<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>が問題になりました。トレースを集計すると、92% のタスクが「検索 → 分類 → 定型文の下書き」という同じ手順をたどっていました。処理の品質を保ったまま、コストと p95 のレイテンシを最も大きく下げる変更はどれですか。',
+    o: ['処理全体をリードと複数のワーカーからなるマルチエージェントに分け、手順を並列に動かすことで p95 のレイテンシを短くする。', 'よく通る3段の手順をコードで決めたワークフローにし、外れたタスクだけエージェントに回す。並行に動かして比べてから切り替える。', '成功率は下がっていないので構成は変えず、件数の増加に合わせてレート制限の引き上げと、月の支出上限の見直しだけを営業に申請する。', 'エージェントのモデルを最小のものに一律で替え、タスクあたりのコストを下げる。'],
+    a: [1], e: '決め手は、トレースで 92% のタスクが「検索 → 分類 → 定型文の下書き」という同じ手順をたどっていた点です。ほとんどのタスクが同じ経路なら、その部分はコードのワークフローのほうが安く遅延も読めるので、例外だけエージェントに残す混合の構成にし、並行に動かして比べてから切り替えます。ほかの案: マルチエージェントに分ける案は、決まった手順にも毎回エージェントの判断を使う構造が残り、呼び出しが増えてコストはかえって上がります。構成を変えずにレート制限と支出上限だけを見直す案は、件数をさばけるようにするだけで、コストと p95 のレイテンシは下がりません。モデルを一律に最小のものに替える案は、品質を保てる根拠がなく、同じ手順をエージェントで回す無駄も残ります。', l: '#migrate' },
+  { s: 'arch', q: '保険金の請求を、決まった6段のワークフローで処理しています。全体の成功率は 94% ですが、内訳を見ると、複数の事故が1件にまとまった請求（全体の 6%）の成功率が 41% でした。担当者はこのタイプのために分岐を足し続けていますが、追いついていません。ワークフローで処理できている大部分の請求は変えずに、複数の事故の請求の成功率を上げる方法はどれですか。',
+    o: ['全体の成功率は 90% を超えているので、分岐の追加を続けて対応する。', '全件をエージェント型に置き換え、ワークフローの保守そのものをやめる。', '複数の事故の請求だけをルーティングでエージェント型の処理に回し、評価で成功率が上がることを確かめる。', 'ワークフローの各段のモデルを上位のものに替え、全体の精度を底上げして複数の事故の請求も通るようにする。'],
+    a: [2], e: '決め手は、失敗が全体の 6% の複数の事故の請求に集中し（成功率 41%）、分岐の追加も追いついていない点です。決めた経路に合わないロングテールの入力で失敗が集中するのはエージェント型へ移す典型の兆候なので、そのタイプだけをルーティングで回し、評価で効果を確かめます。ほかの案: 分岐の追加を続ける案は、全体が 90% を超えていてもこのタイプの 41% は変わらず、分岐の追加はすでに追いついていません。全件をエージェント型に置き換える案は、ワークフローで処理できている大部分を変えないという条件に反し、定型の部分で安さと予測しやすさを失います。各段のモデルを上位にする案は、固定の経路に合わない入力の問題が残り、費用は全体で上がります。', l: '#migrate' },
+  { s: 'arch', q: 'あるチームは、多機能なサードパーティのエージェントフレームワークを標準にしています。本番で誤った応答が出たとき、フレームワークが組み立てた実際のプロンプトやツールの呼び出しが見えず、原因の切り分けに毎回数日かかっています。直近 6 件の障害を調べると、原因はどれもフレームワークが内部で足した指示やツールの定義でしたが、ログには最終的な応答しか残っていませんでした。Anthropic の推奨に沿って、原因の切り分けにかかる時間を最も直接的に縮める方針はどれですか。',
+    o: ['フレームワークの中身を理解したうえで、本番の経路では抽象の層を減らし、プロンプトと呼び出しが見える基本の部品で組む。', 'より多機能なフレームワークに乗り換え、デバッグ用の画面が付いた新しい製品で切り分けの時間を短くする。', 'フレームワークの設定を既定のまま固定し、プロンプトの組み立てには手を入れない運用を全チームで徹底する。', 'デバッグの時間を減らすため、誤った応答が出たタスクは自動で別のモデルに再送する仕組みをフレームワークに足す。'],
+    a: [0], e: '決め手は、直近6件の障害の原因がどれもフレームワークが内部で足した指示やツールの定義で、ログには最終的な応答しか残っていなかった点です。Anthropic は、フレームワークを使うなら中のコードを理解し、本番に進むにつれて抽象の層を減らすことをためらわないよう勧めています。抽象が厚いと、実際のプロンプトと応答が見えにくくなるためです。ほかの案: より多機能なフレームワークへ乗り換える案は、抽象をさらに厚くし、見えない部分を増やします。既定の設定を固定する案は、組み立てられたプロンプトが見えない状態を変えません。別のモデルへ自動で再送する案は誤りを隠すだけで、原因の切り分けには役立ちません。', l: '#reuse' },
+  { s: 'ctx', q: '長時間動く運用エージェントに、会話の途中で新しい社内ルールを伝える必要が出ました。担当者がトップレベルの <code>system</code> を書き換えたところ、次のリクエストからキャッシュの書き込みのコストが急増しました。対応モデル（Opus 5.5）で、キャッシュを維持したまま、新しいルールを運用側の指示として伝える方法はどれですか。',
+    o: ['新しいルールを毎ターンの user メッセージの冒頭に書き足し、利用者の発言として送ることでトップレベルのキャッシュを保つ。', '<code>tools</code> の配列に新しいルールを説明文に書いた空のツールを足し、モデルが毎回ルールを読めるようにする。', 'キャッシュの寿命を1時間に延ばし、system を書き換えて失われた分の書き込みのコストを後のターンの読み込みで取り返す。', '<code>messages</code> のルールが効き始める位置に <code>{"role": "system"}</code> のメッセージを足す。'],
+    a: [3], e: '決め手は、トップレベルの system を書き換えた次のリクエストからキャッシュの書き込みが急増し、新しいルールは運用側の指示として伝えたいという点です。messages の途中に system メッセージを足せば前のプレフィックスが変わらないのでキャッシュが効き、指示は system の指示として扱われます。ほかの案: user メッセージの冒頭に書き足す案は、ルールが利用者の発言として扱われ、運用側の指示になりません。tools に空のツールを足す案は、ツールの定義の変更がキャッシュ全体を無効にするので、書き込みがかえって増えます。キャッシュの寿命を1時間に延ばす案は、system を書き換えるたびに起きる書き込みを減らしません。', l: '#midconv' },
+  { s: 'ctx', q: 'ファイルを大量に読むエージェントに、ツールの結果の消去（<code>clear_tool_uses_20250919</code>、既定の trigger と keep）を入れました。上限は超えなくなりましたが、しきい値を超えてからは毎ターンのようにキャッシュの書き込みが発生し、コストが下がりません。上限を超えない効果を保ったまま、キャッシュの書き込みを最も大きく減らす調整はどれですか。',
+    o: ['<code>keep</code> を 0 にして、消去のたびにツールの結果を残さず消す。', '<code>clear_at_least</code> を設定し、崩す価値のある量がたまったときにまとめて消す。', '<code>trigger</code> をモデルの文脈の上限より大きくし、消去が起きないようにする。', '消去をやめ、ツールの結果をアプリ側で要約してから毎ターンの user メッセージに入れ直す。'],
+    a: [1], e: '決め手は、上限は超えなくなったのに、しきい値を超えてから毎ターンのように消去が起き、そのたびにキャッシュの書き込みが発生している点です。ツールの結果を消すとその位置から先のキャッシュが無効になるので、最低それだけ消せないなら適用しない <code>clear_at_least</code> で消去の回数を減らし、キャッシュを崩す価値を確保します（trigger は消去を始める入力の量で既定は 100,000 トークン、keep は残す最近のツールの使用の数で既定は3組）。ほかの案: keep を 0 にする案は、消去の回数は減らず、そのたびにキャッシュが崩れます。trigger を文脈の上限より大きくする案は、消去が起きなくなり、上限を超える元の問題に戻ります。アプリ側で要約して毎ターン入れ直す案は、プレフィックスが毎回変わり、キャッシュが効きません。', l: '#editing' },
+  { s: 'ctx', multi: true, q: '社内の運用エージェントに 12 の MCP サーバー（合計 400 ツール）をつないだところ、ツールの定義だけで約6万トークンになり、似た名前のツールを選び間違えることも増えました。効果のある対策はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['ツール検索ツールを使い、ほとんどのツールに <code>defer_loading: true</code> を付けて、必要なものだけ読み込ませる。', '役割ごとのサブエージェントに分け、それぞれの定義には必要な MCP サーバーだけを宣言する。', 'キャッシュの寿命を1時間にして、毎回のリクエストでツールの定義を読み込むコストを安くする。', 'しきい値で圧縮する設定を入れ、ツールの定義が長くなったらサーバー側で要約させて文脈を空ける。', 'ツールの説明をそれぞれ短い一文に削り、400個のツールを今までどおり最初から読み込ませる。'],
+    a: [0, 1], e: '決め手は、ツールの定義だけで約6万トークンになり、似た名前のツールの選び間違いも増えている点です。定義を全部最初に読むと文脈を圧迫し、30〜50個を超えると選ぶ精度も落ちるので、ツール検索と <code>defer_loading: true</code> で必要なものだけ読むか、役割ごとのサブエージェントに分けて各自のツールを絞ります。ほかの案: キャッシュの寿命を1時間にする案は、読み込みのコストを下げても、400個から選ぶ選び間違いは減らしません。しきい値で圧縮する案は、古いターンを要約に置き換える仕組みで、毎回送るツールの定義は減りません。説明を短い一文に削る案は、400個を最初から読ませる点が変わらず、似たツールの見分けもかえって難しくなります。', l: '#tools' },
+];
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span>${item.nw ? '<span class="tag-new">NEW</span>' : ''}<span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+
+// ---- 分かりやすくするための追加（ここから）----
+// 選択肢の札・次の問題へ・未回答へ・結果の欄の作り直し・間違えた問題だけ解き直す。
+// 上の Q / SKILLS / state / KEYS / root / update と、#summary・#bars・.scoreboard・#reset を使う。問題データには触れない。
+// 全問正解のときに案内するページ（ページごとに書き換える）
+const QX_NEXT = [
+  { href: '../domain2/quiz.html', text: '分野2の確認問題' },
+  { href: '../mock-exam-story.html', text: '共通シナリオ型の模擬試験（70問・120分）' },
+];
+(() => {
+  const arts = [...root.querySelectorAll('.q')];
+  arts.forEach((el, i) => { el.id = 'quiz-q' + (i + 1); el.tabIndex = -1; });
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sum = document.getElementById('summary');
+  sum.tabIndex = -1;
+  // 固定の得点バーの高さ（スマホでは折り返して高くなる）の分だけ上を空けて移る。scrollIntoView が効かない環境があるため scrollTo を使う
+  const go = el => {
+    const sb = document.querySelector('.scoreboard');
+    const off = sb ? (parseFloat(getComputedStyle(sb).top) || 0) + sb.offsetHeight + 12 : 80;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? 'smooth' : 'auto' });
+    el.focus({ preventScroll: true });
+  };
+  const unanswered = () => state.map((s, i) => s.done ? -1 : i).filter(i => i >= 0);
+  const qLink = (i, text) => `<a href="#quiz-q${i + 1}" data-qx-go="${i}">${text}</a>`;
+
+  // 得点バーの「未回答へ」
+  const unBtn = document.createElement('button');
+  unBtn.type = 'button'; unBtn.className = 'qx-unans';
+  document.getElementById('reset').before(unBtn);
+  unBtn.addEventListener('click', () => { const u = unanswered(); if (u.length) go(arts[u[0]]); });
+
+  // 結果の欄に足す部品（元の #bars と説明の一文はそのまま使い、表示を切り替える）
+  const bars = document.getElementById('bars');
+  const note = [...sum.querySelectorAll('p.muted')].pop();
+  const pending = document.createElement('p');
+  pending.className = 'qx-pending';
+  sum.querySelector('h2').after(pending);
+  const extra = document.createElement('div');
+  extra.className = 'qx-extra';
+  bars.after(extra);
+
+  // 次の問題へ: 自分より後ろの未回答 → 前の未回答 → 結果
+  function nextTarget(i) {
+    const u = unanswered();
+    const n = u.find(k => k > i) ?? u[0];
+    return n === undefined ? -1 : n;
+  }
+  function refreshNav() {
+    arts.forEach((el, i) => {
+      const b = el.querySelector('.qx-nav button'); if (!b) return;
+      b.textContent = nextTarget(i) < 0 ? '結果を見る ↓' : '次の問題へ ↓';
+    });
+  }
+
+  // 答え合わせの後（元の処理のあとに動く）: 札と「次の問題へ」を付ける
+  root.addEventListener('click', ev => {
+    const check = ev.target.closest('.check'); if (!check) return;
+    const el = check.closest('.q'), i = arts.indexOf(el), st = state[i];
+    if (!st || !st.done || el.querySelector('.qx-nav')) return;
+    el.querySelectorAll('.opt').forEach(x => {
+      const j = +x.dataset.j, t = x.children[1];
+      if (st.sel.has(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge mine">あなたの答え</span>');
+      if (Q[i].a.includes(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge ans">正解</span>');
+    });
+    const nav = document.createElement('div');
+    nav.className = 'qx-nav';
+    nav.innerHTML = '<button type="button"></button>';
+    nav.firstChild.addEventListener('click', () => { const n = nextTarget(i); go(n < 0 ? sum : arts[n]); });
+    el.querySelector('.result').appendChild(nav);
+    refreshNav();
+  });
+
+  // ページ内の問題へのリンク（未回答・間違えた問題）
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-qx-go]'); if (!a) return;
+    ev.preventDefault(); go(arts[+a.dataset.qxGo]);
+  });
+
+  // 間違えた問題だけ解き直す: 回答を消し、選択肢を入れ替え直す（正解した問題はそのまま）
+  function retryWrong() {
+    const wrong = state.map((s, i) => s.done && !s.ok ? i : -1).filter(i => i >= 0);
+    if (!wrong.length) return;
+    wrong.forEach(i => {
+      const item = Q[i], el = arts[i], st = state[i];
+      const order = item.o.map((_, j) => j);
+      for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+      const orig = item.o;
+      item.o = order.map(j => orig[j]);
+      item.a = item.a.map(a => order.indexOf(a)).sort();
+      st.sel.clear(); st.done = false; st.ok = false;
+      el.classList.remove('correct', 'wrong');
+      el.querySelectorAll('.opt').forEach(x => {
+        const j = +x.dataset.j;
+        x.disabled = false; x.classList.remove('sel', 'is-answer', 'is-wrong');
+        x.children[1].innerHTML = item.o[j];
+      });
+      el.querySelector('.check').disabled = true;
+      el.querySelector('.result .v').textContent = '';
+      el.querySelector('.result > b:not(.v)').textContent = item.a.map(k => KEYS[k]).join('・');
+      el.querySelector('.qx-nav')?.remove();
+    });
+    update();
+    go(arts[wrong[0]]);
+  }
+
+  function render() {
+    const u = unanswered();
+    unBtn.hidden = u.length === 0;
+    unBtn.textContent = `未回答へ（${u.length}）`;
+    refreshNav();
+    sum.classList.add('show');
+    const all = u.length === 0;
+    bars.hidden = !all; extra.hidden = !all; pending.hidden = all;
+    if (note) note.hidden = true;
+    if (!all) {
+      pending.innerHTML = `あと <b>${u.length}</b> 問で結果がそろいます。` + qLink(u[0], `未回答の問題（問${u[0] + 1}）へ`);
+      return;
+    }
+    // スキルごと（元の #bars に割合を足す）
+    const stats = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      return { sk, n: idx.length, c: idx.filter(i => state[i].ok).length };
+    }).filter(x => x.n > 0);
+    const wrong = state.map((s, i) => s.ok ? -1 : i).filter(i => i >= 0);
+    let html = '';
+    if (wrong.length) {
+      html += `<h3>間違えた問題（${wrong.length}問）</h3><ul class="qx-wrong">` +
+        wrong.map(i => `<li>${qLink(i, `問${i + 1}`)} ${SKILLS[Q[i].s].name}</li>`).join('') + '</ul>';
+      const low = Math.min(...stats.map(x => x.c / x.n));
+      const worst = stats.filter(x => x.c / x.n === low);
+      html += '<h3>次にやること</h3><p class="qx-next">' +
+        `正答率が一番低いのは${worst.map(x => `「<a href="${x.sk.page}">${x.sk.name}</a>」（${x.c} / ${x.n}）`).join('と')}です。` +
+        'ノートのそのページを読み直してから、間違えた問題を解き直しましょう。間違えた問題の解説にある「ノートで確認する」のリンクから、該当の見出しへ直接移れます。</p>' +
+        '<div class="qx-actions"><button type="button" class="primary" data-qx-retry>間違えた問題だけ解き直す</button></div>';
+    } else {
+      html += '<h3>次にやること</h3><p class="qx-next">全問正解です。' +
+        QX_NEXT.map(x => `<a href="${x.href}">${x.text}</a>`).join('や') + 'に進みましょう。</p>';
+    }
+    extra.innerHTML = html;
+    extra.querySelector('[data-qx-retry]')?.addEventListener('click', retryWrong);
+  }
+  const baseUpdate = update;
+  update = function () { baseUpdate(); render(); };
+  update();
+})();
+// ---- 分かりやすくするための追加（ここまで）----
+</script>
+</body>
+</html>

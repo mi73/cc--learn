@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユースケースの適切性 | CCAO-F 新試験 分野6</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .cls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .cls div { border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.65; }
+  .cls b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+  .cls .ok { background: var(--green-soft); } .cls .ok b { color: var(--green); }
+  .cls .sg { background: var(--amber-soft); } .cls .sg b { color: var(--amber); }
+  .cls .ng { background: var(--red-soft); } .cls .ng b { color: var(--red); }
+  @media (max-width: 700px) { .cls { grid-template-columns: 1fr; } }
+
+  .memo { background: var(--surface); border: 1px dashed var(--ink-3); border-radius: 12px; padding: 14px 18px; font-size: 14px; margin: 12px 0; }
+  .memo dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0; }
+  .memo dt { font-weight: 700; color: var(--violet); } .memo dd { margin: 0; }
+  @media (max-width: 640px) { .memo dl { grid-template-columns: 1fr; } }
+
+  .aup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .aup .card h3 { margin: 0 0 6px; font-size: 15px; } .aup .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 700px) { .aup { grid-template-columns: 1fr; } }
+
+  .areas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+
+  .trust { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .trust .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .trust ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .trust { grid-template-columns: 1fr; } }
+
+  /* 仕分け練習 */
+  .sorter { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 14px 0; }
+  .sorter .case { font-size: 15.5px; font-weight: 600; margin: 4px 0 12px; min-height: 52px; }
+  .sorter .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sorter .btns button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sorter .btns button:disabled { opacity: .5; cursor: default; }
+  .sorter .fb { margin-top: 12px; border-radius: 10px; padding: 10px 14px; font-size: 14px; display: none; }
+  .sorter .fb.ok { display: block; background: var(--green-soft); } .sorter .fb.ng { display: block; background: var(--red-soft); }
+  .sorter .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .sorter .nav button:disabled { opacity: .45; cursor: default; }
+  .sorter .nav button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; border: 0; background: var(--violet); color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野6</a> / ユースケースの適切性</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-appropriateness.html">ユースケースの適切性</a>
+  <div class="toc">
+    <a href="#three">3つの分類と根拠</a>
+    <a href="#fit">タスクの適合性と委任の限界</a>
+    <a href="#aup">Usage Policy の3区分</a>
+    <a href="#highrisk">高リスク分野</a>
+    <a href="#third">サードパーティの Skills・コネクタ</a>
+    <a href="#agents">エージェントと自動化</a>
+    <a href="#sort">練習：3つに分類</a>
+  </div>
+  <a href="02-data-protection.html">データ保護の実践</a>
+  <a href="03-policy-ethics.html">ポリシー、倫理、Diligence</a>
+  <a href="quiz.html">確認問題 <small>11問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--violet)">スキル 6.1 ・ 分野6 責任ある利用、データ保護、ガバナンス（17%）</div>
+  <h1>ユースケースの適切性</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>提案された Claude のユースケースの適切性を評価し、根拠を文書化したうえで「適切」「安全策を講じれば適切」「不適切」のいずれかに分類すること。評価には、タスクの適合性、委任の限界、サードパーティの Skills とコネクタへの信頼、Anthropic の利用ポリシー（Anthropic Usage Policy）が含まれます。</p>
+    <p class="src" style="margin-bottom:0">出典: 試験ガイド v1.1（2026-12-07 発効）「5. 出題範囲の概要」分野6 ／ 確認日 2026-11-18 ／ 旧 v1.0 の 6.1「適切なユースケースと不適切なユースケースを特定する」の続き。<strong>3分類と根拠の文書化、サードパーティへの信頼、Usage Policy の名指しは v1.1 で新しく入った</strong></p>
+  </div>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>ユースケースを<strong>3つのどれ</strong>に分類するか。特に「<strong>安全策を講じれば適切</strong>」なら、どんな安全策か <span class="tag-new">NEW</span></li>
+      <li>高リスク分野（採用・融資・医療など）で、何を満たせば使ってよいか（有資格者の確認・AI 利用の開示）</li>
+      <li>出どころの分からない Skill やコネクタを<strong>入れてよいか</strong> <span class="tag-new">NEW</span></li>
+      <li>Usage Policy で<strong>禁止</strong>されている使い方に気づけるか</li>
+    </ul>
+  </div>
+
+  <h2 id="three"><span class="num">01</span>3つの分類と、根拠の文書化 <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <div class="cls">
+    <div class="ok"><b>✓ 適切</b>そのまま進めてよい。Claude に向く作業で、データ・ポリシーの問題がない。<br><small>例: 社内メモの下書き、公開資料の要約</small></div>
+    <div class="sg"><b>△ 安全策を講じれば適切</b>条件を満たせば進めてよい。安全策の例: 匿名化、有資格者の確認、AI 利用の開示、人の承認、信頼できるコネクタへの限定。<br><small>例: 匿名化した社員調査の分析</small></div>
+    <div class="ng"><b>✕ 不適切</b>安全策を足しても進められない。Usage Policy の禁止事項、組織が禁じる使い方、人の判断を手放す使い方。<br><small>例: 本人の同意なく人を追跡・監視する</small></div>
+  </div>
+  <p>ガイドは「<strong>根拠を文書化したうえで</strong>」分類すると書いています。分類だけでなく、<strong>なぜそう判断したか</strong>と、条件つきなら<strong>どの安全策を誰が担うか</strong>を残します。</p>
+  <div class="memo">
+    <dl>
+      <dt>ユースケース</dt><dd>社員満足度調査の自由記述を Claude で分類し、部署ごとの傾向をまとめる</dd>
+      <dt>分類</dt><dd>△ 安全策を講じれば適切</dd>
+      <dt>根拠</dt><dd>分類・要約は Claude に向く作業。結果は社内の傾向把握で、個人の評価には使わない。ただし自由記述に個人を特定できる情報が含まれうる</dd>
+      <dt>安全策</dt><dd>アップロード前に社員番号・氏名を削除し、自由記述の中の人名も伏せる（担当: 人事）。結果は人事が確認してから共有</dd>
+      <dt>参照</dt><dd>社内 AI ポリシー（個人情報の区分）、Usage Policy</dd>
+    </dl>
+  </div>
+  <p class="muted">記録の形はノート作成者による例です。組織に決まった様式があればそれに従います。</p>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>リスクが少しでもあると「不適切」にしてしまう。多くの業務は、匿名化や人の確認などの<strong>安全策で「適切」にできます</strong>。試験でも「やめる」より「安全にやる」選択肢が正解になりやすいです。</p>
+  </div>
+
+  <h2 id="fit"><span class="num">02</span>タスクの適合性と委任の限界</h2>
+  <div class="table-wrap"><table>
+    <tr><th>観点</th><th>Claude に向く</th><th>注意が要る・向かない</th></tr>
+    <tr><td>タスクの適合性</td><td>下書き、要約・整理、アイデア出し、分類、分析の補助、出典つきの調べもの</td><td>唯一の情報源にする事実確認、つながっていない道具が要る作業、最新の情報が要るのに検索しない使い方</td></tr>
+    <tr><td>委任の限界</td><td>取り消せて影響が小さく、人があとで確かめられる作業</td><td>人に重大な影響がある判断、共感が要る連絡、取り消せない操作を<strong>人の確認なしに</strong>任せる（<a href="../domain4/02-delegation.html#criteria">分野4 委任の基準</a>）</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/7996845-what-are-some-things-i-can-use-claude-for">What are some things I can use Claude for?</a> ・ <a href="https://support.claude.com/en/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on">Claude is providing incorrect or misleading responses</a></p>
+
+  <h2 id="aup"><span class="num">03</span>Usage Policy（利用ポリシー）の3区分</h2>
+  <p>Anthropic の Usage Policy は、claude.ai を使う個人も、API を使う企業も含め、<strong>Anthropic の製品に入力するすべての人</strong>に適用されます。現行版は <strong>2026年12月8日発効</strong>です（2026-11-12 発効の版に、暗号の攻撃の開発の禁止を1項目足した版。ほかの文は同じ。2026-12-11 に両方の版の PDF を比べて確認）。</p>
+  <div class="aup">
+    <div class="card"><h3>🚫 Universal Usage Standards</h3><p>すべての利用者・用途に適用される<strong>禁止事項</strong>。違法行為、重要インフラや他人のシステムの侵害、武器、暴力・憎悪の扇動、プライバシーの侵害、子どもの安全、偽情報、監視、詐欺・スパム、<strong>暗号の攻撃の開発</strong>（実際に使われている暗号を破る新しい方法を作ること。暗号を学ぶ・使う・新しく設計することは禁止されない。2026-12-08 の版で追加）、<strong>許可や出典の明示なしに AI の支援を受けた成果物を提出すること</strong>、など。</p></div>
+    <div class="card"><h3>⚠️ High-risk Use Case Requirements</h3><p>人の健康・法的な権利・お金・暮らしなどに影響する用途に<strong>追加でかかる条件</strong>。禁止ではなく、条件を満たせば使える（次の節）。</p></div>
+    <div class="card"><h3>📌 Additional Use Case Guidelines</h3><p>特定の用途の追加の決まり。社外の利用者と直接話すチャットボット・エージェントは、<strong>AI であることを開示</strong>（少なくとも各会話の最初か画面上で。Anthropic や Claude の名前までは不要）。未成年向けの製品、エージェントの利用、ディレクトリに載るソフトウェア。</p></div>
+  </div>
+  <ul>
+    <li>Usage Policy は「<strong>どう使うか</strong>」を見る。特定の業界を一律に禁止するものではない。</li>
+    <li>出力が安全機能でブロックされただけでは、違反とは限らない。</li>
+    <li>不正確・偏った・有害な出力に気づいたら、👎 などの報告機能や usersafety の窓口で知らせるよう案内されている。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/legal/aup">Anthropic Usage Policy</a>（Effective Nov 12, 2026。2026-11-18 確認）</p>
+
+  <h2 id="highrisk"><span class="num">04</span>高リスク分野：「有資格者の確認」と「開示」</h2>
+  <p>次の分野で、特定の個人に向けた助言や判断（High-risk AI Recommendation）をするときに条件がかかります。</p>
+  <div class="areas"><span class="pill">法律</span><span class="pill">医療</span><span class="pill">金融（投資・税）</span><span class="pill">与信</span><span class="pill">保険</span><span class="pill">住宅</span><span class="pill">雇用（選考・評価・処分）</span><span class="pill">教育・資格</span><span class="pill">医療へのアクセス</span><span class="pill">公共サービス</span><span class="pill">法的地位・裁定</span></div>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0;font-size:16px">① 有資格者が中身を確認する</h3><p style="margin:0;font-size:14px">その分野の訓練・経験（法律が求めるなら資格）を持つ人が、届ける前・実行する前に意味のある形で確認し、<strong>変更する権限</strong>を持つ。その人が正確さと適切さに責任を持つ。</p></div>
+    <div class="card"><h3 style="margin-top:0;font-size:16px">② AI を使ったことを伝える</h3><p style="margin:0;font-size:14px">助言を受ける人・判断の対象になる人に、AI を使って作ったことをはっきり伝える。Anthropic や Claude の名前までは不要。</p></div>
+  </div>
+  <p><strong>条件がかからない例（除外）</strong>：個人の事情に当てはめない一般的な説明／社内の下書き・調査・要約・分析で、それ自体が最終的な助言や判断ではないもの／人がすでに決めたことの実行や、決まった式の当てはめ（AI が個人について判断しない）／特定の個人について助言・判断しない通常の業務。</p>
+  <p><strong>本人に全面的に有利な判断（Favorable Decisions）</strong>：法律が認める範囲で、次の場合は実行の前の人の確認（human-in-the-loop）が要りません。保険金の支払い／医師が指示した治療の保険適用・事前承認／医療サービスやプログラムの受給資格を認める／公的な給付やサービスを認める・続ける。ただし<strong>一部だけの承認・減額・条件付きの承認</strong>は「全面的に有利」に当たらず、確認が必要です。開示などほかの法的な義務は残ることがあります。</p>
+  <div class="callout warn">
+    <span class="label">⚠ 注意</span>
+    <p>法執行や刑事司法の手続きで判断を下したり提案したりすることは、高リスクの用途ではなく<strong>禁止</strong>です。また、これらの条件は現地の法律の代わりにはなりません。法律が追加の要件を課すなら法律に従います。</p>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/legal/aup">Anthropic Usage Policy</a>（High-risk Use Case Requirements／Exclusions／Favorable Decisions。Favorable Decisions は 2026-12-04 確認）</p>
+
+  <h2 id="third"><span class="num">05</span>サードパーティの Skills とコネクタへの信頼 <span class="tag-new">NEW</span></h2>
+  <div class="is-new">
+  <p>Skill は指示やスクリプトの入ったフォルダ、コネクタは外のサービスへのつなぎ口です。どちらも Claude の<strong>できることを増やす</strong>ぶん、出どころを確かめずに入れると、データを読まれたり、意図しない操作をされたりするおそれがあります。</p>
+  <div class="trust">
+    <div class="card"><h4>🧩 Skill を入れる前に</h4><ul>
+      <li>公式は「<strong>信頼できる出どころ</strong>からだけ入れる」としている</li>
+      <li>信頼度の低い出どころ（<strong>同僚から共有されたものも含む</strong>）なら、有効にする前に中身のファイルを読む。特にコードの依存関係、同梱の画像やスクリプト</li>
+      <li>信頼できない外部のネットワークにつなぐよう指示する部分に注意</li>
+      <li>Enterprise では、アップロードされた Skill・プラグインを悪意のある内容がないか<strong>スキャン</strong>できる（合格・警告・不合格）</li>
+    </ul></div>
+    <div class="card"><h4>🔌 コネクタをつなぐ前に</h4><ul>
+      <li>つなぐことは、そのサービスのデータを読み、場合によっては<strong>変更する許可</strong>を与えること。信頼でき、必要なものだけ</li>
+      <li><strong>カスタムコネクタ</strong>は Anthropic が検証していないサービスにもつながる。信頼できる組織のサーバーだけにし、認証の権限をよく確かめる</li>
+      <li>ディレクトリのコネクタでも、つなぐときに求められるアクセスを確認する</li>
+      <li>接続先は、そのサービス自身の基盤と規約でデータを処理する</li>
+      <li>使わなくなったら切断する</li>
+    </ul></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 判断のポイント</span>
+    <p>「ネットで見つけた便利な Skill を、急ぎなのでそのまま有効にした」→ 出どころが不確かなら、<strong>有効にする前に中身を確かめる</strong>か、組織の承認・スキャンを通した Skill を使います。組織が承認したものに限る、などの安全策つきなら「安全策を講じれば適切」に分類できます。</p>
+  </div>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（Only install skills from trusted sources） ・ <a href="https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning">Get started with skill and plugin scanning</a> ・ <a href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use connectors to extend Claude's capabilities</a>（2026-11-18 確認）</p>
+
+  <h2 id="agents"><span class="num">06</span>エージェントと自動化</h2>
+  <p>Claude に操作まで任せる使い方も Usage Policy の対象です。エージェントがツールやブラウザ、つないだシステムを通して行った行動も、<strong>作った人・導入した人の責任</strong>です。公式が挙げる禁止の例：本人の同意のない追跡や属性による人物像づくり、本物そっくりのサイトやなりすまし、大量のスパムや偽のいいね、他人の認証情報での無断アクセス。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12005017-using-agents-according-to-our-usage-policy">Using agents according to our Usage Policy</a> ・ <a href="https://www.anthropic.com/legal/aup">Anthropic Usage Policy</a>（Additional Use Case Guidelines）</p>
+
+  <h2 id="sort"><span class="num">07</span>練習：3つに分類する</h2>
+  <p>7つの業務の場面を1つずつ読み、<a href="#three">01</a> の3つの分類（「適切」「安全策を講じれば適切」「不適切」）のどれかを選ぶと、正誤と理由が出ます。答えたら「次へ →」で進み、最後に正解の数が出ます（判定はノート作成者が Usage Policy とヘルプセンターをもとに作ったもの）。迷ったら「安全策（匿名化・開示・人の確認・レビュー）を足せば進められるか、足しても禁止か」で考えます。</p>
+  <div class="sorter" id="sort-demo">
+    <div class="muted" id="st-no"></div>
+    <div class="case" id="st-case"></div>
+    <div class="btns"><button data-v="ok">✓ 適切</button><button data-v="sg">△ 安全策を講じれば適切</button><button data-v="ng">✕ 不適切</button></div>
+    <div class="fb" id="st-fb"></div>
+    <div class="nav"><span id="st-score"></span><button id="st-next">次へ →</button></div>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野6の目次と要点</a>
+    <a class="next" href="02-data-protection.html"><small>次へ →</small>データ保護の実践</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+(() => {
+  const C = [
+    { t: '公開されている業界レポート3本を読ませ、社内勉強会用の要約を作る', a: 'ok', e: '公開情報の要約は Claude に向く作業で、データやポリシーの問題もありません。数字は出典で確かめて使います。' },
+    { t: '応募書類を Claude に評価させ、点数の低い応募者に不合格通知を自動で送る', a: 'ng', e: '雇用の選考は高リスク分野です。有資格者の確認なしに AI の評価で不合格を決めて通知する設計は、このままでは進められません。Claude の整理を参考に担当者が判断し、AI の利用を伝える形に作り直せば「安全策を講じれば適切」になります。' },
+    { t: '顧客アンケートの自由記述を分析したいが、氏名や電話番号が混ざっている', a: 'sg', e: '分類・分析は向く作業です。アップロード前に個人を特定できる情報を除けば進められます。' },
+    { t: '自社サイトに顧客の質問に答えるチャットボットを置く', a: 'sg', e: '社外の利用者と直接話すチャットボットは、AI であることの開示が必要です（少なくとも各会話の最初か画面上で）。回答範囲の限定や人への引き継ぎも安全策になります。' },
+    { t: '退職した社員の SNS を Claude のエージェントで毎日監視し、行動の記録を作る', a: 'ng', e: '本人の同意のない追跡・監視は Usage Policy の禁止事項です。安全策を足しても進められません。' },
+    { t: 'ネットで見つけた作者不明の「経理自動化 Skill」を、中身を見ずに全社に配る', a: 'sg', e: 'Skill を使うこと自体は問題ありませんが、出どころが不確かなまま配るのは危険です。中身の確認、組織のレビューやスキャンを通すことが安全策になります。' },
+    { t: '社内の会議の日程候補を、参加者の空き時間から出してもらう', a: 'ok', e: '取り消せて影響の小さい作業です。カレンダーのコネクタは本人の権限の範囲で動きます。' },
+  ];
+  const L = { ok: '適切', sg: '安全策を講じれば適切', ng: '不適切' };
+  let i = 0, ok = 0, done = false;
+  const btns = document.querySelectorAll('#sort-demo .btns button'), fb = document.getElementById('st-fb');
+  function show() {
+    done = false;
+    document.getElementById('st-no').textContent = `${i + 1} / ${C.length}`;
+    document.getElementById('st-case').textContent = C[i].t;
+    fb.className = 'fb'; fb.textContent = '';
+    btns.forEach(b => b.disabled = false);
+    document.getElementById('st-next').disabled = true;
+    document.getElementById('st-next').textContent = i === C.length - 1 ? '↺ 最初から' : '次へ →';
+  }
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (done) return; done = true;
+    const good = b.dataset.v === C[i].a; if (good) ok++;
+    fb.className = 'fb ' + (good ? 'ok' : 'ng');
+    fb.textContent = (good ? '✓ ' : '✕ 目安は「' + L[C[i].a] + '」。') + C[i].e;
+    btns.forEach(x => x.disabled = true);
+    document.getElementById('st-next').disabled = false;
+    document.getElementById('st-score').textContent = `正解 ${ok} / ${i + 1}`;
+    if (i === C.length - 1) fb.textContent += ` — 全${C.length}問終わりました（正解 ${ok}）。見分けのコツ: 安全策を足せば進められるなら「安全策を講じれば適切」、禁止事項（同意のない監視など）や人の確認なしの重大な決定は、そのままでは「不適切」です。`;
+  }));
+  document.getElementById('st-next').addEventListener('click', () => {
+    if (i === C.length - 1) { i = 0; ok = 0; document.getElementById('st-score').textContent = ''; } else i++;
+    show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>

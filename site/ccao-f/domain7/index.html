@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野7 トラブルシューティングと最適化 | CCAO-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow); border-top: 6px solid var(--green);
+  }
+  .ring { --p: 10; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--green); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: var(--green); color: var(--ink); }
+  .tile .no { font-size: 13px; font-weight: 800; color: var(--green); }
+  .tile h3 { margin: 4px 0 4px; font-size: 16.5px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 760px) { .map { grid-template-columns: 1fr; } }
+
+  /* 3つの問いのループ */
+  .loop { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0; }
+  .loop div { position: relative; background: var(--surface); border: 1px solid var(--line); padding: 14px; font-size: 13.5px; }
+  .loop div:first-child { border-radius: 12px 0 0 12px; } .loop div:last-child { border-radius: 0 12px 12px 0; }
+  .loop div + div { border-left: 0; }
+  .loop b { display: block; color: var(--green); font-size: 15px; margin-bottom: 2px; }
+  .loop div:not(:last-child)::after { content: "→"; position: absolute; right: -9px; top: 40%; background: var(--bg); color: var(--green); font-weight: 800; z-index: 1; }
+  @media (max-width: 700px) { .loop { grid-template-columns: 1fr 1fr; } .loop div { border-radius: 0 !important; border: 1px solid var(--line) !important; } .loop div::after { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / 分野7 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野7</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#objectives">ガイドの目標</a>
+    <a href="#loop">直すときの4ステップ</a>
+    <a href="#core">要点のまとめ</a>
+  </div>
+  <a href="01-diagnose.html">問題の特定・診断・解決</a>
+  <a href="02-iterate.html">フィードバックで調整する</a>
+  <a href="03-optimize.html">ワークフローの最適化</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 プロンプト作成とタスク実行 <small>14%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスと責任ある利用 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--green)">CCAO-F ・ DOMAIN 7</div>
+      <h1>トラブルシューティングと最適化</h1>
+      <p class="lead">60問のうち<strong>約6問</strong>。いちばん配点が小さい分野ですが、分野1（プロンプト）・分野3（モデルと機能）・分野5（設定）の知識を<strong>組み合わせて使う</strong>応用問題になりやすい分野です。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野7）＋ ヘルプセンター・プロンプトのベストプラクティス（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 10%"><div><span><b>10%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2 id="objectives"><span class="num">GUIDE</span>試験ガイドの目標</h2>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（分野7：トラブルシューティングと最適化 10%）</span>
+    <ul>
+      <li>期待どおりに機能しないプロンプトや質の低い出力の問題を特定、診断、解決する</li>
+      <li>フィードバックと結果に基づいてアプローチを調整する</li>
+      <li>効率と効果を高めるためにワークフローを最適化する</li>
+    </ul>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0（CCAO-F）6章「分野別の詳細な目標」</p>
+
+  <div class="map">
+    <a class="tile" href="01-diagnose.html">
+      <div class="no">目標 7-1</div><h3>問題の特定・診断・解決</h3>
+      <p>症状 → 原因 → 対策の表、クリックで進む診断ツール、エラーメッセージの読み方</p>
+      <div class="kw"><span class="pill green">診断ツールつき</span><span class="pill">エラー</span></div>
+    </a>
+    <a class="tile" href="02-iterate.html">
+      <div class="no">目標 7-2</div><h3>フィードバックで調整する</h3>
+      <p>具体的なフィードバックの返し方、続けるかやり直すか、うまくいった方法を残す</p>
+      <div class="kw"><span class="pill">Description × Discernment</span><span class="pill">やり直し</span></div>
+    </a>
+    <a class="tile" href="03-optimize.html">
+      <div class="no">目標 7-3</div><h3>ワークフローの最適化</h3>
+      <p>利用枠と長さの上限、モデル・effort・機能の選び方、まとめて頼む、プロジェクトのキャッシュ</p>
+      <div class="kw"><span class="pill">usage limit</span><span class="pill">context</span><span class="pill">effort</span></div>
+    </a>
+  </div>
+
+  <h2 id="loop"><span class="num">LOOP</span>直すときの4ステップ</h2>
+  <p>この分野の問題は、どれも次の流れのどこかを問います。<strong>いきなり道具（モデル）を替えない</strong>のがポイントです（この流れはノート作成者の整理）。</p>
+  <div class="loop">
+    <div><b>① 症状を言葉にする</b>何が期待と違うのか。長さ？形式？事実？口調？</div>
+    <div><b>② 原因を絞る</b>依頼の書き方？渡した情報？設定？機能の選択？上限？</div>
+    <div><b>③ 1つずつ直す</b>一度に全部変えず、効いたものが分かるようにする</div>
+    <div><b>④ 結果を残す</b>効いた直し方を、指示やプロジェクトに反映して再発を防ぐ</div>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>要点のまとめ</h2>
+  <div class="grid two">
+    <div class="card"><h3 style="margin-top:0">① 原因の多くは「伝え方」</h3><p style="margin:0;font-size:14.5px">公式のヘルプも、役に立たない回答の対策として、<strong>はっきり書く・背景を足す・手順に分ける・フィードバックを返す</strong>を挙げている。</p></div>
+    <div class="card"><h3 style="margin-top:0">② 具体的に返す</h3><p style="margin:0;font-size:14.5px">「もっと良く」ではなく、<strong>どこが・どう違い・どうしてほしいか</strong>を返す。</p></div>
+    <div class="card"><h3 style="margin-top:0">③ 長い会話は新しく始める</h3><p style="margin:0;font-size:14.5px">話がこじれた、上限に近い、利用枠を使いすぎる → 要点をまとめて<strong>新しい会話</strong>で。繰り返す資料はプロジェクトへ。</p></div>
+    <div class="card"><h3 style="margin-top:0">④ 道具は目的に合わせる</h3><p style="margin:0;font-size:14.5px">簡単な作業に最上位のモデルや最大の effort はいらない。最新の情報が要るなら Web 検索や Research を使う。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/7996857-my-prompt-isn-t-giving-me-a-helpful-answer">My prompt isn't giving me a helpful answer</a> ・ <a href="https://support.claude.com/en/articles/9797557-usage-limit-best-practices">Usage limit best practices</a> ・ <a href="https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work">How do usage and length limits work?</a></p>
+
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野とのつながり</span>
+    <p>プロンプトの基本は<a href="../domain1/index.html">分野1</a>、事実の確かめ方は<a href="../domain2/index.html">分野2</a>、モデルと機能の選び方は<a href="../domain3/index.html">分野3</a>、指示やナレッジの直し方は<a href="../domain5/04-maintain.html">分野5 維持と更新</a>で扱います。この分野では「<strong>うまくいかないときにどれを使うか</strong>」に絞ります。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain6/index.html"><small>← 分野6</small>ガバナンス、リスク、責任ある利用</a>
+    <a class="next" href="01-diagnose.html"><small>まずはここから →</small>問題の特定・診断・解決</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タスク分解の戦略 | CCAR-F 分野1</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .two .card h3 { margin: 0 0 6px; font-size: 16.5px; }
+  .chain { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .chain span { background: var(--blue-soft); color: var(--blue); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  .chain i { color: var(--ink-3); font-style: normal; }
+  .tree { font-size: 13px; line-height: 1.7; margin: 10px 0; padding-left: 0; list-style: none; }
+  .tree li { margin: 0; padding-left: 16px; position: relative; }
+  .tree li::before { content: "└"; position: absolute; left: 0; color: var(--ink-3); }
+  .tree .new { color: var(--green); font-weight: 600; }
+  @media (max-width: 680px) { .two { grid-template-columns: 1fr; } }
+
+  /* 2段階のレビュー */
+  .passes { display: grid; grid-template-columns: 1.3fr 40px 1fr; gap: 8px; align-items: center; margin: 18px 0; }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .file { background: var(--surface); border: 1.5px solid var(--blue); border-radius: 10px; padding: 8px; font-size: 12.5px; text-align: center; line-height: 1.5; }
+  .file b { display: block; font-family: var(--mono); font-size: 12px; color: var(--blue); }
+  .passes .arrow { text-align: center; font-size: 22px; color: var(--ink-3); }
+  .integ { background: var(--violet-soft); border-radius: 14px; padding: 14px; font-size: 13.5px; }
+  .integ b { color: var(--violet); display: block; margin-bottom: 4px; }
+  .passhead { display: grid; grid-template-columns: 1.3fr 40px 1fr; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .06em; }
+  @media (max-width: 700px) { .passes, .passhead { grid-template-columns: 1fr; } .passes .arrow { transform: rotate(90deg); } .files { grid-template-columns: 1fr 1fr; } }
+
+  /* 判定カード */
+  .sort { display: grid; gap: 10px; margin: 14px 0; }
+  .sort .item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .sort .item p { margin: 0 0 8px; font-size: 14.5px; }
+  .sort .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sort button { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .sort button:disabled { cursor: default; }
+  .sort .fb { display: none; margin-top: 8px; font-size: 13.5px; border-radius: 8px; padding: 8px 12px; }
+  .sort .item.ok .fb { display: block; background: var(--green-soft); } .sort .item.ng .fb { display: block; background: var(--red-soft); }
+  .sort .item.ok { border-color: var(--green); } .sort .item.ng { border-color: var(--red); }
+  .sort .item p .no { font-weight: 700; color: var(--ink-3); margin-right: 4px; }
+  .sort button.picked { border-width: 2px; font-weight: 700; }
+  .sort .item.ok button.picked { border-color: var(--green); } .sort .item.ng button.picked { border-color: var(--red); }
+  .sort-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13.5px; margin: 6px 0 0; }
+  .sort-bar button { font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .sort-sum { display: none; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 8px 0 0; }
+
+  .plan { counter-reset: p; display: grid; gap: 8px; margin: 14px 0; }
+  .plan div { counter-increment: p; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 46px; position: relative; font-size: 14px; }
+  .plan div::before { content: counter(p); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .plan div.adapt { border-style: dashed; border-color: var(--green); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野1</a> / タスク分解</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野1</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-agent-loop.html">1.1 エージェントループ</a>
+  <a href="02-multi-agent.html">1.2–1.3 マルチエージェント</a>
+  <a href="03-enforcement-hooks.html">1.4–1.5 強制・ハンドオフ・フック</a>
+  <a class="active" href="04-decomposition.html">1.6 タスク分解</a>
+  <div class="toc">
+    <a href="#two">2つの分解パターン</a>
+    <a href="#review">大きなレビューの分け方</a>
+    <a href="#adaptive">オープンエンドなタスク</a>
+    <a href="#sort">どちらを選ぶ？（練習）</a>
+  </div>
+  <a href="05-sessions.html">1.7 セッション管理</a>
+  <a href="06-quiz.html">確認問題 <small>15問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 1.6 ・ 分野1 エージェントアーキテクチャとオーケストレーション</div>
+  <h1>複雑なワークフローのタスク分解</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント1.6）</span>
+    <p>複雑なワークフローのためのタスク分解戦略を設計する。</p>
+    <p class="muted" style="margin-bottom:0">知識: 固定の逐次パイプライン（プロンプトチェーン）と、中間的な発見に基づく動的で適応的な分解の使い分け、レビューを逐次ステップに分けるプロンプトチェーン、発見に応じてサブタスクを作る適応的な調査計画の価値。<br>スキル: 予測可能な多面的レビューにはプロンプトチェーン、オープンエンドな調査には動的な分解を選ぶ、大規模レビューをファイルごとのパスとファイル横断のパスに分ける、オープンエンドなタスクを優先順位付きの適応する計画に分解する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 1.6）＋ Anthropic Engineering の記事（2026-11-16 確認）。主なシナリオ: <span class="pill blue">シナリオ5 CI</span> <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
+
+  <h2 id="two"><span class="num">01</span>2つの分解パターン</h2>
+  <div class="two">
+    <div class="card">
+      <span class="pill blue">固定</span>
+      <h3>プロンプトチェーン（逐次パイプライン）</h3>
+      <p style="font-size:14px">手順を前もって決め、1つの出力を次の入力にする。各ステップは焦点が絞られていて、間にコードのチェックを挟める。</p>
+      <div class="chain"><span>ファイル別の分析</span><i>→</i><span>横断の統合</span><i>→</i><span>レポート</span></div>
+      <p style="font-size:13.5px;margin:0"><b>向く:</b> 毎回同じ観点で行う、予測可能な多面的レビュー。<br><b>弱み:</b> 途中で想定外のことが分かっても、手順は変わらない。</p>
+    </div>
+    <div class="card">
+      <span class="pill green">動的</span>
+      <h3>動的で適応的な分解</h3>
+      <p style="font-size:14px">最初は大まかな計画だけ立て、<strong>各ステップで分かったこと</strong>に応じて次のサブタスクを作る。</p>
+      <ul class="tree">
+        <li>構造を把握する</li>
+        <li>決済モジュールが要と判明 → <span class="new">決済のテストを先に</span></li>
+        <li>外部 API への依存を発見 → <span class="new">モックを作るタスクを追加</span></li>
+      </ul>
+      <p style="font-size:13.5px;margin:0"><b>向く:</b> 必要な手順が前もって読めないオープンエンドな調査。<br><b>弱み:</b> コストと時間が読みにくい。</p>
+    </div>
+  </div>
+  <p>Anthropic の記事では、手順が固定のサブタスクに分けられるものにはプロンプトチェーン、必要なサブタスクが入力によって変わるものにはオーケストレーター（動的な分解）を挙げています。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents（Prompt chaining / Orchestrator-workers）</a></p>
+
+  <h2 id="review"><span class="num">02</span>大きなコードレビューを2段階に分ける</h2>
+  <p>多くのファイルを1回のパスで見ると、<strong>注意が分散</strong>します。あるファイルは細かく、別のファイルは浅くなり、同じパターンを片方では指摘しもう片方では見逃す、といった矛盾が出ます。コンテキストウィンドウを大きくしても、注意の質の問題は解決しません。</p>
+  <div class="passhead"><span>パス1: ファイルごとのローカル分析</span><span></span><span>パス2: ファイル横断の統合</span></div>
+  <div class="passes">
+    <div class="files">
+      <div class="file"><b>cart.ts</b>null 参照</div>
+      <div class="file"><b>price.ts</b>丸め誤差</div>
+      <div class="file"><b>tax.ts</b>問題なし</div>
+      <div class="file"><b>stock.ts</b>競合状態</div>
+      <div class="file"><b>api.ts</b>入力検証</div>
+      <div class="file"><b>db.ts</b>N+1</div>
+      <div class="file"><b>util.ts</b>問題なし</div>
+      <div class="file"><b>…</b>同じ深さで</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="integ"><b>統合パス</b>パス1の結果（各ファイルの要約と指摘）を入力に、<strong>ファイルをまたぐ問題</strong>を見る: データの流れ、型の食い違い、price.ts の丸めが tax.ts の計算にどう響くか、指摘の一貫性。</div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>大きな PR のレビューで深さがばらつく・矛盾する → <strong>ファイルごとのパス＋横断の統合パス</strong>に分ける。「大きなモデル／大きなコンテキストに替える」「開発者に PR を小さくさせる」「同じレビューを何回も回して多数決」は、根本原因（注意の分散）を直していません。</p>
+  </div>
+
+  <h2 id="adaptive"><span class="num">03</span>オープンエンドなタスクを分解する</h2>
+  <p>例: シナリオ4で「<strong>レガシーなコードベースに包括的なテストを追加して</strong>」と頼まれた。最初から全ファイルの手順を決めることはできません。</p>
+  <div class="plan">
+    <div><strong>構造を把握する</strong>: エントリーポイント、主要モジュール、既存のテストの有無を調べる</div>
+    <div><strong>影響の大きい領域を特定する</strong>: よく変更される所、お金やデータを扱う所、バグ報告の多い所</div>
+    <div><strong>優先順位付きの計画を作る</strong>: 影響が大きく、テストしやすい所から</div>
+    <div class="adapt"><strong>発見に応じて計画を直す</strong>: 隠れた依存（外部 API、グローバル状態）が見つかったら、モックやリファクタリングのタスクを足し、順番を入れ替える</div>
+  </div>
+  <p class="muted">リサーチ（シナリオ3）でも同じです。最初の検索で分かったことに応じて、次に掘る切り口を決めます（Anthropic のリサーチ機能の記事でも、研究は経路に依存し、固定の一発パイプラインでは扱えないとしています）。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a></p>
+
+  <h2 id="sort"><span class="num">04</span>どちらを選ぶ？（クリックで練習）</h2>
+  <p>4つの場面それぞれで、プロンプトチェーンか動的な分解かを選びます。判断の軸は1つだけです: <strong>手順を前もって決められるか</strong>（決められる → チェーン、調べてみないと次の手が決まらない → 動的な分解）。選ぶとすぐに正誤と理由が出ます。</p>
+  <div class="sort" id="sort-box"></div>
+  <div class="sort-bar"><span id="sort-prog" aria-live="polite">0 / 4 問 解答</span><button type="button" id="sort-reset">やり直す</button></div>
+  <div class="sort-sum" id="sort-sum"></div>
+
+  <nav class="pager">
+    <a href="03-enforcement-hooks.html"><small>← 前へ</small>1.4–1.5 強制・ハンドオフ・フック</a>
+    <a class="next" href="05-sessions.html"><small>次へ →</small>1.7 セッション管理</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const ITEMS = [
+  { t: 'すべての PR に対して、毎回「セキュリティ → 性能 → 命名規約」の3観点でレビューし、結果を決まった形式で投稿する（CI）。', a: 'chain', e: '観点も順番も前もって決まっている、予測可能な多面的レビュー。プロンプトチェーン向きです。' },
+  { t: '「本番で時々起きるタイムアウトの原因を突き止めて」。どこから調べればよいかは分からない。', a: 'dyn', e: '調べるたびに次の手が変わるオープンエンドな調査。動的な分解向きです。' },
+  { t: '請求書 PDF から項目を抜き出し → スキーマで検証 → 会計システム向けの形式に変換する。', a: 'chain', e: '手順が固定で、各ステップの間にコードのチェックを挟める典型的なチェーンです。' },
+  { t: '「新しい規制がうちの業界に与える影響を調査して」。関係する領域は調べてみないと分からない。', a: 'dyn', e: '中間の発見に応じてサブタスク（追加の切り口）を作る必要があります。動的な分解です。' },
+];
+const root = document.getElementById("sort-box");
+const prog = document.getElementById('sort-prog'), sum = document.getElementById('sort-sum');
+let done = 0, right = 0;
+function render() {
+  root.innerHTML = ''; done = 0; right = 0;
+  prog.textContent = `0 / ${ITEMS.length} 問 解答`; sum.style.display = 'none';
+  ITEMS.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<p><span class="no">${i + 1}.</span>${it.t}</p><div class="btns"><button type="button" data-v="chain">プロンプトチェーン</button><button type="button" data-v="dyn">動的な分解</button></div><div class="fb" aria-live="polite"></div>`;
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const ok = b.dataset.v === it.a;
+      el.classList.add(ok ? 'ok' : 'ng');
+      b.classList.add('picked');
+      el.querySelector('.fb').innerHTML = (ok ? '<b>○ 正解。</b>' : `<b>✕ 惜しい。正解は「${it.a === 'chain' ? 'プロンプトチェーン' : '動的な分解'}」です。</b>`) + it.e;
+      el.querySelectorAll('button').forEach(x => x.disabled = true);
+      done++; if (ok) right++;
+      prog.textContent = `${done} / ${ITEMS.length} 問 解答（正解 ${right}）`;
+      if (done === ITEMS.length) {
+        sum.style.display = 'block';
+        sum.innerHTML = `<b>${ITEMS.length} 問中 ${right} 問 正解。</b>` + (right === ITEMS.length
+          ? '軸（手順を前もって決められるか）で判断できています。次は 02 のマルチパスのレビューで、チェーンの具体的な組み方を確かめてください。'
+          : '間違えた場面は、「手順を前もって決められるか」をもう一度当てはめてから「やり直す」で解き直してください。迷ったら 01 の2つのカードに戻ります。');
+      }
+    }));
+    root.appendChild(el);
+  });
+}
+document.getElementById('sort-reset').addEventListener('click', render);
+render();
+</script>
+</body>
+</html>

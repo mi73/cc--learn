@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オンラインでの品質測定 | CCDV-P 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .box .f { display: grid; grid-template-columns: 240px 1fr 90px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .box .f output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .box .f label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  @media (max-width: 640px) { .box .f { grid-template-columns: 1fr 90px; gap: 2px 10px; } .box .f input { grid-column: 1 / -1; grid-row: 2; } }
+  .box .sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 12px 0 2px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+  .presets > b { font-size: 13.5px; margin-right: 4px; }
+  .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .presets button.on { border-color: #0f766e; background: color-mix(in srgb, #0f766e 12%, var(--surface)); }
+  .pnote { font-size: 13px; margin: -6px 0 6px; }
+  .pnote:empty { display: none; }
+  .rule { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12.5px; color: var(--ink-2); }
+  .msg { border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-top: 8px; background: var(--surface-2); }
+  .loop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0; font-size: 13.5px; }
+  .loop span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .loop .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+  .loop .hot { border-color: #0f766e; background: color-mix(in srgb, #0f766e 10%, var(--surface)); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tabs button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .tabs button.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; font-size: 14.5px; }
+  .panel h3 { margin: 0 0 6px; font-size: 16px; }
+  .panel ul { margin: 4px 0 8px; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野5</a> / オンラインでの品質測定</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-eval-system.html">評価システムの設計</a>
+  <a href="02-judge.html">LLM-as-judge のエンジニアリング</a>
+  <a class="active" href="03-online.html">オンラインでの品質測定</a>
+  <div class="toc">
+    <a href="#why">オフラインとオンラインの役割</a>
+    <a href="#sampling">ライブトラフィックのサンプリング</a>
+    <a href="#ab">A/B テスト</a>
+    <a href="#feedback">フィードバックのループ</a>
+    <a href="#metrics">タスクの種類に合った指標</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 5-3 ・ 分野5（12%）</div>
+  <h1>オンラインでの品質測定</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>オンライン評価の手法を用いて、本番環境のライブトラフィックで品質を分析する。ライブトラフィックのサンプリング、<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/Bテスト</span>、フィードバックループ、タスクの種類（抽出、生成、エージェント型、検索に根拠を置くもの）に合った指標の選択を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Online Quality Measurement</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>オフラインの評価で見えない問題（分布のずれ、想定外の使われ方）を、<strong>本番のトラフィックのサンプル</strong>で拾う。まれだが重要な層は<strong>多めに</strong>取る。</li>
+      <li>A/B テストは<strong>割り当ての単位</strong>（利用者・会話）を固定し、必要な件数を先に見積もり、途中で何度ものぞいて止めない。品質の指標と並べて<strong>コスト・レイテンシ・安全</strong>の指標も守る。</li>
+      <li>明示的なフィードバック（低評価）は<strong>まばらで偏る</strong>。それだけで品質を判断しない。フィードバックを<strong>評価のケースに戻す</strong>ループを作る。</li>
+      <li>抽出・生成・エージェント型・検索に根拠を置くもので、<strong>測るべき指標が違う</strong>。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（How evals fit with other methods）、<a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">A statistical approach to model evaluations</a>、<a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a></p>
+  <div class="callout tip">
+    <span class="label">✓ 関連するノート</span>
+    <p>2つの構成をオフラインで比べる実験計画（ノイズの幅、ケースあたりの試行回数、<span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span> → A/B の段階）は <a href="../../ccar-p/2026-12/domain4/03-experiment.html">CCAR-P 分野4「構成を比較するための実験計画」</a>。品質の<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>を検知するダッシュボードとアラートは <a href="../domain3/index.html">分野3</a>。</p>
+  </div>
+
+  <h2 id="why"><span class="num">01</span>オフラインとオンラインの役割</h2>
+  <p><strong>オフライン評価</strong>は、本番に出す<strong>前</strong>に、用意した評価用のケース（ゴールデンセットなど）で測ることです。<strong>オンライン評価</strong>は、本番に出した<strong>後</strong>に、実際の利用者のリクエスト（ライブトラフィック）で測ることです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>オフライン評価</th><th>オンライン評価</th></tr></thead>
+    <tbody>
+      <tr><th>いつ</th><td>本番に出す前（開発中・CI）</td><td>本番に出した後</td></tr>
+      <tr><th>何で測るか</th><td>用意した評価用のケース</td><td>実際の利用者のリクエスト</td></tr>
+      <tr><th>正解</th><td>ケースごとに決めてある</td><td>ふつうはない。成果や反応（解決率、引き継ぎ率、👎）で間接的に測る</td></tr>
+      <tr><th>利用者への影響</th><td>ない。何度でもやり直せる</td><td>ある。悪い変更は利用者に届く</td></tr>
+      <tr><th>見つけやすい問題</th><td>既知のケースでの退行</td><td>想定外の使われ方、利用者の分布のずれ</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout tip"><span class="label">例: 返品サポートのプロンプトを書き直した</span>
+    <ul>
+      <li><strong>オフライン</strong>: 用意した 400 件の質問で試すと、合格率が 86% → 88% に上がった。リリースしてよさそうに見える。</li>
+      <li><strong>オンライン</strong>: 本番の利用者の 5% にだけ新しいプロンプトを出し、自己解決率・人への引き継ぎ率・👎の割合を見る。すると「返品と交換を1つの質問で聞く」人が多く、400 件にはなかったその質問で答えが崩れていると分かった。</li>
+    </ul>
+    <p>教習所のコースでの検定（オフライン: 同じ条件で何度でも測れるが、コースにない状況は分からない）と、公道での運転記録（オンライン: 実際の状況が分かるが、失敗はそのまま周りに影響する）の関係です。だから両方を使います。オフラインで候補を絞って悪い変更を本番に出さず、オンラインでオフラインに見えない実際の使われ方を確かめます。<span class="pill">例の数字は作例</span></p>
+  </div>
+  <p>下の表は、評価の方法をもう少し細かく分けたものです。</p>
+  <p>Anthropic の記事は、自動の評価だけでは全体像が分からず、<strong>本番のモニタリング・ユーザーのフィードバック・A/B テスト・トランスクリプトの読み込み・体系的な人の評価</strong>を組み合わせるべきだとしています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>方法</th><th>強み</th><th>弱み</th><th>使う段階</th></tr>
+    <tr><td>自動の評価（オフライン）</td><td>速い、再現できる、利用者に影響しない</td><td>実際の使われ方とずれると偽りの安心</td><td>リリース前・CI/CD</td></tr>
+    <tr><td>本番のモニタリング</td><td>実際の振る舞い、合成の評価が見逃す問題</td><td>後手（問題が利用者に届いてから分かる）、採点の正解がない</td><td>リリース後（分布のずれ、想定外の失敗）</td></tr>
+    <tr><td>A/B テスト</td><td>実際の成果（完了率・継続）を測れる、交絡を抑える</td><td>有意になるまで数日〜数週間、十分なトラフィックが要る</td><td>大きな変更の検証</td></tr>
+    <tr><td>ユーザーのフィードバック</td><td>想定外の問題を実例つきで拾える</td><td>まばら、自己選択、重い問題に偏る、理由が書かれない</td><td>継続的に<span class="term" tabindex="0" data-tip="起きた問題の重大度と影響の範囲を見て、対応の優先順位を決めること">トリアージ</span></td></tr>
+    <tr><td>トランスクリプトの読み込み</td><td>微妙な品質の問題、失敗の型の直感</td><td>規模が広がらない、読む人で差が出る</td><td>毎週サンプルを読む</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（An overview of approaches for understanding AI agent performance）の表を要約</p>
+
+  <h2 id="sampling"><span class="num">02</span>ライブトラフィックのサンプリング</h2>
+  <p>本番の全件を judge や人で採点するのは高すぎます。<strong>何を、どれだけ取るか</strong>を設計します <span class="pill">一般知識</span>。</p>
+  <div class="grid">
+    <div class="card"><span class="pill green">一様</span><h3 style="margin:8px 0 4px">ランダムに一定割合</h3><p style="font-size:14px;margin:0">全体の品質の推定に使う。偏りがないので、時系列で比べられる。</p></div>
+    <div class="card"><span class="pill amber">層別</span><h3 style="margin:8px 0 4px">まれな層を多めに</h3><p style="font-size:14px;margin:0">高リスクの機能、少数の言語、重要な顧客など。一様だと件数が足りず変化が見えない。集計では重みを戻す。</p></div>
+    <div class="card"><span class="pill red">きっかけ</span><h3 style="margin:8px 0 4px">信号のあった会話を全部</h3><p style="font-size:14px;margin:0">低評価、エラー、ガードレールの発動、人への引き継ぎ。原因の調査用で、全体の推定には混ぜない。</p></div>
+  </div>
+  <ul>
+    <li>採点は急がないので、サンプルを <strong>Batch API</strong> で judge に流すと、全トークンが 50% 引きになります（多くは1時間以内、最大 24 時間）。公式も評価の実行をバッチの使いどころに挙げています。</li>
+    <li>本番のデータを評価に使うときは、保持期間・個人情報の扱いを組織の方針に合わせます（ガードレールとデータの扱いは <a href="../domain7/index.html">分野7</a>）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait）。サンプリングの3種類は<span class="pill">一般知識</span></p>
+  <p>1日のトラフィックとサンプリングの率から、採点の件数と費用、まれな層が何件取れるかを見積もります。場面は「本番の一部を judge で毎日採点したい。全体の品質に加えて、全体の 1% しかない高リスクの機能（まれな層）の品質の変化も見たい」です。見るのは<strong>まれな層の件数が何日でそろうか</strong>と<strong>1日の費用</strong>です。</p>
+  <p><strong>まず「例」を順に押して</strong>から、つまみを自由に動かしてください。</p>
+  <div class="box" id="samp-demo">
+    <div class="presets" id="sp-presets">
+      <b>例:</b>
+      <button type="button" data-v="400000,0.5,1,5,0.8">1. 層別に多めに取る</button>
+      <button type="button" data-v="400000,0.5,1,0,0.8">2. 一様だけで取る</button>
+      <button type="button" data-v="50000,0.5,1,5,0.8">3. トラフィックが少ない</button>
+    </div>
+    <p class="muted pnote" id="sp-pnote" aria-live="polite"></p>
+    <div class="sub">トラフィック</div>
+    <div class="f"><label for="sp-t">1日のリクエスト数<small>本番に来るリクエストの総数</small></label><input type="range" id="sp-t" min="10000" max="2000000" step="10000" value="400000"><output id="sp-to" for="sp-t"></output></div>
+    <div class="f"><label for="sp-s">まれな層の割合（全体のうち）<small>高リスクの機能、少数の言語など、件数の少ない層</small></label><input type="range" id="sp-s" min="0.1" max="10" step="0.1" value="1"><output id="sp-so" for="sp-s"></output></div>
+    <div class="sub">サンプリングの設計</div>
+    <div class="f"><label for="sp-r">一様サンプリングの率<small>全体からランダムに取る割合。全体の品質の推定に使う</small></label><input type="range" id="sp-r" min="0.1" max="5" step="0.1" value="0.5"><output id="sp-ro" for="sp-r"></output></div>
+    <div class="f"><label for="sp-o">まれな層の追加サンプリング率<small>まれな層だけ、この率まで多めに取る（層別）。一様の率以下なら追加なし</small></label><input type="range" id="sp-o" min="0" max="20" step="1" value="5"><output id="sp-oo" for="sp-o"></output></div>
+    <div class="sub">採点の費用</div>
+    <div class="f"><label for="sp-c">judge 1件の費用（バッチ前、セント）<small>架空の単価。Batch API で半額として計算</small></label><input type="range" id="sp-c" min="0.1" max="5" step="0.1" value="0.8"><output id="sp-co" for="sp-c"></output></div>
+    <div class="stats">
+      <div><b id="sp-n"></b><span>1日に採点する件数</span></div>
+      <div><b id="sp-rare"></b><span>うち、まれな層の件数</span></div>
+      <div><b id="sp-cost"></b><span>1日の費用（Batch API で半額）</span></div>
+      <div><b id="sp-days"></b><span>まれな層で 400 件集まるまでの日数</span></div>
+    </div>
+    <div class="msg" id="sp-msg"></div>
+  </div>
+  <p class="muted" style="font-size:12.5px;margin-top:-6px">「400 件」は、まれな層の品質の変化を見るのに置いた仮の目安です。数字はすべて架空で、計算は「件数 ＝ リクエスト数 × 率」の単純な掛け算です。</p>
+
+  <h2 id="ab"><span class="num">03</span>A/B テスト</h2>
+  <p>プロンプトやモデルの変更を、実際の利用者の成果で比べます。オフラインで勝った構成を、シャドー運用のあとに A/B にかけるのが一般的な順番です。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設計の要素</th><th>決めること</th></tr>
+    <tr><td><strong>割り当ての単位</strong></td><td>利用者または会話で固定する。リクエストごとに振ると、同じ会話の中でモデルが変わり、体験が混ざる。プロンプトキャッシュも外れる（キャッシュはモデルごと）</td></tr>
+    <tr><td><strong>主要な指標</strong></td><td>事前に1つ決める（タスクの完了率、解決率など）。後から良く見える指標を選ばない</td></tr>
+    <tr><td><strong>守る指標（ガードレール指標）</strong></td><td>コスト（タスクあたり）、レイテンシ（<span class="term" tabindex="0" data-tip="p95: すべてのリクエストを速い順に並べたとき、95% 目の値。遅い側の利用者の体感を表す（p99 なら 99% 目）">p95</span>）、安全の違反、エスカレーション率。主要な指標が良くても、これが悪化したら採用しない</td></tr>
+    <tr><td><strong>必要な件数と期間</strong></td><td>検出したい差（最小の効果）から先に見積もる。曜日の偏りを避けるため、少なくとも1週間を単位にする</td></tr>
+    <tr><td><strong>のぞき見</strong></td><td>結果を何度も見て、差が出た時点で止めると偽陽性が増える。期間を決めてから見る（または逐次検定の方法を使う）</td></tr>
+  </table></div>
+  <p class="muted">設計の要素は<span class="pill">一般知識</span>（実験計画の実務）。A/B が数日〜数週間かかり十分なトラフィックが要ることは Anthropic の記事、キャッシュがモデルごとであることは公式の <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（<code>model_changed</code>: ルーター・A/B テスト・<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>が別のモデルを選んだ）にあります。</p>
+  <p>「必要な件数と期間を先に見積もる」を試します。場面は「書き直したプロンプトで、タスクの完了率が上がるかを A/B テストで確かめたい。何日流せばよいか」です。<strong>検出したい差</strong>（これより小さい改善は見逃してよい、と事前に決める差）が小さいほど、必要な件数は急に増えます。</p>
+  <p><strong>まず「例」を順に押して</strong>から、つまみを自由に動かしてください。</p>
+  <div class="box" id="ab-demo">
+    <div class="presets" id="ab-presets">
+      <b>例:</b>
+      <button type="button" data-v="70,2,6000">1. 2pt の差を見る</button>
+      <button type="button" data-v="70,0.5,6000">2. 0.5pt の差を見る</button>
+      <button type="button" data-v="70,5,6000">3. 5pt の差を見る</button>
+      <button type="button" data-v="70,2,1000">4. トラフィックが少ない</button>
+    </div>
+    <p class="muted pnote" id="ab-pnote" aria-live="polite"></p>
+    <div class="f"><label for="ab-p">今の完了率<small>ベースライン（今の構成）のタスク完了率</small></label><input type="range" id="ab-p" min="5" max="95" value="70"><output id="ab-po" for="ab-p"></output></div>
+    <div class="f"><label for="ab-d">検出したい差（ポイント）<small>最小の効果。これより小さい差は見逃してよいと事前に決める</small></label><input type="range" id="ab-d" min="0.5" max="10" step="0.5" value="2"><output id="ab-do" for="ab-d"></output></div>
+    <div class="f"><label for="ab-t">実験に回せる1日の会話数<small>A 群と B 群に半分ずつ割り当てる</small></label><input type="range" id="ab-t" min="500" max="100000" step="500" value="6000"><output id="ab-to" for="ab-t"></output></div>
+    <div class="stats">
+      <div><b id="ab-n"></b><span>1群あたりの必要件数</span></div>
+      <div><b id="ab-days"></b><span>必要な日数（2群に半分ずつ）</span></div>
+    </div>
+    <p class="rule">期間の判定: 7日未満 → 件数はそろうが少なくとも1週間流す ／ 7〜28日 → 期間を決めて流す ／ 28日超 → 計画を見直す（区切りの日数はこのデモの目安）。</p>
+    <div class="msg" id="ab-msg"></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（A/B testing の長所と短所） ・ <a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">A statistical approach to model evaluations</a>（Recommendation #5: Use power analysis） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Measure on your own workload: シャドーの後に切り替える）</p>
+
+  <h2 id="feedback"><span class="num">04</span>フィードバックのループ</h2>
+  <p>フィードバックは、集めるだけでは品質を上げません。<strong>評価のケースに戻して</strong>、同じ失敗を CI で止められるようにします。</p>
+  <div class="loop">
+    <span>明示の信号<br><small>低評価・不具合の報告</small></span><span class="a">＋</span>
+    <span>暗黙の信号<br><small>再生成・手での修正・離脱・人への引き継ぎ</small></span><span class="a">→</span>
+    <span>トリアージ<br><small>型に分ける</small></span><span class="a">→</span>
+    <span class="hot">正解を付けて<br><span class="term" tabindex="0" data-tip="変更の後に、前はできていたことができなくなること（デグレ）。回帰テストはそれを見つけるためのテスト">回帰</span>スイートへ</span><span class="a">→</span>
+    <span>修正</span><span class="a">→</span>
+    <span>CI のゲートで確認</span><span class="a">→</span>
+    <span>本番で同じ信号が減ったか</span>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ フィードバックの偏り</span>
+    <ul>
+      <li>Anthropic の記事: 明示的なフィードバックは<strong>まばらで自己選択</strong>、<strong>重い問題に偏り</strong>、利用者は失敗の理由をほとんど説明しない。主に利用者に見つけてもらう運用は、利用者に悪影響が出る。</li>
+      <li>「低評価の率が下がった」だけで改善と結論しない。表示の仕方や利用者の層が変わっても動く。<strong>サンプルを採点した品質</strong>と並べて見る。</li>
+      <li>フィードバックで集めたケースだけで<span class="term" tabindex="0" data-tip="正解を人が確かめて固定した評価用のデータセット。変更のたびに同じセットで比べる">ゴールデンセット</span>を作ると、重い失敗に偏ったセットになる。分布を写すケースは一様サンプルから取る <span class="pill">一般知識</span>。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（User feedback の長所と短所 ／ Collect tasks: 不具合の報告やサポートの問い合わせをテストケースにする）。暗黙の信号の例は<span class="pill">一般知識</span></p>
+
+  <h2 id="metrics"><span class="num">05</span>タスクの種類に合った指標</h2>
+  <p>ガイドは4つの種類を挙げています。種類を選ぶと、オフラインとオンラインの指標と、よくある誤りが出ます。</p>
+  <div class="tabs" id="mt-tabs">
+    <button data-k="ext" class="on">抽出</button><button data-k="gen">生成</button><button data-k="agent">エージェント型</button><button data-k="rag">検索に根拠を置く</button>
+  </div>
+  <div class="panel" id="mt-panel"></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Develop tests</a>（Example evals: 完全一致・コサイン類似度・<span class="term" tabindex="0" data-tip="ROUGE: 生成した文章と参照の文章で、語の重なりを測る指標（ROUGE-L は最も長く一致する並びで測る）">ROUGE-L</span>・LLM の尺度） ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Evaluating coding / conversational / research agents、pass@k と pass^k） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Compare models on cost per completed task）。オンラインの暗黙の信号は<span class="pill">一般知識</span></p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>要約の品質を、抽出と同じ<strong>完全一致</strong>で測る → 正しい言い換えを落とす。</li>
+      <li>エージェントを<strong>最終の答えだけ</strong>で測る → 危ない手順やコストの増加が見えない。</li>
+      <li>RAG の回答の低評価を見て、すぐ<strong>プロンプトを直す</strong> → 検索の再現率が原因なら直らない。検索と生成を分けて測る。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-judge.html"><small>← 前へ</small>LLM-as-judge のエンジニアリング</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+// 例のボタン: 押すと値がそろい、見るところを1行で出す。手でつまみを動かしたら例の選択を外す
+function presets(box, ids, notes, run) {
+  const btns = document.querySelectorAll('#' + box + ' button'), note = document.getElementById(box.replace('presets', 'pnote'));
+  btns.forEach(btn => btn.addEventListener('click', () => {
+    btn.dataset.v.split(',').forEach((v, i) => { document.getElementById(ids[i]).value = v; });
+    btns.forEach(x => x.classList.toggle('on', x === btn));
+    note.textContent = notes[btn.dataset.v] || '';
+    run();
+  }));
+  ids.forEach(id => document.getElementById(id).addEventListener('input', () => { btns.forEach(x => x.classList.remove('on')); note.textContent = ''; }));
+}
+// ---- サンプリングの見積もり ----
+(function () {
+  const $ = id => document.getElementById(id);
+  presets('sp-presets', ['sp-t', 'sp-r', 'sp-s', 'sp-o', 'sp-c'], {
+    '400000,0.5,1,5,0.8': 'まれな層だけ 5% まで多めに取ると、まれな層は1日 200 件。400 件まで約 2 日です。',
+    '400000,0.5,1,0,0.8': '例1と追加の率だけを 0 に。まれな層は1日 20 件しか取れず、400 件まで約 20 日かかります。',
+    '50000,0.5,1,5,0.8': '例1と同じ率のまま、トラフィックを 50,000 に。まれな層は1日 25 件で、400 件まで約 16 日かかります。'
+  }, () => run());
+  function run() {
+    const t = +$('sp-t').value, r = +$('sp-r').value / 100, s = +$('sp-s').value / 100, o = +$('sp-o').value / 100, c = +$('sp-c').value / 100;
+    $('sp-to').textContent = fmt(t); $('sp-ro').textContent = (r * 100).toFixed(1) + '%'; $('sp-so').textContent = (s * 100).toFixed(1) + '%';
+    $('sp-oo').textContent = (o * 100).toFixed(0) + '%'; $('sp-co').textContent = (c * 100).toFixed(1) + '¢';
+    const uni = t * r, rareUni = t * s * r, rareExtra = t * s * Math.max(o - r, 0) * (o > r ? 1 : 0);
+    const rare = rareUni + rareExtra, n = uni + rareExtra, cost = n * c * 0.5;
+    $('sp-n').textContent = fmt(n); $('sp-rare').textContent = fmt(rare); $('sp-cost').textContent = '$' + cost.toFixed(0);
+    const days = rare > 0 ? 400 / rare : Infinity;
+    $('sp-days').textContent = isFinite(days) ? (days < 1 ? '1日未満' : days.toFixed(1) + '日') : '—';
+    const onlyUniDays = rareUni > 0 ? 400 / rareUni : Infinity;
+    const dTxt = isFinite(days) ? (days < 1 ? '1日未満' : '約 ' + days.toFixed(1) + ' 日') : '—';
+    const uTxt = isFinite(onlyUniDays) ? '約 ' + onlyUniDays.toFixed(1) + ' 日' : '—';
+    $('sp-msg').innerHTML = o > r
+      ? '<b>比較</b>: まれな層は1日 ' + fmt(rare) + ' 件取れて、400 件まで ' + dTxt + '。一様だけなら1日 ' + fmt(rareUni) + ' 件で ' + uTxt + 'かかります。まれな層を多めに取ると、早く件数がそろいます。<br><b>次にやること</b>: 全体の品質を集計するときは、多めに取った分の<b>重みを戻します</b>（そのまま混ぜると、まれな層の品質が全体に強く出すぎます）。'
+      : '<b>比較</b>: 追加のサンプリング率が一様の率以下なので、まれな層は一様サンプルの分（1日 ' + fmt(rareUni) + ' 件、400 件まで ' + uTxt + '）しか取れません。<br><b>次にやること</b>: 変化を見たい層の件数が足りるかを確かめ、足りなければ追加のサンプリング率を上げます（層別）。';
+  }
+  ['sp-t', 'sp-r', 'sp-s', 'sp-o', 'sp-c'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- A/B テストの必要件数（正規近似） ----
+(function () {
+  const $ = id => document.getElementById(id);
+  function run() {
+    const p1 = +$('ab-p').value / 100, d = +$('ab-d').value / 100, t = +$('ab-t').value;
+    $('ab-po').textContent = Math.round(p1 * 100) + '%'; $('ab-do').textContent = (d * 100).toFixed(1) + 'pt'; $('ab-to').textContent = fmt(t);
+    const p2 = Math.min(p1 + d, 0.999), pb = (p1 + p2) / 2, za = 1.96, zb = 0.8416;
+    const n = Math.pow(za * Math.sqrt(2 * pb * (1 - pb)) + zb * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2) / Math.pow(p2 - p1, 2);
+    const days = n / (t / 2);
+    $('ab-n').textContent = fmt(n); $('ab-days').textContent = days < 1 ? '1日未満' : days.toFixed(1) + '日';
+    $('ab-msg').innerHTML = days > 28
+      ? '<b>結論: 1か月を超えます</b>。<br><b>次にやること</b>: 検出したい差を見直す、オフラインの評価で候補を絞ってから A/B にかける、トラフィックの多い機能で測る、などを考えます。'
+      : (days < 7 ? '<b>結論: 件数は1週間かからずにそろいます</b>。<br><b>次にやること</b>: 曜日による利用の違いを避けるため、<b>少なくとも1週間</b>は流してから判断します。' : '<b>結論: 数週間で件数がそろいます</b>。<br><b>次にやること</b>: 期間を先に決めて流し、途中で差が出ても止めません（のぞき見をしない）。');
+  }
+  presets('ab-presets', ['ab-p', 'ab-d', 'ab-t'], {
+    '70,2,6000': '1群あたり約 8,000 件。1日 6,000 会話なら 3 日弱でそろいますが、少なくとも1週間は流します。',
+    '70,0.5,6000': '例1と差だけを 0.5pt に。差を 1/4 にすると必要件数は約 16 倍（約 13 万件）になり、1か月を超えます。',
+    '70,5,6000': '差を 5pt に広げると、1群あたり約 1,250 件。1日かからずそろいますが、曜日の偏りを避けるため1週間は流します。',
+    '70,2,1000': '例1と同じ差のまま、1日の会話数を 1,000 に。約 16 日かかります。期間を先に決めて流します。'
+  }, () => run());
+  ['ab-p', 'ab-d', 'ab-t'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- タスクの種類と指標 ----
+(function () {
+  const M = {
+    ext: { h: '抽出（請求書の項目、問い合わせの分類、エンティティ）', off: ['項目ごとの完全一致・適合率・再現率・F1（クラスが偏るなら正解率より F1）', 'スキーマに合うか（structured outputs やバリデーターでコード採点）'], on: ['下流のバリデーターで弾かれた率、人が手で直した項目の率', '「該当なし」を返した率の急な変化（入力の分布のずれのサイン）'], trap: '1件の文書の全項目を1つの合否にまとめると、どの項目が弱いか分からない。項目ごとに数える。' },
+    gen: { h: '生成（要約、返信の下書き、文章の作成）', off: ['参照との比較（ROUGE-L、埋め込みの類似度）と、ルーブリックによる LLM の採点（人のラベルで較正）', '口調・禁止事項など観点ごとの二値のチェック'], on: ['利用者が送る前にどれだけ書き直したか（編集の量）、再生成の率', 'サンプルを judge で採点した品質の推移、ペアの好みを集める仕組み'], trap: '完全一致で採点して、正しい言い換えを不合格にする。' },
+    agent: { h: 'エージェント型（ツールを使って複数の手順で仕事をする）', off: ['結果の検査によるタスクの完了率（テストが通る、チケットが閉じる）。安定が要るなら pass^k', 'ツールの使い方の動作チェック（禁止された操作をしない、引数が正しい）、ターン数'], on: ['完了したタスクあたりのコスト、人への引き継ぎ率、ツールのエラー率', 'トランスクリプトのサンプルを毎週読む'], trap: '最終の答えだけで採点して、危ない手順や大幅なコスト増を見逃す。決まった手順の順番を厳しく採点するのも脆い（公式は「経路より成果物を採点」）。' },
+    rag: { h: '検索に根拠を置く（社内文書の質問応答、調査）', off: ['検索の適合率@k・再現率@k（関係する文書のラベルつき）', 'グラウンディング（主張が取得した文書で支えられる率）、カバレッジ、引用の正しさ'], on: ['引用のない主張の率、「分からない」と答えた率の変化', '索引の更新後の検索ヒットの変化、古い文書を引いた率'], trap: '回答の品質だけを見てプロンプトを直す。必要な文書が取れていない（再現率が低い）なら、生成をいくら直しても正しく答えられない。' }
+  };
+  const tabs = document.querySelectorAll('#mt-tabs button'), panel = document.getElementById('mt-panel');
+  function show(k) {
+    const m = M[k];
+    panel.innerHTML = '<h3>' + m.h + '</h3><b>オフライン（ゴールデンセット）</b><ul>' + m.off.map(x => '<li>' + x + '</li>').join('') + '</ul><b>オンライン（本番）</b><ul>' + m.on.map(x => '<li>' + x + '</li>').join('') + '</ul><p style="margin:0"><span class="pill red">落とし穴</span> ' + m.trap + '</p>';
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  }
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.k)));
+  show('ext');
+})();
+</script>
+</body>
+</html>

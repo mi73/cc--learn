@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野1 ソリューション設計とアーキテクチャ | CCAR-P 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 17; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--accent); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .goals { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+  .goals li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0; }
+  .goals .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+  .goals a { font-size: 13px; white-space: nowrap; }
+
+  .route { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .route a { text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+  .route a:hover { border-color: var(--accent); }
+  .route a small { display: block; color: var(--ink-3); font-size: 12px; }
+  .route i { color: var(--ink-3); font-style: normal; }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--accent); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } .goals li { grid-template-columns: 34px 1fr; } .goals a { grid-column: 2; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / 分野1</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野1</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#goals">試験ガイドの目標</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+  </div>
+  <a href="01-business.html">ビジネス課題と価値</a>
+  <a href="02-e2e.html">エンドツーエンドの設計</a>
+  <a href="03-patterns.html">パターンの選択</a>
+  <a href="04-multiagent.html">マルチエージェントと分解</a>
+  <a href="05-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--accent)">CCAR-P ・ DOMAIN 1</div>
+      <h1>ソリューション設計とアーキテクチャ</h1>
+      <p class="lead">分野3に次いで配点が大きい分野。63問のうち<strong>約11問</strong>。「このビジネス課題に、どんな形の Claude システムを、どこまでの複雑さで作るか」を決める力が問われます。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野1）＋ 公式ドキュメント・Anthropic の記事（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 17%"><div><span><b>17%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <div class="callout warn">
+    <span class="label">⚠ 2026年12月7日に出題内容が改定されます</span>
+    <p>改訂版の試験ガイドは 2026-11-17 に公開予定です。このノートは v1.0（2026年7月）の目標にもとづいています。12月7日以降に受験するなら、改訂版の目標と見比べてから使ってください。</p>
+  </div>
+
+  <h2 id="goals"><span class="num">GOALS</span>試験ガイドの目標（6つ）</h2>
+  <ol class="goals">
+    <li><span class="n">1</span><span>ビジネス課題を Claude ベースの AI ソリューションに落とし込む</span><a href="01-business.html#fit">→ ノート</a></li>
+    <li><span class="n">2</span><span>エンドツーエンドのアーキテクチャ（入力 → 処理 → 出力 → フィードバックループ）を設計する</span><a href="02-e2e.html#flow">→ ノート</a></li>
+    <li><span class="n">3</span><span>適切なアーキテクチャパターン（ワークフロー、エージェント型、拡張 LLM）を選択する</span><a href="03-patterns.html#ladder">→ ノート</a></li>
+    <li><span class="n">4</span><span>マルチエージェントシステムとオーケストレーション戦略を設計する</span><a href="04-multiagent.html#when">→ ノート</a></li>
+    <li><span class="n">5</span><span>複雑な問題解決のために分解の手法を適用する</span><a href="04-multiagent.html#decompose">→ ノート</a></li>
+    <li><span class="n">6</span><span>ソリューションをビジネス価値の柱（効率性、変革、生産性、コスト、パフォーマンス <span class="term" tabindex="0" data-tip="SLA（サービスレベル合意）: 顧客と結ぶサービス品質の約束。守れないと返金などの取り決めがある">SLA</span>）に整合させる</span><a href="01-business.html#pillars">→ ノート</a></li>
+  </ol>
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAR-P_exam-guide_ja.pdf">CCAR-P 試験ガイド v1.0</a> 6章「分野1」</p>
+
+  <h2 id="order"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <a href="01-business.html"><small>① 何を解くか</small>ビジネス課題と価値</a><i>→</i>
+    <a href="02-e2e.html"><small>② 全体の形</small>エンドツーエンドの設計</a><i>→</i>
+    <a href="03-patterns.html"><small>③ 処理の形</small>パターンの選択</a><i>→</i>
+    <a href="04-multiagent.html"><small>④ 大きな問題</small>マルチエージェントと分解</a><i>→</i>
+    <a href="05-quiz.html"><small>⑤ 確かめる</small>確認問題 12問</a>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <p>モデルの選び方とプロンプトは<a href="../domain2/index.html">分野2</a>、ツール・RAG・統合方式は<a href="../domain3/index.html">分野3</a>、評価とモニタリングは<a href="../domain4/index.html">分野4</a>で深掘りします。分野1は、それらを<strong>どう組み合わせて全体を設計するか</strong>の入口です。</p>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 一番単純な解から</b><p>Anthropic は「できるだけ単純な解を探し、必要なときだけ複雑にする」とすすめる。<strong>多くの用途は、検索と例を足した1回の LLM 呼び出しで足りる</strong>。</p></div>
+    <div class="pair"><b>② 成功を数字で決める</b><p>作る前に、具体的で測れる成功基準を決める（例: 「<span class="term" tabindex="0" data-tip="F1 スコア: 適合率（拾ったものの正しさ）と再現率（拾い漏れの少なさ）を1つにまとめた指標。1 が最高">F1</span> 0.85 以上」「95% が 200ms 未満」）。これがビジネス価値と評価をつなぐ。</p></div>
+    <div class="pair"><b>③ 予測できるならワークフロー</b><p>手順が決まっているならワークフロー（予測しやすく一貫する）。手順が読めない、柔軟さが要るときだけエージェント。</p></div>
+    <div class="pair"><b>④ マルチエージェントは理由があるとき</b><p>効くのは<strong>コンテキストの汚染・並列化・専門化</strong>の3つの場面。それ以外では調整のコストが上回る。トークンは単一エージェントの 3〜10 倍になりがち。</p></div>
+    <div class="pair"><b>⑤ 分けるならコンテキストの境目で</b><p>「計画・実装・テスト」のように仕事の種類で分けると、引き継ぎのたびに文脈が失われる。<strong>文脈を本当に切り離せるところで</strong>分ける。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> ・ <a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them">When to use multi-agent systems</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a></p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断（この分野の全体像）</span>
+    <ul>
+      <li>要件に対して<strong>過不足のない複雑さ</strong>の構成を選べるか（エージェントにしすぎない、単純にしすぎない）</li>
+      <li>設計の選択を<strong>ビジネスの指標（コスト、SLA、生産性）</strong>で説明できるか</li>
+      <li>大きな問題を、<strong>どこで分けるか・何を並列にするか・誰が検証するか</strong>で分解できるか</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="../index.html"><small>← 試験の概要</small>試験の概要</a>
+    <a class="next" href="01-business.html"><small>まずはここから →</small>ビジネス課題と価値</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

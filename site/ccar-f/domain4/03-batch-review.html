@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バッチ処理とマルチパスレビュー | CCAR-F 分野4</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .fit { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .fit .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .fit .card ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .fit .yes { border-top: 4px solid var(--green); } .fit .no { border-top: 4px solid var(--red); }
+  @media (max-width: 640px) { .fit { grid-template-columns: 1fr; } }
+
+  /* SLA 計算機 */
+  .calc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .calc .in { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .calc label { font-size: 13px; color: var(--ink-2); display: block; }
+  .calc input { font: inherit; width: 100%; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .timeline { position: relative; height: 54px; margin: 18px 0 6px; background: var(--surface-2); border-radius: 10px; overflow: hidden; }
+  .timeline i { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; }
+  .timeline .w { background: var(--amber); } .timeline .p { background: var(--blue); } .timeline .b { background: var(--green); }
+  .timeline .slaline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); }
+  .calc .res { font-size: 15px; margin: 8px 0 0; }
+  .calc .presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 4px; }
+  .calc .presets > b { font-size: 13.5px; }
+  .calc .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .calc .presets button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .calc .pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 12px; min-height: 1em; }
+  .calc label small { display: block; font-size: 11.5px; color: var(--ink-3); margin: 1px 0 3px; }
+  .calc .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 16px 0 0; }
+  .calc .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .calc .legend i.ln { width: 3px; background: var(--red); }
+  .calc .timeline { margin-top: 8px; }
+  .tl-axis { position: relative; height: 18px; font-size: 11.5px; color: var(--ink-3); }
+  .tl-axis span { position: absolute; top: 0; white-space: nowrap; }
+  .tl-axis .sla { transform: translateX(-50%); color: var(--red); font-weight: 700; }
+  .calc .read { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 0; }
+  .calc .res b { font-size: 22px; color: var(--accent); }
+  @media (max-width: 640px) { .calc .in { grid-template-columns: 1fr; } }
+
+  /* マルチパスの構成図 */
+  .mp { display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr; align-items: center; gap: 4px; margin: 18px 0; }
+  .mp .col { display: grid; gap: 6px; }
+  .mp .box { border-radius: 10px; padding: 9px 12px; font-size: 13px; }
+  .mp .box b { display: block; font-size: 13.5px; }
+  .mp .f { background: var(--blue-soft); } .mp .x { background: var(--violet-soft); } .mp .v { background: var(--green-soft); }
+  .mp .ar { text-align: center; color: var(--ink-3); font-size: 20px; }
+  @media (max-width: 720px) { .mp { grid-template-columns: 1fr; } .mp .ar { transform: rotate(90deg); } }
+
+  .ctx { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .ctx > div { border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+  .ctx .same { background: var(--red-soft); } .ctx .indep { background: var(--green-soft); }
+  .ctx h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .ctx .mem { font-family: var(--mono); font-size: 12px; background: var(--surface); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+  @media (max-width: 640px) { .ctx { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野4</a> / バッチとマルチパスレビュー</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-criteria-fewshot.html">明示的な基準と few-shot <small>4.1・4.2</small></a>
+  <a href="02-structured.html">構造化出力と検証ループ <small>4.3・4.4</small></a>
+  <a class="active" href="03-batch-review.html">バッチとマルチパスレビュー <small>4.5・4.6</small></a>
+  <div class="toc">
+    <a href="#batch">Message Batches API</a>
+    <a href="#fit">向く処理・向かない処理</a>
+    <a href="#tools">ツール呼び出しとバッチ</a>
+    <a href="#sla">試す: 送信の間隔を計算する</a>
+    <a href="#failure">失敗の扱い</a>
+    <a href="#self-review">セルフレビューの限界</a>
+    <a href="#multipass">マルチパスレビュー</a>
+    <a href="#confidence">確信度つきの検証パス</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCAR-F 試験の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント設計 <small>27%</small></a>
+  <a href="../domain2/index.html">分野2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain5/index.html">分野5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 4.5 ・ 4.6</div>
+  <h1>バッチ処理と、マルチインスタンス・マルチパスのレビュー</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p><strong>4.5</strong> 効率的なバッチ処理戦略を設計する。<br>
+    <strong>4.6</strong> マルチインスタンスおよびマルチパスのレビューアーキテクチャを設計する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野4、8章 演習3）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ6 構造化データ抽出</span> <span class="pill blue">シナリオ5 CI</span></p>
+
+  <h2 id="batch"><span class="num">01</span>Message Batches API の要点</h2>
+  <div class="table-wrap"><table>
+    <tr><th>項目</th><th>内容</th></tr>
+    <tr><td>料金</td><td>通常の API の<strong>50%</strong></td></tr>
+    <tr><td>処理時間</td><td>多くは1時間以内に終わるが、<strong>最大24時間</strong>。24時間で終わらなかったリクエストは <code>expired</code>。<strong><span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の保証（SLA）はない</strong></td></tr>
+    <tr><td>対応づけ</td><td>各リクエストに <strong><code>custom_id</code></strong> を付ける。結果は<strong>送った順に返るとは限らない</strong>ので、必ず custom_id で照合する</td></tr>
+    <tr><td>完了の確認</td><td><code>processing_status</code> が <code>ended</code> になるまで<strong>ポーリング</strong>し、<code>results_url</code> から結果を取得</td></tr>
+    <tr><td>結果の種類</td><td><code>succeeded</code>／<code>errored</code>／<code>canceled</code>／<code>expired</code>（errored・canceled・expired は課金されない）</td></tr>
+    <tr><td>上限</td><td>1バッチ 10万リクエストまたは 256MB。結果は作成から29日間取得できる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a>（2026-11-16 取得）</p>
+
+  <h2 id="fit"><span class="num">02</span>向く処理・向かない処理</h2>
+  <div class="fit">
+    <div class="card yes"><h4>✓ バッチ API が向く（待てる）</h4>
+      <ul><li>夜間のレポート生成</li><li>週次の監査</li><li>夜間のテスト生成</li><li>数万件の文書の抽出（翌朝までに終わればよい）</li></ul></div>
+    <div class="card no"><h4>✕ 同期 API を使う（人やパイプラインが待つ）</h4>
+      <ul><li><strong>マージ前のチェック</strong>（開発者が結果を待っている）</li><li>チャットの応答</li><li>デプロイを止めるかどうかの判定</li></ul></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある誤答</span>
+    <p>「コストが半分だから、PR のマージ前チェックもバッチにする」→ 最大24時間かかり SLA もないので、ブロッキングな処理には使えません。<strong>判断の軸はコストではなくレイテンシの要件</strong>です。</p>
+  </div>
+
+  <h2 id="tools"><span class="num">03</span>ツール呼び出しとバッチ</h2>
+  <p>試験ガイドは「バッチ API は、<strong>単一のリクエストの中でのマルチターンのツール呼び出しに対応していない</strong>」としています。バッチの各リクエストは、独立した1回の Messages 呼び出しです。モデルが <code>tool_use</code> で止まっても、途中でツールを実行して結果を返し、続きを生成させることはバッチの中ではできません。</p>
+  <div class="callout tip">
+    <span class="label">✓ 現行ドキュメントの書き方</span>
+    <p>現行ドキュメントの「バッチにできるもの」には、ツールの定義（サーバーツールを含む）やマルチターンの会話（過去のやり取りを messages に入れたもの）が並んでいます。つまり<strong>リクエストにツールや履歴を含めることはできる</strong>が、<strong>あなたの側でツールを実行して結果を返すループ</strong>は、バッチの外で次のリクエストとして送る必要があります。抽出のようにツールを「出力の形」として使い、1回で終わる処理はバッチに向いています。</p>
+    <p>一方で、<strong>サーバーツール</strong>（Web 検索・Web フェッチ・コード実行・MCP コネクタ・tool search など）は、バッチの中でも同期の Messages API と同じ<strong>サーバー側のループ</strong>で動きます。ターンが終わらずに <code>stop_reason: "pause_turn"</code> で返ってきたら、止まったアシスタントの内容を次のリクエスト（バッチでも同期でもよい）で送って続けます。ガイドの「マルチターンのツール呼び出しに対応しない」は、<strong>アプリの側で実行するツール</strong>の話として読みます（2026-12-04 確認）。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop">Batch processing — Server tools and the agentic loop</a>（2026-12-04 確認）</p>
+
+  <h2 id="sla"><span class="num">04</span>試す: SLA から送信の間隔を計算する</h2>
+  <p>文書は随時届き、一定の間隔でまとめてバッチを送ります。<strong>送信の直後に届いた文書</strong>が一番待たされます（次の送信まで待つ＋処理の最大時間）。</p>
+  <div class="calc">
+    <div class="presets" id="c-presets">
+      <b>例:</b>
+      <button type="button" data-v="30,24,2" data-n="試験ガイドの例。余裕を2時間とると、間隔は4時間です。">1. ガイドの例（SLA 30h）</button>
+      <button type="button" data-v="30,24,0" data-n="例1との違いは余裕だけ。計算上の上限（30 − 24 ＝ 6時間）になりますが、取り込みや後処理の時間を見ていません。">2. 余裕なし</button>
+      <button type="button" data-v="48,24,2" data-n="SLA に余裕があると、間隔を長くとれます（送る回数が減る）。">3. SLA 48h</button>
+      <button type="button" data-v="24,24,2" data-n="処理の最大時間だけで SLA に届きます。バッチでは約束を守れません。">4. SLA 24h</button>
+    </div>
+    <p class="pnote" id="c-pnote" aria-live="polite"></p>
+    <div class="in">
+      <div><label for="c-sla">約束している SLA（時間）<small>文書が届いてから結果を返すまでの約束</small></label><input id="c-sla" type="number" value="30" min="1"></div>
+      <div><label for="c-proc">バッチ処理の最大時間（時間）<small>バッチは最大でこの時間かかると見る</small></label><input id="c-proc" type="number" value="24" min="1"></div>
+      <div><label for="c-buf">取り込み・後処理などの余裕（時間）<small>送る準備や結果の取り込みにかかる分</small></label><input id="c-buf" type="number" value="2" min="0"></div>
+    </div>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--amber)"></i>次の送信まで待つ（＝送信の間隔）</span><span><i style="background:var(--blue)"></i>バッチ処理</span><span><i style="background:var(--green)"></i>余裕</span><span><i class="ln"></i>SLA の期限</span></div>
+    <div class="timeline" id="tl" aria-hidden="true"></div>
+    <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+    <p class="read">読み方: 送信の直後に届いた文書の待ち時間を、左（届いた時刻）から右へ並べた図です。色の帯の右端が赤い線より左にあれば、SLA を守れます。</p>
+    <p class="res" id="c-res" aria-live="polite"></p>
+  </div>
+  <p>試験ガイドの例は「24時間のバッチ処理で30時間の SLA を守るために、<strong>4時間の間隔</strong>で送る」です。計算上の上限（30−24＝6時間）から、取り込みや後処理の余裕を引いて決めます（例では2時間）。</p>
+  <p class="muted">※ ガイドは 4時間の内訳を説明していません。余裕を2時間とみる読み方は、このノートでの解釈です。</p>
+
+  <h2 id="failure"><span class="num">05</span>失敗の扱いと、事前の改良</h2>
+  <ul>
+    <li><strong>失敗したものだけ</strong>を、custom_id で特定して送り直す。全部を送り直さない。</li>
+    <li>送り直すときは、原因に合わせて<strong>直してから</strong>: コンテキストの上限を超えた文書は<span class="term" tabindex="0" data-tip="検索のために文書を小さく分けた断片">チャンク</span>に分ける、形式のエラーにはプロンプトを直す。</li>
+    <li>大量に送る前に、<strong>サンプルの文書でプロンプトを改良</strong>しておく。初回の成功率が上がるほど、送り直しのコストと時間が減る。</li>
+  </ul>
+<pre><code><span class="k">for</span> r <span class="k">in</span> client.messages.batches.results(batch_id):
+    <span class="k">if</span> r.result.type == <span class="s">"succeeded"</span>:
+        save(r.custom_id, r.result.message)
+    <span class="k">else</span>:                      <span class="c"># errored / expired など</span>
+        retry_ids.append(r.custom_id)
+<span class="c"># retry_ids の文書だけを、原因に合わせて直して（例: 分割して）新しいバッチで送る</span></code></pre>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>ブロッキングな処理 → 同期 API。夜間・週次 → バッチ API（50%安い）。</li>
+      <li>結果の照合 → <strong>custom_id</strong>（順番に頼らない）。</li>
+      <li>一部が失敗 → <strong>その custom_id だけ</strong>を直して再送。</li>
+      <li>SLA → 「待ち時間＋処理の最大24時間」が SLA に収まるよう、送信の間隔を決める。</li>
+    </ul>
+  </div>
+
+  <h2 id="self-review"><span class="num">06</span>セルフレビューの限界（4.6）</h2>
+  <div class="ctx">
+    <div class="same"><h4>同じセッションで見直す</h4>
+      <div class="mem">「ここはキャッシュで速くするため、整合性チェックは省いた」</div>
+      生成したときの<strong>推論がコンテキストに残っている</strong>ので、その判断を疑いにくい。「見直して」と言っても、同じ理屈で「問題なし」になりやすい。</div>
+    <div class="indep"><h4>独立したインスタンスでレビュー</h4>
+      <div class="mem">差分 ＋ 仕様 ＋ レビュー基準 だけ</div>
+      生成時の推論を<strong>持たない</strong>ので、コードそのものを読んで判断する。微妙な問題に気づきやすい。</div>
+  </div>
+  <p>試験ガイドは、独立したレビューインスタンスのほうが、<strong>セルフレビューの指示や拡張思考（extended thinking）よりも</strong>微妙な問題を見つけるのに効果的だとしています。Claude Code の公式ベストプラクティスも、<code>/code-review</code> が「会話を見ていない新しいサブエージェントで差分をレビューし、コードを書いたときの推論に左右されない」と説明しています。</p>
+  <p class="src">出典: 試験ガイド 6章 タスク 4.6 ・ <a href="https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run">Claude Code Best practices — Give Claude a check to run</a></p>
+
+  <h2 id="multipass"><span class="num">07</span>マルチパスレビュー: ファイルごと → ファイル横断</h2>
+  <p>数十ファイルの PR を1回で全部レビューさせると、<strong>注意が分散</strong>して浅い指摘になり、ファイルによって基準がぶれたり、指摘どうしが矛盾したりします。</p>
+  <div class="mp">
+    <div class="col">
+      <div class="box f"><b>パス1: ファイル単位</b>api/orders.ts</div>
+      <div class="box f"><b>パス1: ファイル単位</b>db/orderRepo.ts</div>
+      <div class="box f"><b>パス1: ファイル単位</b>ui/Checkout.tsx</div>
+    </div>
+    <div class="ar">→</div>
+    <div class="col"><div class="box x"><b>パス2: 統合（ファイル横断）</b>データの流れ、インターフェースの食い違い、ファイルをまたぐ不整合（API が返す型と UI が期待する型など）</div></div>
+    <div class="ar">→</div>
+    <div class="col"><div class="box v"><b>パス3: 検証</b>各指摘に確信度を付けさせ、人に回す先を決める</div></div>
+  </div>
+  <ul>
+    <li>ファイル単位のパスは<strong>局所的な問題</strong>（null の扱い、エラー処理）に集中させる。並列にも実行できる。</li>
+    <li>統合のパスは、ファイル単位の結果と差分の要点を受け取り、<strong>ファイルをまたぐデータの流れ</strong>に集中する。</li>
+    <li>これは公式のいう「プロンプトのチェーン（焦点を絞った逐次的なパスへの分解）」の一種。各ステップを別の呼び出しにすると、途中の結果を記録・評価できる。</li>
+  </ul>
+  <p class="src">出典: 試験ガイド 6章 タスク 4.6、17章 付録（プロンプトチェーン） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#chain-complex-prompts">Prompting best practices — Chain complex prompts</a></p>
+
+  <h2 id="confidence"><span class="num">08</span>確信度つきの検証パス</h2>
+  <p>検証パスで、モデルに各指摘の<strong>確信度を自己申告</strong>させ、それを使ってレビューの行き先を振り分けます（確信度が低い指摘は人が確かめる、など）。</p>
+  <div class="callout warn">
+    <span class="label">⚠ 自己申告の確信度はそのまま信じない</span>
+    <p>試験ガイドは、自己申告の確信度を<strong>エスカレーションの指標にすること</strong>は信頼できないとしています（<a href="../domain5/02-escalation-errors.html#signals">分野5</a>）。ルーティングに使うなら、<strong>ラベル付きの検証セットでしきい値をキャリブレーション</strong>（正解の分かっているデータで、確信度ごとの実際の正解率を測り、自動で通すしきい値を決めること）してから使います（<a href="../domain5/03-review-provenance.html#calibrate">分野5 5.5</a>）。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>生成したコードのレビュー → <strong>生成時の推論コンテキストを持たない別のインスタンス</strong>。「自分で見直して」や拡張思考より効く。</li>
+      <li>大きな PR で指摘が浅い・矛盾する → <strong>ファイル単位のパス＋ファイル横断の統合パス</strong>に分ける。</li>
+      <li>指摘の振り分け → 確信度を付ける検証パス。ただしキャリブレーションしてから使う。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-structured.html"><small>← 前へ</small>構造化出力と検証ループ</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+function calc() {
+  const sla = +$('c-sla').value || 0, proc = +$('c-proc').value || 0, buf = +$('c-buf').value || 0;
+  const w = sla - proc - buf;
+  const total = Math.max(sla, proc + buf + Math.max(w, 0)) * 1.08 || 1;
+  const pct = h => (h / total * 100) + '%';
+  $('tl-axis').innerHTML = `<span style="left:0">0h（届いた時刻）</span><span class="sla" style="left:${Math.min(Math.max(sla / total * 100, 12), 88)}%">SLA ${sla}h</span>`;
+  if (w <= 0) {
+    $('tl').innerHTML = `<i class="p" style="left:0;width:${pct(proc)}">処理 ${proc}h</i><i class="b" style="left:${pct(proc)};width:${pct(buf)}">余裕 ${buf}h</i><span class="slaline" style="left:${pct(sla)}"></span>`;
+    $('c-res').innerHTML = '✕ 処理の最大時間と余裕だけで SLA を超えます。バッチ API では保証できないので、同期 API（またはその併用）を検討します。';
+    return;
+  }
+  $('tl').innerHTML = `<i class="w" style="left:0;width:${pct(w)}">次の送信まで ${w}h</i><i class="p" style="left:${pct(w)};width:${pct(proc)}">処理 最大 ${proc}h</i><i class="b" style="left:${pct(w + proc)};width:${pct(buf)}">余裕 ${buf}h</i><span class="slaline" style="left:${pct(sla)}" title="SLA"></span>`;
+  $('c-res').innerHTML = `送信の間隔は <b>${w} 時間</b>以内（${sla} − ${proc} − ${buf}）。赤い線が SLA。1日に ${Math.ceil(24 / w)} 回以上送る計算です。`;
+}
+const cBtns = document.querySelectorAll('#c-presets button');
+['c-sla', 'c-proc', 'c-buf'].forEach(id => $(id).addEventListener('input', () => { cBtns.forEach(x => x.classList.remove('on')); $('c-pnote').textContent = ''; calc(); }));
+cBtns.forEach(b => b.addEventListener('click', () => {
+  const [a, p, f] = b.dataset.v.split(',');
+  $('c-sla').value = a; $('c-proc').value = p; $('c-buf').value = f;
+  cBtns.forEach(x => x.classList.toggle('on', x === b)); $('c-pnote').textContent = b.dataset.n;
+  calc();
+}));
+cBtns[0].click();
+</script>
+</body>
+</html>

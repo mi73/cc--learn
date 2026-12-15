@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模擬試験（60問・120分） | CCAR-F</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  /* CCDV-F 新試験の模擬試験（ccdv-f/2026-12/mock-exam.html）の部品を流用し、シナリオのまとまりを足したもの */
+  .examfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+  .examfacts div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .examfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .examfacts span { font-size: 12.5px; color: var(--ink-3); }
+  .startbox { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+  .btn { font: inherit; font-size: 14.5px; padding: 9px 20px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .btn:hover { border-color: var(--violet); color: var(--violet); }
+  .btn.primary { background: var(--violet); color: #fff; border-color: var(--violet); font-weight: 700; }
+  .btn.primary:hover { color: #fff; filter: brightness(1.08); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .scnlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0; }
+  .scnlist div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; }
+  .scnlist b { display: block; font-size: 14.5px; }
+  .scnlist .drawn { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-soft); }
+
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px;
+    box-shadow: var(--shadow); margin: 18px 0 18px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .scoreboard .timer.low { color: var(--red); }
+  .progress { flex: 1; min-width: 120px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; background: var(--violet); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--violet); color: var(--violet); }
+  .scoreboard button.submit { background: var(--violet); color: #fff; border-color: var(--violet); font-weight: 700; }
+
+  /* 問題の一覧（シナリオごとにまとめる） */
+  .navgroup { margin: 0 0 10px; }
+  .navgroup .gl { font-size: 12.5px; color: var(--ink-3); margin: 0 0 4px; }
+  .navgroup .gl b { color: var(--violet); }
+  .navrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+  .navgrid button { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; height: 34px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink-2); position: relative; padding: 0; }
+  .navgrid button.ans { background: var(--violet-soft); color: var(--violet); border-color: transparent; font-weight: 700; }
+  .navgrid button.cur { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-soft); }
+  .navgrid button.flag::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); margin: 4px 0 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid var(--line); }
+  .legend .l-ans { background: var(--violet-soft); border-color: transparent; }
+  .legend .l-flag { background: var(--amber); border-radius: 50%; border-color: transparent; width: 8px; height: 8px; vertical-align: 0; }
+
+  /* シナリオの共通の前提 */
+  .scn { background: var(--violet-soft); border: 1px solid var(--line); border-left: 5px solid var(--violet); border-radius: 12px; padding: 12px 16px; margin: 16px 0 0; font-size: 14px; }
+  .scn summary { cursor: pointer; font-weight: 700; }
+  .scn summary small { font-weight: 400; color: var(--ink-3); }
+  .scn p { margin: 8px 0 0; }
+  .scn-h { font-size: 17px; margin: 26px 0 0; padding-top: 10px; border-top: 2px solid var(--violet-soft); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--violet); }
+  .qhead .pill { max-width: 100%; white-space: normal; }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--violet); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--violet); background: var(--violet-soft); } .opt.sel .key { background: var(--violet); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .qfoot .sp { flex: 1; }
+  .flagbtn[aria-pressed="true"] { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .result { margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { background: var(--green-soft); } .q.wrong .result { background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+
+  .paused { text-align: center; padding: 48px 20px; }
+  .paused .big { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+
+  .scorehero { display: grid; grid-template-columns: auto 1fr; gap: 18px 28px; align-items: center; }
+  .scorehero .num { font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .scorehero .num small { font-size: 16px; color: var(--ink-3); font-weight: 400; }
+  .scorehero .verdict { font-weight: 700; }
+  .scorehero .verdict.pass { color: var(--green); } .scorehero .verdict.fail { color: var(--red); }
+  .scale { position: relative; height: 12px; background: var(--surface-2); border-radius: 99px; margin: 10px 0 4px; }
+  .scale i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--violet); }
+  .scale b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .scale-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 640px) { .scorehero { grid-template-columns: 1fr; } }
+
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 260px 1fr 92px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .row small { color: var(--ink-3); }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  .bars .track i.low { background: var(--red); } .bars .track i.mid { background: var(--amber); }
+  .bars .row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 80px; } .bars .track { grid-column: 1 / -1; } }
+  .skilltable { width: 100%; font-size: 13.5px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .filters button[aria-pressed="true"] { background: var(--violet); color: #fff; border-color: var(--violet); }
+  .history { font-size: 13.5px; }
+  [hidden] { display: none !important; }
+  /* 狭い画面: 長いインラインコードを折り返す */
+  @media (max-width: 640px) {
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .opt > span { min-width: 0; overflow-wrap: anywhere; }
+    .q { padding: 16px 14px; }
+    .scn { padding: 10px 12px; }
+    .scoreboard { top: 56px; padding: 8px 12px; gap: 8px 10px; }
+    .scoreboard .big { font-size: 19px; }
+    .scoreboard button { padding: 6px 12px; font-size: 13px; }
+    .skilltable-wrap { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../index.html">ホーム</a> / <a href="index.html">CCAR-F</a> / 模擬試験</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F</h4>
+  <a href="index.html">試験の概要</a>
+  <a href="cheatsheet.html">📋 チートシート（自己チェック）</a>
+  <a class="active" href="mock-exam.html">📝 模擬試験 <small>60問</small></a>
+  <a href="question-bank.html">🗂️ 問題集 <small>200問</small></a>
+  <div class="toc">
+    <a href="#intro">試験の進め方</a>
+    <a href="#exam-area">問題</a>
+    <a href="#result">結果</a>
+  </div>
+  <h4>分野ごとのノート</h4>
+  <a href="domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+  <h4>ほかの試験</h4>
+  <a href="../compare.html">4資格の比較</a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:var(--violet)">CCAR-F ・ MOCK EXAM</div>
+  <h1>模擬試験（オリジナル60問・120分）</h1>
+
+  <style>
+    /* 進め方の手順・次の未回答への移動・次にやること・解説の札（このページだけの部品。head の枠は問題集のページに流用されるため、ここに置く） */
+    .steps { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; counter-reset: st; }
+    .steps li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 44px; font-size: 13px; line-height: 1.6; color: var(--ink-2); counter-increment: st; }
+    .steps li::before { content: counter(st); position: absolute; left: 12px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: var(--violet); color: #fff; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; }
+    .steps li b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 2px; }
+    .jumpbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: -4px 0 14px; }
+    .jumpbar .btn { font-size: 13.5px; padding: 6px 14px; }
+    .navgrid button.part { border-style: dashed; border-color: var(--violet); color: var(--violet); }
+    .legend .l-part { border-style: dashed; border-color: var(--violet); }
+    .nextsteps ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 14.5px; }
+    .nextsteps ul { margin: 4px 0 0; padding-left: 1.2em; }
+    .bars-note { font-size: 13px; margin: -4px 0 0; }
+    .bars .track { position: relative; }
+    .bars .track .goal { position: absolute; top: 0; bottom: 0; left: 72%; width: 2px; background: var(--ink); opacity: .55; }
+    .otags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .otag { font-size: 12px; font-weight: 700; padding: 0 8px; border-radius: 99px; border: 1.5px solid; line-height: 1.7; background: var(--bg); }
+    .otag.right { color: var(--green); border-color: var(--green); }
+    .otag.mine { color: var(--violet); border-color: var(--violet); }
+  </style>
+  <section id="intro">
+    <p class="lead">本番と同じく、<strong>6つのシナリオから4つ</strong>をランダムに選び、シナリオごとに15問ずつ、計60問を解きます。各シナリオの前提を読んだうえで、<strong>設定と<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>の判断</strong>として一番よい選択肢を選んでください。</p>
+    <div class="examfacts">
+      <div><b>60問</b><span>4シナリオ × 15問</span></div>
+      <div><b>120分</b><span>本番と同じ。一時停止できます</span></div>
+      <div><b>4 / 6</b><span>開始のたびにシナリオを抽選</span></div>
+      <div><b>まとめて採点</b><span>途中で正誤は出ません</span></div>
+    </div>
+    <div class="callout exam">
+      <span class="label">◎ 試験ガイドの定義（v1.1、2026年11月。出題の形式は v1.0 と同じ）</span>
+      <p>出題は60問、試験時間は120分。問題は択一式と複数選択式で、選ぶ数は問題ごとに示されます。試験は6つのシナリオから選ばれた4つのシナリオで構成され、各シナリオが一連の問題の前提になります。合格点は 100〜1,000 のスケールスコアで 720 です。</p>
+    </div>
+    <h3>6つのシナリオ（このうち4つが出ます）</h3>
+    <p class="muted">試験ガイドのシナリオの種類（サポート、Claude Code での開発、マルチエージェントの調査、開発者の生産性、CI/CD、構造化データの抽出）に合わせた、このサイトのオリジナルの設定です。会社名はすべて架空です。</p>
+    <div class="scnlist" id="scnlist"></div>
+    <div class="callout warn">
+      <span class="label">⚠ 分野の問題数と目安スコアについて</span>
+      <p>どのシナリオも15問を<strong>分野1が4問、分野3・4が3問ずつ</strong>にそろえ、分野2と5は「3問と2問」か「2問と3問」にしています。そのため、どの4つが選ばれても<strong>分野1は16問、分野3・4は12問ずつ</strong>（配点 27/20/20% の 16.2/12/12 問に近い数）ですが、<strong>分野2と5は選ばれたシナリオによって9〜11問ずつ</strong>に変わります（配点どおりなら 10.8 問と 9 問）。分野ごとの完全な配分は、抽選の組み合わせによっては守れません。</p>
+      <p>目安スコアは、<strong>分野ごとの正答率を試験ガイドの配点（27/18/20/20/15%）で重み付けし、1,000点に換算したサイト独自の目安</strong>です。公式の採点方法（スケールスコアの算出）は公開されておらず、本番の点数とは一致しません。720 の線も「配点で重み付けした正答率 72%」に当たるだけです。</p>
+    </div>
+    <p class="muted">問題はすべてこのサイトのオリジナルで、試験問題・試験ガイドのサンプル問題・対策サイトの問題を写したものではありません。シナリオ内の問題の順番は試験ごと、選択肢の順番は表示のたびに入れ替わります。途中経過（選ばれたシナリオ、選択肢の並びを含む）はこのブラウザに保存され、ページを閉じても続きから再開できます（タイマーは一時停止の状態で戻ります）。</p>
+    <div class="callout tip">
+      <span class="label">✓ ガイドの用語と現行の仕様</span>
+      <p>試験はガイド v1.0（2026年7月）の時点の知識で作られている可能性があります。問題はなるべく仕様の変更に左右されない判断を問い、変更に触れる問題では、解説に「ガイドの用語」と「現行の仕様」を併記しています（一覧は<a href="cheatsheet.html#changes">チートシートの「ガイドの後に変わった点」</a>）。</p>
+    </div>
+    <ol class="steps" aria-label="模擬試験の進め方">
+      <li><b>解く</b>選択肢を選びます（「2つ選ぶ」の問題は2つ）。正誤は採点まで出ません。</li>
+      <li><b>迷ったら印を付ける</b>「☆ 見直しの印を付ける」を押して、先へ進みます。</li>
+      <li><b>戻って見直す</b>問題番号の一覧や「次の未回答へ」「次の見直しへ」で戻ります。</li>
+      <li><b>採点する</b>「採点する」でまとめて採点し、結果の「次にやること」から弱い分野のノートへ進みます。</li>
+    </ol>
+    <div class="startbox">
+      <button class="btn primary" id="btn-start">模擬試験を始める（120分）</button>
+      <button class="btn" id="btn-resume" hidden>続きから再開する</button>
+      <span class="muted" id="resume-info"></span>
+    </div>
+    <div class="history" id="history"></div>
+  </section>
+
+  <section id="exam-area" hidden>
+    <div class="scoreboard">
+      <div class="big"><span class="timer" id="timer">120:00</span><small id="timer-label"> 残り</small></div>
+      <button id="btn-pause">一時停止</button>
+      <div class="progress" aria-hidden="true"><i id="pg" style="width:0"></i></div>
+      <span class="muted" id="answered"></span>
+      <button class="submit" id="btn-submit">採点する</button>
+    </div>
+    <div id="paused" class="card paused" hidden>
+      <div class="big">⏸ 一時停止中</div>
+      <p class="muted">タイマーは止まっています。問題は再開するまで隠しています。</p>
+      <button class="btn primary" id="btn-unpause">再開する</button>
+    </div>
+    <div id="exam-body">
+      <div class="navgrid" id="navgrid"></div>
+      <div class="legend"><span><i class="l-ans"></i>回答済み</span><span><i class="l-part"></i>選ぶ数が足りない</span><span><i></i>未回答</span><span><i class="l-flag"></i> 見直し</span></div>
+      <div class="jumpbar"><button class="btn" id="btn-jump-unans">次の未回答へ</button><button class="btn" id="btn-jump-flag">次の見直しへ</button></div>
+      <div id="qbox"></div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <h2><span class="num">RESULT</span><span id="result-title">採点結果</span></h2>
+    <div class="card" id="scorecard"></div>
+    <h3>次にやること</h3>
+    <div class="card nextsteps" id="nextsteps"></div>
+    <h3>分野ごとの正答率</h3>
+    <p class="muted bars-note">棒の色は、正答率 50% 未満が赤、72% 未満が黄です。縦線は 72% の位置で、すべての分野がこの線に届くと目安スコアも 720 以上になります（目安スコアはサイト独自の値です）。</p>
+    <div class="bars" id="bars"></div>
+    <details>
+      <summary>タスクステートメントごとの結果を見る</summary>
+      <div class="skilltable-wrap"><table class="skilltable" id="skilltable"></table></div>
+    </details>
+    <div class="startbox">
+      <button class="btn primary" id="btn-retry">間違えた問題だけ解き直す</button>
+      <button class="btn" id="btn-new">新しく模擬試験を始める（シナリオを選び直す）</button>
+    </div>
+    <h3>問題と解説</h3>
+    <div class="filters" id="filters">
+      <button class="btn" data-f="wrong" aria-pressed="true">間違えた・未回答</button>
+      <button class="btn" data-f="flag" aria-pressed="false">見直しの印</button>
+      <button class="btn" data-f="all" aria-pressed="false">すべて</button>
+    </div>
+    <div id="review"></div>
+  </section>
+
+  <p class="src">出典: <a href="../../references/exam-guides/CCAR-F_exam-guide_ja.pdf">試験ガイド v1.0（2026年7月）</a>と v1.1（2026年11月、試験の内容は同じ）の 3章（試験の概要）・4章（ブループリント）・5章（試験のシナリオ）・6章（タスクステートメント）、各問の解説にリンクしたノートと、その出典の公式ドキュメント。作成日 2026-11-20（問題の内容は各ノートの確認日 2026-11-16 時点の仕様）。</p>
+
+  <nav class="pager">
+    <a href="cheatsheet.html"><small>← チートシート</small>全範囲の一覧と準備度</a>
+    <a class="next" href="index.html"><small>概要へ →</small>CCAR-F の概要</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const DOMAINS = {
+  1: { name: 'エージェントアーキテクチャとオーケストレーション', w: 27 },
+  2: { name: 'ツール設計と MCP 統合', w: 18 },
+  3: { name: 'Claude Code の設定とワークフロー', w: 20 },
+  4: { name: 'プロンプトエンジニアリングと構造化出力', w: 20 },
+  5: { name: 'コンテキスト管理と信頼性', w: 15 },
+};
+// タスクステートメント（ガイド 6章）と、解説からリンクするノート
+const TASKS = {
+  '1.1': { d: 1, name: 'エージェントループ', page: 'domain1/01-agent-loop.html' },
+  '1.2': { d: 1, name: 'コーディネーターとサブエージェント', page: 'domain1/02-multi-agent.html' },
+  '1.3': { d: 1, name: 'サブエージェントの呼び出しとコンテキストの受け渡し', page: 'domain1/02-multi-agent.html' },
+  '1.4': { d: 1, name: '強制とハンドオフ', page: 'domain1/03-enforcement-hooks.html' },
+  '1.5': { d: 1, name: 'Agent SDK のフック', page: 'domain1/03-enforcement-hooks.html' },
+  '1.6': { d: 1, name: 'タスク分解', page: 'domain1/04-decomposition.html' },
+  '1.7': { d: 1, name: 'セッションの状態・再開・フォーク', page: 'domain1/05-sessions.html' },
+  '2.1': { d: 2, name: 'ツールの説明と境界', page: 'domain2/01-tool-interface.html' },
+  '2.2': { d: 2, name: '構造化エラー', page: 'domain2/02-errors.html' },
+  '2.3': { d: 2, name: 'ツールの割り当てと選択', page: 'domain2/03-tool-distribution.html' },
+  '2.4': { d: 2, name: 'MCP サーバーの統合', page: 'domain2/04-mcp-integration.html' },
+  '2.5': { d: 2, name: '組み込みツール', page: 'domain2/05-builtin-tools.html' },
+  '3.1': { d: 3, name: 'CLAUDE.md の階層と構成', page: 'domain3/01-claudemd.html' },
+  '3.2': { d: 3, name: 'カスタムコマンドと Skills', page: 'domain3/02-skills.html' },
+  '3.3': { d: 3, name: 'パス固有のルール', page: 'domain3/01-claudemd.html' },
+  '3.4': { d: 3, name: 'プランモードと直接実行', page: 'domain3/03-plan-iterate.html' },
+  '3.5': { d: 3, name: '反復的な改善', page: 'domain3/03-plan-iterate.html' },
+  '3.6': { d: 3, name: 'CI/CD への統合', page: 'domain3/04-cicd.html' },
+  '4.1': { d: 4, name: '明確な基準', page: 'domain4/01-criteria-fewshot.html' },
+  '4.2': { d: 4, name: 'few-shot プロンプト', page: 'domain4/01-criteria-fewshot.html' },
+  '4.3': { d: 4, name: 'ツール使用と JSON スキーマ', page: 'domain4/02-structured.html' },
+  '4.4': { d: 4, name: '検証・リトライ・フィードバック', page: 'domain4/02-structured.html' },
+  '4.5': { d: 4, name: 'バッチ処理', page: 'domain4/03-batch-review.html' },
+  '4.6': { d: 4, name: 'マルチインスタンス・マルチパスのレビュー', page: 'domain4/03-batch-review.html' },
+  '5.1': { d: 5, name: '長いやり取りのコンテキスト', page: 'domain5/01-context.html' },
+  '5.2': { d: 5, name: 'エスカレーションと曖昧さの解消', page: 'domain5/02-escalation-errors.html' },
+  '5.3': { d: 5, name: 'エラーの伝播', page: 'domain5/02-escalation-errors.html' },
+  '5.4': { d: 5, name: '大規模なコードベースの探索', page: 'domain5/01-context.html' },
+  '5.5': { d: 5, name: '人間のレビューと確信度', page: 'domain5/03-review-provenance.html' },
+  '5.6': { d: 5, name: '情報の出所と不確実性', page: 'domain5/03-review-provenance.html' },
+};
+// シナリオ（オリジナル。会社名は架空）。A型（1・3・4）は分野2が3問・分野5が2問、B型（2・5・6）は分野2が2問・分野5が3問
+const SCN = {
+  1: { name: '旅行予約のサポートエージェント', co: 'Quayline Travel（オンライン旅行代理店）予約サポート開発チーム', short: 'Agent SDK と MCP ツールで予約の変更・返金・会員の問題に対応。引き継ぎの見極め',
+    ctx: 'あなたは Quayline Travel の予約サポート開発チームのエンジニアです。Quayline Travel は国内と海外のツアー・ホテル・航空券を扱うオンライン旅行代理店で、会員は約90万人、問い合わせは1日に約1,800件届きます。チームは Claude Agent SDK で予約サポートのエージェントを作っています。予約の変更・キャンセル、返金の相談、会員アカウントの問題など、問い合わせには曖昧なものが多くあります。エージェントは自社の MCP サーバーが提供するツール（<code>find_member</code>、<code>get_booking</code>、<code>change_booking</code>、<code>issue_refund</code>、<code>handoff_to_staff</code>）で予約システムにアクセスします。目標は、人の担当者に引き継ぐべき場面を見極めながら、問い合わせの75%以上を1回の対応で解決することです。返金には社内の規程があり、金額や条件によっては担当者の承認が要ります。引き継ぎを受ける担当者の画面には、エージェントが渡した情報だけが表示され、会話の全文は表示されません。開発は6人のチームで、このエージェントのリポジトリを Claude Code で開発しています。経営陣からは、解決率を上げることよりも、誤った返金や予約の変更を出さないことを優先するよう求められています。' },
+  2: { name: 'Claude Code による開発の加速', co: 'Norwhistle Freight（物流会社）開発部', short: 'モノレポで CLAUDE.md・Skills・フックを整え、プランモードと直接実行を使い分ける',
+    ctx: 'あなたは Norwhistle Freight の開発部のエンジニアです。Norwhistle Freight は全国に約60の配送拠点を持つ物流会社で、開発部では12人のエンジニアが Claude Code を日々の開発に使っています。リポジトリは1つのモノレポで、配車画面（TypeScript）、配送 API（Go）、インフラ（Terraform）が入っています。チームは CLAUDE.md・Skills・フックでチームの規約を Claude Code に伝え、新機能の実装、リファクタリング、不具合の調査を進めています。どの作業をプランモードで進め、どれを直接実行するかの基準も決めようとしています。コードの書き方の統一はリンターとフォーマッタに任せ、レビューでは設計と不具合に集中する方針で、リポジトリへの変更は必ずプルリクエストでレビューを受けてからマージします。会社のセキュリティの規程で、トークンなどの秘密の情報をリポジトリに入れることは禁止されています。今期は配送 API の処理をメッセージキューに移す大きな移行を控えており、数日がかりの作業が続く見込みです。新しく入ったメンバーも多く、誰の環境でも同じ規約が効くようにすることが課題になっています。' },
+  3: { name: '市場調査のマルチエージェントシステム', co: 'Prismvale Research（調査会社）調査システム開発チーム', short: 'コーディネーターが検索・分析・統合・執筆のサブエージェントに委任。出典つきのレポート',
+    ctx: 'あなたは Prismvale Research の調査システム開発チームのエンジニアです。Prismvale Research は企業向けに市場調査のレポートを提供する調査会社で、約300社の顧客を持ち、毎月100件前後の調査の依頼を受けています。チームは Claude Agent SDK でマルチエージェントの調査システムを作っています。コーディネーターのエージェントが依頼を受け、Web 検索、社内の統計データベースの分析、調査結果の統合、レポートの執筆を、それぞれ専門のサブエージェントに任せます。成果物は、すべての主張に出典が付いた顧客向けの調査レポートです。依頼には、数十ページの本格的な調査もあれば、顧客が画面で回答を待つ一言で済む質問もあり、四半期ごとに同じ章立てで出す定型のレポートもあります。社内の統計データベースは公式の統計を集めたもので、レポートの数値の根拠として最も信頼されています。最近は、レポートの数値の誤りを顧客から指摘されることが続き、品質の立て直しが課題になっていて、費用を抑えることも経営陣から求められています。システムのコードは、5人のチームで Claude Code を使って開発しています。' },
+  4: { name: 'レガシー保守の生産性ツール', co: 'Rookfield Mutual（保険会社）情報システム部', short: '組み込みツールと MCP で古いコードベースの理解・定型コードの生成・作業の自動化を支援',
+    ctx: 'あなたは Rookfield Mutual の情報システム部で、社内向けの開発支援エージェントを担当するエンジニアです。Rookfield Mutual は従業員 2,000 人ほどの保険会社で、20年以上続く契約管理システム（約200万行の Java と、夜間に動く 140 本のシェルのバッチスクリプト）を保守しています。設計書は古く、仕様を知るベテランの退職も続いています。そこで Claude Agent SDK で開発支援エージェントを作り、新しく来たエンジニアがコードベースを理解する、定型のコードを生成する、繰り返しの作業を自動化する、といった仕事を助けることになりました。エージェントは組み込みツール（Read、Write、Edit、Bash、Grep、Glob）に加え、社内のチケット管理と、約3,000 のテーブルを持つ DB スキーマのカタログを MCP サーバー経由で使います。エンジニアは普段の作業で Claude Code も使っており、チームの規約はリポジトリの CLAUDE.md にまとめています。部の方針として、本番のデータベースへの書き込みはエージェントに許さず、コードの変更は必ずプルリクエストでレビューします。新人が誤った回答をもとに修正してしまうことを警戒しており、根拠を示せない推測の回答は避けるよう求められています。今期は予算も限られているので、文脈とトークンの無駄づかいも抑えたいと考えています。' },
+  5: { name: 'CI/CD に組み込んだ Claude Code', co: 'Thornbury Commerce（EC プラットフォーム）開発基盤チーム', short: 'GitHub Actions で自動レビュー・テスト生成・PR へのフィードバック。誤検知を減らす',
+    ctx: 'あなたは Thornbury Commerce の開発基盤チームのエンジニアです。Thornbury Commerce は中小の店舗向けに EC プラットフォームを運営する会社で、約120人の開発者が1つのモノレポで開発し、1日に300件ほどのプルリクエストが出ます。チームは GitHub Actions のパイプラインに Claude Code を組み込み、プルリクエストごとの自動コードレビュー、変更箇所のテストの生成、PR へのコメントによるフィードバックを行っています。レビューはセキュリティ・テスト・設計の観点ごとのサブエージェントで行い、社内の静的解析の結果を返す MCP サーバーも使います。開発者がすぐ対応に移せる具体的な指摘を返し、誤検知（問題でないものの指摘）をできるだけ減らすことが求められています。導入から3か月がたち、指摘の多さに疲れた開発者がコメントを読み飛ばす例が出始めていて、部長からは次の四半期までに信頼を取り戻すよう言われています。CI のランナーには書き込みのできる GitHub のトークンがあり、DB のマイグレーションは別のチームの承認なしに変えてはいけない規程です。また CI の費用には月ごとの上限があり、1つのジョブが長引いて費用が膨らむことは避けなければなりません。' },
+  6: { name: '請求書・契約書のデータ抽出', co: 'Saltbrook Ledger（会計 SaaS）プロダクト開発チーム', short: '書式のばらばらな文書から JSON スキーマで検証しながら抽出し、会計システムに登録',
+    ctx: 'あなたは Saltbrook Ledger のプロダクト開発チームのエンジニアです。Saltbrook Ledger は中小企業向けの会計 SaaS を提供する会社で、約8,000社の顧客がいます。いま、顧客がアップロードした請求書や契約書（PDF）から、取引先・金額・期日・明細などを抽出して会計システムに登録する機能を作っています。抽出は請求書・契約書・領収書の種類ごとのサブエージェントが担い、コーディネーターが全体をまとめます。出力は JSON スキーマで検証し、高い精度を保つ必要があります。書式は取引先ごとにばらばらで、欠けた項目、手書きの訂正、後から結んだ覚書などのエッジケースもあります。夜間にまとめて処理する分（毎晩およそ2万件）と、画面でアップロードしてすぐ結果を見る分があります。誤った金額や期日が会計システムに一度登録されると、顧客の決算や支払いに影響するため、社内の経理の専門家からは、登録の前に誤りを確実に止める仕組みと、登録した値の根拠を後から追える仕組みを求められています。抽出の仕組みは Claude Code を使って開発しており、CI でもスキーマのドキュメントの更新などに Claude Code を使っています。' }
+};
+// 問題: s=タスクステートメント、c=シナリオ、q=問題文、o=選択肢（先頭からの番号で a に正解）、multi=複数選択、e=解説、l=ノートのアンカー
+const Q = [
+  /* ---------- シナリオ1 Quayline Travel ---------- */
+  { s: '1.1', c: 1, q: 'チームの1人が、検証のために Client SDK でエージェントのループを自前で書きました。ループを終える条件は「応答に text ブロックが含まれていたら終える」です。試験運用のログ200件を調べると、「ご予約を確認します」と書いた直後に処理が止まり、同じ応答に入っていた <code>get_booking</code> の呼び出しが実行されないまま会話が終わった事例が31件ありました。これらの顧客は、ほぼ全員が同じ内容を問い合わせ直しています。ループの回数の上限は、暴走を防ぐ保険として別に20回を設けています。ツール呼び出しが実行されないまま止まる不具合を、ループの終了の判定から最も直接的に取り除く変更はどれですか。',
+    o: ['応答の <code>stop_reason</code> を見て、"<code>tool_use</code>" ならツールを実行して結果を返してループを続け、"<code>end_turn</code>" になったら終える。', 'text ブロックに「完了しました」「以上です」などの終わりを示す言葉が含まれるときだけ、ループを終えるように終了の条件を絞り込んでおく。', 'ループの回数を最大8回に固定し、8回に達するか、text ブロックだけの応答が2回続いたときに、ループを終えるように終了の判定を変える。', 'text ブロックを含む応答では <code>tool_use</code> を無視し、次のリクエストで改めてツールを呼ぶよう促す一文を、システムプロンプトに足す。'],
+    a: [0], e: '決め手は、「ご予約を確認します」という text と <code>get_booking</code> の呼び出しが同じ応答に入っていたのに、text の有無でループを終えていた点です。ループを続けるか終えるかは <code>stop_reason</code> で決め、"<code>tool_use</code>" ならツールを実行して結果を返し、"<code>end_turn</code>" で終えます。<code>tool_use</code> の応答にも説明の text が一緒に入ることがあるので、text の有無や文言で終わりを判定するのは、試験ガイドが名指しするアンチパターンです。判定を <code>stop_reason</code> に替えれば、31件のように確認の途中で止まり、顧客が問い合わせ直す事態がなくなります。回数の上限はすでに保険として別にあるので、そのまま残せます。31件の事例は、終わりの判定を正しく作るだけで防げたものです。ほかの案: 終わりを示す言葉で終える案は、やはり文言で判定しているので、言い回しが変わるだけで誤って止まったり止まらなかったりします。回数を8回に固定する案は、上限は暴走を防ぐ保険で主な停止の仕組みにはならず、text を含む応答で止まる不具合も残ります。text を含む応答の <code>tool_use</code> を無視する案は、モデルが求めたツール呼び出しを捨てることになり、予約の確認が実行されない状態を仕組みとして固定してしまいます。次のリクエストで呼び直させても、その間に顧客には確認の結果がないまま返答が届きます。', l: '#anti' },
+  { s: '1.4', c: 1, q: 'ある顧客が1通のメッセージで「来月の札幌の予約を1日後ろにずらしたい。先週キャンセルした沖縄の分の返金がまだ届かない。あと、登録しているメールアドレスを変えたい」と書いてきました。エージェントは札幌の予約の変更だけを済ませて会話を終え、残りの2件には触れませんでした。ログを見ると、複数の用件を含む問い合わせは全体の約2割あり、その多くで2件目以降が放置されて、翌日に同じ顧客から再度の問い合わせが来ています。3件とも、エージェントに渡しているツールで対応できる内容です。2件目以降の用件が放置される原因を、エージェントの進め方から直接取り除く改善はどれですか。',
+    o: ['まず問い合わせを用件ごとに分け、共有の文脈を使いながらそれぞれを調べて処理し、最後に3件の結果を1つの回答にまとめさせるようにする。', '最初の用件だけを処理し、残りの用件については「別のお問い合わせとして改めて送ってください」と、顧客にその場で案内させるようにする。', '3つの用件を1回の <code>change_booking</code> の呼び出しにまとめ、引数に3件分の変更の内容を詰めて、一度に予約システムへ送らせるようにする。', '用件が複数あるときは、内容や件数にかかわらず担当者に引き継ぎ、人の側で用件を分けて1件ずつ対応してもらう運用に切り替える。'],
+    a: [0], e: '決め手は、1通に3つの用件があったのに、最初の1件を済ませた時点で会話を終えており、同じ形の問い合わせの多くで2件目以降が放置されている点です。複数の用件を含む依頼は、まず個々の用件に分解し、それぞれを（共有の文脈を使いながら）調べて処理し、最後に1つの回答にまとめます。こうすれば、予約の変更・返金の状況・メールアドレスの変更のどれも漏れずに扱え、3件とも今のツールで対応できるので、翌日の再度の問い合わせも減ります。分解した用件ごとに、必要なツールを選んで調べ、結果を1つの回答にまとめるので、顧客は1回のやり取りで3件の状況をすべて知ることができます。用件の分解は、複数の用件を含む約2割の問い合わせで、1回の対応での解決を支える進め方です。ほかの案: 残りを別の問い合わせとして送り直させる案は、顧客に手間を押し付け、問い合わせの75%以上を1回の対応で解決するという目標に反します。3件を1回の <code>change_booking</code> に詰め込む案は、返金やメールアドレスの変更まで予約変更のツールに押し込むことになり、ツールの境界が崩れて誤った変更のもとになります。用件が複数あるだけで一律に引き継ぐ案は、エージェントで解決できる問い合わせまで人に回り、全体の約2割が担当者に流れて1回で解決する割合が下がります。担当者に回った分は、引き継ぎの待ち時間の分だけ顧客の解決も遅れます。', l: '#multi' },
+  { s: '1.5', c: 1, q: '規程では、5万円を超える返金には担当者の承認が必要です。ところが試験運用のログでは、エージェントが承認を経ずに6万円台の <code>issue_refund</code> を呼ぼうとした例が3件見つかりました。システムプロンプトには上限額を書いてありましたが、守られていませんでした。いずれも、たまたま決済の側の障害で返金が通らなかっただけです。一方、5万円以下の返金は毎日数百件あり、こちらは今までどおりエージェントだけで処理させたいと考えています。経理の担当者は、6万円台の3件をログで見つけたときに、承認の記録がないことを問題視しています。5万円以下の返金の流れを変えずに、承認の要件を確実に守らせる実装はどれですか。',
+    o: ['<code>issue_refund</code> の PostToolUse フックで金額を確かめ、5万円を超えていたら返金を取り消す処理を後から走らせて、担当者に知らせる。', 'PreToolUse フックで <code>issue_refund</code> の金額を確かめ、5万円を超えていれば deny し、担当者への引き継ぎを促す理由を返す。', '<code>issue_refund</code> をエージェントのツールから外し、金額にかかわらず、返金は一律に担当者への引き継ぎで処理させるように変える。', 'システムプロンプトの上限額を太字にして先頭に移し、超える場合は <code>handoff_to_staff</code> を使う例を3つ付けて、繰り返し示しておく。'],
+    a: [1], e: '決め手は、5万円を超える返金を実行の前に確実に止める必要があり、しかもシステムプロンプトに書いた上限額では守られなかった点です。実行の前に割り込めるのは PreToolUse フックで、<code>issue_refund</code> の金額で判定すれば、5万円以下の毎日数百件の返金はそのまま通ります。deny と一緒に返す理由はモデルに伝わるので、そのまま <code>handoff_to_staff</code> での引き継ぎに進ませられます。規程のように例外なく守らせたい条件は、確率的な指示ではなくコードで決定論的に強制するのが基本で、今回のように偶然に助けられる状態をなくせます。PreToolUse フックは、規程の条件に当てはまる呼び出しだけを止め、それ以外の呼び出しには何もしないので、日々の数百件の返金の流れに影響を与えません。承認が必要な返金は担当者の側で処理されるので、承認の記録も残ります。ほかの案: PostToolUse フックで取り消す案は実行の後に動くので、返金はもう済んでおり、承認の前に返金されるという規程違反は防げません。<code>issue_refund</code> を外して一律に引き継ぐ案は、5万円以下の返金までエージェントでできなくなり、今までの流れを変えてしまいます。上限額を目立たせて例を付ける案は、指示の書き方を変えただけの確率的な対処で、すでに守られなかった実績のある方法を強めるにとどまります。', l: '#pre' },
+  { s: '1.7', c: 1, q: '前日に途中まで対応した顧客が、翌日に同じ件で問い合わせてきました。アプリは前日の <code>session_id</code> を保存しています。ただし前日のセッションには <code>get_booking</code> の結果が何度も入っており、その後に担当者が管理画面から予約を3回変更したため、履歴の中の予約の情報はどれも古くなっています。顧客は、前日に合意した変更の内容を覚えていて、続きから話を進めたいと考えています。前日の会話の中で、まだ解決していない点も1つ残っています。前日の会話は60ターンを超えていて、ツールの結果だけで履歴の半分ほどを占めています。履歴の中の予約の情報が古いことを踏まえて、前日の件を最も確実に続ける方法はどれですか。',
+    o: ['保存した <code>session_id</code> でセッションを resume し、「昨日の続きです」とだけ伝えて、前日の履歴のまま会話を進めさせる。', '<code>fork_session</code> で前日のセッションを分岐させ、元の履歴は残したまま、新しい ID の側で前日の会話の続きを進めさせる。', '会員・予約番号・合意済みの内容・未解決の点を要約して新しいセッションに渡し、今の予約は <code>get_booking</code> で読み直させる。', '<code>continue_conversation</code> で直近のセッションを開き、履歴に入っている予約の情報を正として、そのまま顧客に回答させる。'],
+    a: [2], e: '決め手は、前日のセッションの履歴に入っている予約の情報が、担当者による3回の変更でどれも古くなっている点です。セッションが保存するのは会話の履歴だけで、予約システムのような外の状態は保存しません。そのため、会員・予約番号・合意済みの内容・未解決の点という要点を要約して新しいセッションに渡し、最新の予約を <code>get_booking</code> で読み直させるのが確実です。顧客が覚えている合意の内容や、残っている未解決の点も要約で引き継げるので、続きから話を進められます。前日の60ターンを超える履歴をそのまま引き継がないので、ツールの結果で埋まった古い文脈に引きずられることもありません。要点の要約は、会話の流れを保ちながら、外の状態は毎回ツールで確かめ直すという役割の分け方です。ほかの案: 保存した <code>session_id</code> で resume する案は、古い <code>get_booking</code> の結果が履歴に残ったままで、それをもとに答えると今の予約と食い違います。<code>fork_session</code> で分岐する案は、新しい ID になっても古い結果はそのまま引き継がれるので、問題は変わりません。<code>continue_conversation</code> で直近のセッションを開き履歴を正とする案は、古くなった予約の情報をわざわざ正として答えることになり、誤った予約の変更につながりかねません。結果として、担当者が3回変えた後の予約に対して、前日の古い内容で変更をかけるおそれがあります。', l: '#fresh' },
+  { s: '2.1', c: 1, q: '変更の手数料を計算するだけのツール <code>check_change_fee</code> を新しく追加しました。説明は「手数料を確認」の一言で、既存の <code>change_booking</code> の説明は「予約を変更する（手数料が発生します）」です。追加した翌週、顧客が手数料を尋ねただけなのに、エージェントが <code>change_booking</code> を呼んで実際に予約を変えてしまう事例が5件出ました。担当者が手作業で予約を元に戻し、顧客に謝罪しています。5件のトレースでは、どれもエージェントが <code>check_change_fee</code> を候補にしながら、最終的に <code>change_booking</code> を選んでいました。手数料を尋ねただけで予約が変わる誤選択を、ツールの定義の側から最も直接的に防ぐ対応はどれですか。',
+    o: ['両方のツールの説明に、何をして何をしないか（予約を変えるかどうか）・使う場面・もう一方のツールとの違いを、具体的に書き足す。', '2つのツールを <code>change_booking</code> にまとめ、<code>dry_run</code> 引数が true のときは、手数料の計算結果だけを返すように作り替える。', '<code>check_change_fee</code> を <code>get_fee_only_no_change</code> という説明的な名前に変え、名前だけで区別しやすくしておく。', 'システムプロンプトに「手数料を聞かれただけのときは <code>change_booking</code> を使わないこと」という一行を書き足して様子を見る。'],
+    a: [0], e: '決め手は、新しい <code>check_change_fee</code> の説明が「手数料を確認」だけで、<code>change_booking</code> の説明にも「手数料」が入っていて、2つのツールの境界が説明から読み取れない点です。モデルはツールの説明を読んでどれを呼ぶかを決めるので、副作用の有無（予約を変えるかどうか）、使う場面、似たツールとの違いを両方の説明に書くのが直接の修正です。説明が境界をはっきり示していれば、手数料を尋ねられただけの場面で予約を変えるツールが選ばれる理由がなくなります。5件のトレースで <code>check_change_fee</code> が候補に挙がりながら選ばれなかったのは、説明の中身が乏しく、どちらが手数料を尋ねる場面に合うかを判断する材料がなかったためです。説明に副作用と使い分けを書けば、その材料がそろいます。ほかの案: 2つを <code>change_booking</code> にまとめて <code>dry_run</code> で切り替える案は、引数の誤り1つがそのまま予約の変更につながり、誤った変更を出さないという方針に反して事故が起きやすくなります。名前を説明的にする案は、名前が変わるだけで説明の中身は変わらず、<code>change_booking</code> との使い分けは依然として書かれていません。システムプロンプトに一行足す案は、ツールの説明が曖昧なまま残り、確率的な指示で補おうとするだけです。同じ一行を足しても、次に似たツールを追加したときには、また別の指示を足すことになります。', l: '#write' },
+  { s: '2.2', c: 1, q: '予約システムが混む夕方の時間帯に <code>get_booking</code> がタイムアウトすると、MCP サーバーのツールは「該当する予約はありません」という通常の結果を返しています。その結果、エージェントは顧客に「ご予約は見つかりませんでした」と案内してしまい、驚いた顧客から電話が殺到しました。予約システム自体は、数秒待てば回復することが分かっています。エージェントの側では、ツールの結果をそのまま信じて回答を組み立てています。ログでは、夕方の1時間に <code>get_booking</code> の約8%がタイムアウトしており、そのすべてが「該当なし」として扱われていました。タイムアウトを「該当なし」と取り違える原因を、ツールの返し方から直接取り除くものはどれですか。',
+    o: ['<code>isError</code> を true にし、タイムアウトによる一時的な失敗であることと、少し待てば再試行できることを、構造化した形で返す。', 'タイムアウトのときも「該当する予約はありません」と返したうえで、システムプロンプトのほうで、案内の前に再確認を促すようにする。', 'タイムアウトのときは空の予約オブジェクトを返し、中身が空かどうかを見て、エージェントに状況を自分で判断させるようにしておく。', 'ツールの中でタイムアウトを20回まで再試行させ、それでも失敗したら例外を投げて、エージェントの処理全体をその場で止める。'],
+    a: [0], e: '決め手は、タイムアウトのときにツールが「該当する予約はありません」という通常の結果を返していて、エージェントから失敗と本当の該当なしが見分けられない点です。失敗は <code>isError</code> で示し、一時的な失敗か、再試行できるかを構造化して伝えます。そうすれば、エージェントは数秒待って再試行するか、顧客に「ただいま確認に時間がかかっています」と案内するかを正しく選べ、予約がないという誤った案内は出なくなります。失敗を通常の結果と区別して返すことは、エージェントがエラーから回復するための前提になります。夕方の1時間に約8%のタイムアウトがすべて「該当なし」として扱われていたのは、ツールの結果に失敗だと分かる手がかりがなかったためです。失敗を構造化して返せば、エージェントはその手がかりをもとに再試行や案内を選べます。ほかの案: 同じ結果を返してプロンプトで再確認を促す案は、返ってくる結果が本当の該当なしと同じなので、エージェントはどちらの場合か判断できません。空の予約オブジェクトを返す案も、該当なしと区別できない点は同じで、中身の有無で判断させても取り違えは残ります。ツールの中で20回再試行してから例外で止める案は、混雑時に顧客を長く待たせたうえ、エージェントが顧客に状況を伝える余地もなくなり、数秒で回復する失敗への対処として過剰です。20回の再試行の間、エージェントは何も返せないので、顧客の画面は止まったままになります。', l: '#empty' },
+  { s: '2.3', c: 1, q: '自社の MCP サーバーは14個のツールを公開しており、サポートに使う5つのほかに、運用担当向けの <code>rebuild_index</code>、<code>export_csv</code>、<code>purge_cache</code> なども含まれています。今はエージェントにすべてのツールが渡っていて、ときどき関係のない運用ツールを呼ぼうとします。また、同じような問い合わせでも呼ぶツールが日によって変わり、ツールの選択が不安定です。運用担当は、同じ MCP サーバーを別の社内ツールから使い続ける予定です。トレースを見ると、1回の会話で運用ツールの呼び出しを試みた例は、先週だけで40件ほどありました。関係のない運用ツールの呼び出しと選択の不安定さを、ツールの渡し方から最も直接的に減らす対応はどれですか。',
+    o: ['サポートに必要な5つのツールだけをこのエージェントに渡し、運用担当向けの9つのツールは、このエージェントには渡さないようにする。', '14個のツールの説明をそれぞれ詳しく書き直したうえで、運用担当向けのツールの説明の先頭には「サポートでは使用禁止」と書き足す。', '<code>tool_choice</code> で毎ターン使うツールを1つに固定し、会話の段階に合わせて、アプリのコードの側で使うツールを切り替えていく。', '運用担当向けのツールが呼ばれたら、PostToolUse フックでそのツールの結果を空の値に置き換え、何も起きなかったようにモデルに返す。'],
+    a: [0], e: '決め手は、14個のツールのうちサポートに使うのは5つだけなのに、運用担当向けのツールまでエージェントに渡っている点です。渡すツールが多いほど選択は不安定になり、役割に関係のないツールは誤用のもとになるので、役割に必要なツールだけを渡すのが直接の対処です。渡されていないツールは呼びようがないので、運用ツールの誤った呼び出しは構造的になくなり、選択肢が減ることで選択も安定します。MCP サーバーの側は変えないので、運用担当の使い方にも影響しません。なお現行の Agent SDK でツールを外すのは tools や <code>disallowed_tools</code> で、<code>allowed_tools</code> は「確認なしで使える」という事前承認です。先週の40件ほどの誤った呼び出しも、ツールが渡っていなければ起こりえませんでした。役割ごとにツールを絞るのは、ツールの説明を工夫するよりも確実な方法です。ほかの案: 説明を書き直して「使用禁止」と書き足す案は、ツールが14個渡ったままで、説明の文言に頼る仕組みとして弱い対処です。<code>tool_choice</code> で毎ターン1つに固定する案は、曖昧な問い合わせに応じてツールを選ぶ柔軟さが失われます。PostToolUse フックで結果を空にする案は、呼び出し自体は止まらないので、運用ツールはそのまま実行されてしまいます。たとえば <code>purge_cache</code> が呼ばれれば、結果を空にしてもキャッシュはもう消えています。', l: '#many' },
+  { s: '3.2', c: 1, q: 'チームは、試験運用で集めた200件の会話の評価セットを回し、失敗の傾向をまとめる手順を整えました。これを Claude Code で <code>/run-eval</code> として、チームの誰でも呼べるようにしたいと考えています。ただ、評価の途中経過は数万行にのぼることがあり、メインの会話に流れ込むと、その後の修正作業の文脈を圧迫してしまいます。評価の結果としては、失敗の傾向の要約だけが手元に残れば十分です。手順は今後もチームで少しずつ改良していく予定です。チームの6人のうち、評価を回すのは週に数回、担当が交代で行う予定です。チームで共有でき、途中経過でメインの文脈を圧迫しないという要件を満たす作り方はどれですか。',
+    o: ['手順をプロジェクトの CLAUDE.md に書いておき、評価したいときに「CLAUDE.md の評価手順を実行して」と、メインの会話で頼むようにする。', '手順をリポジトリの .claude/skills/run-eval/ にスキルとして置き、そのフロントマターに context: fork を付けておく。', '各自の ~/.claude/skills/run-eval/ に同じ手順を置き、チームの中で内容をそろえるように、定期的に周知して保つようにする。', '.claude/commands/run-eval.md に手順を書き、評価の途中経過もメインの会話に丸ごと出力させて、その場で確かめられるようにする。'],
+    a: [1], e: '決め手は、チームの誰でも <code>/run-eval</code> を呼べることと、数万行にのぼる途中経過をメインの会話に流さないことの2つの要件です。リポジトリの .claude/skills/ に置くプロジェクトのスキルは Git でチームに共有でき、改良もプルリクエストで続けられます。context: fork を付けると別の文脈で動いて、結果の要約だけがメインに戻るので、失敗の傾向の要約だけが手元に残れば十分という条件にもそのまま合います。担当が交代で週に数回回す運用でも、リポジトリのスキルなら誰が呼んでも同じ手順で動き、途中経過で各自の会話の文脈が埋まることもありません。途中経過を見たいときも、別の文脈の中で処理されるので、メインの会話は結果の要約だけで済みます。ほかの案: CLAUDE.md に手順を書く案は、毎回の会話に読み込まれて文脈を使ううえ、実行もメインの会話で行われるので、途中経過が文脈を圧迫します。各自の ~/.claude/skills/ に置く案は、ユーザーのスコープなのでリポジトリで共有されず、周知に頼っても内容が人ごとにずれていきます。.claude/commands/ に置いて途中経過を丸ごと出させる案は、共有はできても、メインの文脈を圧迫しないという要件に正面から反します。なお、カスタムコマンドは現行の Claude Code では Skills に統合されています。', l: '#fork' },
+  { s: '3.4', c: 1, q: '<code>handoff_to_staff</code> を呼ぶ処理で、予約番号のない問い合わせのときに null 参照の例外が出ています。スタックトレースは1つの関数の1行を指していて、直し方は明らかで、その関数には単体テストもそろっています。担当の開発者は、どんな作業でもまずプランモードで計画を作ってから始める習慣があり、今回もそうしようとしています。引き継ぎが失敗すると顧客が待たされ続けるため、修正は今日中に本番へ出したいと考えています。修正の範囲は、予約番号がないときに引き継ぎの入力から番号の項目を省く数行で済むことが分かっています。原因と直し方が分かっているこの修正を、最も効率よく進める方法はどれですか。',
+    o: ['原因と直し方がはっきりした1か所の修正なので、直接実行で直し、既存の単体テストを流して結果を確かめてから、今日中に出す。', '念のためプランモードで計画を作り、計画を承認してから実装に移るという、いつもの手順のとおりに今回の1行の修正も進めていく。', 'Explore サブエージェントにリポジトリ全体を調べさせ、同じ種類の null 参照がほかにないかを、修正の前に1つ残らず洗い出させる。', 'インタビューパターンで、修正の要件について Claude から質問させ、開発者が一通りの質問に答え終えてから、修正に取りかからせる。'],
+    a: [0], e: '決め手は、スタックトレースが1つの関数の1行を指し、直し方が明らかで、その関数の単体テストもそろっている点です。範囲がはっきりしていて直し方の選択肢がない小さな修正は、直接実行で直し、既存のテストで確かめるのが効率的で、今日中に本番へ出したいという期限にも合います。プランモードが役に立つのは、多くのファイルにまたがる変更や、複数の方式から選ぶ必要がある変更で、どの作業にも一律に使うものではありません。作業の性質を見て、プランモードと直接実行を使い分けることが求められます。修正の範囲が数行で済むと分かっているので、計画を作って承認する手間に見合う効果はありません。直接実行で直してテストで確かめれば、変更が正しいことも短い時間で確かめられます。小さく範囲のはっきりした修正に直接実行を使うのは、作業の性質に合わせた使い分けの基本です。ほかの案: 習慣どおりプランモードで計画を作る案は、選ぶ方式がない今回は計画と承認の手間が増えるだけで、修正が遅れます。Explore サブエージェントでリポジトリ全体を洗い出す案は、今回の1か所の修正とは別の調査で、必要なら修正の後に別の作業として行えば十分です。インタビューパターンで質問させる案は、要件が曖昧で何を作るべきかがはっきりしないときの進め方で、原因も直し方も分かっている今回には合いません。質問に答える時間の分だけ、今日中に出すという期限も厳しくなります。', l: '#choose' },
+  { s: '3.5', c: 1, q: 'Claude Code に、顧客の「来週の金曜」「月末」などの言い方を具体的な日付に変える関数を書かせています。文章で変換の規則を3回説明し直しましたが、年をまたぐ場合や祝日をはさむ場合の扱いが毎回少しずつ違い、あるケースが直ったと思うと別のケースが壊れます。この関数は予約の変更日に使うので、誤った日付は誤った予約の変更に直結します。期待する変換の結果は、チームで30ケースほど表にまとめてあります。3回の説明のたびに、前回は通っていたケースのうち2〜3件が新しく壊れていました。規則の解釈が回ごとにぶれる問題を断ち切るために、次に取る方法として最も効果的なものはどれですか。',
+    o: ['チームの表の30ケースを、期待する入力と出力の組のテストとして先に書かせ、そのテストがすべて通るまで実装を繰り返し直させる。', '変換の規則を文章でさらに詳しく書き直し、年またぎや祝日などの例外になる条件を箇条書きで10項目ほど足してから、改めて渡す。', '同じ依頼を新しいセッションで何度か送り直し、出てきたいくつかの実装の中から、見た目で一番よくできたものを選んでマージする。', '推論の強いモデルに切り替え、考えられるエッジケースをモデル自身に洗い出させてから、改めて関数の実装に取りかからせるようにする。'],
+    a: [0], e: '決め手は、文章で規則を3回説明し直しても年またぎや祝日の扱いがぶれ、直すと別のケースが壊れる点です。期待する入力と出力の組をテストとして先に書かせ、すべて通るまで実装を直させれば、期待が文章の解釈ではなく具体的な値として固定されます。チームがまとめた30ケースの表はそのままテストにでき、ほかのケースを壊したこともテストの失敗ですぐ分かるので、誤った日付が予約の変更に紛れ込むのも防げます。テストを先に書いて反復するこの進め方は、試験ガイドが反復的な改善の手法として挙げるものです。3回の説明のたびに前回は通っていたケースが2〜3件ずつ壊れていたのは、期待が文章の解釈に任されていて、何が正しいかを機械的に確かめる手段がなかったためです。テストがあれば、壊れたケースがその場で分かり、30ケースすべてが通るまで実装を直させられます。ほかの案: 規則の文章に例外の条件を10項目足す案は、文章の解釈がぶれるという原因が残り、4回目の説明でも同じことが起きえます。新しいセッションで送り直して一番よいものを選ぶ案は、ばらつきの中から偶然よいものを拾うだけで、ほかのケースが壊れていないかを確かめる手段がありません。推論の強いモデルに替える案は、期待する入出力が固定されていないことは変わらず、どの結果が正しいかを判定する基準もないままです。モデルが洗い出したエッジケースが、チームの30ケースの表と一致する保証もありません。', l: '#tdd' },
+  { s: '4.1', c: 1, q: '返金の規程は「出発の7日前までは全額、3〜6日前は50%、それ以降は返金なし」です。システムプロンプトには「規程に沿って適切に返金額を判断すること」とだけ書かれています。試験運用では、ちょうど7日前の予約や、海外の出発地の時刻と日本時間で日付がずれる予約で、案内する返金額が会話ごとにばらつきました。誤った金額を案内した後で訂正すると、顧客の不満が大きくなり、担当者への引き継ぎも増えています。規程の文書には、時差がある場合にどちらの日付で数えるかの記載がなく、担当者の間では「出発地の現地の日付で数える」と運用されています。境界での返金額のばらつきをなくすために、最も効果的なプロンプトの改善はどれですか。',
+    o: ['日数ごとの返金率と、ちょうど7日前や時差がある場合などの境界の扱い（日数の数え方と基準の時刻）を具体的に書き、境界の例も付ける。', '「規程に沿って、顧客に不利にならないよう慎重に判断すること」という一文を、システムプロンプトの末尾に目立つように書き足す。', '金額の判断はモデルに任せたまま回答の最後に確信度を出させ、確信度の低い回答だけを、担当者があとから確かめて必要なら訂正する。', '返金の規程の PDF の全文を毎回のプロンプトに添付し、該当する箇所をモデル自身に探させたうえで、境界の返金額をその都度判断させる。'],
+    a: [0], e: '決め手は、システムプロンプトに「規程に沿って適切に」とだけあり、ちょうど7日前の予約や、時差で日付がずれる予約のような境界の扱いが書かれていない点です。日数ごとの返金率と、日数の数え方や時差がある場合の基準日といった境界の扱いを具体的に書き、境界の例を付ければ、判断がぶれていた箇所そのものが埋まります。「適切に」のような曖昧な指示を明確な基準に置き換えるのが、精度を上げる基本です。境界の扱いが決まれば、訂正による顧客の不満や担当者への引き継ぎも減らせます。規程の文書に時差の扱いが書かれていない以上、モデルが毎回同じように判断する手がかりはありません。担当者の間の「出発地の現地の日付で数える」という運用を、そのままプロンプトの基準として書き込めば、境界の判断がそろいます。ほかの案: 「顧客に不利にならないよう慎重に」と書き足す案は、境界の扱いが書かれていないままで、「慎重に」という言葉は精度を上げません。確信度を出させて低いものだけ担当者が確かめる案は、モデルが自己申告する確信度は当てにならず、自信を持って誤った金額を案内した回は見逃されます。規程の PDF の全文を毎回添付する案は、PDF の文面のとおりでは境界の扱いが曖昧なままなので、探させても解釈のぶれは残り、毎回の入力も大きくなります。時差の扱いは規程の文書自体に書かれていないので、いくら探させても答えは見つかりません。', l: '#explicit' },
+  { s: '4.2', c: 1, q: '「キャンセルしたいけれど、手数料がかかるなら日程の変更でもいい」のような、どちらとも取れる問い合わせへの対応がばらつきます。キャンセルと日程の変更のどちらを提案するかの判断の規則は、システムプロンプトにすでに書いてあります。ところが規則の当てはめ方が会話ごとに違い、同じ条件の問い合わせでも、一方ではキャンセルを、もう一方では日程の変更を勧めていました。単純な問い合わせでは、こうしたばらつきは見られません。ログでは、どちらとも取れる問い合わせが1日に約150件あり、そのうち3割ほどで同じ条件なのに提案が分かれていました。判断の分かれる問い合わせで、規則の当てはめ方のばらつきを最も大きく減らす方法はどれですか。',
+    o: ['判断の分かれる問い合わせの例を3つほど選び、なぜその対応（キャンセルか日程の変更か）を選んだかの理由とあわせて、プロンプトに示す。', 'よくある単純な問い合わせの例を20件並べ、それぞれの回答の型をそろえたうえで、システムプロンプトの末尾にまとめて示しておく。', '最も多い問い合わせの例を1つだけ示し、それ以外の問い合わせもその例と同じように扱うよう、システムプロンプトに指示を書き足しておく。', '例は使わずに、判断の規則を優先順位つきの30項目の表に書き直し、システムプロンプトの今の規則の部分とまるごと入れ替える。'],
+    a: [0], e: '決め手は、判断の規則はすでに書いてあるのに、どちらとも取れる問い合わせでだけ規則の当てはめ方が会話ごとに違う点です。規則が足りないのではなく、境界での当てはめ方の手本がないことが原因なので、判断が分かれる例を2〜4個、なぜその対応を選んだかの理由とともに示します。理由を添えた few-shot の例は、表面の言い回しではなく判断の筋道を伝えるので、例にない形の曖昧な問い合わせにも当てはめやすくなります。例は判断が分かれる境界のケースから選ぶのが要点で、数を増やすことよりも、どの例を選ぶかが効きます。1日に約150件ある曖昧な問い合わせのうち3割ほどで提案が分かれていたのは、規則をどう当てはめるかの手本がなかったためです。理由を添えた例は、規則の文面を変えずに、当てはめ方だけをそろえる方法です。ほかの案: 単純な問い合わせの例を20件並べる案は、すでにばらつきのない単純なケースばかりで境界の判断が含まれないので、曖昧なケースでの当てはめ方は伝わらず、プロンプトが長くなるだけです。最も多い問い合わせの例を1つだけ示す案は、その1つに引きずられ、違う形の曖昧な問い合わせには当てはめにくくなります。規則を30項目の表に書き直す案は、規則の量を増やしても当てはめ方の手本がないままなので、会話ごとのばらつきは残ります。30項目に増やすと、どの規則を優先するかの判断がかえって増え、ぶれる箇所が増えることもあります。', l: '#fewshot' },
+  { s: '4.3', c: 1, q: '<code>handoff_to_staff</code> の入力は、自由記述の文字列が1つだけです。担当者からは「要約によって書いてあることが違い、会員番号や、エージェントがすでに試したことが抜けている」という苦情が週に数十件届いています。担当者の画面には、引き継ぎで渡された情報だけが表示されます。抜けがあると担当者は顧客に同じ質問を繰り返すことになり、1件あたりの対応の時間も延びています。苦情の内訳を見ると、会員番号の抜けが約4割、試したことの抜けが約3割、推奨する対応の抜けが残りを占めていました。担当者の画面の項目は、まだ自由に作り替えられる段階です。担当者が会話の全文を見ずに動ける引き継ぎ、という要件を満たす改善はどれですか。',
+    o: ['引き継ぎのたびに会話の全文を担当者の画面に送れるように画面を作り替え、必要なところを担当者自身に読んで判断してもらうようにする。', '<code>handoff_to_staff</code> の入力を JSON スキーマで定義し、会員・予約・試したこと・推奨する対応を、必須の項目として持たせる。', 'システムプロンプトに「引き継ぎの要約はできるだけ詳しく、会員番号を含めて1つも漏れのないように書くこと」という指示を書き足す。', '自由記述の要約から、正規表現で会員番号と予約番号を抜き出して、担当者の画面の上部にまとめて並べて表示するように変える。'],
+    a: [1], e: '決め手は、入力が自由記述の文字列1つで会員番号や試したことが抜け、しかも担当者の画面には渡された情報しか表示されない点です。ツールの入力を JSON スキーマで定義し、会員・予約・試したこと・推奨する対応を必須の項目にすると、引き継ぎに要る情報を構造として毎回出させられます。項目がそろっていれば、担当者は会話の全文を見なくても状況をつかめ、顧客に同じ質問を繰り返さずに済むので、対応の時間も短くなります。必須の項目はスキーマで強制されるので、指示の書き方に頼らずに抜けを防げます。苦情の内訳の会員番号・試したこと・推奨する対応の抜けは、どれもスキーマの必須の項目にすれば構造として防げます。担当者の画面も、項目ごとに表示を作り替えられる段階なので、構造化した入力をそのまま生かせます。ほかの案: 会話の全文を担当者の画面に送る案は、全文を見ずに動けるという要件に反し、長い会話を読む担当者の負担と対応の時間がかえって増えます。「詳しく漏れなく」と書き足す案は指示の言い方を変えるだけで、どの項目を書くかが決まっていないので、項目の抜けは防げません。正規表現で番号を抜き出す案は、会員番号や予約番号は拾えても、エージェントが試したことや推奨する対応までは拾えず、苦情の中身の半分が残ります。試したことや推奨する対応は文の形で書かれるので、正規表現では安定して抜き出せません。', l: '#tooluse' },
+  { s: '5.1', c: 1, q: '長い会話では、古いやり取りを要約して文脈を節約しています。ところが30ターンを超えると、顧客と合意した返金額（12,800円）や変更後の日付があいまいになり、「先ほどお伝えした金額で」と言われても正しく答えられなくなります。ログを見ると、要約の中で金額が「一部の返金」、日付が「後日」のように丸められていました。こうした長い会話は、複数の予約を一度に相談する顧客に多く見られます。ケースの事実として持つべき項目（会員番号・予約番号・金額・日付・状態）は、どの問い合わせでもほぼ同じです。合意した金額や日付が失われる原因に、最も直接的に対処する対策はどれですか。',
+    o: ['会員番号・予約番号・金額・日付・状態を「ケースの事実」として要約の外に構造化して保ち、毎回のプロンプトに入れて渡すようにする。', '要約の頻度を上げ、10ターンごとに会話全体を短く要約し直して、要約の中身をいつも直近の新しい状態に保つように運用を変える。', 'コンテキストウィンドウの大きいモデルに替え、古いやり取りの要約をやめて、30ターンを超えても会話の全文をそのまま保つようにする。', '金額や日付が必要になるたびに、顧客にもう一度教えてもらうよう案内する一文を、エージェントの回答の中にはさむようにしておく。'],
+    a: [0], e: '決め手は、要約の中で金額が「一部の返金」、日付が「後日」のように丸められ、合意した返金額（12,800円）や変更後の日付が30ターンを超えると失われている点です。段階的な要約では、数値・日付・識別子のような細部から先に失われるので、取引の事実は要約に混ぜず、構造化した「ケースの事実」として別に持ち、毎回のプロンプトに入れます。こうすれば、古いやり取りを要約して文脈を節約しながらも、合意した内容は正確に保てます。要約は会話の流れをつかむため、ケースの事実は正確な値を保つため、と役割を分けるのが要点です。ケースの事実の項目はどの問い合わせでもほぼ同じなので、構造として持つのも難しくありません。要約に任せる部分と、正確な値として保つ部分を分けることで、長い会話でも合意の内容が崩れなくなります。合意した金額を正確に答えられることは、顧客の信頼にも直結します。ほかの案: 要約の頻度を上げる案は、要約し直すたびに細部がさらに薄まり、丸められるという原因をかえって強めます。大きいウィンドウのモデルに替えて全文を保つ案は問題の先送りで、長い文脈では中ほどにある細部への注意も散りやすくなります。顧客に聞き直す案は、合意した内容を顧客に覚えさせる手間を押し付けるうえ、問い合わせの75%以上を1回の対応で解決するという目標にも反します。顧客が覚えていた金額が合意と違っていれば、誤った返金につながります。', l: '#facts' },
+  { s: '5.2', c: 1, multi: true, q: '試験運用で担当者に引き継がれた会話を見直したところ、引き継ぐべきでない場面での引き継ぎと、引き継ぐべき場面で引き継がなかった例の両方が見つかりました。たとえば、怒った口調の単純な日程変更が人に回る一方で、同姓同名の会員の取り違えや、規程にない特別対応の要求をエージェントが自分で処理していました。チームは、エスカレーションと曖昧さの扱いの方針を決め直し、システムプロンプトと例に反映することにしました。担当者の人数には限りがあり、引き継ぎが増えすぎると、待ち時間が延びることも分かっています。エスカレーションと曖昧さの扱いについて、適切な方針はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['顧客が「人と話したい」とはっきり求めたら、エージェントが自分で解決を試みる前に、その時点ですぐに担当者へ引き継ぐようにする。', '顧客の口調が強く怒っているときは、問い合わせの内容や難しさにかかわらず、その時点ですぐに担当者に引き継ぐようにしておく。', '名前で検索して会員が3人見つかったら、最も最近に予約した会員を本人とみなし、本人の確認を省いて手続きを先に進めるようにする。', '規程に定めのない例外（災害による欠航の特別対応など）を求められたら、エージェント自身では判断せずに、担当者に引き継ぐようにする。', 'モデルが自己申告する確信度が低いときは、ほかの条件や問い合わせの内容にかかわらず、その時点ですぐに担当者に引き継ぐようにする。'],
+    a: [0, 3], e: '決め手は、引き継ぎのきっかけを、顧客の明確な要求と規程が扱っていない例外という、客観的に分かる条件で決めることです。顧客が「人と話したい」とはっきり求めたら、自分で解決を試みる前にすぐ引き継ぎます。災害による欠航の特別対応のような規程に定めのない例外も、エージェントが判断してよい範囲の外なので、判断せずに引き継ぎます。どちらも、誤った返金や予約の変更を出さないという方針に沿います。担当者の人数に限りがあるので、引き継ぎのきっかけは、本当に人の判断が要る場面に絞る必要があります。客観的な条件で決めておけば、引き継ぎすぎと引き継ぎ漏れの両方を減らせます。これらの条件は、システムプロンプトと例の両方に書いておくと、判断がそろいやすくなります。ほかの案: 口調が強く怒っているときに一律に引き継ぐ案は、感情の強さは問題の難しさを表さず、単純な日程変更のようにエージェントで解決できる問い合わせまで人に回ります。会員が3人見つかったら最近予約した会員を選ぶ案は、推測で別人の予約を扱いかねず、予約番号などの追加の識別情報を尋ねるのが正しい対応です。自己申告の確信度が低いときに引き継ぐ案は、その確信度が実際の正しさと結び付いておらず、自信を持って誤る場面を拾えないので、引き継ぐべき場面の見極めになりません。怒っている顧客でも、日程の変更のような単純な用件なら、エージェントが速く解決するほうが満足につながります。', l: '#triggers' },
+  /* ---------- シナリオ2 Norwhistle Freight ---------- */
+  { s: '1.3', c: 2, q: '配送 API の Go のコードは、ほかのチームとの境界になる部分が多く、変更のたびにレビューの観点がぶれています。そこで、Go の変更をレビューする読み取り専用の役割を用意し、Go のファイルを変更したときには Claude Code が自動でその役割に任せるようにしたいと考えています。レビューの役割がファイルを書き換えることは避けたく、定義はチームの12人全員で共有します。レビューの結果は、変更をした本人が読んで直す前提です。今は、各自がその場で「Go のレビューをして」と頼んでいて、頼み方も観点も人によって違います。読み取り専用・自動での委任・チームでの共有という3つの要件を満たす設定はどれですか。',
+    o: ['プロジェクトの .claude/agents/ にサブエージェントを定義し、description に使う場面を書き、tools を読み取り系に絞る。', 'CLAUDE.md に「Go の変更後はレビュー役として振る舞うこと」と書き、同じ会話の中でそのまま変更の内容を確認させるようにする。', '各自の ~/.claude/agents/ に同じ定義を置き、description は空のままにして、必要なときに名前で呼び出してもらうようにする。', 'プロジェクトの .claude/agents/ に定義し、tools は書かずに親のツールを丸ごと引き継がせて、どの作業にも柔軟に動けるようにする。'],
+    a: [0], e: '決め手は、読み取り専用・Go の変更時の自動での委任・チーム全員での共有という3つを同時に満たす必要がある点です。Claude Code は description を見て委任先のサブエージェントを選ぶので、使う場面を具体的に書きます。tools を省くと親のツールをすべて引き継ぐため、読み取り系に絞って書き換えを防ぎ、共有のためにプロジェクトの .claude/agents/ に置いて Git で配ります。この3点がそろえば、Go のファイルを変更したときに Claude Code が自分から読み取り専用のレビューに任せる流れが、全員の環境で同じように働きます。今のように各自がその場で頼む形では、頼み方も観点も人によって違いますが、サブエージェントの定義として共有すれば、レビューの観点が12人の間でそろいます。ほかの案: CLAUDE.md に「レビュー役として振る舞う」と書く案は、同じ会話の中で役割を演じるだけで、書き込みのツールも使えるままなので読み取り専用になりません。各自の ~/.claude/agents/ に置いて description を空にする案は、ユーザーのスコープなので共有されないうえ、使う場面が書かれていないので自動では委任されません。tools を書かずに親のツールを引き継がせる案は、Edit や Write まで使えてしまい、レビューの役割がファイルを書き換えないという要件に反します。', l: '#spawn' },
+  { s: '1.5', c: 2, q: 'CLAUDE.md に「ファイルを編集したら必ずフォーマッタ（gofmt・prettier）を実行すること」と書いています。ところが長い作業の途中では実行されないことがあり、フォーマットの差分だけを指摘するレビューのコメントが週に20件ほど続いています。書き方の統一はフォーマッタに任せる方針なので、レビューの時間がこうした指摘で削られるのは避けたいところです。フォーマッタはどちらも数秒で終わり、何度実行しても結果は変わりません。指摘が出るのは決まって、20ファイル以上を編集する長い作業の後半で編集されたファイルです。長い作業の途中でも例外なく毎回フォーマッタを実行させる、という要件を満たす方法はどれですか。',
+    o: ['CLAUDE.md の先頭に「編集のたびにフォーマッタを実行」という行を移し、「重要」と明記して、ほかの規約よりも目立つように太字で書き直す。', 'Edit・Write に一致させた PostToolUse フックを設定し、編集が終わるたびに、そのファイルに gofmt や prettier を実行する。', 'Edit と Write に一致する PreToolUse フックを入れ、編集の前に、対象のファイルにあらかじめ gofmt や prettier をかけておくようにする。', '<code>/format</code> というスキルを作り、作業が一段落するたびに開発者が忘れずに呼び出すよう、チーム全体に周知して運用で徹底する。'],
+    a: [1], e: '決め手は、CLAUDE.md に書いた指示が長い作業の途中で守られないことがあり、それを例外なく毎回実行させたい点です。「毎回必ず」実行したい処理は、守られる保証のない指示ではなくフックで決定論的に動かします。フォーマッタは編集の結果を整える処理なので、Edit・Write の後に動く PostToolUse フックを使えば、作業がどれだけ長くなっても編集のたびに必ず実行され、レビューでフォーマットを指摘する必要がなくなります。フォーマッタは何度実行しても結果が変わらないので、編集のたびに走らせても副作用はありません。指摘が出るのが、長い作業の後半で編集されたファイルに限られていたのは、指示が後半で守られなくなっていたことを示しています。フックは作業の長さに関係なく動くので、この傾向そのものがなくなります。ほかの案: CLAUDE.md の先頭に移して「重要」と明記する案は、目立たせても守られる保証のない指示のままで、長い作業の途中で抜ける問題は残ります。PreToolUse フックで編集の前に整える案は、その後の編集で入った差分は整わないので、フォーマットの指摘は残ります。<code>/format</code> のスキルを開発者に呼ばせる案は、人の呼び忘れが起きるうえ、作業の途中の編集は整わないので、例外なく毎回という要件を満たしません。一段落の前に別のファイルを編集し始めれば、その間の差分はどれも整わないままです。', l: '#hooks' },
+  { s: '1.6', c: 2, q: '配車担当から「配車画面の一覧の表示が遅い。原因を調べて直してほしい」という依頼が来ました。拠点によっては表示に10秒以上かかるという声もありますが、どこが遅いのかはまだ誰も分かっていません。画面の描画、配送 API の応答、データベースのクエリのどれが原因かは、計測してみないと分からず、直すべき箇所の数も種類も事前には決まりません。配車担当は、原因が分かりしだい順に直していく形で構わないと言っています。画面の一覧には、最大で約2,000件の配送が並びます。直すべき箇所の数も種類も事前に決まらないことを踏まえて、最も効果的な分解のしかたはどれですか。',
+    o: ['まず画面・API・クエリの計測と構造の把握をさせ、見つかった遅い箇所に応じて、次に取りかかるサブタスクをその都度決めていく。', '「計測→原因→修正→テスト→報告」の5段を最初に固定し、各段を1回ずつ、決まった順番のとおりに実行させていくようにする。', '配車画面の全ファイルを1つずつ並列にレビューさせ、遅くなりそうな書き方を見つけしだい、計測を待たずにその場で片端から直させる。', '配車画面のコードを丸ごと1回のプロンプトに入れ、遅い原因と修正の案を、まとめて一度に出させてから順に当てはめていくようにする。'],
+    a: [0], e: '決め手は、どこが遅いのかまだ誰も分からず、画面・API・クエリのどれが原因かも、直すべき箇所の数と種類も、計測してみないと決まらない点です。何が見つかるか分からないオープンな作業には、まず計測と構造の把握をさせ、調べた結果に応じて次のサブタスクを作っていく動的な分解が合います。遅い箇所が2つ見つかれば2つ、原因が API にあれば API に、という具合に、見つかったものに合わせて作業を組み立てられます。原因が分かりしだい順に直していけばよいという依頼の条件にも合います。一覧に最大で約2,000件が並ぶ画面では、描画・API・クエリのどれが効いているかで直し方がまったく変わります。計測の結果を見てから次の作業を決めれば、効果のない修正に時間を使わずに済みます。最初の計測が、その後の作業の量と順番を決める土台になります。ほかの案: 5段を最初に固定する案は、手順が決まった作業向けの固定のチェーンで、計測の結果によって直す箇所が増減しても流れを変えられません。全ファイルを並列にレビューさせる案は、計測をせずに書き方だけで判断するので、実際に遅い箇所と関係のない変更が増え、原因が API やクエリにあれば見つかりません。コードを丸ごと1回のプロンプトに入れる案は、計測の結果がないまま原因を推測させることになり、長い入力で注意も散ります。約2,000件を並べる処理のような実行時の問題は、コードを読むだけでは原因を特定しにくいものです。', l: '#adaptive' },
+  { s: '1.7', c: 2, q: 'エンジニアが認証まわりのリファクタリングを Claude Code で進めています。既存コードの分析に1時間ほどかけ、影響する箇所と注意点を洗い出したところで、<span class="term" tabindex="0" data-tip="JWT（JSON Web Token）: 署名付きのトークン。誰が発行し、誰に、いつまで有効かといった情報を持つ">JWT</span> のライブラリを2つ候補に挙げ、それぞれで実装した場合を比べたくなりました。どちらの案も、ここまでの分析の結果を前提に試したいと考えています。比べ終えたら、よいほうの案だけを残すつもりです。2つのライブラリは API の形が大きく違うため、同じ会話で試すと、片方の書き方がもう片方に紛れ込むおそれがあります。ここまでの分析の結果を維持したまま、2つの案を互いに混ざらないように試す方法はどれですか。',
+    o: ['分析を終えたセッションを <code>--fork-session</code> で2回分岐し、それぞれ別のセッションの側で、案ごとに実装とテストを試していく。', '同じセッションで1つ目の案を試し、<code>/compact</code> で要約してから、2つ目の案をそのまま同じ会話の中で続けて試していくようにする。', '案ごとに新しいセッションを始め、それぞれのセッションの中で、最初から既存コードの分析を同じ手順で丸ごとやり直させるようにする。', '<code>--continue</code> で同じセッションを2つのターミナルから開き、2つの案を同じ履歴の上で、同時に並行して進めていくようにする。'],
+    a: [0], e: '決め手は、1時間かけた分析を前提にしたまま、2つの案の試行を互いに混ぜずに進めたい点です。分析を終えたセッションを <code>--fork-session</code> で分岐すれば、元のセッションは残り、それぞれ別の ID で分析の結果を引き継いで進められます。片方の案での試行は、もう片方の履歴には入らないので、比べ終えたらよいほうのセッションだけを使い続ければ済みます。分岐の後は、それぞれのセッションの中で実装・テストまで試してから比べられるので、比較の材料もそろいます。2つのライブラリは API の形が大きく違うので、同じ会話で試すと、片方の書き方がもう片方に紛れ込むおそれがあります。分岐したセッションどうしは履歴を共有しないので、その心配がありません。比べ終えたら、よいほうのセッションで作業を続け、もう一方は捨てれば済みます。ほかの案: 同じセッションで片方を試して <code>/compact</code> する案は、先に試した案の内容が要約として後の案に混ざり、公平に比べられません。案ごとに新しいセッションで分析をやり直す案は、1時間分の分析の結果を維持できず、手間も二重になります。<code>--continue</code> で2つのターミナルから開く案は、同じセッションの ID のまま同じ履歴にやり取りを足していくので、2つの案の試行が1つの履歴に混ざってしまいます。<code>/compact</code> の要約も、どちらの案の内容をどれだけ残すかを選べません。', l: '#fork' },
+  { s: '2.4', c: 2, q: 'チームで使うチケット管理の MCP サーバーを、12人全員が同じ設定で使えるようにしたいと考えています。今は各自が手作業で登録しているため、接続先の URL やオプションが人によって少しずつ違い、新しいメンバーの立ち上げにも時間がかかっています。接続にはトークンが必要ですが、トークンをリポジトリに入れることはセキュリティの規程で禁止されています。トークンは各自に発行されていて、人によって値が違います。チケット管理のサーバーの設定は、ここ半年で2回変わっていて、そのたびに全員が登録し直しました。セキュリティの規程と、全員が同じ設定で使うという要件の両方を満たす構成はどれですか。',
+    o: ['リポジトリの .mcp.json にサーバーを書き、トークンは ${<code>TICKET_TOKEN</code>} の形で、各自の環境変数から展開させるようにする。', '各開発者が <code>claude mcp add --scope user</code> を使い、自分の ~/.claude.json に同じサーバーを、手順書どおりに登録する。', 'リポジトリは社内向けの非公開なので、.mcp.json にトークンを直接書いてコミットし、全員で同じトークンを使うようにしておく。', 'サーバーの URL とトークンをプロジェクトの CLAUDE.md に書いておき、必要なときに Claude に読ませて、その場で接続させるようにする。'],
+    a: [0], e: '決め手は、全員が同じ設定を使うことと、トークンをリポジトリに入れないという規程の両方を満たす必要がある点です。チームで共有するサーバーはプロジェクトのスコープの .mcp.json に書いて Git で配り、秘密は ${VAR} の形の環境変数の展開で各自の環境から渡します。こうすれば接続先やオプションは全員でそろい、新しいメンバーも環境変数を用意するだけで使い始められ、トークンはコミットされません。各自に発行された値の違うトークンも、それぞれの環境変数から読み込まれるので、設定のファイルは1つで済みます。サーバーの設定がここ半年で2回変わったように、設定は今後も変わりえます。.mcp.json で共有していれば、変更はプルリクエスト1つで全員に届き、各自が登録し直す必要もなくなります。新しいメンバーにとっても、リポジトリを取得して環境変数を設定するだけで済むので、立ち上げの時間が短くなります。ほかの案: 各自が <code>--scope user</code> で登録する案は、ユーザーのスコープは共有されないので、今と同じく設定が人ごとにずれます。非公開だからと .mcp.json にトークンを直接書く案は、リポジトリが非公開でもトークンをコミットすることになり、規程に反します。CLAUDE.md に URL とトークンを書く案も、トークンをリポジトリに入れることになるうえ、MCP サーバーの接続の設定として共有される形にもなりません。', l: '#env' },
+  { s: '2.5', c: 2, q: 'Claude が Terraform の設定ファイルの一部を Edit で書き換えようとしたところ、置き換え対象の文字列がファイルの中に3か所あって一意でないため、失敗しました。3つのブロックは環境ごとの設定で、見た目がほぼ同じです。変えたいのは2つ目のステージング環境のブロックだけで、本番環境のブロックを誤って変えると影響が大きいことが分かっています。ファイルは約300行で、ほかのブロックは変える必要がありません。Claude は、失敗した後に同じ内容で Edit を2回呼び直し、同じエラーで失敗しています。変えたい2つ目のブロックだけを確実に書き換えるために、次に取るべき一手はどれですか。',
+    o: ['置き換え対象に前後の行（環境名の行など）も含めて一意にし、それでも難しければ Read で全体を読んでから Write で書き直す。', 'Bash で sed を使い、最初に一致した箇所だけを置き換えるように指定して、ひとまず作業を先に進めておき、あとで差分を確かめる。', '同じブロックが複数あるファイルは Edit で扱えないので、手作業で直してもらうよう、開発者に作業をそのまま差し戻しておく。', '置き換え対象を1行だけに短くし、一意になるまで文字数を少しずつ減らしながら、Edit の呼び出しを何度か繰り返していくようにする。'],
+    a: [0], e: '決め手は、置き換え対象の文字列が3か所に一致して一意にならず、変えたいのは見た目がほぼ同じ2つ目のステージング環境のブロックだけという点です。Edit は置き換え対象がファイルの中で一意に決まる必要があるので、前後の行（環境名の行など）も含めて一意にするのが基本です。それでもどうしても難しいときは、Read で全体を読んでから Write で書き直します。どちらも、変える箇所をはっきり決めたうえで書き換えるので、本番環境のブロックを誤って変える心配がありません。約300行のファイルなので、Read で全体を読んで書き直す場合でも、ほかのブロックが変わっていないかを差分で確かめられます。同じ内容で Edit を呼び直しても、一意でないという原因は変わらないので、同じエラーが繰り返されるだけです。失敗の理由に合わせて、置き換え対象を一意にするという次の一手を選ぶことが大切です。ほかの案: sed で最初に一致した箇所を置き換える案は、変わるのは1つ目のブロックで、変えたい2つ目は変わらず、別の環境の設定を誤って変えてしまいます。Edit できないとして開発者に差し戻す案は、前後の文脈を含める方法があるので早すぎます。対象を1行に短くする案は、短くするほど一致する箇所が増え、一意からはかえって遠ざかります。Edit が求めるのは対象の一意さなので、短くするのは逆向きの対処です。', l: '#edit' },
+  { s: '3.1', c: 2, q: '新しく入ったメンバーの Claude Code だけ、チームのコミットメッセージの規約（先頭に種別を付ける）を守りません。調べると、その規約は先輩のエンジニアが自分の <code>~/.claude/CLAUDE.md</code> に書いたもので、リポジトリには入っていませんでした。ほかのメンバーは先輩の文面を各自で写しており、内容が人ごとに少しずつ違っていました。来月もさらに3人が加わる予定です。新メンバーの環境で <code>/memory</code> を開くと、プロジェクトの CLAUDE.md にはコミットメッセージの規約が書かれていませんでした。新メンバーの Claude Code が規約を守らない原因を、最も直接的に取り除く対応はどれですか。',
+    o: ['規約をリポジトリの CLAUDE.md に移してコミットし、新メンバーの環境で <code>/memory</code> を開いて、読み込まれていることを確かめる。', '新メンバーの ~/.claude/CLAUDE.md に、先輩の CLAUDE.md の内容をそのままコピーして、同じ規約を使ってもらうようにする。', 'CLAUDE.local.md に規約を書いてリポジトリにコミットし、チーム全員で同じ内容のファイルを共有して、規約をそろえるようにする。', '新メンバーには、作業を始めるたびに規約の文面を最初のプロンプトに貼り付けてから使うよう、オンボーディングで繰り返し案内する。'],
+    a: [0], e: '決め手は、規約が先輩の <code>~/.claude/CLAUDE.md</code> にだけ書かれ、リポジトリに入っていなかった点です。ユーザーの階層の CLAUDE.md は本人の環境にしか届かないので、チームの規約はプロジェクトの CLAUDE.md に置いて Git で共有します。そのうえで、いま読み込まれているメモリのファイルを一覧できる <code>/memory</code> で、新メンバーの環境で規約が効いているかを確かめます。こうすれば、来月加わる3人にも同じ規約が自動で届きます。リポジトリの CLAUDE.md は変更がプルリクエストでレビューされるので、規約の文面がずれることもなくなります。新メンバーの環境で <code>/memory</code> を開いて、プロジェクトの CLAUDE.md に規約がないと分かったことが、原因を特定する手がかりになりました。規約をリポジトリに入れれば、同じ確かめ方で効いていることも確認できます。ほかの案: 新メンバーの ~/.claude/CLAUDE.md にコピーする案は、次に来るメンバーで同じことが起き、写した内容が人ごとに違うというずれも広がります。CLAUDE.local.md に書いてコミットする案は、CLAUDE.local.md は個人用で .gitignore に入れるものなので、チームの共有には使いません。毎回のプロンプトに貼る運用は、貼り忘れが起きるうえ、貼る文面のずれも防げません。', l: '#diagnose' },
+  { s: '3.3', c: 2, q: 'インフラの担当者が、<code>.claude/rules/terraform.md</code> に <code>paths: ["infra/**/*.tf"]</code> を付けて Terraform の規約を書きました。ところが、セッションの最初に「モジュールの分け方の方針を相談したい」と聞いたとき、Claude は規約を知らないかのように一般論で答えました。この時点では、まだどの .tf ファイルも読ませていません。担当者は、規約のファイルの書き方に誤りがないことは確かめ済みです。担当者は、モジュールの分け方の相談のように、.tf ファイルを読む前に規約を前提にしたい場面がよくあると考えています。Claude が規約を知らないかのように答えた原因を踏まえた対応はどれですか。',
+    o: ['paths 付きのルールは一致するファイルを扱ったときに読み込まれるので、先に .tf ファイルを読ませるか、相談に要るなら paths を外す。', 'paths 付きのルールは起動したディレクトリで判定されるので、infra/ に移動してから claude を起動し直し、同じ相談をやり直す。', 'paths の書き方が誤っているので、先頭に "./" を付けて "./infra/**/*.tf" と書き直してから、同じ相談を試し直すようにする。', '.claude/rules/ のルールは対話のセッションでは読み込まれないので、規約の内容を CLAUDE.md にそのまま移しておくようにする。'],
+    a: [0], e: '決め手は、規約に paths が付いていて、質問の時点ではまだどの .tf ファイルも読ませていない点です。パス別のルールは、Claude が paths に一致するファイルを扱ったとき（Read・Write・Edit したとき）に読み込まれる仕組みです。関係する作業のときだけ効けばよいなら先に .tf ファイルを扱わせ、方針の相談のように起動時から必要なら paths を外します（またはプロジェクトの CLAUDE.md に置きます）。ルールの仕組みを踏まえれば、ファイルの書き方を変える必要はありません。担当者が、.tf ファイルを読む前に規約を前提にしたい場面がよくあると考えているなら、paths を外して起動時から読み込ませるほうが、その使い方に合います。ルールが読み込まれる条件を知っていれば、置き場所の選び方も自然に決まります。ほかの案: infra/ で起動し直す案は、判定は起動したディレクトリではなく扱ったファイルで行われるので、ファイルを扱わない限り変わりません。先頭に "./" を付けて書き直す案は、書き方の誤りがないことは確かめ済みで、書き方の問題ではないので直りません。.claude/rules/ が対話のセッションでは読まれないとして CLAUDE.md に移す案は、.claude/rules/ のルールは対話のセッションでも読み込まれるので、前提が誤っています。規約のファイルの書き方に誤りがないことは、担当者がすでに確かめています。', l: '#paths' },
+  { s: '3.4', c: 2, q: '配送 API の処理を同期の呼び出しからメッセージキューに移す作業を、プランモードで調べています。影響する箇所を探すうちにメインの会話の文脈が埋まり、トレースを見ると、その大半が grep の結果と、計画に使わなかったファイルの中身でした。計画はこのセッションで立て、レビューを受けてから実装に移るというのがチームの決まりで、その流れは変えたくありません。調査の結果のうち、計画に必要なのは影響する箇所の一覧と注意点だけです。トレースでは、メインの文脈のうち計画に実際に使われた情報は、全体の1割ほどにすぎませんでした。今のセッションで計画を立てるという制約を変えずに、文脈が埋まるのを防ぐ進め方はどれですか。',
+    o: ['影響範囲の細かい調査は Explore サブエージェントに任せ、戻ってきた要点だけを使って、メインの会話で計画を固めてレビューに出す。', '直接実行に切り替えてコードを書き始め、途中で詰まった箇所だけ、改めてプランモードに戻して影響を調べ直すように進め方を変える。', 'プランモードのまま実装まで進め、計画と実装を同じ流れでまとめて、この1つのセッションの中で一度に終わらせてしまうようにする。', '調査を省くために、変更が必要になりそうなファイルの一覧を開発者が手で作り、あらかじめ Claude に渡してから、それだけで計画を立てさせる。'],
+    a: [0], e: '決め手は、メインの文脈を埋めた大半が grep の結果と、計画に使わなかったファイルの中身だったというトレースの所見です。探索の出力が多い調査を Explore サブエージェントに分けると、探索は別の文脈で行われ、メインの文脈には調べた結果の要約だけが残ります。そのため、今のセッションのまま、必要な情報だけで計画を固められ、レビューを受けてから実装に移るという決まりも守れます。計画に必要なのは影響する箇所の一覧と注意点だけなので、要約で十分です。トレースで、計画に実際に使われた情報が全体の1割ほどにすぎなかったことは、残りの9割を別の文脈に移せば、メインの文脈に十分な余裕ができることを示しています。計画の質は、文脈に入れた情報の量ではなく、必要な情報がそろっているかで決まります。ほかの案: 直接実行に切り替えて書き始める案は、影響する箇所を調べ終える前に実装が進み、今のセッションで計画を立ててレビューを受けるという制約にも反します。プランモードのまま実装まで進める案は、調査の出力で文脈が埋まるという問題がそのまま残り、レビューの前に実装が進むことにもなります。開発者が手でファイルの一覧を作る案は、影響する箇所を探す調査を人に押し付けるだけで、メッセージキューへの移行のような広い変更では漏れも起きやすくなります。手で作った一覧から漏れた箇所は、計画にもレビューにも出てこないまま実装まで進みます。', l: '#explore' },
+  { s: '4.1', c: 2, q: 'チームの <code>/review</code> スキルは「重要な問題だけを報告すること」と指示しています。ところが、変数名やログの書き方など好みの指摘が1回のレビューで30件ほど出て、開発者は結果を読まなくなりました。書き方の統一はすでにリンターとフォーマッタで済んでいます。その一方で、先月は認可の確認が抜けた変更が指摘されないままマージされていました。スキルの文面は、ほかに観点を何も書いていません。開発者への聞き取りでは、「30件のうち役に立つのは1〜2件で、探すのが面倒」という声がほとんどでした。レビューで報告される内容を、チームの求めるものに合わせるために最も効果的な改善はどれですか。',
+    o: ['報告する種類（不具合・セキュリティ・認可の抜けなど）と報告しない種類（書き方の好みなど）を、スキルの中で具体的に分けて書く。', '「重要な問題だけを報告し、細かい指摘は控えめにすること」と、スキルの指示の言い方を、今よりもさらに強めた文に書き直しておく。', '指摘を最大3件までに制限し、それを超えた分は出力しないよう、スキルのプロンプトの中で上限の件数をはっきりと指示しておく。', '指摘ごとに確信度を出させ、確信度が0.8以上の指摘だけを結果に表示するという指示を、スキルの末尾に書き足しておくようにする。'],
+    a: [0], e: '決め手は、「重要な問題だけ」という指示では何が重要かが決まらず、書き方の統一はリンターで済んでいるのに好みの指摘が大量に出る一方で、認可の確認の抜けのような本当に重要な問題が見逃されている点です。何を報告し（不具合・セキュリティなど）、何を報告しないか（書き方の好みなど）を具体的に分けて書けば、指摘の基準そのものが定まります。報告する種類が具体的になれば、認可の確認の抜けのような問題に注意が向き、好みの指摘が結果を埋めることもなくなるので、開発者が結果を読む動機も戻ります。開発者が「30件のうち役に立つのは1〜2件」と感じているのは、報告の基準が決まっていないために、役に立つ指摘が大量の好みの指摘に埋もれているからです。報告しない種類をはっきり書くことは、報告する種類を書くことと同じくらい大切です。ほかの案: 「控えめに」と言い方を強める案は、「重要な」「控えめに」の解釈が人やモデルによって違うままなので、精度は上がりません。最大3件に制限する案は、好みの指摘が上位に来れば、認可の抜けのような重要な指摘のほうが落ちてしまいます。確信度0.8以上だけを表示する案は、自己申告の確信度は実際の正しさに合わせて調整されておらず、好みの指摘を確信を持って出せばそのまま残ります。件数の上限を付けても、どの指摘を上位に置くかの基準がない限り、結果の質は変わりません。', l: '#generic' },
+  { s: '4.2', c: 2, q: '配送 API の新しいハンドラーを Claude Code に生成させると、エラーの包み方や命名がハンドラーごとに違ってしまいます。「既存のコードと同じ書き方で」と頼んでも、どの既存コードに合わせたかが毎回変わり、レビューでの手直しが続いています。既存のハンドラーは約40個あり、作られた時期によって書き方が少しずつ違います。チームとしてそろえたい書き方は、最近の数個に表れています。レビューの手直しの内容は、ほとんどがエラーの包み方と命名のそろえ直しでした。どの既存コードに合わせるかが毎回変わる原因に、最も直接的に対処する方法はどれですか。',
+    o: ['最近の書き方のハンドラーから種類の違うものを2〜3個選び、入力と完成形の例として、ハンドラーを生成するプロンプトに示しておく。', '「既存のコードと同じ書き方で」と強調し、リポジトリ全体を読ませてから、一番近いハンドラーを Claude 自身に選ばせて真似させる。', '命名とエラー処理の規則を文章で20項目にまとめ、例は付けずに、その20項目を漏れなく守ってハンドラーを書くように指示しておく。', '最もよくできたハンドラーを1つだけ例に示し、どの種類のハンドラーもそれとまったく同じ構成と書き方で書かせるようにしておく。'],
+    a: [0], e: '決め手は、「既存のコードと同じ書き方で」と頼んでも、時期によって書き方の違う約40個のどれに合わせるかが毎回変わる点です。そろえたい書き方の最近のハンドラーから、種類の違うものを2〜3個選んで入力と完成形の例として示すと、合わせる対象が固定されます。種類の違う例を複数見せることで、1つの例の表面ではなく、エラーの包み方や命名といった共通のパターンが伝わります。そろえたい最近の書き方を明示的に選ぶので、古い時期の書き方が混ざることもなくなります。規則を文章で足すよりも、完成形を見せるほうが期待する出力が正確に伝わります。レビューの手直しがエラーの包み方と命名のそろえ直しに集中していたのは、合わせる手本が毎回違っていたからです。手本を固定すれば、手直しの大半がなくなります。例は、種類の違うものを複数選ぶことで、特定の1つの例の細部に引きずられにくくなります。ほかの案: 「同じ書き方で」を強調してリポジトリ全体から真似させる案は、合わせる対象が毎回の選び方しだいで変わるという原因が残り、古い書き方を拾うこともあります。規則を文章で20項目書く案は、例がないので期待する完成形が伝わりにくく、解釈のぶれも残ります。よくできたハンドラーを1つだけ示す案は、その例の細部まで真似てしまい、種類の違うハンドラーには合わない形になります。1つの例しかないと、その例の種類に特有の書き方まで、すべてのハンドラーに広がります。', l: '#design' },
+  { s: '4.6', c: 2, q: 'Claude Code が、配送 API の40ファイルにわたる移行の変更を作りました。同じセッションで「自分の変更をレビューして」と頼むと「問題は見当たりません」と返ってきたので、そのままマージしました。ところがマージの後で、あるファイルで変えた型の名前が別のファイルでは古いままになっているなど、ファイルをまたぐ不整合が見つかりました。今後も同じ規模の変更が続く予定です。マージの後に見つかった不整合は5か所で、どれも2つ以上のファイルの関係を見ないと気づけないものでした。同じセッションのレビューで不整合が見落とされた原因に、最も直接的に対処する進め方はどれですか。',
+    o: ['変更の生成の経緯を持たない別のインスタンス（新しいセッションやサブエージェント）に、40ファイルの変更をレビューさせる。', '同じセッションのまま「厳しく見ること」と頼み、最初から自分の変更をもう一度見直させてから、40ファイルをまとめてマージする。', '同じセッションで3回続けてレビューさせ、3回とも指摘された問題だけを直してから、40ファイルをまとめてマージするようにする。', '40ファイルを丸ごと1回のレビューにまとめ、コンテキストウィンドウの大きいモデルに、ファイルをまたぐ整合を一度に確かめさせる。'],
+    a: [0], e: '決め手は、変更を作った同じセッションにレビューさせたら「問題は見当たりません」と返り、ファイルをまたぐ不整合を見落とした点です。生成したセッションは自分の判断の経緯を文脈に持っていて、その前提のまま見直すので、自分の誤りに気づきにくくなります。そこで、生成の文脈を持たない別のインスタンス（新しいセッションやサブエージェント）にレビューさせます。前提を共有していないレビューは、型の名前の変更のような、ファイルをまたぐ整合性を改めて確かめる立場に立てます。今後の同じ規模の変更でも、この形を手順として決めておけます。マージの後に見つかった5か所の不整合は、どれも2つ以上のファイルの関係を見ないと気づけないもので、生成の前提を持ったままでは見落としやすい種類の誤りです。別のインスタンスによるレビューは、今後の同じ規模の変更でも、手順として決めておけます。ほかの案: 同じセッションで「厳しく見ること」と頼む案は、同じ経緯と思い込みを持ったままなので、見落としの原因が残ります。同じセッションで3回レビューさせる案は、同じ思い込みを繰り返すだけで、3回とも見落とせば何も直りません。40ファイルを大きなウィンドウのモデルで一度に確かめる案は、生成の経緯を持たないレビューにはなるかもしれませんが、大きな文脈に一度に入れても注意が行き渡らず、ファイルをまたぐ不整合を拾いにくいままです。', l: '#self-review' },
+  { s: '5.1', c: 2, q: '配送 API の改修を進める長い作業のセッションで、最初に伝えた「API のレスポンスの形式は変えない」という制約が、<code>/compact</code> の後で守られなくなりました。この制約は、会話の最初のターンで口頭で伝えただけです。配送 API は社外の取引先のシステムからも呼ばれているため、形式が変わると影響が大きく、今後の別の作業でも同じ制約を守らせる必要があります。チームのほかのメンバーが同じ作業を引き継ぐこともあります。<code>/compact</code> の後に、レスポンスの項目名を変える変更が2回提案され、レビューで差し戻されています。<code>/compact</code> の後も、今後の作業でも制約を守らせるという要件を満たす対策はどれですか。',
+    o: ['「レスポンスの形式は変えない」という制約をプロジェクトの CLAUDE.md かメモのファイルに書き、会話の外に置いて毎回読み込ませる。', '<code>/compact</code> を使うのをやめ、コンテキストが上限に達するまで、同じ会話のままで配送 API の作業を続けていくようにする。', 'compact の後で毎回「前に言った制約を思い出して」と頼み、会話の要約の中から制約を探し出させて、作業を続けるようにする。', '制約を .claude/rules/ に paths 付きで書き、配送 API の関係するファイルを開いたときだけ読み込まれるように、規約の置き場所を分けておく。'],
+    a: [0], e: '決め手は、制約を最初のターンで口頭で伝えただけで、それが <code>/compact</code> の要約で落ちたことと、今後の別の作業でも守らせる必要がある点です。守り続けたい制約は会話の中ではなく、プロジェクトの CLAUDE.md やメモのファイルといった会話の外に置きます。ルートの CLAUDE.md は compact の後も読み直され、次のセッションでも読み込まれるので、どちらの要件も満たせます。プロジェクトの CLAUDE.md なら、作業を引き継ぐほかのメンバーの環境にも同じ制約が届きます。<code>/compact</code> の後にレスポンスの項目名を変える変更が2回提案されたことは、制約が会話の中にしかなく、要約で落ちたことを示しています。メモのファイルに置く場合も、作業の初めに読み込ませる流れを決めておけば、同じように効きます。ほかの案: <code>/compact</code> をやめる案は、上限に近づけば同じように細部が落ちるうえ、今後の別の作業には制約が引き継がれません。compact の後に思い出させる案は、要約から一度落ちた細部は戻らず、毎回頼む手間もかかります。.claude/rules/ に paths 付きで書く案は、パス別のルールは compact の後の要約で消え、一致するファイルを扱うまで戻らないので、常に守らせたい制約には合いません。配送 API の作業はファイルを開く前の設計の相談から始まることも多く、その時点では制約が効きません。', l: '#facts' },
+  { s: '5.4', c: 2, q: '古い Go のパッケージ群の構造を2時間かけて調べているセッションで、Claude の回答が少しずつ一般論に寄り、最初に確かめた具体的な型名や呼び出し関係と食い違うことが増えてきました。調査はまだ半分ほど残っています。ここまでに分かったことは移行の計画の土台になるので、失いたくありません。ただし、残りの調査でも同じように大量のファイルを読む必要があります。メインの会話には、これまでに読んだ約150ファイルの中身が入っています。型名の食い違いは、この30分ほどで目立って増えています。残りの調査で具体的な発見が薄れていく問題に、最も直接的に対処する方法はどれですか。',
+    o: ['ここまでに分かった型名や呼び出し関係を作業メモのファイルに書き出させ、残りの細かい調査はサブエージェントに任せて進める。', '同じ会話のまま調査を続け、矛盾が出るたびに前の発言を引用して、その場で正しい内容に訂正させながら残りの調査を進めていく。', '今のセッションを捨て、ここまでの2時間分の調査を最初から同じ手順でもう一度やり直させて、文脈をまっさらな状態に戻してから続ける。', 'コンテキストウィンドウの大きいモデルに切り替え、これまでの調査の全文を保ったまま、同じ会話の中で残りの調査を続けるようにする。'],
+    a: [0], e: '決め手は、2時間の探索で文脈が埋まるにつれて回答が一般論に寄り、調査がまだ半分残っていて、残りでも大量のファイルを読む必要がある点です。分かったことをスクラッチパッド（作業メモのファイル）に書き出させれば、文脈の外に発見が残り、いつでも読み直せます。残りの細かい調査はサブエージェントに分けると、大量のファイルの中身は別の文脈で処理され、メインには要点だけが戻るので、具体的な発見を保ったまま進められます。書き出したメモは、移行の計画を立てるときの土台としてもそのまま使えます。メインの会話には約150ファイルの中身が入っていて、これが回答が一般論に寄る原因になっています。発見をファイルに書き出し、ファイルの読み込みを別の文脈に移せば、メインの文脈の負担が大きく減ります。書き出した発見は、セッションが変わっても残るので、残りの調査の途中で確かめ直すこともできます。ほかの案: 矛盾のたびに訂正させる案は、文脈が埋まるという原因が残り、訂正のやり取りで会話はさらに長くなります。セッションを捨てて最初からやり直す案は、2時間分の調査が無駄になるうえ、同じ手順ならまた同じところで薄れます。大きいモデルに替えて全文を保つ案は問題の先送りで、残りの調査で読む大量のファイルで同じように文脈が埋まり、長い文脈では細部への注意も散ります。その場で訂正させる案も、訂正のやり取りそのものが文脈を使うので、残り半分の調査の途中でさらに薄れていきます。', l: '#scratchpad' },
+  { s: '5.4', c: 2, multi: true, q: 'メッセージキューへの移行は、6つのパッケージにまたがり、数日かけて複数のセッションで進めます。担当のエンジニアは日によって替わることもあり、途中でセッションが落ちたり、日をまたいだりしても、作業を正しく再開できるようにしたいと考えています。また、移行の作業中にも、ほかのメンバーが同じリポジトリの別の箇所を更新していきます。移行の途中で決めた設計の方針は、後の作業でも守る必要があります。前回の移行では、日をまたいだ再開のたびに、どこまで終わったかを確かめるだけで30分ほどかかっていました。数日にわたる移行を正しく再開できるようにする方法として、適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['パッケージごとの進み具合と決定事項をマニフェストのファイルに書き出し、再開するときに、最初にそのファイルを読み込ませる。', '再開するときはマニフェストを読ませたうえで、前回の作業の後で変わった可能性のあるファイルを、改めてツールで読み直させる。', '失われた分を確実に取り戻すために、再開のたびに6つのパッケージを最初から順に調べ直させ、決定事項もその場で改めて決め直させる。', '進み具合はセッションの履歴に残るので、ファイルには何も書き出さずに、<code>--continue</code> で直近の会話を開くだけで作業を続ける。', '全パッケージの作業を1つの大きなセッションに集め、途中で終わらないように <code>/compact</code> の使用を禁止して最後まで続ける。'],
+    a: [0, 1], e: '決め手は、数日にわたる複数のセッションで、担当者が替わったり、セッションが落ちたり、日をまたいだりしても正しく再開できる必要があり、作業中にほかのメンバーがリポジトリを更新していく点です。進み具合と決定事項をマニフェストのファイルに書き出しておけば、誰が新しいセッションを始めても読み込んで続けられます。また、セッションはファイルの状態を保存しないので、再開時には前回の後で変わった可能性のあるファイルを読み直させます。前回の移行で再開のたびに30分ほどかかっていたのは、どこまで終わったかの記録がなかったためです。マニフェストがあれば、その確認が数分で済みます。マニフェストは、担当者が替わっても同じ形で読めるので、引き継ぎの手順も短くなります。ほかの案: 再開のたびに6つを最初から調べ直す案は時間がかかるうえ、それまでに決めたことは調べ直しても戻りません。<code>--continue</code> だけで続ける案は、直近の会話を開くだけでファイルの変更は反映されず、担当者が替われば履歴もなく、セッションが落ちたときの記録にもなりません。1つの大きなセッションで <code>/compact</code> を禁止する案は、文脈が上限に達して続けられなくなるうえ、担当者が替わる日やセッションが落ちたときには再開の手がかりになりません。<code>/compact</code> を禁止しても、文脈の上限そのものは変わらないので、6パッケージ分の作業は1つのセッションに収まりません。', l: '#manifest' },
+  /* ---------- シナリオ3 Prismvale Research ---------- */
+  { s: '1.1', c: 3, q: 'コーディネーターのループは「最大5回の反復で終える」作りになっていて、反復の上限で終わりを判断しています。調べることの多いテーマでは、まだサブエージェントの結果を待っている途中で打ち切られ、統合されていないままのレポートが顧客に届きました。先月だけで4件あり、どれも小テーマが6つ以上ある大きな調査でした。小さな調査では、上限に達する前にきちんと統合まで終わっています。反復の上限そのものは、ループの暴走を防ぐために残したいと考えています。打ち切られたレポートには、統合の段の出力がまったく含まれていませんでした。暴走を防ぐ上限を維持したまま、統合前のレポートが届く原因を最も直接的に取り除く変更はどれですか。',
+    o: ['反復の上限を5回から15回に増やし、小テーマの多い調べることの多いテーマでも、途中で打ち切られにくくなるように余裕を持たせる。', '<code>stop_reason</code> でループの終わりを判断するように改め、反復の上限は、暴走を防ぐ保険として大きめの値で別に残しておく。', '応答の文章に「レポートが完成しました」が含まれていたら終わるように、コーディネーターのループの終了の条件を書き換えておく。', 'サブエージェントの数と同じ回数だけ反復したら終わるよう、反復の上限を依頼ごとに計算して決めるように、ループを改めておく。'],
+    a: [1], e: '決め手は、反復の上限を終わりの判断そのものに使っていたため、サブエージェントの結果を待っている途中で打ち切られた点です。ループを続けるか終えるかは <code>stop_reason</code> で決め、"<code>tool_use</code>" の間は続けて、"<code>end_turn</code>" で終えます。反復の上限は暴走を防ぐ保険として大きめに別に持てば、上限を残したまま、統合前の打ち切りを防げます。小テーマの多い大きな調査でも、コーディネーターが統合を終えるまでループが続きます。小さな調査で問題が出ていないのは、上限に達する前に終わっていただけで、終わりの判断の作りそのものが誤っていたことに変わりはありません。試験ガイドは、反復の上限を主な停止の仕組みにすることを、アンチパターンとして挙げています。打ち切られたレポートに統合の段の出力がまったくなかったことも、ループが途中で止まっていた証拠です。ほかの案: 上限を15回に増やす案は、上限で終わりを判断する作りが変わらず、もっと調べることの多いテーマでは同じ問題が起きます。「レポートが完成しました」という文言で終える案は、言い回しが変わると当てにならず、試験ガイドが挙げるアンチパターンです。サブエージェントの数から上限を計算する案は、1つのサブエージェントの結果を待つのに何回の反復がかかるかは決まっていないので、足りなくなる場面が残ります。依頼ごとに上限を計算する作りでは、計算の前提が外れたときに、今と同じ統合前の打ち切りが起きます。', l: '#anti' },
+  { s: '1.2', c: 3, q: 'コーディネーターは、どんな依頼でも「Web 検索 → 統計の分析 → 統合 → 執筆」の4つのサブエージェントを必ず順に通しています。そのため「この企業の上場年は？」のような一言で済む依頼でも回答まで数分かかり、1件あたりの費用も大きな調査と変わりません。画面で待っている顧客からは、遅いという苦情が出ています。一方で、数十ページの大きな調査では、今の4段の分担がうまく機能しています。一言で済む依頼は、全体の約3割を占めます。費用の内訳を見ると、一言で済む依頼の費用の大半は、統計の分析と統合の段で使われていました。大きな調査の流れを変えずに、一言で済む依頼の待ち時間と費用を下げる改善はどれですか。',
+    o: ['依頼の中身を見て、その依頼に必要なサブエージェントだけを呼ぶように、コーディネーター自身に依頼ごとに判断させるようにする。', '4つを順に通す今の流れはそのまま残し、各サブエージェントの出力を短くさせて、全体の処理を少しでも軽くするように調整する。', '依頼の文字数で簡単かどうかを判定するコードを前段に入れ、短い依頼は Web 検索のサブエージェントだけに流すように振り分ける。', 'サブエージェントの仕組みをやめ、どの依頼もコーディネーター1人で、最初から最後まで処理するようにシステムの作りを改める。'],
+    a: [0], e: '決め手は、一言で済む依頼でも固定の4段を必ず通しているために、待ち時間と費用が大きな調査と変わらない点です。コーディネーターに依頼の中身を見て必要なサブエージェントだけを呼ばせれば、単純な依頼は短く安く済み、大きな調査では今までどおり4つの分担を使えます。どのサブエージェントを呼ぶかを依頼ごとに決めるのは、コーディネーターの役割そのものです。依頼の約3割を占める一言で済む依頼が速く安くなれば、費用を抑えるという経営陣の求めにも応えられます。費用の内訳を見ると、一言で済む依頼の費用の大半は統計の分析と統合の段で使われていたので、その段を呼ばずに済ませることが、費用を下げる最も直接的な方法です。依頼の約3割を占める一言の依頼で、統計の分析と統合を省ければ、全体の費用も目に見えて下がります。ほかの案: 4つを順に通したまま出力を短くする案は、4段を順に通す待ち時間と、4回の呼び出しの費用が残るので、画面で待つ顧客の苦情は解消しません。文字数で簡単かどうかを判定する案は、文字数が依頼の複雑さを表さず、短くても統計の分析が要る依頼を検索だけに流してしまいます。サブエージェントをやめてコーディネーター1人で処理する案は、大きな調査でうまく機能している専門の分担が失われ、大きな調査の流れを変えてしまいます。コーディネーター1人では、大きな調査で検索・分析・統合・執筆の結果がすべて1つの文脈に入り、文脈もすぐに埋まります。', l: '#dynamic' },
+  { s: '1.3', c: 3, q: 'ある顧客の依頼では、コーディネーターが調査を6つの小テーマに分け、1ターンに1つずつ順にサブエージェントへ委任していました。その結果、1件の依頼に40分かかり、顧客から納期の催促が来ています。トレースを見ると、6つの小テーマどうしは互いの結果に依存しておらず、各サブエージェントの調査の中身には問題がありません。調査の質は今の水準のまま保ちたいと考えています。サブエージェントの同時の実行の数には、とくに制約はありません。各小テーマの調査には、5〜8分かかっています。調査の質を変えずに、依頼全体にかかる時間を最も短くする方法はどれですか。',
+    o: ['コーディネーターの1つの応答の中で、6つ分のサブエージェントの呼び出しをまとめて出させ、小テーマの調査を並列に実行させる。', 'サブエージェントを1つにまとめ、6つの小テーマを1つの文脈の中で順に調べさせて、サブエージェントの間の受け渡しの手間を省く。', '各サブエージェントの最大ターン数を下げ、1つの小テーマにかける時間を短くして、依頼全体にかかる時間を少しずつ縮めていく。', 'コーディネーターをやめ、アプリのコードが固定の順番で各サブエージェントを1つずつ呼び出していくように、システムの作りを改める。'],
+    a: [0], e: '決め手は、6つの小テーマが互いの結果に依存していないのに、1ターンに1つずつ順に委任している点です。依存のないサブタスクは、コーディネーターが1つの応答で複数の Agent ツール（試験ガイドの表記では Task ツール）の呼び出しを出すと並列に動きます。各サブエージェントの調査の中身は変わらないので、質を保ったまま、全体の時間を一番時間のかかる小テーマの分まで縮められます。40分かかっていた依頼も、小テーマが並列に進めば、顧客の納期に間に合わせやすくなります。各小テーマの調査に5〜8分かかっているので、並列にすれば、依頼全体の時間はおよそ一番長い小テーマの分まで縮まり、40分が10分ほどになる見込みです。並列にしても各小テーマの調べ方は同じなので、レポートの中身は今と変わりません。ほかの案: サブエージェントを1つにまとめる案は、順番に調べるので時間は縮まらず、6つ分の調査の結果で1つの文脈が埋まって、質が落ちるおそれもあります。最大ターン数を下げる案は、1件あたりの調べる量を削ることになるので、調査の質を変えないという条件に反します。アプリが固定の順番で呼ぶ案は、1つずつ順に動かす限り時間は変わらず、依頼ごとに小テーマを決めるコーディネーターの判断も失われます。アプリの側で順番を固定すると、依頼によって小テーマの数が変わっても対応できません。', l: '#parallel' },
+  { s: '1.6', c: 3, q: '毎四半期に出す定型のレポートは、章立て（市場規模・主要企業・規制・見通し）が決まっていて、どの章も「資料の収集 → 数値の検証 → 執筆」という同じ手順で作ります。今はコーディネーターが毎回ゼロから調べ方を考えているため、章ごとの進め方が回によって違い、数値の検証が抜けた章が前回のレポートで見つかりました。顧客は、四半期ごとに同じ形と品質で届くことを期待しています。章の数や手順が変わる予定は、当面ありません。前回の検証の抜けは、規制の章で、コーディネーターが資料の収集の直後に執筆へ進んでいたためでした。章立てと手順が毎回同じという条件に照らして、最も効果的な分解のしかたはどれですか。',
+    o: ['章ごとに、決まった段（収集 → 検証 → 執筆）を順につないだプロンプトチェーンを用意し、毎回同じ流れで4章分を順に進めていく。', 'コーディネーターにこれまでどおり毎回ゼロから調べ方を考えさせ、進み具合に応じて次の作業を作らせていくやり方をそのまま続ける。', '4章分の調査と執筆を丸ごと1回のプロンプトにまとめ、一度の呼び出しでレポート全体を最後まで書き上げさせて、手順を減らしておく。', '章ごとに別のコーディネーターを立て、それぞれが独自の手順で進めた結果を、最後にまとめて1つのレポートに足し合わせて仕上げる。'],
+    a: [0], e: '決め手は、章立てが決まっていて、どの章も「収集 → 検証 → 執筆」という同じ手順で作る、予測できる作業だという点です。手順が決まっている作業には、固定の段をつなぐプロンプトチェーンが合います。章ごとに同じ段を順につなげば、数値の検証が独立した段として毎回必ず行われ、前回のように検証が抜けた章は出なくなり、四半期ごとに同じ形と品質で届けられます。章の数や手順が当面変わらないので、固定の段を一度作れば、毎回そのまま使い回せます。前回の検証の抜けは、規制の章でコーディネーターが資料の収集の直後に執筆へ進んでいたためでした。固定の段にすれば、検証を飛ばす判断の余地そのものがなくなります。固定の段は、四半期ごとに同じ形と品質で届けるという顧客の期待にも、そのまま応えます。章ごとの段の出力を見れば、どの章のどの段で問題が起きたかも追いやすくなります。ほかの案: 毎回ゼロから調べ方を考えさせる案は、オープンな調査向けの動的な分解で、決まった手順で済む作業に余計な判断と時間がかかり、今のように章ごとの進め方もぶれます。4章分を1回のプロンプトにまとめる案は、数値の検証が独立した段にならず、長い入力の中で注意も散ります。章ごとに別のコーディネーターが独自の手順で進める案は、同じ手順で作るはずの章の進め方と品質がそろわず、顧客の期待に反します。コーディネーターごとに手順が違えば、どの章で検証が抜けたかも追いにくくなります。', l: '#two' },
+  { s: '2.1', c: 3, q: '分析のサブエージェントには、Web を検索する <code>search_web</code> と、社内の統計データベースを引く <code>query_stats</code> の2つのツールがあります。先月、システムプロンプトに「最新の情報を必ず Web で確かめること」と書き足したところ、社内データベースにある公式の統計まで Web で探し、出所のあやしい数値を使うようになりました。書き足す前には、こうした使い方は見られませんでした。最新の業界の動向は、引き続き Web で調べる必要があります。Web で見つけた数値の中には、出所の分からない個人のブログのものも含まれていました。社内の統計まで Web で探すようになった原因を、最も直接的に取り除く対応はどれですか。',
+    o: ['システムプロンプトの「必ず Web で確かめる」を、公式の統計と最新の動向のように、データの種類ごとにどちらのツールを使うかの説明に直す。', '<code>search_web</code> を分析のサブエージェントのツールから外して、すべての数値を社内の統計データベースだけから取らせるように変えておく。', '<code>query_stats</code> の名前を <code>search_stats</code> に変え、「検索」という語でモデルに選ばれやすくしておくようにする。', '<code>search_web</code> の説明に「なるべく使わないこと」と書き足して、Web の検索が呼び出される回数を全体的に減らしておくようにする。'],
+    a: [0], e: '決め手は、「最新の情報を必ず Web で確かめること」と書き足した後から、社内データベースにある公式の統計まで Web で探すようになった点です。システムプロンプトの強い言葉はツールの選び方をゆがめるので、原因の「必ず Web で」を、データの種類ごとにどちらのツールを使うかの説明に書き直します。たとえば、公式の統計は <code>query_stats</code>、最新の業界の動向は <code>search_web</code> のように分ければ、Web での調べものも残せます。公式の統計が根拠として最も信頼されているという社内の前提とも合います。出所の分からない個人のブログの数値がレポートに入ると、出典つきのレポートの信頼性が大きく損なわれます。ツールの使い分けを説明に書くことで、Web の検索は本当に必要な最新の動向に限られます。ほかの案: <code>search_web</code> を外す案は、社内データベースにない最新の業界の動向が調べられなくなり、必要な調査までできなくなります。<code>query_stats</code> の名前を変える案は、原因のシステムプロンプトの「必ず」が残ったままで、名前を変えても選び方のゆがみは直りません。<code>search_web</code> の説明に「なるべく使わない」と足す案は、システムプロンプトの「必ず Web で」と矛盾したままなので、モデルの選び方は安定しません。説明の「なるべく使わない」は、最新の動向を調べるべき場面でも Web の検索を控えさせ、必要な調査まで減らします。', l: '#sysprompt' },
+  { s: '2.2', c: 3, multi: true, q: '検索のサブエージェントが使う <code>search_web</code> は、失敗したときに「検索に失敗しました」という文字列だけを返しています。そのため、混雑による一時的な失敗も、有料記事で読めない失敗も、検索の語の誤りによる失敗も、エージェントは同じように扱い、同じ検索を何度も繰り返しています。トレースでは、1件の依頼で同じ有料記事への検索が12回繰り返された例もありました。検索のサービス自体は、失敗の種類を内部では区別できています。こうした繰り返しが、検索の費用の約2割を占めています。失敗を見分けて適切に対処させるための、失敗時の返し方として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['失敗の種類（一時的な失敗・入力の誤り・権限の不足など）を示す区分を、構造化した形で <code>search_web</code> の結果に含めて返す。', 'その失敗について、同じ呼び出しを再試行してよいかどうかを示すフラグを、構造化した形でツールの結果に含めて返すようにする。', '失敗しても <code>isError</code> は false のままにして、本文の文章の言い回しだけで、失敗したことと理由を伝えるようにしておく。', 'スタックトレースの全文をそのままツールの結果に入れて返し、失敗の原因はモデルに読み取らせて、次の一手と一緒に推測させるようにする。', '失敗したときは空の検索結果を返し、エージェントには「該当する情報がなかった」ものとして、そのまま次の作業に進ませるようにしておく。'],
+    a: [0, 1], e: '決め手は、失敗が「検索に失敗しました」という文字列だけで返り、一時的な失敗・有料記事で読めない失敗・検索の語の誤りをエージェントが見分けられない点です。失敗の種類の区分と、再試行してよいかのフラグを構造化して返すと、一時的な失敗は少し待って再試行し、権限の問題は別の情報源に切り替え、入力の誤りは検索の語を直す、という判断ができます。同じ有料記事への12回の検索のような無駄も、再試行できないと分かれば起きません。構造化した失敗の情報は、エージェントが次の一手を選ぶための材料になります。失敗の種類と再試行の可否は、検索のサービスがすでに内部で区別できている情報なので、それを結果に載せて返すだけで済みます。検索の費用の約2割を占めていた同じ検索の繰り返しも、再試行できない失敗だと分かれば止まります。ほかの案: <code>isError</code> を false にして本文の文章で伝える案は、今と同じく失敗の種類が構造として区別できず、エージェントの判断も安定しません。スタックトレースの全文を返す案は、文脈を大きく使うわりに、再試行してよいかを判断する材料になりません。空の検索結果を返す案は、失敗が本当の「該当なし」と区別できなくなり、調べられなかったことがレポートから見えなくなります。空の結果を「該当なし」として扱えば、有料記事にあった重要な情報が、調べていないことにも気づかれないまま抜け落ちます。', l: '#kinds' },
+  { s: '2.3', c: 3, q: '執筆のサブエージェントにも <code>search_web</code> を渡していたところ、渡された調査結果にない情報を自分で検索して書き足すようになり、出典の確認されていない主張がレポートに混ざりました。トレースを見ると、執筆のサブエージェントは資料を読むツールで渡された資料を開いたうえで、<code>search_web</code> も呼んでいました。執筆の役割は、統合のサブエージェントから渡された資料だけをもとにレポートを書くことです。情報が足りないときは、コーディネーターに追加の調査を頼む流れがすでにあります。執筆の役割の外での検索を防ぐ方法として、最も確実なものはどれですか。',
+    o: ['執筆のサブエージェントに渡すツールを、渡された資料を読むためのツールだけに絞り、<code>search_web</code> などのほかのツールは渡さない。', 'プロンプトに「検索はしないこと」と強い言葉で禁止の指示をはっきり書き足し、コーディネーターからの毎回の依頼でも念を押す。', '検索した結果も出典として扱えるよう、執筆の段で検索した URL と取得日を、レポートの末尾に毎回記録させるようにしておく。', '<code>tool_choice</code> を none にした設定で執筆のサブエージェントを動かし、どのツールも呼び出せない状態でレポートを書かせる。'],
+    a: [0], e: '決め手は、執筆の役割が渡された資料だけからレポートを書くことなのに、<code>search_web</code> まで渡されていて、トレースでは資料を読むツールも使っていた点です。役割に必要なツールだけを渡すと、役割の外の動きを構造的に防げるので、資料を読むツールだけに絞ります（現行の Agent SDK では AgentDefinition の tools の許可リストで絞ります）。渡されていない <code>search_web</code> は呼びようがないので、出典の確認されていない主張が執筆の段で混ざることはなくなります。情報が足りないときは、すでにあるコーディネーターへの追加の調査の依頼を使えばよく、執筆の段が自分で調べる必要はありません。役割に合わせてツールを絞るのは、プロンプトで禁止するよりも確実で、役割の境界もはっきりします。トレースで、資料を読むツールと <code>search_web</code> の両方が使われていたことは、渡されたツールはどれも使われうることを示しています。ほかの案: 「検索はしないこと」と強く書く案は、プロンプトだけの弱い仕組みで、<code>search_web</code> が渡っている限り呼ばれえます。検索結果の URL を記録させる案は、出典の確認を経ていない主張が混ざること自体は止まりません。<code>tool_choice</code> を none にする案は、執筆に必要な資料を読むツールまで使えなくなり、渡された資料を開けなくなります。<code>tool_choice</code> の設定は、どのツールを渡すかとは別の、呼び出しの強制や抑止の仕組みなので、役割に合わせた絞り込みの代わりにはなりません。', l: '#matrix' },
+  { s: '3.1', c: 3, q: 'このシステムのリポジトリの CLAUDE.md は600行あり、出典の書き方、テストの方針、デプロイの手順、プロンプトの書き方が1つのファイルに混ざっています。5人のチームでは、出典の書き方は調査の担当、デプロイの手順はインフラの担当、というように受け持ちが分かれています。ところが、どこに何があるか分からず、同じファイルへの変更がプルリクエストでぶつかることも週に何度か起きています。どのトピックも、Claude Code に引き続き守らせたい内容です。担当ごとに保守でき、変更がぶつかりにくいという要件を満たす整理のしかたはどれですか。',
+    o: ['内容をトピックごとのファイルに分け、CLAUDE.md からの @import か .claude/rules/ のルールとして読み込ませる。', '600行の1つのファイルのまま、重要な行を太字にして目立たせ、守られやすく読みやすくなるように全体の見た目を整えておく。', 'CLAUDE.md の内容を各開発者の ~/.claude/CLAUDE.md に移し、プロジェクトの CLAUDE.md からは外しておく。', '内容を短く要約して20行ほどにまとめ、細かい規約や手順は思い切って削り、1つのファイルのまま全員で保守していくようにする。'],
+    a: [0], e: '決め手は、600行の CLAUDE.md に複数のトピックが混ざり、担当ごとに受け持ちが分かれているのに、同じファイルへの変更がぶつかっている点です。トピックごとのファイルに分けて、CLAUDE.md に @path/to/file と書いて展開する @import か、.claude/rules/ で読み込めば、担当ごとに別のファイルを保守できます。出典の書き方は調査の担当、デプロイの手順はインフラの担当と、ファイルが受け持ちに対応するので、プルリクエストでのぶつかりも減ります。どのトピックも Claude Code に引き続き守らせたい内容なので、削るのではなく分けて読み込ませるのが合います。分けたファイルは、それぞれの担当がプルリクエストで更新できるので、レビューの範囲も小さくなります。ほかの案: 600行のまま太字で目立たせる案は、1つのファイルに混ざった構造が変わらず、変更のぶつかりも減りません（CLAUDE.md は1ファイル200行未満が目安です）。各開発者の ~/.claude/CLAUDE.md に移す案は、ユーザーの階層なのでチームで共有できず、内容も人ごとにずれていきます。20行に要約して細部を削る案は、出典の書き方やデプロイの手順など、必要な規約が失われます。1つのファイルに20行で詰め込むと、担当ごとにファイルを分けたいという要件もそのまま満たせません。', l: '#import' },
+  { s: '3.2', c: 3, q: 'レポートの出典を1件ずつ開いて確かめる手順を、Claude Code のスキル <code>/source-check</code> にまとめたいと考えています。1本のレポートには出典が50件ほどあり、確認では多くのページを読むため、その途中経過がメインの会話に残ると、その後の作業の文脈を圧迫してしまいます。また、確認するレポートのファイルのパスを引数で受け取り、引数の使い方を補完で示したいと考えています。チームの5人はこのスキルを共有して使う予定で、引数を間違えて呼ぶと確認が最初からやり直しになります。途中経過をメインに残さず、引数の使い方を補完で示すという2つの要件を満たす作り方はどれですか。',
+    o: ['スキルの SKILL.md のフロントマターに、context: fork と argument-hint の2つの項目を書いておくようにする。', 'SKILL.md の本文に「結果は短くまとめること」と書き、スキルをメインの会話の中でそのまま実行させて、最後に要約だけを読む。', 'CLAUDE.md に出典の確認の手順を書いておき、毎回の会話の最初からその手順を読み込ませておいて、必要なときに実行を頼む。', '手順を各自の ~/.claude/skills/ に置き、引数の形式は、それぞれの開発者に覚えておいてもらうか、手元のメモで確かめてもらう。'],
+    a: [0], e: '決め手は、50件ほどの出典のページを読む途中経過をメインに残さないことと、レポートのパスを引数で受け取り、使い方を補完で示すことの2つの要件です。SKILL.md のフロントマターに context: fork を書くとスキルは別の文脈で動き、途中で読んだページの中身はメインに残らず、結果だけが戻ります。argument-hint は、スキルを呼ぶときに引数の形を補完に示します。この2つの項目で、どちらの要件も満たせます。スキルはリポジトリの .claude/skills/ に置けば、チームの5人で同じものを使えます。チームの5人で共有して使う予定で、引数を間違えると確認が最初からやり直しになるので、引数の形を補完で示せることには実際の効果があります。フロントマターの項目で動きを決めるので、スキルの本文の書き方に頼らずに済みます。ほかの案: 本文で「短くまとめる」と頼んでメインで実行する案は、まとめが短くなっても、途中で読んだページの中身はメインの文脈に入ります。CLAUDE.md に手順を書く案は、毎回の会話の最初から文脈を使ううえ、引数の補完も示せません。各自の ~/.claude/skills/ に置く案は、チームで共有されず、引数の形も補完で示せないので、使い方を人の記憶に頼ることになります。メインの会話で実行すれば、50件ほどの出典のページの中身が、その後の作業の文脈にそのまま残ります。', l: '#frontmatter' },
+  { s: '3.6', c: 3, q: 'CI では、1つ目のジョブが <code>claude -p</code> でサブエージェントのプロンプトの修正案を作り、2つ目のジョブがトークンを節約するために、1つ目のセッションを <code>--resume</code> で再開してレビューしています。ところがレビューはほとんど問題を指摘せず、マージの後で修正案の誤りが見つかることが続いています。先月は、そうした誤りが原因で、出典の抜けたレポートが2件顧客に届きました。CI のトークンの費用には、まだ余裕があります。2つ目のジョブのレビューの記録を見ると、修正案の意図を説明する文ばかりで、誤りの指摘は1件もありませんでした。レビューが修正案の誤りを見落とす原因を、最も直接的に取り除く改善はどれですか。',
+    o: ['生成のセッションは再開せず、生成の文脈を持たない新しいセッションに、修正案の差分とレビューの基準を渡してレビューさせる。', '生成のセッションを再開したまま、「厳しくレビューすること」とレビューのプロンプトの言い方をさらに強めて、指摘を出させる。', '生成とレビューを1つのジョブにまとめ、同じプロンプトの中で「書いてから見直す」を続けて行わせて、ジョブの数も減らしておく。', '見落としを減らすために、生成のセッションを再開したまま、同じ内容のレビューを3回繰り返させて、指摘をまとめるようにする。'],
+    a: [0], e: '決め手は、2つ目のジョブがトークンを節約するために、生成のセッションを <code>--resume</code> で再開してレビューしている点です。生成したセッションは書いたときの推論を文脈に持っていて、その前提のまま見直すので、自分の誤りに気づきにくくなります。そこで生成のセッションは再開せず、生成の文脈を持たない新しいセッションに、修正案の差分とレビューの基準を渡してレビューさせます。トークンは少し増えますが、出典の抜けたレポートが顧客に届く損失と比べれば見合います。生成と検証を別の文脈に分けることは、CI に組み込む場合でも同じように効きます。レビューの記録が修正案の意図を説明する文ばかりだったことは、レビューが生成の推論をなぞっていたことを示しています。新しいセッションなら、差分と基準だけを見て判断します。トークンの費用にはまだ余裕があるので、新しいセッションでレビューすることは費用の面でも問題になりません。ほかの案: 再開したまま「厳しく」とプロンプトを強める案は、生成の推論が残ったままで、見落としの原因は変わりません。生成とレビューを1つのジョブにまとめる案は、同じ文脈での自己レビューになり、今の問題をさらに強めます。再開したままレビューを3回繰り返す案は、同じ文脈のまま回数を増やすだけで、同じ見落としを繰り返します。回数を増やすほど CI のトークンも増えるので、節約という当初の目的からも外れます。', l: '#isolation' },
+  { s: '4.3', c: 3, q: '統計資料から数値を抜き出すツールのスキーマで、<code>market_size</code> を必須の数値にしています。資料に市場規模が書かれていない場合でも、モデルはもっともらしい数値を入れて返してきます。抽出の結果を調べると、市場規模の記載がない資料30件では、プロンプトに「推測しないこと」とあるのに、全件に数値が入っていました。抜き出した数値は、そのままレポートの表に使われます。資料の半分ほどには、市場規模がはっきり書かれています。ツールのスキーマのほかの項目は、どれも資料に必ず書かれているものです。資料にない数値が作られる原因を、最も直接的に取り除くスキーマの直し方はどれですか。',
+    o: ['必須の数値の <code>market_size</code> はそのままにしておき、「推測で埋めないこと」とプロンプトでさらに強く、悪い例を付けて指示し直す。', '<code>market_size</code> を null を許す型にし、資料に市場規模が書かれていなければ、値を作らずに null を返させるように変える。', '型を文字列に変え、市場規模が分からないときは「不明」「記載なし」などの言葉を、抽出のたびに自由に書かせるように変えておく。', 'スキーマから <code>market_size</code> を外して、レポートを書く段で必要になったときに、改めて資料を調べさせるようにしておく。'],
+    a: [1], e: '決め手は、市場規模の記載がない30件で、プロンプトに「推測しないこと」とあるのに、必須の数値の <code>market_size</code> が全件埋められていた点です。必須のフィールドは、情報がなくても何か値を入れさせる圧力になります。資料にないことがある項目は null を許す型にし、書かれていなければ null にさせれば、「書かれていない」ことを正しく表せます。null の行はレポートの表で「記載なし」と扱えるので、作られた数値が表に紛れ込むこともなくなります。市場規模が書かれている半分ほどの資料では、これまでどおり数値を抜き出せます。必須かどうかは、資料に必ず書かれているかで決めるのが基本で、ほかの項目は資料に必ず書かれているので必須のままで構いません。市場規模だけを null を許す型にすれば、変更の範囲も小さく済みます。後の処理でも、null かどうかを見るだけで記載の有無を判定できます。ほかの案: 必須のままプロンプトで強く指示する案は、30件の所見のとおり、スキーマが値を求める圧力が残るので、指示を強めても作られた数値は残ります。文字列型にして「不明」などを自由に書かせる案は、書き方がばらつき、数値として後の処理や表で扱いにくくなります。スキーマから外す案は、資料に市場規模が書かれているときの値まで抜き出せなくなります。必要になってから改めて調べさせる作りは、抽出の段と執筆の段で同じ資料を二度読むことにもなります。', l: '#nullable' },
+  { s: '4.5', c: 3, q: 'コスト削減の指示を受けて、Message Batches API の使いどころを検討しています。候補は、過去のレポート3,000件の分類のつけ直し、顧客が画面で待っている調査の依頼、サブエージェントのツール呼び出しのループなどです。経営陣からは、費用を下げつつも、顧客を待たせることは避けるよう求められています。分類のつけ直しは、来月末までに終われば構いません。3,000件の分類は、1件ずつ独立したリクエストとして送れます。顧客が画面で待つ依頼は、平均して1〜2分で回答を返しています。費用を下げつつ利用者を待たせない、という要件を満たすバッチの使い方はどれですか。',
+    o: ['過去のレポート3,000件の分類のつけ直しをバッチに移し、結果はリクエストごとに付けた <code>custom_id</code> で元のレポートと照合する。', '顧客が画面で待っている調査の依頼を、費用を半分にするために、まとめてバッチの処理に移して、結果が出しだい画面に順に返していく。', 'サブエージェントのツール呼び出しのループを丸ごと、1つのバッチのリクエストの中で最後まで回させて、費用を下げるようにする。', 'バッチの結果は送った順に返るので、結果の配列の順番どおりに、元のレポートに1件ずつ対応づけて、分類を書き戻していくようにする。'],
+    a: [0], e: '決め手は、費用を下げつつ利用者を待たせないという要件で、バッチは費用が半分になる代わりに最大24時間かかり、<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>の保証がない点です。過去のレポートの分類のつけ直しは誰も待っていない大量の処理で、来月末までに終わればよいのでバッチに向きます。結果の順番は保証されないので、リクエストごとの <code>custom_id</code>（結果と元のリクエストを対応づける識別子）で照合します。大量で急がない処理はバッチ、利用者が待つ処理は通常の API、と使い分けるのが要点です。3,000件の分類は1件ずつ独立したリクエストとして送れるので、バッチの形にそのまま合います。画面で待つ依頼は、今は平均1〜2分で回答を返しているので、これをバッチに移すと待ち時間が大きく延びてしまいます。ほかの案: 顧客が画面で待っている依頼をバッチに移す案は、最大24時間かかりうるので、利用者を待たせないという要件に反します。サブエージェントのツール呼び出しのループをバッチの中で回す案は、こちらでツールを実行して結果を返すループはバッチの1リクエストの中では回せません（サーバー側で動くのは Web 検索などのサーバーツールだけです）。結果の配列の順番で対応づける案は、バッチの結果は送った順に返る保証がないので、別のレポートに結果を付けてしまいます。ツール呼び出しのループを回すには、こちらでツールを実行して結果を返す往復が要るので、通常の API で動かす必要があります。', l: '#fit' },
+  { s: '4.6', c: 3, q: '顧客から、レポートの数値の誤りの指摘が続いています。今は、執筆のサブエージェントが書き終えた後、同じ文脈のまま「誤りがないか見直して」と頼んでいますが、見直しの前後でほとんど修正が入りません。指摘された誤りを調べると、出典の資料では別の値なのに、書いたときに取り違えた数値がそのまま残っていました。レポートの各主張には、統合の段で付けた出典がそろっています。見直しのための追加の費用は、ある程度まで認められています。顧客に指摘された誤りは、この3か月で12件ありました。数値の誤りを顧客に届く前に見つけるために、最も効果的な改善はどれですか。',
+    o: ['執筆と同じ文脈のまま、見直しの観点を10項目に増やしたチェックリストを渡して、数値を中心にもう一度ていねいに見直させるようにする。', '執筆の経緯を持たない別のインスタンスに、レポートの各主張と数値を、その出典の資料と照らし合わせて検証させるようにする。', '同じ執筆のエージェントにレポートを3回書かせ、3回の結果を比べて、一致した文だけを最終版のレポートに残すようにしておく。', '執筆のエージェントのモデルを上位のものに替えて、最初の執筆の段階から数値の誤りを出さないように、レポートの品質を底上げしておく。'],
+    a: [1], e: '決め手は、執筆のサブエージェントが書き終えた後、同じ文脈のまま見直させているので、ほとんど修正が入らず、書いたときに取り違えた数値がそのまま残っている点です。同じ文脈では書いたときの推論が残っていて、自分の誤りに気づきにくくなります。そこで、執筆の経緯を持たない別のインスタンスに、各主張を出典と突き合わせて検証させます。各主張にはすでに出典がそろっているので、出典の資料の値と照らせば、取り違えた数値を顧客に届く前に見つけられます。追加の費用はある程度まで認められているので、検証の段を1つ増やすことも条件に合います。この3か月で12件あった指摘は、どれも出典の資料と照らせば見つかる種類の誤りでした。検証の段を別のインスタンスに任せることは、書く段と確かめる段を分けるという考え方です。検証の結果は、出典の値と食い違う主張の一覧として、執筆の段に戻して直させられます。ほかの案: 同じ文脈で見直しの観点を10項目に増やす案は、書いたときの推論が残った同じ文脈での見直しであることは変わりません。同じエージェントに3回書かせて一致した文だけ残す案は、同じ思い込みを繰り返すだけで、3回とも同じ誤りなら残ります。上位のモデルに替える案は、書いた本人が見直す構造は同じで、各主張を出典と突き合わせる段もできません。モデルを上位にしても、書いたときに数値を取り違える誤りがなくなる保証はありません。', l: '#self-review' },
+  { s: '5.3', c: 3, q: '統計の分析を担当するサブエージェントは、社内データベースの一時的な 503 エラー（数秒で回復する）に頻繁に当たり、そのたびにエラーをそのままコーディネーターに返しています。コーディネーターはそのたびにどうするかを考えるため、ターンと文脈を大きく使っており、大きな調査では文脈が足りなくなる場面も出ています。一方で、本当に回復しない失敗は、レポートに注記するためにコーディネーターが知る必要があります。トレースでは、503 の多くが1回の再試行で回復していました。失敗の情報を維持したまま、コーディネーターのターンと文脈の消費を減らす設計はどれですか。',
+    o: ['一時的な 503 はサブエージェントの中で再試行して回復し、直せなかったものだけを、試したことと一緒にコーディネーターに伝える。', 'どのエラーもそのままコーディネーターに上げ、再試行するかどうかを、コーディネーターに毎回その場で判断させるようにしておく。', 'エラーはサブエージェントの中で黙って握りつぶし、取れた結果だけを成功として、コーディネーターにふだんどおりの形で返すようにしておく。', 'エラーが3回続いたら調査全体をその場で中止し、利用者には最初から依頼をやり直してもらうよう、画面で案内するように変えておく。'],
+    a: [0], e: '決め手は、数秒で回復する一時的な 503 のたびにエラーをコーディネーターに返し、そのたびにターンと文脈が使われている一方で、本当に回復しない失敗はコーディネーターが知る必要がある点です。一時的な失敗はサブエージェントの中で再試行して回復させ、直せなかったものだけを、試したことや途中までの結果とともに上に伝えます。こうすれば、失敗の情報を保ちながら、コーディネーターの消費を減らせます。回復しない失敗は、試したことと一緒に伝わるので、コーディネーターはレポートにその旨を注記できます。トレースで 503 の多くが1回の再試行で回復していたので、サブエージェントの中の再試行だけで、ほとんどの失敗は上に上がらなくなります。回復しない失敗だけが上がるので、コーディネーターはその判断に集中できます。ほかの案: どのエラーもそのまま上げる案は、503 のたびにコーディネーターが判断するので、ターンと文脈を使う今の問題がそのまま残ります。エラーを握りつぶして成功として返す案は、取れなかったデータがあることがレポートから見えなくなり、失敗の情報を保つという条件に反します。3回続いたら調査全体を中止する案は、待てば回復する一時的な失敗のために調査を丸ごと失い、利用者にもやり直しの手間をかけます。エラーを握りつぶすと、どの統計が欠けているのかをコーディネーターが知らないまま、統合と執筆が進みます。', l: '#local' },
+  { s: '5.6', c: 3, q: '国内の市場規模について、業界団体の資料は「1.2兆円」、民間の調査会社の資料は「1.5兆円」としています。統合のサブエージェントは大きいほうの値だけを本文に書き、もう一方の資料には触れていませんでした。2つの資料は公表日が半年ほど違い、市場の範囲の定め方（どの品目を含めるか）も異なります。顧客は、このレポートをもとに新しい事業への投資を判断する予定です。統合のサブエージェントのトレースには、2つの値を比べた記録が残っていました。すべての主張に出典が付いたレポートという、成果物の要件を満たす扱い方はどれですか。',
+    o: ['公表日の新しい資料のほうが正しいとみなしてその値を採用し、古い資料の値は脚注にも残さずに、レポートの本文から削除しておく。', '両方の値を出典・公表日・集計の方法（市場の範囲）とともに残し、2つの資料で値が食い違っていることを、レポートの本文に明記する。', '2つの値の平均を取り、1.35兆円という1つの数値にまとめて、平均を取ったことは書かずに、レポートの本文に市場規模として載せる。', 'より信頼できそうな値を統合のエージェント自身に選ばせ、どちらを選んだかの理由はレポートには書かずに、値だけを本文に載せる。'],
+    a: [1], e: '決め手は、統合のサブエージェントが2つの資料の食い違う値のうち大きいほうだけを書き、もう一方の資料に触れていなかった点です。情報源が食い違うときは、どちらかを黙って選ばず、両方を出典とともに残して食い違いを明記します。差の理由になることが多い公表日と集計の方法（市場の範囲の定め方）も一緒に示せば、顧客は投資の判断の前提を自分で確かめられます。食い違いを隠さずに示すことは、出典つきのレポートの信頼性そのものを支えます。統合のサブエージェントのトレースには2つの値を比べた記録が残っていたので、食い違いには気づいていながら、それを本文に書いていなかったことになります。食い違いを明記しておけば、顧客は投資の判断の前に、どちらの範囲の定め方が自社の事業に合うかを自分で選べます。出典つきのレポートでは、どの数値がどの資料のものかを読み手が追えることが前提です。ほかの案: 公表日の新しい資料だけを採って古い値を消す案は、市場の範囲の定め方による差が読み手から見えなくなり、新しいほうが正しいとも限りません。平均の1.35兆円を書く案は、どちらの資料にもない数値で出典を付けられず、出典つきのレポートという要件に反します。理由を書かずにエージェントに選ばせる案は、今と同じく片方を黙って捨てることになり、顧客は食い違いがあったこと自体を知らないまま判断することになります。新しい資料を正しいとみなす案も、市場の範囲の定め方が違う以上、新旧の比較にはなりません。', l: '#conflict' },
+  /* ---------- シナリオ4 Rookfield Mutual ---------- */
+  { s: '1.1', c: 4, q: '開発支援エージェントの最初の版は、質問を受けると必ず「README → 設定ファイル → 質問に出てきたクラス名のファイル」の順に読むよう、コードで手順を決めています。ところが新人の質問の多くは「この画面の保存処理はどこにあるか」のようにクラス名を含まず、必要なファイルにたどり着けないまま、README の一般的な説明だけで答える的外れな回答が目立ちます。ログを見ると、3つ目の手順で読むファイルが見つからず、そのまま回答に進んだ例が半分を超えていました。新人の満足度の調査でも、「答えの根拠になったファイルが分からない」という声が最も多く挙がっています。必要なファイルにたどり着けない原因を直接取り除く設計の変更はどれですか。',
+    o: ['読むファイルの順番をさらに細かくコードで決めて、質問の種類ごとに10通りの固定の手順を用意し、受けた質問をそのどれかに振り分ける。', '次に何を読むかはツールの結果を見ながらモデルに判断させ、コードの役割は停止条件やツールの権限の管理といった枠の部分に絞り込む。', '関係しそうなファイルを最初に全部読み込んでプロンプトに入れておき、ツールは使わせずに、手元にある内容だけでそのまま答えを書かせる。', '質問を受けたら毎回全ディレクトリを一覧してから答えるよう、最初に一覧の手順を1つ足して、そのあとの読む順番は今の固定のままにする。'],
+    a: [1], e: '決め手は、読む順番をコードで決め打ちしているために、クラス名を含まない質問では3つ目の手順で読むファイルが見つからず、必要なファイルにたどり着けない点です。次に何を調べるかが前の結果によって変わる作業では、ツールの結果を見てモデルに次に何を読むかを判断させ、コードの役割は停止条件・権限・ガードレールの管理に絞ります。こうすると、README で見つけた手がかりから Grep で入口を探し、見つかったファイルを読む、という流れを質問ごとに組み立てられます。コードで決め打ちした手順が向くのは、何をどの順に調べるかが事前に決まる作業だけです。モデル主導の設計では、コードは「何回までツールを呼べるか」「どのツールを使ってよいか」のような枠だけを決め、枠の中の調べ方はモデルに任せます。今回のように調べる入口が質問ごとに違う作業ほど、この分担が効きます。ほかの案: 質問の種類ごとに10通りの手順を用意する案は、決め打ちの手順を増やすだけで、想定していない質問には同じように対応できません。関係しそうなファイルを最初に全部読み込ませる案は、何が関係するかを事前に決められないうえ、200万行のコードベースでは文脈を大きく使います。毎回全ディレクトリを一覧する手順を足す案は、固定の手順が1段増えるだけで、一覧の後に何を読むかは結果を見て決められないままです。10通りの手順を用意する案は、新しい種類の質問が来るたびに手順をコードに書き足し続けることになり、保守の負担も増えていきます。', l: '#model-driven' },
+  { s: '1.2', c: 4, q: 'エージェントは、コードの説明、定型コードの生成、チケットの更新をそれぞれサブエージェントに任せ、コーディネーターが結果をまとめています。先週、チケットの更新が失敗したのに新人には「更新しました」と伝わった件があり、どのサブエージェントのどの段で失敗したのかを追うのに半日かかりました。その振り返りの場で、チームの一人が「待ち時間を減らすため、サブエージェント同士が直接結果を渡し合えばよい」と提案しています。コーディネーターは今、各サブエージェントの戻り値をそのまま新人への回答にまとめています。観測性とエラー処理の観点で、この提案に対してリスクを最も下げる判断はどれですか。',
+    o: ['コーディネーターがすべてを仲介する今の形を保ち、サブエージェント間のやり取りの記録とエラーの扱いを、コーディネーターの一か所に集める。', 'サブエージェント同士が直接結果を渡し合えるようにして、コーディネーターは最初に依頼を振り分ける役だけを担当する、軽い形に変える。', '3つの役割を1つのエージェントにまとめてサブエージェントの仕組みそのものをやめ、受け渡しの段をなくして、待ち時間と失敗の箇所を減らす。', 'サブエージェントが共有のファイルにそれぞれ自由に書き込み、互いの結果をそこから読み合いながら作業を進める形にして、受け渡しを省く。'],
+    a: [0], e: '決め手は、チケットの更新の失敗を追うのに半日かかったという所見があり、観測性とエラー処理の観点でリスクを下げることが求められている点です。ハブアンドスポーク型でサブエージェント間のやり取りをすべてコーディネーターが仲介すると、記録が一か所に集まり、エラー処理や情報の流れを一か所で制御できます。失敗をコーディネーターが受け取れるので、「更新しました」と誤って伝える前に止める仕組みも置けます。直接の受け渡しで待ち時間が少し減るとしても、失敗を追えない状態のほうが新人への影響は大きくなります。観測性の点では、コーディネーターがすべての呼び出しと結果を記録すれば、どの段でいつ失敗したかを1つの記録から追えます。エラー処理の点では、失敗を受け取ったコーディネーターが、再試行するか、新人に「更新できなかった」と正しく伝えるかを決められます。ほかの案: サブエージェント同士が直接呼び合う案は、やり取りがコーディネーターを通らなくなり、今回のような失敗の追跡がさらに難しくなります。3つの役割を1つのエージェントにまとめる案は、役割ごとにツールと文脈を分けていた利点が失われ、提案の目的だった待ち時間の問題とも別の話です。共有のファイルに自由に書き込ませる案は、誰が何をいつ書いたかを一か所で追えず、エラーの扱いもサブエージェントごとにばらばらになります。提案の目的の待ち時間は、依存のない作業をコーディネーターが並列に任せるなど、仲介の形を保ったまま別の方法で減らせます。', l: '#hub' },
+  { s: '1.3', c: 4, q: '夜間のバッチスクリプトの変更が別のジョブに与える影響を調べるため、影響調査用のサブエージェントを追加しました。ところが新人が「この変更で影響が出るジョブはどれか」と聞いても、コーディネーターはこのサブエージェントにまったく委任せず、自分で数ファイルを読んで不確かな答えを返しています。定義を見ると、<code>description</code> は「便利なエージェントです」の一文だけで、<code>prompt</code> には調べ方が詳しく書かれていました。影響調査は、夜間のジョブを止めかねない変更の前に行う決まりです。新人の質問のうち、影響調査に当たるものは週に20件ほどあります。コーディネーターが委任しない原因を直接修正する直し方はどれですか。',
+    o: ['description に、使う場面（バッチスクリプトの変更が別の夜間ジョブに与える影響の調査）を、具体的に書いておく。', 'prompt をさらに長くして、そのサブエージェントの得意なことと、影響の調べ方の手順や注意点を、今よりもっと詳しく書き込んでおく。', 'tools を増やして何でもできるようにしておき、どんな依頼が来てもこのサブエージェントが選ばれやすく、委任されやすい状態にしておく。', 'model をより上位のモデルに替えて、コーディネーターから優先して呼ばれるように、サブエージェントの定義に呼び出しの重みを付けておく。'],
+    a: [0], e: '決め手は、description が「便利なエージェントです」の一文だけで、どんな場面で使うかが書かれておらず、調べ方の詳細は prompt にしか書かれていない点です。コーディネーターは description を見て委任先を選び、prompt はそのサブエージェント自身のシステムプロンプトなので、選ばれるかどうかの判断には使われません。そのため、使う場面（バッチスクリプトの変更が別のジョブに与える影響の調査）を description に具体的に書きます。description は、委任先を選ぶときにコーディネーターが見る手がかりだと考えると判断しやすくなります。委任先の候補が増えるほど、description の書き分けが選ばれるかどうかを左右します。「いつ使うか」「どんな依頼が来たら使うか」を、ほかのサブエージェントと区別できる言葉で書くのが要点です。ほかの案: prompt をさらに長くする案は、委任先を選ぶときに見られない場所を詳しくするだけで、委任されない状態は変わりません。tools を増やす案は、選ばれる根拠にはならず、役割に関係のないツールを持たせることで誤用の危険も増えます。model を上位に替える案は、委任先の選び方は変わらず、description が曖昧なままなので、コーディネーターはやはりこのサブエージェントを選べません。model を替えても、コーディネーターに見えるのは同じ「便利なエージェントです」の一文なので、委任するかどうかの判断材料は増えません。', l: '#spawn' },
+  { s: '1.7', c: 4, q: 'アプリはエンジニアごと・テーマごとに <code>session_id</code> を保存し、翌日は resume で続きから答えています。ある朝、大きなマージで、前日に新人が調べていた契約更新のモジュールの12ファイルが変わりました。新人は前日に積み上げた調査の流れ（どのクラスからどの処理に進むか）を引き継いで続けたいと考えていますが、再開した直後の回答には、マージで消えたメソッドの名前が出てきました。変わった12ファイルは、マージのプルリクエストの差分から一覧にできます。前日の調査の流れを維持したまま、12ファイルの変更を正しく反映する続け方はどれですか。',
+    o: ['<code>session_id</code> で再開して前日の調査の流れを引き継ぎ、最初のメッセージで変わった12ファイルを伝えて、それらを読み直させる。', '再開した履歴の中にあるファイルの中身は今も正しいとみなして、追加の情報は何も伝えずに、そのまま続けて新人の質問に答えさせる。', 'マージがあった日は新しいセッションを始めることにして、前日の調査の内容は引き継がずに、契約更新のモジュールをゼロから調べ直させる。', '<code>fork_session</code> で分岐すると最新のファイルが自動で読み込まれるので、前日のセッションから分岐させてから調査を続けさせる。'],
+    a: [0], e: '決め手は、前日の調査の流れを引き継ぎたい一方で、大きなマージで調べていたモジュールの12ファイルが変わり、再開直後の回答に消えたメソッドの名前が出ている点です。セッションは会話の履歴を保存しますが、ファイルの状態は保存しないので、履歴の中のツールの結果は前日に読んだときの古い中身のままです。<code>session_id</code> で再開して流れを引き継ぎ、変わったファイルを伝えて読み直させれば、調査の流れと今のコードの両方を生かせます。どのファイルが変わったかは、マージの差分から機械的に分かります。伝えるファイルの一覧があれば、エージェントは必要な所だけを読み直せばよく、文脈の無駄も抑えられます。読み直す範囲を変わった12ファイルに絞れば、前日に読んだほかのファイルの情報はそのまま生かせるので、調査を最初からやり直す必要もありません。ほかの案: 履歴の中のファイルの中身をそのまま正とする案は、12ファイルの中身が古くなっているので、消えたメソッドのような今のコードと食い違う答えが続きます。新しいセッションで始め直す案は、引き継ぎたい調査の流れが失われます。<code>fork_session</code> で分岐する案は、履歴を分けるだけで最新のファイルが自動で読み込まれることはなく、古いツールの結果がそのまま引き継がれます。前日の調査で新人が積み上げた「どのクラスからどの処理に進むか」という流れは、ファイルを読み直しても失われません。', l: '#changes' },
+  { s: '2.4', c: 4, q: 'DB スキーマのカタログの MCP サーバーには約3,000 のテーブルがあり、今はツール <code>list_tables</code> で一覧をページごとに返しています。新人が「契約の解約に関係するテーブルはどれか」と聞くと、エージェントは <code>list_tables</code> を何十回も呼び、ページをめくるように一覧を読み進めてから答えています。1つの質問に数分かかり、一覧の読み込みで文脈も大きく使っています。テーブルの名前と用途の説明は、カタログに一通りそろっています。新人が知りたいのは、たいていテーブルの名前と用途だけです。何があるかを早く把握させる設計のうち、文脈の消費が最も少ないものはどれですか。',
+    o: ['テーブルの名前と用途の目録を MCP リソースとして公開し、ツールを何度も呼ばなくても、何があるかをエージェントが見渡せるようにする。', '<code>list_tables</code> の件数の上限を外して、1回の呼び出しで3,000件の一覧を丸ごと返すようにし、ページをめくる呼び出しをなくす。', 'テーブルごとに1つずつ専用のツールを作り、3,000個のツールとしてエージェントに登録して、目的のテーブルに直接たどり着けるようにする。', 'スキーマの全文をシステムプロンプトに入れておき、毎回の会話の最初から3,000のテーブルの定義を丸ごとエージェントに持たせておく。'],
+    a: [0], e: '決め手は、約3,000のテーブルの中から関係するものを探すために、<code>list_tables</code> を何十回も呼んでページをめくっており、時間も文脈も使っている点です。MCP リソースは、ツールのように動作を実行するのではなく「何があるか」というデータの目録を見せる仕組みです。テーブルの目録をリソースとして公開すれば、探索のためのツール呼び出しを減らし、エージェントに早く全体を把握させられます。エージェントは目録で候補のテーブルを絞り、必要なものだけを詳しく調べられます。リソースはエージェントが必要なときに読む目録なので、使わない質問では文脈を使いません。リソースとツールの使い分けは、「何があるかを見せる」ならリソース、「何かを実行する・条件で探す」ならツール、と考えると判断しやすくなります。ほかの案: 1回で3,000件を丸ごと返す案は、呼び出しの回数は減っても一覧の全体が一度に文脈に入り、消費はかえって大きくなります。テーブルごとに3,000個のツールを作る案は、ツールを大量に並べることになり、ツールの定義だけで文脈を使ううえ、どれを選ぶかも不安定になります。スキーマの全文をシステムプロンプトに入れる案は、解約と関係のない質問を含め、毎回の会話の最初から文脈を大きく使います。目録は「テーブル名と用途」のように軽い情報だけにしておき、列の定義などの詳細は、必要なテーブルについてだけツールで取りにいかせます。', l: '#resources' },
+  { s: '2.5', c: 4, q: '新しく来たエンジニアが「保険料の計算はどこから呼ばれているか」を知りたがっています。計算の本体は <code>calcPremium</code> というメソッドだと分かっていますが、Java のファイルは数千あり、どの画面やバッチから呼ばれているかの資料は残っていません。エージェントに調べさせたところ、前回は関係のないファイルを数十件読んでから答えていました。今期は予算が限られているため、文脈の消費も抑えたいところです。呼び出し元の一覧は、保険料の計算を変える前の影響の確認に使う予定です。前回の調査の記録には、40件のファイルを読むのに約12万トークンを使ったと残っています。呼び出し元を漏れなく、無駄なく見つけるという要件を満たす調べ方はどれですか。',
+    o: ['Grep で "<code>calcPremium</code>(" をファイルの中身から探して呼び出しの入口を見つけ、見つかったファイルだけを Read して確かめる。', 'Glob で **/*Premium* に一致するファイルを一覧にして、それらのファイル名から、計算を呼んでいる画面やバッチがどこかを判断させる。', 'リポジトリの Java ファイルを片端から Read していき、<code>calcPremium</code> を呼んでいる箇所をモデルに目で探させて一覧にする。', 'ファイルを更新日時の新しい順に並べて、上から順に Read しながら、<code>calcPremium</code> を呼んでいる箇所をモデルに探させていく。'],
+    a: [0], e: '決め手は、メソッド名 <code>calcPremium</code> が分かっていて、その呼び出し元をファイルの中身から漏れなく、しかも文脈を無駄にせずに探す点です。ファイルの中身を探すのは Grep なので、"<code>calcPremium</code>(" で入口を見つけ、見つかったファイルだけを Read します（現行の Claude Code の macOS・Linux では既定で Bash の grep・find を使いますが、試験ガイドは Grep・Glob が使える前提で、考え方は同じです）。読むのは見つかったファイルだけなので、文脈の消費も最小限で済みます。入口を Grep で見つけてから必要なファイルだけを Read で確かめる、という段階的な調べ方は、大きなコードベースの調査の基本です。今期の予算の制約を考えても、まず中身で入口を探してから読む順序が最も無駄がありません。ほかの案: Glob で *Premium* のファイル名から判断する案は、ファイル名のパターンで探すだけなので、名前に Premium を含まない画面やバッチからの呼び出しを見落とします。Java ファイルを片端から Read する案は、数千のファイルを読むことになり、文脈と時間の無駄が大きく、予算の制約にも反します。更新日時の新しい順に読む案は、更新日時が呼び出しの有無と関係がないので、漏れも無駄も防げません。Grep で見つかった呼び出しの中にラッパーがあれば、次の問いのようにその名前でもう一度探す、という段階的な調べ方につながります。', l: '#grep-glob' },
+  { s: '2.5', c: 4, q: '<code>calcPremium</code> を Grep で探したところ、呼び出しは <code>PremiumFacade</code> の1か所だけでした。ところが画面の担当者に聞くと、多くの画面は <code>PremiumFacade</code> が公開する別名のメソッドを経由して計算を呼んでいるとのことです。新人は保険料の計算を変える前に、影響を受ける画面を一つ残らず洗い出したいと考えています。作業ツリーを壊す操作はレビューの前には避ける、というのがチームの決まりです。影響の一覧は、計算を変える PR の説明に添えてレビュアーに渡す予定です。別名のメソッドを経由した呼び出しまで含めて、使用箇所を漏れなく追うという要件を満たす方法はどれですか。',
+    o: ['PremiumFacade が公開している別名のメソッドを Read で確かめ、その名前でも Grep して、見つかった呼び出しを段階的に順に追っていく。', '元のメソッド名の Grep でほかに見つからなかったので、ほかの使用箇所はないと結論づけて、PremiumFacade の1か所だけを新人に報告する。', 'PremiumFacade のファイルを一時的に消してビルドし、コンパイルのエラーが出た箇所をそのまま使用箇所とみなして、影響の一覧を作る。', 'Glob で "*Facade*" に一致するファイルを片端から読んでいき、保険料の計算を使っていそうな画面を、推測で影響の一覧に挙げていく。'],
+    a: [0], e: '決め手は、多くの画面が <code>PremiumFacade</code> が公開する別名のメソッドを経由して計算を呼んでおり、元の名前の Grep では1か所しか見つからない点です。ラッパーを経由する呼び出しは元の名前の検索だけでは見つからないので、まずラッパーが公開する名前を確かめ、その名前でもう一度 Grep し、見つかったファイルを Read で確かめる、という流れで段階的に追います。こうすれば、作業ツリーに手を加えずに影響する画面を洗い出せます。見つかった画面ごとに、どの別名を経由しているかも記録しておくと、レビューでも確かめやすくなります。段階的に追うときは、見つかった別名ごとに Grep を繰り返し、さらにその別名を包む層がないかも確かめます。別名が分かれば、その名前で見つかったファイルだけを読めばよいので、数千のファイルを読む必要もありません。ほかの案: ほかに見つからなかったので使用箇所はないと結論づける案は、別名を経由した呼び出しをすべて見落とし、影響の洗い出しになりません。ファイルを一時的に消してビルドする案は、作業ツリーを壊す操作でチームの決まりに反し、使用箇所を調べる方法としても安全ではありません。Glob で *Facade* のファイルを読んで推測で挙げる案は、ファイル名から推測するだけで、漏れなく追うという要件を満たせません。PR の説明に添える影響の一覧も、別名ごとに Grep の結果を並べれば、レビュアーが同じ手順で確かめ直せます。', l: '#wrapper' },
+  { s: '3.1', c: 4, multi: true, q: 'あるエンジニアが Claude Code の指示を置き場所ごとに整理しています。チームの規約はすでにリポジトリの CLAUDE.md にあり、全員がコミットして共有しています。このエンジニアには、チームに共有するものではない個人的な指示が次の2つあります。(1) どのプロジェクトでも説明は日本語でしてほしい。(2) この契約管理システムのリポジトリでだけ使う、自分用のテスト DB のホスト名。どちらもほかのメンバーの設定には影響させたくありません。このエンジニアは、ほかに2つのプロジェクトも Claude Code で扱っています。2つの指示の置き場所として正しいものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['(1) の説明の言語の好みは、どのプロジェクトでも効くように、ユーザーの階層の ~/.claude/CLAUDE.md に書いておく。', '(2) の自分用のテスト DB のホスト名は、このリポジトリの CLAUDE.local.md に書き、コミットせずに自分の手元にだけ置いておく。', '(1) も説明の言語をそろえるためにチームで共有したほうがよいので、プロジェクトの CLAUDE.md に書いてコミットし、全員に届ける。', '(2) はこのリポジトリにだけ関係する設定なので、プロジェクトの .claude/CLAUDE.md に書いてコミットし、設定を一か所にまとめる。', '(1) は確実に効かせるために、このリポジトリの各ディレクトリにある CLAUDE.md に、それぞれ同じ一文を書き足していく。'],
+    a: [0, 1], e: '決め手は、(1) はどのプロジェクトでも効かせたい個人の好み、(2) はこのリポジトリでだけ使う自分用の設定で、どちらもチームに共有せず、ほかのメンバーに影響させたくない点です。全プロジェクトに効く個人の好みはユーザーの階層（~/.claude/CLAUDE.md）に置き、このプロジェクトだけの個人用の設定は .gitignore に入れる CLAUDE.local.md に置きます。これでチームの規約を書いたプロジェクトの CLAUDE.md には手を触れずに済みます。置き場所の選び方は、誰に共有するかと、どの範囲に効かせるかの2つの軸で決まります。CLAUDE.md の階層は、ユーザー・プロジェクト・ディレクトリの順に効く範囲が狭くなり、どの階層に置くかで「誰に」「どこで」効くかが決まります。ほかの案: (1) をプロジェクトの CLAUDE.md に書いてコミットする案は、自分の好みがチーム全員に届くうえ、ほかのプロジェクトには効きません。(2) をプロジェクトの .claude/CLAUDE.md に書いてコミットする案は、チームに共有される点で同じで、個人のテスト DB のホスト名がリポジトリに入ってしまいます。(1) を各ディレクトリの CLAUDE.md に書き足す案は、このリポジトリの中でしか効かず、ほかのプロジェクトには届きません。CLAUDE.local.md は .gitignore に入れて使う前提なので、ホスト名のような個人の値がリポジトリに入る心配もありません。', l: '#hierarchy' },
+  { s: '3.2', c: 4, q: '新しいバッチジョブを作るときの定型の手順（シェルの雛形、ジョブ定義の YAML、ログ設定のひな形）を、チームの誰でも Claude Code から呼べるようにしたいと考えています。雛形のファイルは合わせて数百行あり、手順と一緒にリポジトリで管理して、変更はプルリクエストでレビューしたいという方針です。一方で、Java の画面の改修のようにバッチと関係のない作業では、これらの雛形を文脈に入れたくありません。今は、雛形をチームの共有フォルダからコピーして使っており、版がずれて困ることが続いています。チームの誰でも呼べて、雛形を手順と一緒に管理するという要件を満たす作り方はどれですか。',
+    o: ['.claude/skills/ の中に SKILL.md と雛形のファイルを一緒に置いてリポジトリで管理し、手順の本文から必要な雛形を参照させる。', '雛形の全文を CLAUDE.md に貼り付けておき、どの会話でも最初から雛形が読み込まれる状態にして、いつでも手順を思い出せるようにする。', '雛形を各自のホームディレクトリに置いておき、スキルの中からはそのファイルをフルパスで参照させて、人ごとに雛形を調整できるようにする。', '雛形は置かずに、毎回ゼロから既存のバッチジョブを数本読ませて、それらに似せた形で新しいジョブのシェルと YAML を作らせるようにする。'],
+    a: [0], e: '決め手は、チームの誰でも呼べることと、数百行の雛形を手順と一緒にリポジトリで管理すること、そしてバッチと関係のない作業では文脈に入れないことの3つの要件です。スキルはフォルダ単位で SKILL.md と一緒に雛形のファイルを置けて、リポジトリの .claude/skills/ に置けばチームに共有されます。中身は必要なときだけ読み込まれるので、Java の画面の改修のような作業では文脈を使いません（試験ガイドはコマンドとスキルを分けて扱いますが、現行ではコマンドはスキルに統合されています）。雛形の変更もプルリクエストでレビューでき、チームの方針にも合います。スキルの本文には手順だけを書き、長い雛形は別のファイルにして参照させれば、本文が短く保たれ、必要な雛形だけが読み込まれます。スキルの description に「新しいバッチジョブを作るとき」と書いておけば、必要な場面で見つけてもらえます。ほかの案: 雛形の全文を CLAUDE.md に貼る案は、数百行がどの会話でも最初から読み込まれ、関係のない作業でも文脈を使います。各自のホームディレクトリの雛形をフルパスで参照する案は、雛形がリポジトリで管理されず、レビューもできないうえ、人によって中身がずれます。雛形を置かずに毎回既存のジョブに似せさせる案は、参考にするジョブしだいで出来がそろいません。スキルに雛形を入れておけば、版がずれる今の問題も、雛形をプルリクエストで直すだけで全員に行き渡るようになります。', l: '#vs-claudemd' },
+  { s: '3.3', c: 4, q: 'バッチスクリプト用の規約を <code>.claude/rules/batch.md</code> に書き、フロントマターに <code>paths: ["src/batch/*.sh"]</code> と指定しました。<code>src/batch/run_all.sh</code> の編集ではこの規約が読み込まれますが、<code>src/batch/daily/close.sh</code> では読み込まれず、規約に反する書き方のスクリプトがレビューで見つかりました。調べると、<code>src/batch/</code> 以下の 140 本のうち読み込まれるのは直下の 12 本だけで、残りは 23 のサブディレクトリにあります。サブディレクトリのファイルで規約が読み込まれない原因を直接修正する直し方はどれですか。',
+    o: ['paths を "src/batch/**/*<code>.sh</code>" に直し、23 のサブディレクトリの中にあるシェルスクリプトにも一致するようにする。', '規約の内容をプロジェクトの CLAUDE.md に移して、paths の指定に頼らず、どのファイルを扱っているときでも毎回読まれるようにしておく。', 'src/batch/daily/ などのサブディレクトリごとにも同じ内容の <code>batch.md</code> を置き、ルールをディレクトリの数だけ複製しておく。', 'ルールのファイル名を <code>batch.sh.md</code> に変えて、ファイル名の拡張子の部分でシェルスクリプトに一致させるようにしておく。'],
+    a: [0], e: '決め手は、直下の12本では読み込まれ、23のサブディレクトリにあるファイルでは読み込まれないという所見です。フロントマターの paths は、ルールを読み込む対象のファイルを示す glob パターンで、* は1つの階層の中だけに一致します。サブディレクトリまで含めるには "src/batch/**/*<code>.sh</code>" のように ** を使えば、140本すべての編集で規約が読み込まれます。ルールを1か所で保守したまま、効く範囲だけを正しく広げられます。paths を使うルールは、そのパターンに一致するファイルを扱うときだけ読み込まれるので、関係のない作業では文脈を使わないという利点もあります。ルールの読み込みは <code>--debug</code> などで確かめられるので、直した後にサブディレクトリのファイルで読まれるかを確かめます。ほかの案: 規約をプロジェクトの CLAUDE.md に移す案は、サブディレクトリでも読まれるようにはなりますが、Java の作業などバッチと関係のない作業でも常に読み込まれ、文脈を無駄に使います。サブディレクトリごとに <code>batch.md</code> を複製する案は、同じ内容のルールを23か所で保守することになり、直し忘れで内容がずれていきます。ファイル名を <code>batch.sh.md</code> に変える案は、ルールを読み込む対象はファイル名ではなく paths で決まるので効きません。複製したルールは、規約を直すたびに23か所すべてを直す必要があり、1か所でも直し忘れると規約の食い違いが残ります。', l: '#paths' },
+  { s: '4.2', c: 4, q: '新人向けに、契約管理システムのモジュールごとの要約をエージェントに書かせ、社内のポータルに載せています。ところが要約によって構成も詳しさもまちまちで、ある要約は概要の3行だけ、別の要約はメソッドを全部並べています。新人からは「モジュールを比べにくい」という声が出ています。プロンプトに「分かりやすく、詳しすぎず」と方針を書き足しても変わりませんでした。モジュールの種類は画面・バッチ・共通部品などさまざまです。要約は、モジュールが大きく変わるたびに作り直しています。要約は1つのモジュールにつき1回作り、更新のたびに書き直しています。要約の構成と詳しさをそろえるうえで、最も効果的な改善はどれですか。',
+    o: ['画面・バッチ・共通部品のように種類の違うモジュールの要約の手本を2〜3個示し、期待する構成と詳しさの程度を例でそろえて伝える。', '「分かりやすく、詳しすぎず、短すぎず」と、要約の方針をさらに細かく文章で書き足して、解釈の幅を狭めるようにモデルに伝え直す。', '要約の長さを400字ちょうどに固定して、それを超えた分は切り捨てるようにプロンプトに指示を加え、どの要約も分量をそろえるようにする。', '同じ1つのモジュールの要約の手本を5つ並べて示し、それとそっくりの文面と言い回しで、ほかのモジュールの要約も同じように書かせる。'],
+    a: [0], e: '決め手は、「分かりやすく、詳しすぎず」という方針を書き足しても、要約の構成と詳しさがまちまちのままだった点です。形式や詳しさの程度は言葉だけでは伝わりにくく、少数の具体的な例（few-shot）で示すのが効きます。画面・バッチ・共通部品のように種類の違うモジュールの要約の手本を2〜3個示すと、共通する構成が伝わり、特定の例の内容そのものを真似る失敗も避けられます。手本は、構成（概要・主なクラス・入出力・注意点など）と詳しさの程度が分かるように選びます。新人がモジュールどうしを比べやすくなるという目的にも直接効きます。手本の数は2〜3個で十分で、多すぎると例そのものに引きずられやすくなります。手本の要約には、新人が知りたい項目（役割・主なクラス・入出力・注意点）を同じ順で並べておくと、要約どうしを比べやすくなります。ほかの案: 方針の文章をさらに細かく足す案は、「分かりやすく」「詳しすぎず」の解釈がモデルや読み手によって違うままで、所見のとおり変わりません。400字ちょうどに固定して切り捨てる案は、構成はそろわず、途中で切れた要約になります。同じ1つのモジュールの手本を5つ示す案は、そのモジュールの内容や言い回しまで真似てしまい、種類の違うモジュールに合わない要約になります。400字で切る案では、手本のない状態で長さだけを縛るので、何を書き何を省くかの判断は要約ごとにばらついたままです。', l: '#fewshot' },
+  { s: '4.3', c: 4, q: 'エージェントに、夜間のバッチジョブの一覧（ジョブ名・実行スケジュール・入力ファイル・担当部署）を作らせ、表計算に取り込んで運用の引き継ぎに使っています。今は文章の中に JSON を書かせており、先月は 40 回中 6 回、括弧が閉じていない、カンマが余るなどで読み込みに失敗しました。担当部署の欄には「経理部, 総務部」のようにカンマを含む値もあります。失敗のたびに担当者が手で JSON を直しています。一覧は毎週作り直しており、対象のジョブは 140 本あります。表計算への取り込みは、毎週月曜の朝に担当者が手で実行しています。読み込みに失敗する構文の誤りを最も確実に防ぐ改善はどれですか。',
+    o: ['一覧を記録するツールを JSON スキーマ付きで定義し、そのツールの入力として、ジョブ名やスケジュールなどの各行をモデルに出させる。', '「正しい JSON で答えること」という指示を、プロンプトの最後に3回繰り返して書き足し、括弧やカンマにモデルの注意を向けさせる。', '返ってきた文章から正規表現で JSON らしい部分を抜き出し、壊れていた回の結果はまるごと捨てて、読み込める回の結果だけを残す。', 'JSON をやめて CSV で出させるようにし、各行のカンマの数で列を数えて、括弧の要らない形式で表計算に読み込むやり方に切り替える。'],
+    a: [0], e: '決め手は、文章の中に JSON を書かせているために、40回中6回も括弧やカンマの構文の誤りで読み込みに失敗している点です。一覧を記録するツールを JSON スキーマ付きで定義し、その入力として出させると構文の誤りがなくなり、現行の仕様では strict tool use や structured outputs でスキーマへの適合まで保証されます（値が正しいかどうかは別に検証が要ります）。担当者が手で JSON を直す作業もなくなります。ツールの入力の値は、担当部署のようにカンマを含む文字列でもそのまま1つの値として受け取れます。スキーマには項目ごとの型と必須かどうかも書けるので、一覧の形もそろいます。構文の正しさをモデルの注意力に頼らず、ツールの入力という仕組みで担保する点が、指示を工夫する案との違いです。スキーマの必須の項目や型も決めておけば、行ごとの形もそろい、表計算への取り込みの手作業もなくなります。ほかの案: 「正しい JSON で」と3回繰り返す案は、プロンプトの頼みには保証がなく、失敗は減っても残ります。正規表現で抜き出して壊れたら捨てる案は、捨てた回の一覧がそのまま欠け、構文の誤りそのものは防げません。CSV に変えてカンマで列を数える案は、担当部署の「経理部, 総務部」のような値の中のカンマで列がずれ、別の読み込みの誤りを生みます。CSV に変えても、カンマを含む値を引用符で囲むかどうかをモデルが書き分ける必要があり、構文の誤りの種類が変わるだけです。', l: '#tooluse' },
+  { s: '4.4', c: 4, q: 'バッチジョブの一覧をスキーマで検証するようにしたところ、スケジュールの項目が「毎日」「月末」のような言葉で返り、cron 形式を求める検証で落ちる例が続いています。また担当部署は、コードにもコメントにも運用の資料にもどこにも書かれていないジョブが 140 本中 9 本ありました。運用の担当者からは、分からない値は分からないと示してほしいと言われています。スキーマでは、スケジュールを cron 形式の文字列として定義しています。担当部署が分からないジョブは、運用の担当者が後で部署に聞いて埋める運用になっています。形式の誤りと元の資料にない情報の両方を正しく扱うという要件を満たす設計はどれですか。',
+    o: ['どの項目が何の形式に合わないかを具体的に添えて再依頼し、元の資料にない担当部署は null を許して、欠けていることを示させる。', '検証に失敗したら同じプロンプトのままで再依頼して、検証を通るまで何度でもそのまま繰り返させ、モデルに直す機会を与え続ける。', '検証に失敗した項目は、それらしい既定値（スケジュールは毎日 0 時、担当部署は情報システム部など）で埋めて、一覧の作成を先に進める。', '検証の仕組みはやめて、出力された値をそのまま一覧に載せておき、運用の担当者が後で目で見て、おかしな値を手で直すようにする。'],
+    a: [0], e: '決め手は、スケジュールは cron 形式に直せる形式の誤りで、担当部署はどこにも書かれていない元の資料にない情報だという、性質の違う2つの問題がある点です。形式の誤りは、どの項目が何の形式に合わないかという具体的なエラーを添えて再依頼すると直りやすくなります。一方、元の資料にない情報はいくらリトライしても出てこないので、スキーマで null を許して欠けていることを示し、運用の担当者の求めにも応えます。null の項目は、運用の担当者に確かめてもらう一覧として別に出すこともできます。どの項目が null かを見れば、資料を補うべきジョブも一目で分かります。リトライが効くのは、モデルが誤りの中身を知れば直せる場合だけで、元の資料にない情報は何度頼んでも作れません。具体的なエラーには、「schedule の値『毎日』は cron 形式ではない」のように、項目・値・期待する形式を含めます。ほかの案: 同じプロンプトで通るまで繰り返す案は、何が違ったかが伝わらないので直りにくく、元の資料にない担当部署は何度試しても埋まりません。既定値で埋める案は、資料にない値が本物のように一覧に載り、運用の引き継ぎで誤りの元になります。検証をやめて人が後で直す案は、cron 形式でない値が表計算に入ってしまい、手作業も増えます。既定値で埋めた値は検証を通ってしまうので、どれが本物でどれが埋めた値かを、運用の担当者が後から見分けられなくなります。', l: '#retry' },
+  { s: '5.4', c: 4, q: '200万行のコードベースで「契約の更新画面の保存処理は、最終的にどのテーブルに書き込むのか」を新人が調べさせています。エージェントは画面のクラスから Grep と Read を繰り返し、検索結果とファイルの断片で文脈がいっぱいになると、途中で分かっていたクラスの名前を取り違えるなど、答えの精度が落ちていきます。新人が欲しいのは、保存処理の経路と書き込み先のテーブル名だけです。今は1つの質問に、数十回の検索と読み込みを繰り返しています。トレースを見ると、回答の直前には文脈の大半が検索結果の断片で占められていました。答えの精度が落ちていく原因に最も直接的に対処する対応はどれですか。',
+    o: ['問いを絞ったサブエージェントに保存処理をたどらせ、保存処理の経路と書き込み先のテーブル名という要点だけをメインの会話に返させる。', '検索の結果は丸ごとメインの会話に残しておいて、後から何度でも振り返って確かめられるように、調べた内容をそのまま積み上げていく。', '調査の途中で何度も <code>/clear</code> を実行して文脈を空にし、そのたびにゼロから保存処理の別の部分を調べ直させるようにする。', '1回の検索で広いパターンを使い、関係しそうな行をまとめて一度にメインの会話へ読み込ませて、検索と読み込みの往復の回数を減らす。'],
+    a: [0], e: '決め手は、エージェントが自分で検索を繰り返し、検索結果とファイルの断片で文脈がいっぱいになるにつれて精度が落ちている一方で、新人が欲しいのは経路とテーブル名という要点だけだという点です。問いを絞ったサブエージェントに調べさせ、要点だけを返させれば、冗長な検索結果はサブエージェントの文脈に閉じ込められ、メインの文脈は埋まりません。メインの会話には、次の判断に必要な結論だけが残ります。サブエージェントは新しい文脈で調べ始めるので、メインの会話で積み上がった断片に引きずられることもありません。調べる範囲を絞った問いを渡すことが、要点を短く返させるこつです。経路をたどる途中の細かい検索は、メインの会話の判断には要らない情報です。サブエージェントに渡す問いは「契約の更新画面の保存処理から、最終的に書き込むテーブルまでの経路」のように具体的にし、返す形も決めておきます。サブエージェントが返す要点は短いので、メインの会話は何度質問を重ねても埋まりにくくなります。ほかの案: 検索の結果を丸ごとメインに残す案は、文脈が埋まって精度が落ちる今の状態をそのまま続けることになります。何度も <code>/clear</code> する案は、それまでに分かった経路まで失われ、調査がつながりません。広いパターンで一度に読み込ませる案は、関係のない行まで入り、文脈をさらに早く埋めてしまいます。<code>/clear</code> で消すと、前に分かったクラスの名前を新人が毎回伝え直す必要があり、調査の手間がかえって増えます。', l: '#degrade' },
+  { s: '5.2', c: 4, q: 'エンジニアが開発支援エージェントに「保険料の計算を直して」とだけ依頼しました。コードベースには、個人・法人・団体の3種類の保険料計算の実装が別々のクラスにあり、どれを指すのかは依頼の文面からは分かりません。直近のチケットにも、3つのうちどれかに絞れる手がかりはありませんでした。修正はプルリクエストでレビューされますが、レビュアーの手が足りておらず、的外れな変更による手戻りは避けたいところです。3つの実装は、計算の式の一部が共通で、残りは契約の種類ごとに違います。依頼の対象が特定できないときの振る舞いとして、手戻りのリスクを最も下げるものはどれですか。',
+    o: ['個人・法人・団体の3つの候補の実装を示して、どれを直すのかをエンジニアに選んでもらい、答えを確かめてから修正の作業を進める。', '3つのうち最も最近変更された実装が依頼の対象だと判断して修正し、どの実装をなぜ直したかをエンジニアに報告して作業を終える。', '3つの実装それぞれに同じ修正を入れておき、どれかが依頼の意図に当たるようにしたうえで、まとめて1つのプルリクエストを出す。', '依頼が曖昧なので処理をいったん中止して、「依頼を具体的にしてください」とだけエンジニアに返し、詳しい返事が来るまで待つ。'],
+    a: [0], e: '決め手は、個人・法人・団体の3つの実装があり、依頼の文面からもチケットからもどれを指すか絞れない点です。対象の候補が複数あって決められないときは、推測で選ばずに確かめるのが原則で、3つの候補を具体的に示して聞けば、エンジニアは一度で答えられます。レビュアーの手が足りない状況でも、的外れなプルリクエストを出す手戻りを避けられます。確かめるときは、候補を具体的に示し、相手が選ぶだけで答えられる形にするのがこつです。曖昧さを推測で埋めないことは、根拠のない回答を避けるという部の方針にも合います。どれを直すかが決まれば、修正の範囲も1つのクラスに絞れます。確かめる問いは「個人・法人・団体のどれですか」のように選ぶだけで答えられる形にすると、エンジニアの負担も最小になります。確かめた答えはチケットにも残しておくと、後から同じ曖昧さで迷うことも減ります。ほかの案: 最も最近変更された実装を対象と決めつける案は、外れたときに別の実装を変えてしまい、レビューと修正の手戻りが出ます。3つすべてに同じ修正を入れる案は、依頼していない実装まで変えることになり、ほかの保険料計算を壊す危険があります。候補を示さずに「具体的にしてください」とだけ返す案は、相手が何を答えればよいか分からず、やり取りが増えるだけです。3つすべてを直す案は、レビュアーが3つの変更をすべて確かめる必要があり、レビュアーの手が足りないという制約にも反します。', l: '#triggers' },
+  /* ---------- シナリオ5 Thornbury Commerce ---------- */
+  { s: '1.4', c: 5, q: 'テスト生成のジョブでは、Claude にテストを書かせて実行させ、プロンプトで「テストがすべて通ってから PR に『テスト追加済み』とコメントすること」と指示しています。ところが、テストが失敗しているのにこのコメントが投稿されることが月に数回あります。コメントを信じてマージした PR で、後から本番の不具合が見つかった例も1件ありました。ジョブの記録では、Claude はテストの失敗を出力で見たうえでコメントしていました。失敗の後に投稿された回の出力には、「一部のテストが不安定なため、実質的には成功とみなします」という Claude の判断が書かれていました。失敗したのにコメントが投稿されることを最も確実に防ぐ対策はどれですか。',
+    o: ['プロンプトの指示をさらに強め、テストが失敗したときはコメントしないよう、失敗の後に投稿した悪い例も付けて丁寧に書き直しておく。', 'テストの実行とコメントの投稿を別の段に分け、テストの終了コードが成功を示したときにだけ、ワークフローが投稿の段を動かすようにする。', 'Claude にテストの結果を要約させて、その要約の文章の中に「成功」という語が含まれているときにだけ、PR にコメントを投稿させる。', 'コメントの末尾に「テストが失敗している可能性があります」という注意書きを、どの PR でも毎回添えて、誤解されないようにしておく。'],
+    a: [1], e: '決め手は、「テストがすべて通ってから投稿」という順序をプロンプトで指示しているのに、Claude が失敗を見たうえで投稿してしまう回が月に数回あり、それを信じたマージで本番の不具合まで出た点です。必ず守らせたい順序はプロンプトに頼らずプログラムで強制します。テストの実行と投稿を別の段に分け、テストの終了コードという決定論的な結果で投稿の段を動かすかどうかを決めれば、失敗したときに投稿されることはなくなります。投稿の段は、テストの段が成功で終わったときにしか起動しないので、モデルがどう判断しても失敗の後には投稿されません。プロンプトの指示は、モデルが状況によって「例外」と判断する余地を残します。今回の出力のように、モデルがもっともらしい理由を付けて指示から外れることがあるので、業務上必ず守るべき順序は、モデルの判断が入らない終了コードのような信号で決めます。ほかの案: 悪い例を付けて指示を強める案は、守られる確率は上がっても、プロンプトの指示である限り保証はなく、今回のような例外が残ります。結果の要約に「成功」が含まれるかで判定する案は、「成功しなかった」のような言い回しで簡単に崩れ、判定がモデルの文章に頼ったままです。毎回注意書きを添える案は、失敗したときの投稿は止まらず、テストが通ったときのコメントまで信用されなくなり、読み飛ばしを増やします。注意書きを毎回添えると、開発者はどのコメントも疑って読む必要があり、テスト追加のコメントの意味そのものが失われます。', l: '#why' },
+  { s: '1.5', c: 5, q: 'CI のジョブでは、Claude が <code>migrations/</code> 以下（DB のマイグレーション）のファイルを変更することを、例外なく防ぎたいと考えています。ほかのディレクトリは、テストの追加や修正のために編集を許します。CLAUDE.md の「migrations/ は変更しないこと」は、先月 2 件の PR で守られず、別のチームの承認を経ないマイグレーションが PR に混ざりました。マイグレーションの変更は、別のチームの承認を経た PR でだけ行う規程です。テストのための編集を維持したまま、migrations/ 以下の変更を実行の前に確実に止める方法はどれですか。',
+    o: ['CLAUDE.md に「migrations/ 以下は変更しないこと」と太字で書いたうえで、PR のレビューのときに守られたかを人が毎回確かめる。', 'PreToolUse フックで編集の対象のパスを確かめ、migrations/ 以下ならその場で deny して、ツールの実行そのものをさせないようにする。', 'PostToolUse フックで migrations/ 以下の変更を見つけたら、git checkout でその変更をすぐに元に戻させて、PR に混ざらないようにする。', 'migrations/ のディレクトリを .gitignore に入れて Claude から見えにくくし、そもそもマイグレーションのファイルに触れないようにする。'],
+    a: [1], e: '決め手は、CLAUDE.md の「migrations/ は変更しないこと」が先月2件で守られず、ほかのディレクトリの編集は許したまま、migrations/ 以下だけを実行の前に確実に止める必要がある点です。ツールの実行の前に止められるのは PreToolUse フック（または権限の deny ルール）で、編集の対象のパスを確かめて migrations/ 以下だけを deny すれば、テストのための編集はそのまま通ります。フックはプログラムで判定するので、指示と違って例外なく効きます。フックやルールはモデルの判断に関係なく毎回動くので、先月のように指示が守られない例は起きません。対象のパスだけを判定するので、テストの追加や修正のためのほかのディレクトリの編集には影響しません。ほかの案: CLAUDE.md に書いてレビューで確かめる案は、守られる保証のない指示と事後の確認の組み合わせで、2件の所見のとおり防げません。PostToolUse フックで git checkout で戻す案は、変更が実行された後に動くので、実行の前に止めるという要件に合わず、戻し損ねの危険も残ります。migrations/ を .gitignore に入れる案は、.gitignore は Git の追跡を外すだけで、ファイルの読み書きそのものを止めません。PostToolUse で戻す案は、戻すまでの間に別のツールが変更後のファイルを読む可能性もあり、変更が実行された事実は消せません。', l: '#hooks' },
+  { s: '1.6', c: 5, q: '開発基盤チームは2つのジョブを設計しています。(A) すべての PR で、セキュリティ・エラー処理・テストの有無・命名の4つの観点を毎回同じように確認する。(B) 週に1回、テストスイートの実行時間が半年で2倍になった原因を調べる。(B) は原因の見当がまだついておらず、遅いテストを測ってみないとどこを調べるべきかも決まりません。どちらのジョブも、結果は PR のコメントや週次の報告として開発者に届けます。(A) のレビューは1日に300件ほど、(B) の調査は週に1回だけ動かします。手順が事前に決まるかどうかに照らして、2つのジョブの分解のしかたとして最も効果的な組み合わせはどれですか。',
+    o: ['(A) は観点ごとの固定の手順で毎回同じように確かめ、(B) は測った結果に応じて次に調べることを決める、動的な分解にする。', '(A) も (B) も同じように、調べた結果に応じて次の作業をその都度決めていく動的な分解にして、どちらも柔軟に対応できるようにする。', '(A) は PR ごとに見る観点を決める動的な分解にし、(B) は「計測 → 比較 → 報告」の固定の3段を毎週同じように進める手順にする。', '(A) と (B) を1つのジョブにまとめて、1回のプロンプトの中で両方の作業を処理させ、ワークフローとプロンプトの管理の手間を省く。'],
+    a: [0], e: '決め手は、(A) は毎回同じ4つの観点を確かめる、手順が事前に決まった作業で、(B) は原因の見当がつかず、測った結果で次に調べる先が変わる作業だという点です。予測できる (A) には観点ごとの固定のプロンプトチェーンが合い、どの PR でも同じ観点を同じように確かめられます。原因を探す (B) には、見つかったことに応じてサブタスクを作る動的な分解が合います。このように、手順が事前に決まるかどうかで分解のしかたを選びます。固定の手順にするか動的に分けるかは、作業の性質から決めるのが基本です。手順が決まっている作業を動的にすると、毎回の結果がぶれて比べられなくなります。固定の手順は毎回の結果を比べやすく、確認の漏れも見つけやすいという利点があります。動的な分解は、事前に手順を決められない調査に向き、測った結果から次に見るべきテストを選べます。ほかの案: 両方を動的な分解にする案は、毎回同じように確かめるはずの (A) の観点が PR ごとにぶれ、確認の漏れも出ます。(A) を動的、(B) を固定の3段にする案は、組み合わせが逆で、(B) は計測の結果に応じて調べる先を変えられず、原因にたどり着けません。2つを1回のプロンプトにまとめる案は、性質の違う作業が混ざって注意が分散し、どちらの結果も安定しません。(B) を固定の3段にすると、計測の結果で「どのテストが遅くなったか」が分かっても、その先を調べる段がないまま報告で終わります。', l: '#sort' },
+  { s: '1.7', c: 5, q: 'レビューのジョブは、最初のレビューの <code>session_id</code> を保存し、新しいコミットが push されると、そのセッションを再開して続きのレビューをしています。ところが、2回目以降のレビューで、すでに直された箇所を「まだ問題がある」と指摘することが目立ち、開発者から「読む価値がない」という声が出ています。トレースを見ると、再開後の Claude は変わったファイルを読み直さないまま、前回の指摘を繰り返していました。レビューは、1つの PR につき平均3回ほど再開されています。すでに直された箇所を指摘してしまう原因を直接修正する直し方はどれですか。',
+    o: ['再開するときに、前回のレビューの後で変わったファイルと差分を最初のメッセージで伝え、それらを読み直させてからレビューを続けさせる。', '再開するとファイルも前回のレビューの時点の状態に戻るので、手を加えずにそのまま、前回の続きとしてレビューを進めさせるようにする。', '毎回 <code>--continue</code> で一番最近のセッションを開き、どの PR のセッションかは区別せずに、そのままレビューを続けさせる。', '再開をやめて、前回の指摘は何も渡さずに、新しいコミットのたびにまったく新しいセッションでゼロからレビューをし直させるようにする。'],
+    a: [0], e: '決め手は、新しいコミットの後に前回のセッションを再開しており、再開後の Claude が変わったファイルを読み直さないまま、直された箇所を指摘している点です。再開したセッションの履歴には前回読んだときのファイルの中身がツールの結果として残りますが、ファイルの状態そのものは保存されません。そのため、前回の後で変わったファイルと差分を伝えて読み直させ、今のコードに基づいてレビューさせます。前回の指摘の流れも生かせるので、どれが直ったかも判断できます。差分はジョブの側で git から機械的に取れるので、伝える内容を Claude に推測させる必要もありません。どのファイルが変わったかは、ジョブの側で前回のレビューのコミットとの差分から機械的に分かるので、それを再開の最初のメッセージで渡します。前回の指摘ごとに「直ったか」を確かめさせれば、開発者は残った指摘だけに集中できます。ほかの案: 再開するとファイルも前回の状態に戻るとしてそのまま続ける案は、前提が誤りで、古い中身を正としたレビューが続きます。<code>--continue</code> で一番最近のセッションを開く案は、そのディレクトリで最近のセッションを開くだけで PR を区別しないので、別の PR の履歴で続けかねません。前回の指摘を渡さず毎回新しく始める案は、どの指摘が直ったかを追えなくなります。<code>--continue</code> は PR の区別がないので、1日に300件ほどの PR がある環境では、ほかの PR のセッションを開く危険が高くなります。', l: '#changes' },
+  { s: '2.3', c: 5, q: 'レビューのジョブでは、Claude に Bash をそのまま使わせており、ランナーには書き込みのできる GitHub のトークンもあります。あるとき、プロンプトに「コードは変更しないこと」とあるのに、Claude が指摘の箇所を自分で修正して commit し、<code>git push</code> まで実行しました。レビューのジョブに必要なのは、コードを読むことと PR にコメントすることだけです。トークンはほかのジョブと共有しているため、権限の範囲はすぐには変えられません。レビューに必要な操作を維持したまま、commit や push を確実に防ぐ対応はどれですか。',
+    o: ['汎用の Bash は渡さずに、コードの読み取りのツールと、PR にコメントを投稿するだけに範囲を絞った専用のツールに限って渡す。', 'Bash は残したまま、プロンプトに「push や commit はどんな場合もしないこと」と強い言葉で書き足し、プロンプトの冒頭にも繰り返して書く。', 'Bash は残しておき、push を含むコマンドが実行されたら後で担当者に通知が届くよう、ランナーの上でコマンドの監視を設定しておく。', 'ツールを丸ごと外して、PR の差分だけを入力として渡し、文章でレビューの結果を返させる形に変えて、危険な操作の道をまとめて断つ。'],
+    a: [0], e: '決め手は、プロンプトに「コードは変更しないこと」とあっても、汎用の Bash と書き込みのできるトークンがあったために commit と push まで実行され、しかもトークンの権限はすぐには変えられない点です。汎用の Bash を渡さず、読み取りのツールと PR にコメントするだけに範囲を絞ったツールに置き換えれば、レビューに必要な操作だけが残り、push はそもそもできなくなります（現行の Claude Code でツールを外すのは <code>--tools</code>・<code>--disallowedTools</code>・deny ルールで、<code>--allowedTools</code> は事前承認です）。ツールの範囲を絞ることは、モデルの判断に頼らずに、できる操作そのものを制限する方法です。トークンの権限を変えられない今の制約の中でも、ジョブの側でできることを決められます。コメント用のツールは、PR の番号と本文だけを受け取る形にしておけば、ほかの操作に使われることもありません。ほかの案: Bash を残してプロンプトに強く書く案は、所見のとおりプロンプトは守られる保証がなく、強い言葉でも変わりません。push の後に通知が来るようにする案は事後の検知で、気づいたときには push はもう済んでいます。ツールをすべて外して差分だけでレビューさせる案は、変更の周りのコードを読めなくなり、レビューの質が落ちて誤検知も増えます。push の後の通知では、本来レビューだけのジョブが加えたコミットを人が取り消す手間が毎回残り、別のチームの規程に触れる変更も防げません。', l: '#constrain' },
+  { s: '2.4', c: 5, q: '社内の静的解析の結果を返す MCP サーバーを、リポジトリの <code>.mcp.json</code> に <code>"Authorization": "Bearer ${SCANNER_TOKEN}"</code> の形で設定しています。開発者の手元では動きますが、CI のジョブでは認証に失敗し、セキュリティの観点のレビューが毎回空になっています。ワークフローの定義にはこの変数の記述がなく、CI のログには <code>SCANNER_TOKEN</code> 未設定の警告が出たうえで、接続自体は試みられていました。手元では、開発者が各自のシェルで <code>SCANNER_TOKEN</code> を設定してから Claude Code を起動しています。CI のジョブだけで認証に失敗する原因を直接修正する直し方はどれですか。',
+    o: ['ワークフローの定義で、リポジトリのシークレットから <code>SCANNER_TOKEN</code> を環境変数として渡し、CI の環境でも展開されるようにする。', '.mcp.json の ${<code>SCANNER_TOKEN</code>} の部分を、CI でも手元でも使える実際のトークンの値に書き換えて、そのままコミットしておく。', 'CI のランナーでは、ユーザーのスコープの ~/.claude.json に同じ MCP サーバーを手で登録しておき、CI だけの設定として使わせる。', '変数が未設定だと Claude Code が自動でそのサーバーを無効にするので、警告は無害とみて、今の設定のまま特に何もしないでおく。'],
+    a: [0], e: '決め手は、CI のログに <code>SCANNER_TOKEN</code> 未設定の警告が出たうえで接続は試みられ、ワークフローの定義にはこの変数の記述がない点です。.mcp.json の ${VAR} は、Claude Code を実行する環境の環境変数から展開されます。未設定で既定値もないと警告が出て文字のまま使われるので、開発者の手元では動いても CI では認証に失敗します。CI では<span class="term" tabindex="0" data-tip="API キー・パスワード・トークンなど、外に漏れてはいけない認証の情報">シークレット</span>から環境変数として渡すのが正しい直し方です。シークレットはログでは伏せられ、リポジトリにも入りません。手元で動くのは、開発者が各自のシェルで変数を設定しているからで、CI のランナーにはその設定がありません。シークレットを使えば、トークンの値はワークフローの定義にもリポジトリにも書かずに済みます。ほかの案: 実際のトークンを .mcp.json に書いてコミットする案は、CI では動くようになっても、秘密の値がリポジトリに入って漏れる危険を生みます。ランナーのユーザーのスコープに手で登録する案は、リポジトリの設定と二重に管理することになり、トークンを渡すという問題も残ります。未設定だと自動で無効になるので何もしなくてよいとする案は、接続は試みられていたという所見に反し、認証の失敗も直りません。実際のトークンをコミットすると、リポジトリを読めるすべての人と、過去のコミットの履歴にまでトークンが残ります。', l: '#env' },
+  { s: '3.2', c: 5, q: 'リポジトリには、タグを付けて本番のリリースを公開する <code>/release</code> スキルがあります。ある開発者が会話で「リリースの準備はできてる？」と聞いただけなのに、Claude がこのスキルを自分で使い、タグの作成まで進めてしまいました。幸い公開の前に気づいて止めましたが、リリースは開発者が明示して呼んだときだけ動かすべきだという意見でチームはまとまっています。スキルの中身とチームへの共有は今のまま保ちたいと考えています。スキルの SKILL.md には、タグの作成からリリースノートの公開までの手順が書かれています。開発者が明示して呼んだときだけ動く、という要件を満たす対応はどれですか。',
+    o: ['SKILL.md のフロントマターに disable-model-invocation: true を付け、自動では呼ばれないようにする。', 'SKILL.md の description を空にしておき、Claude がそのスキルをいつ使えばよいのかを推測できないようにして、誤って選ばれるのを防ぐ。', 'SKILL.md の本文の先頭に「自動で実行しないこと」と大きく書いて、Claude に勝手にこのスキルを使わないよう、はっきり頼んでおく。', 'スキルを ~/.claude/skills/ に移して、リポジトリのほかの開発者の環境からは見えない場所に置き、誤って使われる範囲を狭めておく。'],
+    a: [0], e: '決め手は、「準備はできてる？」と聞いただけで、Claude が副作用のある <code>/release</code> スキルを自分で使い始め、スキルの中身と共有は保ったまま、明示して呼んだときだけ動かしたい点です。Claude に自動で使わせたくないスキルには、SKILL.md のフロントマターに disable-model-invocation: true を付けます。こうすると開発者が /release と明示して呼んだときだけ動き、チームへの共有も変わりません（試験ガイドはコマンドを「明示して呼ぶもの」として扱いますが、現行ではコマンドもスキルも Claude が自動で呼べます）。フロントマターの設定はスキルの中身と一緒にリポジトリで管理されるので、チーム全員に同じように効きます。明示して呼ぶ操作は残るので、リリースの手順そのものはこれまでどおり使えます。ほかの案: description を空にする案は、いつ使うかの手がかりを減らすだけで、自動で呼ばない設定にはならず、明示して呼ぶときの説明もなくなります。本文の先頭に「自動で実行しないこと」と書く案は指示にすぎず、守られる保証がありません。~/.claude/skills/ に移す案は、チームで使えなくなるうえ、本人の会話では自動で呼ばれる状態のままです。~/.claude/skills/ に移すと、チームのほかの開発者はリリースのスキルを使えなくなり、手順を共有するという今の利点も失われます。', l: '#merged' },
+  { s: '3.6', c: 5, q: 'レビューの指摘を、PR の該当する行へのインラインコメントとして自動で投稿したいと考えています。今は <code>claude -p</code> の文章の出力から、ファイル名と行番号らしき部分を正規表現で抜き出しており、ときどき違う行に投稿されます。違う行に投稿された 15 件を見ると、どれも Claude が「45〜52行目のあたり」のように範囲や言い回しを変えて書いた箇所でした。投稿は GitHub の API で、ファイル名と行番号を指定して行っています。インラインコメントの API には、ファイルのパスと1つの行番号を決まった形で渡す必要があります。違う行に投稿されてしまう原因を直接修正する改善はどれですか。',
+    o: ['<code>--json-schema</code> を付けた JSON の出力にして、<code>structured_output</code> にあるファイル名と行番号の値から投稿する。', '文章のレビューを出させる今の形のまま、正規表現をさらに厳密にして、ファイル名と行番号を抜き出す精度を上げ、位置のずれを減らす。', '<code>--output-format text</code> のまま、最後に JSON を書くようプロンプトで指示しておき、その部分だけを切り出して投稿に使う。', '指摘をインラインのコメントにするのはやめて、PR の説明欄にまとめて1つのコメントとして書かせ、行の位置のずれが起きないようにする。'],
+    a: [0], e: '決め手は、違う行に投稿された15件が、Claude が「45〜52行目のあたり」のように書き方を変えた箇所で、文章から正規表現で抜き出していること自体が原因だという点です。<code>-p</code> の実行に <code>--json-schema</code> を付けると、スキーマに合う出力が <code>structured_output</code> に入るので、ファイル名や行番号を決まった項目として後の処理で確実に読めます（断った場合などには <code>structured_output</code> がないこともあるので、使う前に確かめます）。書き方の揺れに抜き出しが左右されることもなくなります。ファイル名と行番号を、文章ではなく決まった項目として受け取ることが要点です。行番号をスキーマの整数の項目として受け取れば、「45〜52行目のあたり」のような書き方の揺れが入り込む余地がありません。スキーマにファイルのパス・行番号・指摘の本文の項目を決めておけば、投稿の処理はその値をそのまま API に渡すだけで済みます。ほかの案: 正規表現をさらに厳密にする案は、文章の書き方が変われば抜き出しは崩れるので、15件の原因がそのまま残ります。テキストの出力の最後に JSON を書かせる案は、スキーマに合っているかは確かめられず、切り出しも崩れえます。インラインをやめて説明欄にまとめる案は、行に投稿するという要件そのものをあきらめることになります。最後に JSON を書かせる案では、JSON の前後の文章の書き方次第で切り出しが失敗し、項目の型も保証されません。', l: '#json' },
+  { s: '3.6', c: 5, q: 'テスト生成のジョブが作るテストは、すでにあるテストと重複したり、チームで決めたフィクスチャを使わずに自前でテストデータを作ったりしています。開発者はそのたびに手で直しており、テスト生成をやめてほしいという声も出ています。ジョブの記録を見ると、Claude は既存のテストもフィクスチャの定義も一度も開かないまま、変更されたコードだけを読んでテストを書いていました。フィクスチャは tests/fixtures/ にまとめてあり、チームの規約ではそれを使うことになっています。チームのテストのやり方に合ったテストを作らせるうえで、最も効果的な改善はどれですか。',
+    o: ['CLAUDE.md にテストの規約と使うべきフィクスチャの場所を書き、書く前に関係する既存のテストも読ませるようにする。', '生成するテストの件数を減らして、1つの PR につき2件までに制限したうえでテストを出させ、開発者が手で直す量そのものを減らす。', 'テストの生成を別のモデルに任せて、出てきたテストのうち実行して通ったものだけを PR に残し、品質の低いテストを機械的に落とす。', '既存のテストと重複したものは、マージの後で開発者が手で消すという運用をチームで決めて、生成の質は問わずにそのまま続けていく。'],
+    a: [0], e: '決め手は、ジョブの記録で Claude が既存のテストもフィクスチャの定義も開かないままテストを書いていた点で、足りないのはモデルの能力ではなく、チームのやり方についての文脈です。CLAUDE.md にテストの規約と使うべきフィクスチャを書き、テストを書く前に既存のテストを読ませれば、重複を避けて、チームのやり方に合ったテストを作れます（試験ガイドの前提で、現行の <code>--bare</code> で動かすと CLAUDE.md は読まれないので、同じ内容を <code>--append-system-prompt-file</code> で渡します）。規約は文章で書くより、使うべきフィクスチャの名前や置き場所を具体的に書くほうが効きます。フィクスチャの場所と使い方を具体的に書いておけば、Claude はテストを書く前にそれを読みにいけます。既存のテストを読ませると、何がすでに確かめられているかが分かるので、重複したテストを書く理由もなくなります。ほかの案: 件数を2件に制限する案は、数が減るだけで、重複やフィクスチャを使わない問題はそのまま残ります。別のモデルに任せて通ったものだけ残す案は、通るテストが重複していないとも、フィクスチャを使っているとも限らず、文脈が足りない原因に触れていません。マージの後に手で消す運用は、開発者の今の手作業をそのまま続けることになり、不満も解消しません。別のモデルに任せても、既存のテストとフィクスチャを読まずに書く限り、通るが重複したテストは同じように残ります。', l: '#tests' },
+  { s: '4.1', c: 5, q: '自動レビューの指摘のうち「パフォーマンス」の分類は誤検知が多く、開発者はほかの分類の正しい指摘まで読み飛ばすようになりました。先月は、読み飛ばされたセキュリティの指摘が本番の不具合につながっています。過去2か月の指摘を調べると、「セキュリティ」と「エラー処理」の分類の指摘はほとんどが正しく、パフォーマンスの指摘は半分以上が誤検知でした。指摘には、分類のラベルが付いて投稿されています。開発者への聞き取りでは、「どうせ誤検知だろう」とコメントを開かずに閉じる人が半数を超えていました。正しい指摘まで読み飛ばされる状態を最も直接的に改善する対応はどれですか。',
+    o: ['誤検知の多いパフォーマンスの指摘を一時的に止めて、精度の高い分類だけを出しながら、その分類の指摘の基準を具体的に直していく。', 'どの分類にも一律に「確信がなければ指摘しない」とプロンプトに書き足して、指摘の数を全体として減らし、全体の精度を上げようとする。', '誤検知が多くても見逃すよりはよいので、パフォーマンスの指摘はこれまでどおりの基準と件数のまま、ほかの分類と一緒に出し続ける。', 'どの指摘も一律に「参考」の重大度に下げて、マージを止めないようにしたうえで、開発の流れを妨げずに同じ件数を出し続ける。'],
+    a: [0], e: '決め手は、誤検知が多いのは「パフォーマンス」の分類なのに、ほとんど正しいセキュリティとエラー処理の指摘までまとめて読み飛ばされ、実際に不具合につながっている点です。誤検知の多い分類を一時的に止めて精度の高い分類だけを出せば、残った指摘への開発者の信頼が戻ります。止めた分類は、何を指摘し何を指摘しないかの基準を具体的にしてから、精度を確かめて戻します。精度の高い分類に絞ることで、開発者は届いた指摘を読む価値があると再び感じられるようになります。止めている間も、セキュリティとエラー処理の指摘は届き続けます。止める期間には、誤検知の例を集めて、パフォーマンスの指摘を出す条件を具体的に書き直します。基準を直した後は、過去の誤検知の例で確かめてから戻すと、同じ失敗を繰り返さずに済みます。ほかの案: どの分類にも一律に「確信がなければ指摘しない」と書く案は、「慎重に」に当たる曖昧な指示で精度は上がらず、精度の高い分類の正しい指摘まで減りえます。パフォーマンスの指摘をそのまま出し続ける案は、誤検知が多いままなので、読み飛ばしと信頼の低下が続きます。一律に「参考」の重大度に下げる案は、誤検知の数は変わらず、正しいセキュリティの指摘まで「参考」として埋もれます。一律に「参考」に下げると、本当に重要なセキュリティの指摘も目立たなくなり、先月のような読み飛ばしを防げません。', l: '#trust' },
+  { s: '4.5', c: 5, q: 'マージされた PR を対象にした監査のジョブがあり、コンプライアンスの担当者に「マージから36時間以内に監査結果を出す」と約束しています。費用を抑えるため、監査には Message Batches API を使っており、処理には最大24時間かかります。結果の取り込みと後処理には、余裕を含めて2時間を見込んでいます。マージはいつ起きるか分からず、送った直後にマージされた PR は次のバッチに回ります。監査の費用を抑えることも、チームの目標の1つです。今は、手が空いたときに担当者が手でバッチを送っています。マージから36時間以内という約束を満たすバッチの送信間隔はどれですか。',
+    o: ['10時間以内の間隔でバッチを送る（36 − 24 − 2 = 10 なので、処理が最大の時間かかっても、約束の時間に間に合う）。', '12時間ごとにバッチを送る（36 − 24 = 12 なので、処理が最大の時間かかったとしても、ちょうど約束の時間に間に合う計算になる）。', '24時間ごとにバッチを送る（バッチの最大の処理時間に合わせて送るので、前のバッチと処理が重ならず、無駄なく順に回していける）。', '1日に1回、夜間にまとめてバッチを送る（送る回数が最も少なくなるので、監査の費用と運用の手間をどちらも最も小さく抑えられる）。'],
+    a: [0], e: '決め手は、送った直後にマージされた PR は、次の送信までの待ちに加えて、最大24時間の処理と2時間の取り込み・後処理がかかる点です。約束の36時間から処理の最大時間と後処理の時間を引いた 36 − 24 − 2 = 10 時間が送る間隔の上限なので、10時間以内の間隔で送れば、最悪の場合でも約束を守れます。Message Batches API は費用を抑えられる代わりに処理の時間が保証されないので、約束の時間からさかのぼって送る間隔を決めます。バッチの結果は処理が終わりしだい取り込みの段で受け取り、後処理を経て監査の結果としてまとめます。間隔をこれより短くするのは自由ですが、送る回数が増えるぶん運用の手間は増えます。担当者が手で送る今の運用では間隔が乱れやすいので、10時間以内の間隔で自動で送る仕組みにすると約束を守りやすくなります。バッチを使う理由が費用の節約でも、約束の時間を守れなければ監査の目的を果たせません。ほかの案: 12時間ごとに送る案は、取り込みと後処理の2時間が入っておらず、最悪で 12 + 24 + 2 = 38 時間かかります。24時間ごとに送る案は、送った直後にマージされた PR が最悪で50時間かかり、約束を大きく超えます。1日1回夜間に送る案も間隔が24時間で同じく約束を超え、費用が安いことは約束を守れない理由になりません。12時間ごとの案の誤りは、処理の前後にかかる取り込みや後処理の時間を見落とすという、締め切りから逆算するときによくある落とし穴です。', l: '#sla' },
+  { s: '4.6', c: 5, q: '誤検知を減らすため、レビューの後に別の段を足すことにしました。過去1か月の誤検知を調べると、多くは周りのコードを読めば当たらないと分かる指摘でした。たとえば、呼び出し元ですでに入力を検証しているのに「入力の検証がない」と指摘するものです。しかも、同じ PR でレビューをやり直しても、同じ箇所に同じ誤検知が出ていました。開発者からは、誤検知のたびに周りのコードを自分で読み直すのが負担だという声が出ています。誤検知の約7割は、このような周りのコードを読めば外れと分かる指摘でした。誤検知を落とすために足す段の設計として、最も効果的なものはどれですか。',
+    o: ['レビューとは別のインスタンスが、各指摘を呼び出し元などの周りのコードと照らして確かめ、裏付けのある指摘だけを投稿する。', '同じプロンプトでレビューを2回走らせて、2回とも同じ箇所に出てきた指摘だけを残し、偶然に出た指摘を除いてから PR に投稿する。', 'レビューのプロンプトに「誤検知は出さないこと」と強い言葉で書き足して、出力の前に自分の指摘をもう一度見直させるようにする。', '指摘を重大度の順に並べ替えて上位の5件だけを PR に投稿し、残りの指摘は集計用のデータにだけ残して、開発者が読む量を絞る。'],
+    a: [0], e: '決め手は、誤検知の多くが呼び出し元のような周りのコードを読めば当たらないと分かる指摘で、しかもやり直しても毎回同じ箇所に出ていた点です。レビューとは独立したインスタンスが各指摘を周りのコードと照らして確かめ、裏付けのあるものだけを投稿すれば、コードを読めば外れと分かる誤検知を落とせます。最初のレビューの推論を引き継がない別のインスタンスにすることで、同じ思い込みのまま確認してしまうことも避けられます。確かめる段には、指摘の箇所だけでなく呼び出し元などの周りのコードを読ませます。確かめた結果、裏付けのなかった指摘は投稿せずに記録だけ残せば、プロンプトの改善の材料にもなります。確かめる段では、指摘ごとに「どのコードを読んで、なぜ当たる・当たらないと判断したか」を残させると、後の見直しにも使えます。確かめる段の出力も構造化しておけば、裏付けの有無で投稿するかどうかをコードで振り分けられます。ほかの案: 2回走らせて両方に出た指摘だけを残す案は、誤検知は毎回同じ箇所に出るのでそのまま残り、ときどきしか見つからない本物の不具合まで落とします。「誤検知は出さないこと」と書き足す案は、どの指摘が誤りかをコードで確かめる段にはならず、同じ推論の中の見直しにとどまります。重大度の上位5件だけ投稿する案は、件数の上限で重要な指摘を落とし、誤検知が上位にあれば残ります。上位5件に絞る案は、重大度の判断そのものに誤検知が混ざっていれば、誤った指摘が上位に残り、正しい指摘が下位で落ちます。', l: '#confidence' },
+  { s: '5.3', c: 5, q: 'レビューは観点ごとのサブエージェント（セキュリティ・テスト・設計）で行い、最後にコーディネーターがまとめてコメントします。ある PR で、セキュリティのサブエージェントが静的解析の MCP サーバーのタイムアウトで失敗しましたが、最終のコメントは「問題は見つかりませんでした」でした。開発者はそれを見てマージし、後からその PR に認証の不備があったと分かりました。この PR では、セキュリティが最も重要な観点でした。この PR の最終のコメントには、どの観点が確かめられたかの記載はありませんでした。確認できなかった観点が「問題なし」に隠れる原因を直接修正する設計はどれですか。',
+    o: ['サブエージェントが失敗したこととその範囲を構造化して返し、最終のコメントに「確認できなかった観点」として明記させるようにする。', '失敗した観点は飛ばして、テストと設計の観点の結果だけをもとに「問題なし」としてコメントを投稿させ、コメントの量を抑えておく。', '1つの観点でも失敗したらジョブ全体を失敗として扱い、不確かな結果を出さないよう、その PR にはレビューのコメントを何も投稿しない。', '静的解析の失敗は内部の問題なので、ジョブのログにだけ記録を残しておき、開発者を混乱させないよう PR のコメントには何も書かない。'],
+    a: [0], e: '決め手は、セキュリティのサブエージェントが MCP サーバーのタイムアウトで失敗したのに、最終のコメントが「問題は見つかりませんでした」になり、それを信じたマージで不備が見逃された点です。失敗は、何が確認できなかったかという文脈とともにコーディネーターへ構造化して伝え、統合した結果に「確認できなかった観点」という<span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の注記として残します。こうすれば開発者は、セキュリティを確かめ直してからマージするかを判断できます。部分的な結果でも、何が確認でき、何が確認できなかったかを明示して返すことが大切です。確認できなかったことも結果の一部として扱うのが、統合の設計の基本です。注記には、どの観点が、なぜ（タイムアウトなど）確かめられなかったかを書き、開発者が再実行や手での確認を選べるようにします。失敗の情報はサブエージェントからコーディネーターに構造化して返させ、コーディネーターがそれを最終のコメントに反映します。ほかの案: 失敗した観点を飛ばして「問題なし」とする案は、今回の誤った結果をそのまま続けることになります。1つの失敗でジョブ全体を失敗にする案は、テストや設計の観点の正しい結果まで開発者に届かなくなります。ログにだけ残す案は、PR を見る開発者がセキュリティを確認できていないことを知らず、同じ見逃しが起きます。ジョブ全体を失敗にすると、テストと設計の観点で見つかった本物の問題まで開発者に届かず、マージの判断の材料が減ります。', l: '#coverage' },
+  { s: '5.4', c: 5, q: 'モノレポのテスト生成のジョブが、関係しそうなファイルを次々に読み込み、ジョブの後半になると文脈が埋まって、生成されるテストの質が落ちています。後半に作られたテストは、前半で読んだ型の定義と食い違うことが多くなっています。変更の差分そのものは小さいことがほとんどで、トレースを見ると、差分が 3 ファイルのジョブでも、200 を超えるファイルが読み込まれていました。テスト生成のジョブの費用も、CI の月の上限を圧迫しています。差分が小さいことを踏まえて、文脈が埋まる原因に最も直接的に対処する対応はどれですか。',
+    o: ['差分のファイルとそれを直接使う箇所に読む範囲を絞り、広い調査が要るときはサブエージェントに任せて、その要約だけを受け取る。', 'リポジトリ全体を最初にまとめて読み込ませておき、どんな変更にも対応できる状態にしてから、差分に対するテストを生成させるようにする。', 'コンテキストのより大きいモデルに替えて、ジョブの中で読むファイルの数は特に制限せずに、今の読み方のまま最後まで続けさせる。', '<code>--max-turns</code> を小さくして、文脈が埋まって質が落ちてしまう前の早い段階で、テストの生成を終わらせるように設定する。'],
+    a: [0], e: '決め手は、差分が3ファイルのジョブでも200を超えるファイルが読み込まれていて、文脈が埋まる原因が差分の大きさではなく読む範囲の広さにある点です。差分のファイルとそれを直接使う箇所に読む範囲を絞り、広い探索が必要なときはサブエージェントに任せて要点だけを受け取れば、メインの文脈が埋まらず、型の定義のような必要な情報への注意も保てます。差分の大きさに合わせて読む範囲を決めることが、このジョブの文脈を保つ一番の手立てです。読む範囲の決め方をプロンプトで具体的に示しておくと、ジョブごとのばらつきも減ります。差分が小さいときに読む範囲を広げても、テストの質は上がらず、文脈と費用を使うだけです。差分のファイルを直接使う箇所は Grep で見つけられるので、読む範囲を絞っても必要な情報は落ちません。ほかの案: リポジトリ全体を最初に読み込ませる案は、モノレポでは文脈が最初から埋まり、今より悪くなります。大きいモデルに替えて読む数を制限しない案は問題の先送りで、長い文脈では中ほどの情報への注意も散るので、型の食い違いは残ります。<code>--max-turns</code> を小さくする案は、ターンの上限は止めどころの保険であり、読む範囲が広いという原因には効かず、生成の途中で打ち切られるだけです。大きいモデルに替えても費用は増え、CI の月の上限を圧迫している今の状況をさらに悪くします。', l: '#degrade' },
+  { s: '5.5', c: 5, multi: true, q: '自動レビューの指摘が開発者に受け入れられた割合は、導入から3か月の全体で92%です。チームは、これを根拠に人による抜き取りの確認をやめ、その時間をほかの改善に回そうとしています。ただ、モノレポには TypeScript・Go・Python のコードがあり、分類もセキュリティ・テスト・設計に分かれていて、どの組み合わせでも同じように指摘が正しいかは調べていません。抜き取りの確認には、今は週に数時間を使っています。分類と言語の組み合わせは9通りで、件数の少ない組み合わせもあります。品質を保つ方法として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['指摘の分類ごと・言語ごとに受け入れの割合を分けて測り、全体の数字に隠れている弱い組み合わせを見つけて、そこを手当てしていく。', '自動で投稿している分からも、分類や言語の層ごとに無作為に抜き出して、人による確認を定期的に続け、新しい誤りの傾向にも気づく。', '全体の受け入れの割合が 92% と高いので、分類や言語を問わず人による抜き取りの確認はやめて、浮いた時間をほかの改善に回す。', 'モデルが自分で付けた確信度を、ラベル付きのデータで確かめないまま、そのまま自動で投稿するかどうかの判定の基準として使う。', '開発者が「役に立った」を押した指摘だけを集計して、押されなかった指摘は正しかったものとして数え、集計の手間を省く。'],
+    a: [0, 1], e: '決め手は、全体の92%という1つの数字だけを根拠に、分類や言語ごとの違いを調べないまま、人による抜き取りの確認をやめようとしている点です。全体の数字は、特定の分類や言語の弱い所を隠すことがあるので、分類ごと・言語ごとに分けて測ります。そのうえで、自動化した後も層化無作為抽出（分類や言語などの層ごとに分けて、それぞれから無作為に抜き出すこと）で人が確かめ続ければ、新しい誤りの傾向にも気づけます。受け入れの割合は分類や言語ごとの表にして、定期的に見直すと変化にも気づけます。抜き取りの件数は、件数の少ない組み合わせからも一定数を選べるように、層ごとに決めます。分けて測った結果、受け入れの割合の低い組み合わせが見つかれば、そこだけ人の確認を厚くすることもできます。ほかの案: 92% が高いので確認をやめる案は、受け入れの割合の低い分類や言語の誤りが、そのまま投稿され続けます。モデルの確信度を確かめずに投稿の基準にする案は、ラベル付きのデータ（正解の分かっているデータ）と突き合わせてしきい値を合わせるキャリブレーションを経ていないので、当てになりません。「役に立った」が押されなかった指摘を正しかったとみなす案は、読み飛ばされた誤検知まで正しい側に数えてしまいます。「役に立った」を押す開発者は一部に限られるので、押されなかった指摘の多くは、正しいかどうかが確かめられていないだけです。', l: '#aggregate' },
+  /* ---------- シナリオ6 Saltbrook Ledger ---------- */
+  { s: '1.2', c: 6, q: 'コーディネーターは、届いた文書をすべて「請求書」「契約書」「領収書」の3つの抽出サブエージェントに順に通し、空でない結果を採用しています。画面でアップロードした顧客が結果を待つ時間は平均で1分を超え、遅いという問い合わせが増えています。さらに、契約書を請求書の抽出が読んで、存在しない明細を返す誤りも見つかりました。届く文書の種類は、表紙や見出しを見ればほとんど判別できます。夜間のバッチの分も、処理の時間が年々延びています。コーディネーターのログでは、1件の文書に平均3回のサブエージェントの呼び出しが記録されています。処理の遅さと誤った明細の両方の原因を取り除く改善はどれですか。',
+    o: ['表紙や見出しから文書の種類を見分けて、必要な抽出のサブエージェントだけを呼ぶように、コーディネーターに呼ぶ先を判断させる。', 'どの文書も3つのサブエージェントに順に通す今の流れは変えずに、取りこぼしを避けるため、空でない結果のうち一番長いものを採用する。', '3つのサブエージェントを並列に呼び出して待ち時間を縮め、最初に結果を返したサブエージェントの出力を、その文書の結果として採用する。', 'サブエージェントをやめて、1つのエージェントに3種類の書式の抽出の規則を丸ごと持たせ、どの文書も同じエージェントで処理させる。'],
+    a: [0], e: '決め手は、届いた文書をすべて3つの抽出サブエージェントに順に通しているために、遅いうえに、契約書を請求書の抽出が読んで存在しない明細を返している点です。文書の種類は表紙や見出しでほとんど判別できるので、コーディネーターに種類を判断させ、必要なサブエージェントだけを呼ばせます。こうすれば無駄な呼び出しがなくなって待ち時間が減り、専門外のサブエージェントの誤った出力も混ざりません。入力に応じて呼ぶ先を決めるのは、コーディネーターの大事な役割です。種類の判別だけを先に行う小さな段を置くことも、同じ考え方です。コーディネーターが入力を見て呼ぶ先を決める形にすると、文書の種類が増えたときも、対応するサブエージェントを足して振り分けの判断に加えるだけで済みます。種類が判別しにくい文書だけは、複数の候補を試すか人に回すと決めておけば、判別の誤りの影響も抑えられます。ほかの案: 順に通したまま一番長い結果を採る案は、遅さが残るうえ、長さは正しさを表さないので、存在しない明細のような誤りはかえって選ばれやすくなります。3つを並列にして最初の結果を採る案は、速くはなっても、専門外のサブエージェントの誤った出力を採る危険が残ります。1つのエージェントに3種類の規則を持たせる案は、文書の種類ごとの専門の分担が失われ、規則どうしが混ざって精度も落ちます。1つのエージェントにまとめる案は、3種類の規則が1つのプロンプトに混ざるため、契約書の規則で請求書を読むような取り違えが起きやすくなります。', l: '#dynamic' },
+  { s: '1.4', c: 6, q: '会計システムに登録する前に、「明細の合計が請求額と一致する」「取引先コードがマスタにある」の2つの検証を通すことが、経理の規程で必須になっています。今はプロンプトで「検証してから登録すること」と指示していますが、検証を飛ばして <code>register_invoice</code> が呼ばれることが週に数件あり、そのたびに経理の担当者が手で取り消しています。検証のツール自体は正しく動いています。登録された請求書は、すぐに顧客の画面と支払いの予定に反映されます。検証を飛ばした回のログには、「検証は後で行います」という Claude の発言が残っていました。検証を飛ばした登録を最も確実に防ぐ対策はどれですか。',
+    o: ['検証のツールが合格を返した抽出結果に限って <code>register_invoice</code> を実行できるように、ツールを呼ぶ側のコードで止める。', 'プロンプトの指示をさらに強めて、登録の前に2つの検証の結果を文章で述べてから登録するよう、モデルにはっきりと求めておく。', '登録は今のまま行い、夜間のジョブでまとめて検証して、合わなかったものを翌朝に経理の担当者が取り消すという流れを正式にする。', '<code>register_invoice</code> の説明に2つの検証の手順を書き足して、ツールを呼ぶ前にモデル自身にその手順を確かめさせる。'],
+    a: [0], e: '決め手は、登録の前の2つの検証が経理の規程で必須なのに、プロンプトの指示だけでは検証を飛ばして <code>register_invoice</code> が呼ばれることが週に数件ある点です。業務上必須の順序はプロンプトに頼らずプログラムで強制します。検証のツールが合格を返したことをコードで確かめてから登録を許すゲートにすれば、モデルがどう判断しても検証を飛ばしようがなくなり、手での取り消しもなくなります。ゲートを通らない呼び出しは、エラーとしてモデルに返して検証のやり直しを促せます。ゲートの判定は、検証のツールの結果という機械的な信号で行うので、モデルが「後で検証する」と判断しても登録は進みません。ゲートを通らなかった場合は、どの検証に落ちたかをモデルに返せば、抽出のやり直しや人の確認への振り分けにも使えます。ほかの案: 検証の結果を文章で述べてから登録させる案は、プロンプトの指示のままで守られる保証がなく、述べたかどうかも検証に合格したことの保証になりません。夜間に検証して翌朝取り消す案は、誤った登録が一度は会計システムと下流に流れ、登録の前に止めるという求めに反します。<code>register_invoice</code> の説明に手順を書いてモデルに確かめさせる案は、モデルの判断に頼る点が今と変わらず、確実には止められません。夜間に検証する案では、登録から取り消しまでの間に、誤った請求書が顧客の画面と支払いの予定に反映されてしまいます。', l: '#gate' },
+  { s: '1.5', c: 6, q: '抽出で使う、日付を返すツールが3つあり、それぞれ「2026/11/20」「令和8年11月20日」「20-Nov-2026」のように違う形式で返します。モデルが形式をそろえ損ねて、支払期日を1か月取り違える誤りが先月だけで12件出ており、うち2件は顧客の支払いの遅れにつながりました。3つのツールは外部のライブラリで、中身は変えられません。期日は、支払いの予定の計算にそのまま使われます。取り違えは、月と日の順序が分かりにくい「20-Nov-2026」の形式で多く起きています。ツールの中身を変えずに、期日の取り違えを最も確実に防ぐ対策はどれですか。',
+    o: ['PostToolUse フックで、ツールが返した日付を ISO 8601 の形式に機械的にそろえてから、モデルが読む結果として渡すようにする。', 'システムプロンプトに3つの日付の形式と変換の例を一覧で載せておき、ツールの結果を読むたびにモデルに ISO 8601 へ変換させる。', '日付の形式ごとに別々の変換用のツールを用意しておき、どのツールを使って変換するかを、日付を読むたびにモデルに選ばせる。', '会計システムの側で、登録された日付の文字列を夜間にまとめて調べて、形式のおかしいものや月日が入れ替わったものを直しておく。'],
+    a: [0], e: '決め手は、3つのツールが違う形式で日付を返し、モデルが形式をそろえ損ねて期日を取り違えている一方で、ツールの中身は変えられない点です。PostToolUse フックはツールの結果をモデルが読む前に変換できるので、日付を ISO 8601 に決定論的にそろえれば、モデルが形式を解釈して変換する必要がなくなり、変換ミスもなくなります（現行の SDK では結果の置き換えに <code>updatedToolOutput</code> を使います）。ツールの外側で結果を整えるので、外部のライブラリに手を入れる必要もありません。フックの変換はプログラムなので、同じ入力からは必ず同じ日付が出ます。フックで日付をそろえておけば、どのツールが返した日付でも、モデルには同じ形式の値しか届きません。変換の規則はコードで書くので、テストで正しさを確かめておけます。ほかの案: システムプロンプトに形式の一覧と変換の例を載せる案は、変換するのがモデルのままなので、確率は下がっても誤りは残ります。形式ごとに別々のツールを用意する案は、どのツールを選ぶかという新たな誤りが増えます。会計システムの側で夜間にまとめて直す案は、誤った期日で一度登録された後の後始末で、支払いの遅れは防げません。形式ごとのツールを用意しても、「20-Nov-2026」をどの形式とみなすかの判断はモデルに残るので、取り違えの原因は変わりません。', l: '#post' },
+  { s: '1.6', c: 6, q: '80ページある業務委託契約書から、すべての条項の支払条件・期限・違約金を抜き出しています。1回の呼び出しで全体を処理すると、中ほどの章の条項が抜け落ちることが多く、どの章が抜けるかも毎回違います。契約書には「第3条の定義による」のように、別の章を参照する条項も多くあります。経理の専門家からは、抜けた条項に気づかないまま登録されるのが一番困ると言われています。このような長い契約書は、月に100件ほど届きます。抜け落ちた条項の多くは、違約金や支払の遅延に関するものでした。中ほどの章の条項が抜け落ちる原因に最も直接的に対処する分解のしかたはどれですか。',
+    o: ['章ごとに分けて条項を抽出し、最後に契約書全体を通して、章をまたぐ定義の参照や条項の上書きの整合を、別の段で確かめる。', '80ページを1回で読ませる今の形のまま、プロンプトで「条項を一つ残らず漏れなく拾うこと」と太字で強調し、注意を促しておく。', '最初の20ページだけを読ませて、残りのページは同じような内容が続くとみなし、抽出の処理を省いて処理の時間と費用を短くする。', '同じ抽出を3回繰り返して実行し、3回の結果のうち、拾った条項の件数が一番多かった回の結果を採用して、取りこぼしを補う。'],
+    a: [0], e: '決め手は、80ページを1回で処理すると中ほどの章の条項が抜け、どの章が抜けるかも毎回違う点です。一度に大量の入力を扱うと中ほどへの注意が薄れやすいので、章ごとの段に分けて抽出すれば、それぞれの段が扱う量が減って抜けが起きにくくなります。そのうえで、「第3条の定義による」のような章をまたぐ参照や条項の上書きの整合は、契約書全体を通した別の段で確かめます。章ごとの結果は、どの章から抽出したかを付けて残すと、抜けた章があったときにすぐ分かり、抜けに気づかないまま登録される心配も減ります。章ごとの段は互いに独立しているので、並列に動かして処理の時間を抑えることもできます。違約金や遅延のような条項が章の途中にあっても、それぞれの段で同じ注意を払えます。最後の整合の段では、章ごとの結果を突き合わせ、定義の参照先や、後の条項による上書きを確かめます。ほかの案: 1回で読ませたまま「漏れなく」と強調する案は、長い入力の中ほどへの注意が薄れるという原因が残り、抜けは減りません。最初の20ページだけ読ませて残りを省く案は、後半の条項がそのまま抜け、経理の専門家が一番困る状態を自ら作ることになります。3回繰り返して件数の多いものを採る案は、どの章が抜けるかが毎回違うので、どの回にも漏れが残りえて、件数の多さは漏れのなさを保証しません。違約金や支払の遅延の条項は金額に直結するので、抜けたまま登録されると、支払いの予定や引当の計算を誤らせます。', l: '#review' },
+  { s: '2.1', c: 6, q: '抽出のエージェントには <code>process_document</code> というツールが1つだけあり、<code>action</code> の引数（"extract"・"validate"・"register"）で動作を切り替えます。引数は action ごとに必要なものが違い、説明にはすべての引数がまとめて並んでいます。ログを見ると、モデルは action を取り違えたり、extract のときに register 用の取引先コードを渡したりしています。ツールの説明は、作った当初から一度も見直されていません。3つの action は、それぞれ別の担当者が後から付け足したものです。action の取り違えと引数の誤りの原因を直接修正する改善はどれですか。',
+    o: ['目的ごとに入力と出力の決まった別々のツール（抽出・検証・登録）に分け、それぞれのツールの説明に使う場面をはっきり書く。', 'action に使える値をさらに増やして、1つのツールでどんな処理でもできるように機能をまとめ、エージェントのツールの数を抑える。', '<code>process_document</code> の説明を短くまとめ直して、引数の一覧も省き、モデルが読んで迷う余地をできるだけ減らしておく。', 'action の指定を省けるようにしておき、ツールの中で何をすればよいかを、渡された引数の組み合わせから推測させるようにする。'],
+    a: [0], e: '決め手は、1つのツール <code>process_document</code> が action の引数で3つの目的を切り替えていて、説明にすべての引数がまとめて並んでいるため、どの引数がいつ必要かが曖昧になっている点です。目的ごとに入力と出力の決まった別々のツールに分け、それぞれの使う場面を説明に書くと、モデルはツールの名前と説明で選べるようになり、ツールの選択と引数の誤りが減ります。各ツールのスキーマには、その目的に必要な引数だけを並べられます。ツールの名前と説明が目的ごとにはっきりしていることが、選択の誤りを減らす一番の手立てです。抽出・検証・登録の順序の強制も、ツールが分かれていればコードで書きやすくなります。ツールを分ければ、抽出の後に検証、検証の後に登録という順序もコードで管理しやすくなります。それぞれのツールのスキーマには、その目的に必要な引数だけを必須として並べられるので、extract に取引先コードを渡すような誤りも起きにくくなります。ほかの案: action の値をさらに増やす案は、1つのツールの目的が増えて、どの引数がいつ必要かの曖昧さがさらに増します。説明を短くする案は、どの引数がいつ必要かの手がかりが減り、誤りはかえって増えます。action の指定を省いてツールの中で推測させる案は、取り違えをモデルからツールの中に移すだけで、なくなりはしません。action を増やす案は、後から付け足すたびに引数の組み合わせが増え、説明に並ぶ引数の一覧もさらに長く分かりにくくなります。', l: '#overlap' },
+  { s: '2.2', c: 6, q: '<code>register_invoice</code> は、失敗するとどんな理由でも「登録に失敗しました」とだけ返します。エージェントは、存在しない取引先コードのせいで失敗した請求書を5回登録し直し、会計システムの30分ほどのメンテナンス中に失敗した請求書は、すぐに諦めて人の確認に回しています。人の確認の待ちが増え、経理の担当者の負担になっています。メンテナンスは毎週決まった時間に行われていることも分かっています。エラーの理由に合わない再試行と諦めを最も直接的に修正する改善はどれですか。',
+    o: ['エラーの種類と再試行できるかどうかを返して、取引先コードの誤りは再試行させずに人の確認へ、メンテナンス中は待って再試行させる。', 'どのエラーでも同じ文言を返す今の作りは変えずに、再試行の回数の上限だけを5回から2回に減らして、無駄な再試行を少なくする。', 'エラーのときも <code>isError</code> は付けずに空の登録結果を返しておき、処理を止めないよう、そのまま次の文書へと進ませる。', '登録でエラーが出たら例外でパイプライン全体を止めて、原因を確実に調べるため、管理者にエラーの中身を一件ずつ確かめてもらう。'],
+    a: [0], e: '決め手は、どんな理由の失敗も「登録に失敗しました」の1つの文言で返るため、直らない取引先コードの誤りを5回も再試行し、待てば通るメンテナンス中の失敗をすぐ諦めている点です。エラーの種類（ビジネスルールの違反か、一時的な失敗か）と再試行の可否を構造化して返せば、エージェントは、取引先コードの誤りは再試行せず確認に回し、メンテナンス中の失敗は待って再試行する、と振り分けられます。無駄な再試行も、不要な人の確認も減ります。経理の担当者に回るのは本当に人の判断が要る失敗だけになり、確認の待ちと負担が減ります。取引先コードの誤りは、何度送り直しても同じ結果になります。再試行の可否を返すのはツールの側なので、エージェントは返ってきた情報に従うだけで正しく振り分けられます。メンテナンスの時間が決まっているなら、その終わりの時刻を返すことも役に立ちます。ほかの案: 同じ文言のまま上限を2回に減らす案は、直らない誤りの再試行が少し減るだけで、待てば通る失敗を諦める問題は残ります。<code>isError</code> を付けず空の登録結果を返す案は、失敗が成功と区別できなくなり、登録されていない請求書が見えなくなります。例外でパイプライン全体を止める案は、1件の失敗でほかの請求書の処理まで止まります。例外で全体を止める案は、毎晩2万件を処理する夜間のバッチでは、1件の取引先コードの誤りで残りのすべてが翌朝まで遅れます。', l: '#meta' },
+  { s: '3.3', c: 6, q: 'JSON スキーマのファイルを編集するときの規約を <code>.claude/rules/schema.md</code> に書き、先頭に paths を書きました。ところが、画面の改修のようにスキーマとまったく関係のない作業でも、このルールが常に読み込まれ、文脈を使っています。<code>claude --debug</code> でルールの読み込みを見ると、このファイルの paths が認識されていないことが分かりました。同じフォルダのほかのルールは、paths のとおりに読み込まれています。このルールのファイルは、別の担当者が手で書き足したものです。最も考えられる原因と対応はどれですか。',
+    o: ['フロントマターの YAML の書式が壊れていて、paths がないものとして扱われているため。区切りやインデントなど YAML の書式を直す。', '.claude/rules/ のファイルは paths に関係なく毎回読み込まれる仕様のため。ルールを .claude/rules/ の外の別の場所へ移す。', 'paths に書いた glob のパターンが広すぎて、どのファイルにも一致しているため。パターンをもっと細かいディレクトリに絞り込む。', 'ルールのファイルの拡張子が <code>.md</code> であるため。拡張子を <code>.yaml</code> に変えて、フロントマターごと正しく読み込ませる。'],
+    a: [0], e: '決め手は、<code>--debug</code> でこのファイルの paths が認識されておらず、同じフォルダのほかのルールは paths のとおりに読み込まれているのに、このルールだけが常に読み込まれている点です。ルールの先頭で --- に挟んで書くフロントマターの YAML が壊れていると、paths がないものとして扱われ、paths のないルールと同じく常に読み込まれます。まず YAML の書式（区切りの行、インデント、引用符など）を直します。読み込みの結果は <code>--debug</code> で確かめられるので、直した後にもう一度確かめます。手で書き足したファイルでは、区切りの --- が欠けていたり、paths の値の引用符が閉じていなかったりする誤りが起きやすくなります。このファイルだけが常に読まれているので、先頭の数行をほかのルールの書き方と見比べると、壊れた箇所を早く見つけられます。ほかの案: .claude/rules/ のファイルは paths に関係なく毎回読まれるとする案は、ほかのルールが paths のとおりに読まれているという所見と合わず、前提が誤りです。glob が広すぎるとする案は、それなら paths は認識されているはずで、<code>--debug</code> の所見と合いません。拡張子を <code>.yaml</code> に変える案は、ルールのファイルは <code>.md</code> が前提なので直らず、ルールそのものが読まれなくなります。ルールを別の場所に移すと、paths で読み込む範囲を絞るという仕組みそのものが使えなくなり、規約を読ませたい作業で読まれなくなります。', l: '#paths' },
+  { s: '3.5', c: 6, q: '開発者が Claude Code で、適格請求書（インボイス制度）の要件を満たしているかを確かめる処理を作ろうとしています。開発者自身もこの制度に詳しくなく、どんな<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>があるのか見当がついていません。経理の専門家は忙しく、相談できるのは週に1回、30分だけです。後から前提が崩れて作り直すことは避けたいと考えています。処理は、来月の機能のリリースに間に合わせる必要があります。制度に不慣れでエッジケースの見当もつかない状況で、最初に取るべき進め方はどれですか。',
+    o: ['実装の前に、要件やエッジケースについて Claude のほうから質問させ、その答えと専門家への確認を踏まえて、処理の仕様を固める。', 'ひとまず分かっている範囲で実装させておき、早く動く物を作ったうえで、問題が出るたびに追加の指示を出して少しずつ直していく。', '制度の要件で分からない所は Claude に推測で補ってもらい、専門家に相談する手間を省いて、そのまま実装の最後まで進めさせる。', '仕様を決めないまま、考えられる複数の実装の案を並べて作らせておき、その中から一番よさそうに見えるものを選んで採用する。'],
+    a: [0], e: '決め手は、開発者自身が制度に詳しくなく、どんなエッジケースがあるのか見当がつかないうえ、後からの作り直しを避けたい点です。実装の前に Claude から質問させるインタビューパターンを使えば、開発者が思いつかなかった要件やエッジケースを洗い出せます。答えられない質問は、週に1回の経理の専門家への相談でまとめて確かめられ、答えを踏まえて仕様を固めてから実装に入れば、後から前提が崩れる手戻りを避けられます。質問に答える過程で、開発者自身も制度の理解を深められます。インタビューパターンでは、Claude に「実装の前に、要件と例外について質問してください」と頼み、答えを仕様のメモにまとめてから実装に進みます。質問は一度に全部ではなく、テーマごとに数問ずつ受けると答えやすくなります。答えられない質問を一覧にして専門家への相談に持っていけば、30分の相談も有効に使えます。ほかの案: 分かっている範囲で実装して問題のたびに直す案は、エッジケースが見つかるたびに作り直しが出て、避けたい手戻りそのものです。要件を Claude の推測で補って最後まで進める案は、制度の要件を誤ったまま実装を終えるおそれがあり、誤りに気づくのも遅れます。仕様を決めずに複数の実装案を作らせる案は、どの案が要件を満たすかを判断する基準がないので、選びようがありません。推測で補った要件は、インボイス制度のように細かな規則がある分野では誤りやすく、リリースの後で見つかると影響も大きくなります。', l: '#interview' },
+  { s: '3.6', c: 6, q: 'スキーマを変更した PR では、CI で <code>claude -p</code> にスキーマのドキュメントを更新させています。ところがときどき、Claude が関係のないファイルまで調べ続けて、ジョブが数時間終わらず、費用も膨らみます。長引いた回の記録では、プロンプトに「関係するファイルだけを見ること」とあるのに、300 ターンを超えて読み続けていました。ほかの PR の CI がその間待たされることもあります。CI の費用には、月ごとの上限が決められています。ジョブが終わらず費用が膨らむリスクを最も下げる対策はどれですか。',
+    o: ['<code>--max-turns</code> や <code>--max-budget-usd</code> でターン数と費用の止めどころを決め、超えたらジョブを失敗として扱う。', 'ジョブのタイムアウトを外しておき、作業を最後までさせるため、Claude が自分で作業を終えたと判断するまで、そのまま待ち続ける。', 'プロンプトに「なるべく早めに作業を終えること」と書き足しておき、ターンの回数や費用には、特に機械的な上限を付けないでおく。', '-p を外して対話モードで動かすようにし、人が様子を見られるようにしたうえで、止まらないときは開発者がその都度手で終了させる。'],
+    a: [0], e: '決め手は、プロンプトに「関係するファイルだけを見ること」とあっても300ターンを超えて読み続け、ジョブが数時間終わらずに費用も膨らんだ点です。非対話の実行では、<code>--max-turns</code> でターン数、<code>--max-budget-usd</code> で費用の止めどころを決め、超えたらジョブを失敗として扱えば、長引きと費用の膨らみに上限がかかります。失敗として扱えば、長引いたことに開発者が気づき、プロンプトの見直しにもつなげられます。止めどころは、普段のジョブのターン数や費用を見て、余裕を持たせた値に決めます。上限は、普段のジョブのターン数と費用を記録から確かめ、余裕を持たせた値に決めます。上限に達して失敗したジョブの記録を見れば、どこで余計なファイルを読み始めたかが分かり、プロンプトの改善にもつながります。ほかの案: ジョブのタイムアウトを外す案は、終わらないジョブがさらに長く走り、費用もほかの PR の待ちも増えます。「早めに終わること」と書き足す案は、所見のとおりプロンプトの頼みには保証がなく、上限がないので長引きは止まりません。-p を外して対話モードで動かす案は、CI では入力待ちで止まってしまい、人が手で終了させる運用も成り立ちません。対話モードにする案は、CI のジョブが人の操作を前提にすることになり、ほかの PR の CI が待たされる問題も解決しません。', l: '#print' },
+  { s: '4.3', c: 6, q: '請求書の支払条件の項目を、JSON スキーマで enum（"30日"・"60日"・"月末締め翌月末払い"）として定義しました。ところが「納品後45日」や「検収後20日」のような書式の請求書でも、モデルが一番近そうな値を選んで返すようになり、支払いの予定が実際とずれる例が出ています。経理の専門家は、想定外の支払条件がどれくらいあるのかも知りたがっています。支払条件は、顧客の資金繰りの画面にも表示されます。当てはまらない支払条件が近い値に押し込まれる原因を直接修正する直し方はどれですか。',
+    o: ['enum に "other" と、その中身を書く自由記述の項目を足して、3つの値に当てはまらない支払条件も、そのまま正しく受け止める。', 'enum の値を40種類に増やしておき、考えられる支払条件をあらかじめできるだけ網羅して、モデルが選べる値として並べておく。', 'enum をやめて自由記述の項目1つにまとめ、形の制約をなくしたうえで、後の処理で文字列を解析して支払条件を分類するようにする。', '当てはまる値がないときは一番近い値を選ぶようにプロンプトで明示して、値を3つのどれかにそろえるという今の動作を、正式なものにしておく。'],
+    a: [0], e: '決め手は、enum の3つの値に当てはまらない「納品後45日」のような支払条件が、一番近そうな値に押し込まれ、支払いの予定がずれている点です。enum の値しか選べないスキーマでは、当てはまらない入力も何かの値を選ぶしかありません。enum に "other" とその中身を書く自由記述の項目を足せば、想定外の条件も正しく受け止められ、"other" の中身を集計すれば、経理の専門家が知りたい想定外の条件の量も分かり、enum を育てる材料になります。"other" を選ぶ条件も、スキーマの説明に書いておくと迷いが減ります。"other" の中身は、月ごとに集計して、件数の多いものを enum の値に昇格させていけます。経理の専門家が知りたい想定外の条件の量も、"other" の件数を数えるだけで分かります。ほかの案: enum の値を40種類に増やす案は、想定していない書式が来れば同じように近い値に押し込みます。enum をやめて自由記述1つにする案は、集計や検証に使える決まった値が失われ、後の解析の誤りも新たに生みます。近い値を選ぶようプロンプトで明示する案は、今の誤りをそのまま正式な動作にすることになり、支払いのずれは直りません。40種類に増やした enum は、選ぶ値が増えるぶんモデルの選択も難しくなり、近い値への押し込みが別の形で起きます。', l: '#nullable' },
+  { s: '4.4', c: 6, q: 'スキーマ付きのツールで抽出するようにしてから、JSON の構文エラーはなくなりました。しかし、明細の金額を足した合計と、請求書に書かれた合計が合わない抽出結果が、そのまま会計システムに入ってしまうことがあります。調べると、明細の1行を読み落とした例と、合計の数字の桁を読み違えた例の両方がありました。経理の専門家からは、合わないものは登録の前に必ず止めたいと言われています。合計の不一致は、月に数十件ほど見つかっています。スキーマには合うが合計が合わない結果を、登録の前に見つけるという要件を満たす対策はどれですか。',
+    o: ['明細から計算した合計と書かれた合計を両方出させ、コードで突き合わせて、食い違ったものに印を付け、登録の前に人の確認へ回す。', 'スキーマに合っていれば値も正しいとみなして、合計の検証は省いておき、抽出から登録までの処理をできるだけ軽く速くしておく。', '合計は書かれた値だけを出させておき、明細の和と合わないときは、明細のほうを書き換えて合計に合わせるようにモデルに指示する。', '合計が合わないときは同じプロンプトでもう一度抽出させて、読み直しで正せるように、合計が合うまで何度でも抽出を繰り返させる。'],
+    a: [0], e: '決め手は、スキーマ付きのツールで構文エラーはなくなったのに、明細の読み落としや合計の桁の読み違いで、合計が合わない結果が登録されている点です。スキーマは構文や型の誤りを防いでも、合計の不一致のような意味の誤りは防げません。明細から計算した合計と書かれた合計を両方出させ、コードで突き合わせて食い違いに印を付ければ、どちらの読み違いでも登録の前に見つけて止められます。印の付いた結果は登録の前に止めて、人の確認に回します。どちらの読み違いでも同じ仕組みで捕まえられるのが、この方法の利点です。コードによる突き合わせは決定論的なので、どの文書でも同じ基準で不一致を見つけられます。印の付いた結果には、計算した合計と書かれた合計の両方を添えて人に回せば、どちらの読み違いかもすぐ判断できます。ほかの案: スキーマに合えば値も正しいとみなす案は、意味の誤りが今と同じく登録され、経理の専門家の求めに反します。明細のほうを書き換えさせる案は、元の文書と違う値を作ることになり、合計の桁を読み違えた場合は正しい明細まで壊します。合うまで同じプロンプトで繰り返す案は、元の文書の側に誤りがある場合はいつまでも合わず、偶然合った誤りを通すこともあります。繰り返す案は、合計が合うまで抽出の費用もかかり続け、毎晩2万件の処理では時間と費用の両方が読めなくなります。', l: '#semantic' },
+  { s: '4.5', c: 6, multi: true, q: '毎晩2万件の請求書を Message Batches API で処理する計画です。今は少数の文書で試しただけで、本番の書式の幅にプロンプトが耐えられるかはまだ分かりません。先週の試験運用では、2,000件のうち30件ほどが失敗し、担当者は失敗のたびにどの文書が失敗したのかを探すのに手間取りました。画面でアップロードした分の結果は、顧客がその場で確かめます。夜間の処理は、翌朝の始業までに終わっていれば十分です。夜間のバッチの運用の設計として適切なものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['本番の前に、書式の違う少数のサンプルの文書でプロンプトを試して改良しておき、それから2万件の全件をバッチで送るようにする。', '失敗した分は <code>custom_id</code> で特定して、その文書だけを（必要なら分割して）次のバッチで送り直すようにしておく。', '結果は送った順に返ってくるので、取り込みを単純にするため、結果の配列の順番どおりに元の文書と対応づけて取り込むようにする。', '失敗が1件でもあれば、バッチ全体を最初から送り直して、2万件の結果を同じ回の処理にそろえてから取り込むようにする。', '画面でアップロードしてすぐ結果を見る分も、費用を半分にするために夜間のバッチに含めて、翌朝にまとめて結果を返すようにする。'],
+    a: [0, 1], e: '決め手は、毎晩2万件という大量の処理で、プロンプトがまだ本番の書式の幅で試されておらず、失敗した文書を探すのにも手間取っている点です。全件を送る前に少数のサンプルでプロンプトを直しておくと、失敗による大量の再送を減らせます。失敗した分は、リクエストごとに付ける <code>custom_id</code>（結果と元のリクエストを対応づける識別子）で特定し、その文書だけを送り直せば、どの文書が失敗したかを探す手間もなくなります。失敗の理由を見て、文書を分割するか、プロンプトを直すかを決めます。サンプルには、書式の違う取引先の文書を混ぜ、本番の幅に近づけて試すのが要点です。custom_id には文書の ID のように元の文書を一意に特定できる値を使うと、結果の取り込みも失敗の追跡も同じキーで行えます。ほかの案: 結果の配列の順番で対応づける案は、バッチの結果の順番は保証されないので、別の文書に結果を付けてしまいます。1件の失敗でバッチ全体を送り直す案は、成功した分まで処理し直すことになり、時間と費用が無駄になります。画面ですぐ結果を見る分を夜間のバッチに含める案は、バッチは最大24時間かかりうるので、顧客がその場で確かめるという要件に合いません。配列の順番で対応づける案は、ずれに気づきにくいので、別の取引先の金額が登録されるような誤りが静かに起きます。', l: '#failure' },
+  { s: '5.5', c: 6, q: '抽出の精度は、ラベル付きの検証用データで測ると全体で97%です。チームはこの数字をもとに、人による確認をやめようとしています。ところが内訳を調べると、手書きの訂正が入った請求書では、期日の項目の精度が70%しかありませんでした。手書きの訂正が入った請求書は全体の3%ほどで、全体の数字にはほとんど表れません。確認に回せる人手は、1日に数百件分しかありません。手書きの訂正のような弱い所を見落とすリスクを最も下げる、人による確認の範囲の決め方はどれですか。',
+    o: ['文書の種類と項目ごとに精度を測り、ラベル付きのデータで調整した確信度が低いものを、人の確認に回す範囲として決めておく。', '全体の精度が 97% あるので、人による確認はやめて人手を浮かせ、抽出の結果をそのまま自動で登録するように切り替える。', 'モデルが自分で付けた確信度が 0.9 未満のものを、ラベル付きのデータで調整はせずに、そのまま人の確認に回す基準として使う。', '毎日同じ件数を全体から無作為に選んで、文書の種類や項目を区別せずに偏りなく、人が抽出の結果を確かめるようにしておく。'],
+    a: [0], e: '決め手は、全体の精度は97%なのに、全体の3%ほどの手書きの訂正が入った請求書では期日の精度が70%しかなく、全体の数字にほとんど表れない点です。全体の数字は特定の種類や項目の低い精度を隠すので、文書の種類と項目ごとに精度を測ります。そのうえで、正解の分かっているデータと突き合わせてしきい値を実際の正解率に合わせるキャリブレーションをした確信度で、人に回すものを決めれば、弱い所を重点的に確かめられます。人手が限られているときほど、確認の範囲を弱い所に絞ることが効きます。確信度を調整するときは、手書きの訂正のような弱い所のデータも十分に含めておきます。種類と項目ごとに測った精度は、定期的に測り直して、確認の範囲を見直していきます。ほかの案: 全体の97%を根拠に確認をやめる案は、精度70%の期日がそのまま登録されます。調整していない自己申告の確信度0.9未満を人に回す案は、その確信度が精度の低い所で低く出るとは限らないので、弱い所を拾える保証がありません。種類を区別せず無作為に抜き取る案は、件数の少ない手書きの訂正のような弱い所がほとんど選ばれず、見落としやすいままです。無作為の抜き取りでは、全体の3%ほどの手書きの訂正の請求書は、1日に数百件分の確認の中にわずかしか入りません。', l: '#calibrate' },
+  { s: '5.2', c: 6, q: 'ある請求書では、印字された金額に二重線が引かれ、横に手書きで別の金額が書かれていますが、訂正印がなく、どちらが有効なのか文書からは判断できません。過去の同じような書き込みを確かめると、手書きの金額が正しかったのは 20 件中 11 件でした。誤った金額が登録されると、顧客の決算に影響が出ます。今月だけでも、こうした書き込みのある請求書が30件ほど届いています。文書から有効な金額を判断できないときの振る舞いとして、誤登録のリスクを最も下げるものはどれですか。',
+    o: ['どちらが有効か文書から判断できないので推測では選ばず、両方の値と判断できない理由を付けて、人の確認に回すようにする。', '手書きで訂正した後の金額のほうが正しいはずなので、処理を止めないよう、手書きの金額を採用してそのまま会計システムに登録する。', '過少計上による漏れを防ぐため、印字と手書きの2つの金額のうち大きいほうを採用して、そのまま会計システムに登録しておく。', '有効な金額を判断できない文書は処理から外しておき、誤りを入れないよう、記録も残さずにそのまま次の文書の処理へと進める。'],
+    a: [0], e: '決め手は、訂正印がなくどちらの金額が有効か文書から判断できず、過去の同じような書き込みでも手書きが正しかったのは20件中11件と、ほぼ半々だという点です。文書から判断できない曖昧さは推測で埋めず、人の判断に委ねます。両方の値と、なぜ判断できないか（訂正印がないことなど）を添えて人の確認に回せば、確認する人は文書を最初から見直さなくてもすぐ判断でき、誤登録で顧客の決算に影響が出ることも防げます。人の確認の結果は、同じような書き込みを判断する規則づくりの材料にもなります。曖昧な文書を人に回す件数は少ないので、確認の負担も大きくは増えません。回すときは、印字の金額・手書きの金額・訂正印がないことを並べて示すと、確認する人の判断がいっそう速くなります。ほかの案: 手書きのほうを採用する案は、20件中11件という所見のとおり根拠が弱く、訂正印のない書き込みを有効とみなすことになります。大きいほうを採用する案は、過大に計上する誤りを推測で入れることになり、誤登録のリスクを下げません。記録も残さず処理から外す案は、処理されない請求書が誰にも見えなくなり、登録の漏れにつながります。大きいほうを採る案は、二重線で消された金額が大きい場合には、無効な金額を登録することになります。', l: '#triggers' },
+  { s: '5.6', c: 6, q: '1つの取引について、契約書の本体と、半年後に結んだ覚書の2つの文書があり、支払期日の記載が違います。覚書が本体のどの条項を変えるものかは、覚書の文面からははっきりしません。下流の会計システムの担当者からは「どの文書のどこを根拠に登録した値か、後から追えるようにしてほしい」と求められています。監査の時期には、こうした問い合わせが月に数十件あります。覚書は、本体の契約書とは別の PDF としてアップロードされています。どの文書のどこを根拠にした値かを後から追う、という要件を満たす持ち方はどれですか。',
+    o: ['項目ごとに出典（どの文書のどの箇所か）と効力の日付を持たせ、食い違う値は両方とも出典付きで残して登録するようにする。', '覚書のほうが新しい取り決めなので覚書の値で上書きして登録し、どの文書から取った値なのかは、特に記録しないでおくようにする。', '2つの文書を1つにつなげてから抽出して、出てきた支払期日の値のうち1つだけを採り、1つの値にまとめて会計システムに登録する。', '記載の食い違いが出た項目は誤りを入れないよう空にしたまま登録しておき、その項目の扱いは、下流の会計システムの側に任せる。'],
+    a: [0], e: '決め手は、契約書の本体と覚書で支払期日の記載が違い、覚書がどの条項を変えるのかもはっきりしない中で、下流の担当者が「どの文書のどこを根拠にした値か」を後から追えるようにと求めている点です。項目ごとに出典（文書と箇所）と効力の日付を持たせ、食い違う値は両方の値と出典を残せば、根拠を追えるうえ、覚書による変更なのか単なる矛盾なのかも後から判断できます。監査の時期の問い合わせにも、出典を見せるだけで答えられます。効力の日付があれば、どの時点でどの値が有効だったかも分かります。出典の持たせ方を決めておけば、覚書が増えても同じ形で記録できます。効力の日付は、覚書の締結日などの文書に書かれた日付から取り、抽出した日付とは区別して持たせます。ほかの案: 覚書の値で上書きして出所を記録しない案は、求められた追跡ができず、覚書が支払期日を変えるものでなかった場合には誤りにもなります。2つの文書をつなげて値を1つだけ採る案は、どちらの記載から取ったかが失われます。食い違う項目を空にして下流に任せる案は、両方の値と根拠まで捨てることになり、下流でも判断の材料がありません。空にして任せる案では、下流の担当者は両方の文書を自分で探し直す必要があり、監査の時期の問い合わせにも答えられません。', l: '#time' }
+];
+
+const STORE = 'mock-ccar-f';
+const TOTAL_SEC = 120 * 60;
+const PER_SCN = 15, N_SCN = 4;
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const $ = id => document.getElementById(id);
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function shuffle(arr) { const a = arr.slice(); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } return a; }
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+const scnLabel = c => `シナリオ: ${SCN[c].name}（${SCN[c].co}）`;
+
+// S: 保存する状態。run = 進行中または直近の回（mode: full / retry、scn = 選ばれたシナリオの順）、history = 本番形式の回の記録
+let S = load();
+S.history = S.history || [];
+let ticking = null, lastTick = 0, filter = 'wrong';
+
+function newRun(mode, ids, scn) {
+  S.run = {
+    mode, ids, scn, cur: 0, ans: {}, flag: [], elapsed: 0, paused: false, done: false,
+    // 選択肢の並びは回ごとに決めて保存する（再読み込みで正解の位置が変わらないように）
+    perm: Object.fromEntries(ids.map(i => [i, shuffle(Q[i].o.map((_, j) => j))])),
+  };
+  save(); showExam();
+}
+// 6つから4つを選ぶ。直前の回と同じ組み合わせになったら選び直す（数回まで）
+function drawScenarios() {
+  const prev = (S.run && S.run.scn ? S.run.scn.slice().sort().join() : '');
+  let pick;
+  for (let t = 0; t < 6; t++) { pick = shuffle(Object.keys(SCN).map(Number)).slice(0, N_SCN); if (pick.slice().sort().join() !== prev) break; }
+  return pick;
+}
+function isOk(i) { const a = S.run.ans[i] || []; return a.length === Q[i].a.length && Q[i].a.every(k => a.includes(k)); }
+// その回に出てくるシナリオの順（解き直しでは、間違えた問題があるシナリオだけ）
+function runScns(r) { return (r.scn || []).filter(c => r.ids.some(i => Q[i].c === c)); }
+
+/* ---------- 試験の画面 ---------- */
+function showExam() {
+  document.body.classList.add('answering'); // 解答中は左の目次を隠す
+  $('intro').hidden = true; $('result').hidden = true; $('exam-area').hidden = false;
+  const r = S.run;
+  $('btn-pause').hidden = r.mode !== 'full';
+  renderNav(); renderQ(); updateBar(); setPaused(r.paused);
+}
+function renderNav() {
+  updateJumps();
+  const r = S.run, scns = runScns(r);
+  $('navgrid').innerHTML = scns.map((c, k) => `<div class="navgroup"><div class="gl"><b>${k + 1}</b> ${SCN[c].name}</div><div class="navrow">` +
+    r.ids.map((qi, n) => ({ qi, n })).filter(({ qi }) => Q[qi].c === c).map(({ qi, n }) => {
+      const cl = [navState(qi), r.flag.includes(qi) ? 'flag' : '', n === r.cur ? 'cur' : ''].join(' ');
+      return `<button class="${cl}" data-n="${n}" aria-label="問${n + 1}">${n + 1}</button>`;
+    }).join('') + '</div></div>').join('');
+}
+// 回答の状態: '' = 未回答、part = 選んだ数が足りない、ans = 回答済み
+function navState(qi) { const k = (S.run.ans[qi] || []).length; return k === 0 ? '' : k >= Q[qi].a.length ? 'ans' : 'part'; }
+// 今の問題の次から順に探し、条件に合う問題へ移る（最後まで行ったら先頭に戻る）
+function jumpNext(test) { const r = S.run, n = r.ids.length; for (let k = 1; k < n; k++) { const m = (r.cur + k) % n; if (test(r.ids[m])) { go(m); return; } } }
+const needsAnswer = qi => navState(qi) !== 'ans';
+function updateJumps() {
+  const r = S.run, cq = r.ids[r.cur];
+  const un = r.ids.filter(needsAnswer).length, fl = r.flag.length;
+  const bu = $('btn-jump-unans'), bf = $('btn-jump-flag');
+  bu.textContent = `次の未回答へ（${un}）`; bu.disabled = un - (needsAnswer(cq) ? 1 : 0) <= 0;
+  bf.textContent = `次の見直しへ（${fl}）`; bf.disabled = fl - (r.flag.includes(cq) ? 1 : 0) <= 0;
+}
+$('btn-jump-unans').addEventListener('click', () => jumpNext(needsAnswer));
+$('btn-jump-flag').addEventListener('click', () => jumpNext(qi => S.run.flag.includes(qi)));
+$('navgrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; go(+b.dataset.n); });
+function go(n) { S.run.cur = Math.max(0, Math.min(S.run.ids.length - 1, n)); save(); renderNav(); renderQ(); }
+function renderQ() {
+  const r = S.run, qi = r.ids[r.cur], item = Q[qi], perm = r.perm[qi];
+  const need = item.a.length, sel = r.ans[qi] || [], flagged = r.flag.includes(qi);
+  const scns = runScns(r), k = scns.indexOf(item.c);
+  const inScn = r.ids.filter(i => Q[i].c === item.c), pos = inScn.indexOf(qi);
+  $('qbox').innerHTML = `<details class="scn" open><summary>シナリオ ${k + 1} / ${scns.length}: ${SCN[item.c].name}（${SCN[item.c].co}） <small>・このシナリオの ${pos + 1} / ${inScn.length} 問目</small></summary><p>${SCN[item.c].ctx}</p></details>
+    <article class="q">
+    <div class="qhead"><span class="no">問${r.cur + 1}</span><span class="muted">/ ${r.ids.length}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill violet">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${perm.map((orig, j) => `<button class="opt${sel.includes(orig) ? ' sel' : ''}" data-o="${orig}"><span class="key">${KEYS[j]}</span><span>${item.o[orig]}</span></button>`).join('')}</div>
+    <div class="qfoot">
+      <button class="btn" id="btn-prev" ${r.cur === 0 ? 'disabled' : ''}>← 前へ</button>
+      <button class="btn flagbtn" id="btn-flag" aria-pressed="${flagged}">${flagged ? '★ 見直しの印を外す' : '☆ 見直しの印を付ける'}</button>
+      <span class="hint">${need > 1 ? `${need}つ選んでください（${sel.length}/${need}）` : ''}</span>
+      <span class="sp"></span>
+      <button class="btn${r.cur === r.ids.length - 1 ? '' : ' primary'}" id="btn-next">${r.cur === r.ids.length - 1 ? '採点へ' : '次へ →'}</button>
+    </div></article>`;
+  $('qbox').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
+    const o = +b.dataset.o; let a = (r.ans[qi] || []).slice();
+    if (need === 1) a = [o];
+    else if (a.includes(o)) a = a.filter(x => x !== o);
+    else if (a.length < need) a.push(o);
+    r.ans[qi] = a; save(); renderQ(); renderNav(); updateBar();
+  }));
+  $('btn-prev').addEventListener('click', () => go(r.cur - 1));
+  $('btn-next').addEventListener('click', () => r.cur === r.ids.length - 1 ? submit() : go(r.cur + 1));
+  $('btn-flag').addEventListener('click', () => {
+    r.flag = flagged ? r.flag.filter(x => x !== qi) : r.flag.concat(qi); save(); renderQ(); renderNav(); updateBar();
+  });
+}
+function answeredCount() { const r = S.run; return r.ids.filter(i => (r.ans[i] || []).length === Q[i].a.length).length; }
+function updateBar() {
+  const r = S.run, n = answeredCount();
+  $('answered').textContent = `回答 ${n} / ${r.ids.length}・見直し ${r.flag.length}`;
+  $('pg').style.width = (n / r.ids.length * 100) + '%';
+  if (r.mode === 'full') {
+    const left = TOTAL_SEC - r.elapsed;
+    $('timer').textContent = fmt(left); $('timer-label').textContent = ' 残り';
+    $('timer').classList.toggle('low', left <= 600);
+  } else { $('timer').textContent = fmt(r.elapsed); $('timer-label').textContent = ' 経過（解き直し・時間制限なし）'; $('timer').classList.remove('low'); }
+}
+function setPaused(p) {
+  S.run.paused = p; save();
+  $('paused').hidden = !p; $('exam-body').hidden = p;
+  $('btn-pause').textContent = p ? '再開' : '一時停止';
+  clearInterval(ticking); ticking = null;
+  if (!p) { lastTick = Date.now(); ticking = setInterval(tick, 1000); }
+}
+function tick() {
+  const now = Date.now(); S.run.elapsed += (now - lastTick) / 1000; lastTick = now;
+  if (S.run.mode === 'full' && S.run.elapsed >= TOTAL_SEC) { S.run.elapsed = TOTAL_SEC; updateBar(); alert('120分が経過しました。採点します。'); finish(); return; }
+  updateBar(); save();
+}
+$('btn-pause').addEventListener('click', () => setPaused(!S.run.paused));
+$('btn-unpause').addEventListener('click', () => setPaused(false));
+function submit() {
+  const r = S.run, rest = r.ids.length - answeredCount();
+  const msg = rest ? `未回答（または選んだ数が足りない問題）が ${rest} 問あります。採点しますか？` : (r.flag.length ? `見直しの印が ${r.flag.length} 問に残っています。採点しますか？` : '採点しますか？');
+  if (confirm(msg)) finish();
+}
+$('btn-submit').addEventListener('click', submit);
+
+/* ---------- 採点と結果 ---------- */
+function finish() {
+  clearInterval(ticking); ticking = null;
+  const r = S.run; r.done = true; r.paused = false;
+  if (r.mode === 'full') {
+    const sc = scoreOf(r);
+    S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), ok: sc.ok, n: r.ids.length, score: sc.score, min: Math.round(r.elapsed / 60), scn: r.scn });
+    S.history = S.history.slice(0, 10);
+  }
+  save(); showResult(); location.hash = 'result';
+}
+function scoreOf(r) {
+  const byD = {};
+  r.ids.forEach(i => { const d = TASKS[Q[i].s].d; byD[d] = byD[d] || { ok: 0, n: 0 }; byD[d].n++; if (isOk(i)) byD[d].ok++; });
+  const ds = Object.keys(byD), wsum = ds.reduce((s, d) => s + DOMAINS[d].w, 0);
+  const rate = ds.reduce((s, d) => s + DOMAINS[d].w * byD[d].ok / byD[d].n, 0) / wsum;
+  return { byD, rate, score: Math.round(rate * 1000), ok: r.ids.filter(isOk).length };
+}
+function showResult() {
+  document.body.classList.remove('answering'); // 解答中は左の目次を隠す
+  const r = S.run, sc = scoreOf(r), full = r.mode === 'full';
+  $('intro').hidden = true; $('exam-area').hidden = true; $('result').hidden = false;
+  $('result-title').textContent = full ? '採点結果' : '解き直しの結果';
+  const pass = sc.score >= 720;
+  $('scorecard').innerHTML = `<div class="scorehero">
+      <div><div class="num">${full ? sc.score : sc.ok}<small>${full ? ' / 1000（目安）' : ` / ${r.ids.length} 問正解`}</small></div></div>
+      <div>${full ? `<div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? '目安の 720 を超えています' : '目安の 720 に届いていません'}</div>
+        <div class="scale" aria-hidden="true"><i style="width:${sc.score / 10}%"></i><b style="left:72%"></b></div>
+        <div class="scale-l"><span>0</span><span>720</span><span>1000</span></div>` : ''}
+        <p class="muted" style="margin:8px 0 0">${full ? `${sc.ok} / ${r.ids.length} 問正解・` : ''}かかった時間 ${fmt(r.elapsed)}${full ? '。目安スコアは、分野ごとの正答率を配点で重み付けして 1,000点に換算したサイト独自の値で、本番のスケールスコアとは別物です。' : '。解き直しは重み付けの目安スコアを出しません。'}</p>
+        <p class="muted" style="margin:4px 0 0">出題されたシナリオ: ${(r.scn || []).map(c => SCN[c].name).join(' ／ ')}</p></div></div>`;
+  $('bars').innerHTML = Object.keys(DOMAINS).filter(d => sc.byD[d]).map(d => {
+    const b = sc.byD[d], p = b.ok / b.n * 100;
+    return `<div class="row"><a href="domain${d}/index.html">${d} ${DOMAINS[d].name} <small>${DOMAINS[d].w}%</small></a><div class="track"><i class="${p < 50 ? 'low' : p < 72 ? 'mid' : ''}" style="width:${p}%"></i><b class="goal" aria-hidden="true"></b></div><span>${b.ok} / ${b.n}（${Math.round(p)}%）</span></div>`;
+  }).join('');
+  const byT = {};
+  r.ids.forEach(i => { const s = Q[i].s; byT[s] = byT[s] || { ok: 0, n: 0 }; byT[s].n++; if (isOk(i)) byT[s].ok++; });
+  $('skilltable').innerHTML = '<tr><th>タスクステートメント</th><th>正解</th></tr>' + Object.keys(TASKS).filter(k => byT[k]).map(k =>
+    `<tr><td>${k} <a href="${TASKS[k].page}">${TASKS[k].name}</a></td><td>${byT[k].ok} / ${byT[k].n}</td></tr>`).join('');
+  $('btn-retry').disabled = !r.ids.some(i => !isOk(i));
+  renderNext(r, sc);
+  renderReview();
+}
+// 採点後の「次にやること」: 正答率が一番低い分野と、間違えが多いスキル（タスクステートメント）のノートを示す
+function renderNext(r, sc) {
+  const isTask = typeof TASKS !== 'undefined', SKM = isTask ? TASKS : SKILLS, label = isTask ? 'タスクステートメント' : 'スキル';
+  const wrong = r.ids.filter(i => !isOk(i));
+  if (!wrong.length) {
+    $('nextsteps').innerHTML = `<p style="margin:0">この回は全問正解でした。目安スコアはサイト独自の値で、本番の合否を示すものではありません。<a href="cheatsheet.html">チートシート</a>で、まだ自信のない項目がないか確かめてください。</p>`;
+    return;
+  }
+  const ds = Object.keys(sc.byD).map(d => ({ d, ok: sc.byD[d].ok, n: sc.byD[d].n, p: sc.byD[d].ok / sc.byD[d].n }))
+    .sort((a, b) => a.p - b.p || DOMAINS[b.d].w - DOMAINS[a.d].w);
+  const wd = ds[0];
+  const by = {}, dp = k => { const b = sc.byD[SKM[k].d]; return b ? b.ok / b.n : 1; };
+  r.ids.forEach(i => { const s = Q[i].s; by[s] = by[s] || { ok: 0, n: 0 }; by[s].n++; if (isOk(i)) by[s].ok++; });
+  const ks = Object.keys(SKM).filter(k => by[k] && by[k].ok < by[k].n)
+    .sort((a, b) => by[a].ok / by[a].n - by[b].ok / by[b].n || (by[b].n - by[b].ok) - (by[a].n - by[a].ok) || dp(a) - dp(b)).slice(0, 3);
+  $('nextsteps').innerHTML = `<ol>
+    <li><b>正答率が一番低い分野のノートを読み直す</b>: <a href="domain${wd.d}/index.html">分野${wd.d} ${DOMAINS[wd.d].name}</a>（${wd.ok} / ${wd.n}、${Math.round(wd.p * 100)}%）</li>
+    <li><b>間違えが多い${label}を確かめる</b><ul>${ks.map(k => `<li><a href="${SKM[k].page}">${SKM[k].no || k} ${SKM[k].name}</a>（${by[k].ok} / ${by[k].n}）</li>`).join('')}</ul></li>
+    <li><b>解説を読む</b>: 下の<a href="#review">問題と解説</a>で、間違えた・未回答の問題の解説を読み、「ノートで確認する」から該当の箇所へ戻ります。</li>
+    <li><b>解き直す</b>: 「間違えた問題だけ解き直す」で、間違えた・未回答の ${wrong.length} 問をもう一度解きます。</li>
+  </ol>`;
+}
+// 解説の選択肢に付ける札（色だけに頼らず、文字でも示す）
+function oTags(item, o, sel) {
+  const t = (item.a.includes(o) ? '<span class="otag right">✓ 正解</span>' : '') + (sel.includes(o) ? '<span class="otag mine">あなたの答え</span>' : '');
+  return t ? `<span class="otags">${t}</span>` : '';
+}
+function renderReview() {
+  const r = S.run;
+  document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+  const list = r.ids.map((qi, n) => ({ qi, n })).filter(({ qi }) => filter === 'all' || (filter === 'flag' ? r.flag.includes(qi) : !isOk(qi)));
+  let lastC = null;
+  $('review').innerHTML = list.length ? list.map(({ qi, n }) => {
+    const item = Q[qi], tk = TASKS[item.s], ok = isOk(qi), sel = r.ans[qi] || [], perm = r.perm[qi];
+    const head = item.c !== lastC ? `<h3 class="scn-h">${scnLabel(item.c)}</h3><details class="scn"><summary>シナリオの前提を読む</summary><p>${SCN[item.c].ctx}</p></details>` : '';
+    lastC = item.c;
+    return `${head}<article class="q ${ok ? 'correct' : 'wrong'}">
+      <div class="qhead"><span class="no">問${n + 1}</span><span class="pill">分野${tk.d}・${item.s} ${tk.name}</span>${r.flag.includes(qi) ? '<span class="pill amber">見直し</span>' : ''}</div>
+      <div class="qtext">${qHtml(item.q)}</div>
+      <div class="opts">${perm.map((orig, j) => `<button class="opt${item.a.includes(orig) ? ' is-answer' : sel.includes(orig) ? ' is-wrong' : ''}" disabled><span class="key">${KEYS[j]}</span><span>${oTags(item, orig, sel)}${item.o[orig]}</span></button>`).join('')}</div>
+      <div class="result"><b class="v">${ok ? '✓ 正解' : sel.length ? '✕ 不正解' : '— 未回答'}</b> 正解は <b>${perm.map((o, j) => item.a.includes(o) ? KEYS[j] : '').filter(Boolean).join('・')}</b><p style="margin:6px 0">${item.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p><a href="${tk.page}${item.l}">→ ノートで確認する（${item.s} ${tk.name}）</a></div></article>`;
+  }).join('') : '<p class="muted">該当する問題はありません。</p>';
+}
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; renderReview(); });
+$('btn-retry').addEventListener('click', () => {
+  const wrong = S.run.ids.filter(i => !isOk(i));
+  if (wrong.length) { filter = 'wrong'; newRun('retry', wrong, S.run.scn); location.hash = 'exam-area'; }
+});
+function startFull() {
+  if (S.run && !S.run.done && !confirm('進行中の回の記録を消して、新しく始めますか？')) return;
+  const scn = drawScenarios();
+  // シナリオごとにまとめ、シナリオの中で問題の順番を入れ替える
+  const ids = scn.flatMap(c => shuffle(Q.map((_, i) => i).filter(i => Q[i].c === c)).slice(0, PER_SCN));
+  filter = 'wrong'; newRun('full', ids, scn); location.hash = 'exam-area';
+}
+$('btn-start').addEventListener('click', startFull);
+$('btn-new').addEventListener('click', startFull);
+$('btn-resume').addEventListener('click', () => { showExam(); location.hash = 'exam-area'; });
+
+/* ---------- 最初の表示 ---------- */
+function showIntro() {
+  document.body.classList.remove('answering'); // 解答中は左の目次を隠す
+  $('intro').hidden = false; $('exam-area').hidden = true;
+  const r = S.run, drawn = r ? r.scn || [] : [];
+  $('scnlist').innerHTML = Object.keys(SCN).map(c => `<div class="${drawn.includes(+c) ? 'drawn' : ''}"><b>${c}. ${SCN[c].name}</b><span class="muted">${SCN[c].co} ・ ${SCN[c].short}</span></div>`).join('');
+  if (r && !r.done) {
+    $('btn-resume').hidden = false;
+    $('resume-info').textContent = `${r.mode === 'full' ? '模擬試験' : '解き直し'}が途中です（回答 ${answeredCount()} / ${r.ids.length}・${r.mode === 'full' ? '残り ' + fmt(TOTAL_SEC - r.elapsed) : '経過 ' + fmt(r.elapsed)}）。枠で囲んだのが選ばれたシナリオです`;
+  }
+  $('history').innerHTML = S.history.length ? '<h3>これまでの記録（このブラウザ）</h3><ul>' + S.history.map(h =>
+    `<li>${h.at} ・ ${h.ok} / ${h.n} 問正解 ・ 目安スコア ${h.score} ・ ${h.min} 分${h.scn ? ' ・ シナリオ ' + h.scn.join('・') : ''}</li>`).join('') + '</ul>' : '';
+}
+if (S.run && S.run.done) { showResult(); $('intro').hidden = false; showIntro(); $('result').hidden = false; }
+else { if (S.run && !S.run.done) S.run.paused = true; showIntro(); }
+</script>
+</body>
+</html>

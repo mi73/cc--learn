@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モデルの選択 | CCAR-P 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .levers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .levers .card h3 { margin: 4px 0 6px; font-size: 16px; }
+  .levers .card p { margin: 0; font-size: 14px; }
+  .levers .n { font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1; }
+  @media (max-width: 760px) { .levers { grid-template-columns: 1fr; } }
+
+  .picker { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .picker fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+  .picker legend { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .picker label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin: 0 14px 6px 0; cursor: pointer; }
+  .picker .res { border-radius: 12px; padding: 12px 16px; background: var(--accent-soft); }
+  .picker .res b.m { font-size: 18px; color: var(--accent); }
+  .picker .res ul { margin: 6px 0 0; font-size: 14px; }
+  .ex-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; align-items: center; }
+  .ex-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .ex-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; text-align: left; }
+  .ex-presets button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .ex-note { font-size: 13px; color: var(--ink-2); margin: 2px 0 12px; min-height: 1em; }
+  .picker .next { font-size: 13px; color: var(--ink-2); margin: 8px 0 0; }
+
+  .tail { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin: 12px 0 4px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  .tail i { flex: 1; background: var(--blue); border-radius: 3px 3px 0 0; }
+  .tail i.hot { background: var(--red); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / <a href="index.html">分野2</a> / モデルの選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-models.html">モデルの選択</a>
+  <div class="toc">
+    <a href="#criteria">選ぶ基準と2つの始め方</a>
+    <a href="#levers">3つのレバー</a>
+    <a href="#pertask">タスクあたりで比べる</a>
+    <a href="#regulated">規制業界での制約</a>
+    <a href="#picker">選び方を試す</a>
+    <a href="#switch">替えるときの手順</a>
+  </div>
+  <a href="02-prompts.html">プロンプトとガードレール</a>
+  <a href="03-context.html">コンテキストとトークン</a>
+  <a href="04-reuse.html">プロンプトの再利用</a>
+  <a href="05-quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 2 ・ 目標 1</div>
+  <h1>トレードオフにもとづくモデルの選択</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの目標</span>
+    <p><span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>に基づいて適切な Claude モデルを選択する。</p>
+  </div>
+  <p>モデルのラインアップ・料金・互換性のない変更の基礎は <a href="../../ccdv-f/domain5/03-models.html">CCDV-F 分野5: モデルの選択</a> にまとめています。このページは、アーキテクトとして<strong>要件から逆算して選び、その理由を説明する</strong>ための判断に絞ります。</p>
+
+  <h2 id="criteria"><span class="num">01</span>選ぶ基準と、2つの始め方</h2>
+  <p>公式は、まず<strong>能力・速さ・コスト・effort</strong>の4つを評価するようすすめ、「<strong>effort の調整は、モデルを替えるより良いレバーであることが多い</strong>」としています。始め方は2つです。</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>効率から始める（Option 1）</th><th>能力から始める（Option 2）</th></tr>
+    <tr><td>最初のモデル</td><td><strong>Haiku 5.5</strong></td><td><strong>Opus 5.5</strong>（足りなければ <code>xhigh</code>／<code>max</code>、それでも足りなければ Fable 5.2）</td></tr>
+    <tr><td>進め方</td><td>十分にテスト → 足りない能力があるときだけ上げる</td><td>プロンプトを最適化 → 評価 → effort を下げる、またはモデルを下げる</td></tr>
+    <tr><td>向く用途</td><td>試作、厳しい<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>要件、コスト重視、大量で単純なタスク</td><td>複雑な推論、科学・数学、微妙な理解、正確さがコストより大事、高い自律性のエージェント</td></tr>
+  </table></div>
+  <p>選択の表では「<strong>ほとんどの<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>は Opus 5.5 から始める</strong>」とされ、最高の能力が要るなら Fable 5.2、日常のコーディングやエージェント作業の速さと能力なら Sonnet 5.5、最低のレイテンシと価格なら Haiku 5.5（サブエージェントのタスクを含む）です。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a>（2026-11-16 取得。モデル名と既定の effort はこの時点のもの）</p>
+
+  <h2 id="levers"><span class="num">02</span>1つのモデルの中で動かす3つのレバー</h2>
+  <div class="levers">
+    <div class="card"><div class="n">1</div><h3>effort</h3><p>同じモデルの中で、賢さとレイテンシ・コストを引き換える。既定は Opus 5.5・Haiku 5.5 が <code>medium</code>、Fable 5.2・Sonnet 5.5 などが <code>high</code>。既定から始めて評価で上下させる。</p></div>
+    <div class="card"><div class="n">2</div><h3>失敗だけ上げて再実行</h3><p>結果を<strong>検査できる</strong>タスクなら、まず低い effort で全件を走らせ、<strong>失敗したものだけ</strong>高い effort でやり直す。公式の測定では、全件を <code>high</code> で走らせるのとほぼ同じ成績を、半分強のコストで出した。</p></div>
+    <div class="card"><div class="n">3</div><h3>モデルを組み合わせる</h3><p>安いモデルが実行して難所だけ上位に相談（advisor）、または上位が指揮して大量の作業を安いモデルに任せる（orchestrator）。公式は「<strong>2つ目を足す前に、まず1つのモデルの effort を調整せよ</strong>」としている。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 「失敗だけ再実行」の2つの条件（公式）</span>
+    <ul>
+      <li><strong>失敗の信号</strong>が要る（テストなど）。悪い出力を通してしまう検査では、失敗がすり抜ける。</li>
+      <li>最初に失敗した件は2回分の時間がかかるので、<strong>失敗した件のレイテンシ</strong>で節約の代金を払う。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Tune effort ／ Re-run failures at higher effort ／ Combine models） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a></p>
+
+  <h2 id="pertask"><span class="num">03</span>トークン単価ではなく、完了したタスクあたりで比べる</h2>
+  <p>公式は「払うのは完了したタスクに対してなので、<strong>トークンあたりではなくタスクあたり</strong>で比べよ」としています。能力の高いモデルは少ない作業で終えるので、単価の差の多くを打ち消すことがあります。さらに、<strong>中央値ではなく裾（一番難しい1割）で比べる</strong>ようすすめています。安いモデルが失敗したタスクは、そのトークン・再試行・後工程での損失がかかるからです。</p>
+  <div class="tail" aria-label="タスクごとのコストの分布のイメージ">
+    <i class="hot" style="height:100%"></i><i class="hot" style="height:82%"></i><i style="height:40%"></i><i style="height:33%"></i><i style="height:28%"></i><i style="height:25%"></i><i style="height:21%"></i><i style="height:19%"></i><i style="height:17%"></i><i style="height:15%"></i><i style="height:13%"></i><i style="height:12%"></i><i style="height:10%"></i><i style="height:9%"></i><i style="height:8%"></i><i style="height:7%"></i><i style="height:6%"></i><i style="height:5%"></i><i style="height:5%"></i><i style="height:4%"></i>
+  </div>
+  <p class="muted">20 問の調査タスクをコスト順に並べたイメージ。公式の測定では、<strong>上位2問が支出の 43%</strong>を占めました（図の高さは説明用で、公式の値そのものではありません）。</p>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>新しいモデルと古いモデルを<strong>トークン単価</strong>で比べる → Claude 4.7 以降は同じ文章でもトークン数が約 30% 多いので、単価の比較では新しいモデルが構造的に高く見えます。比べるのは<strong>解けたタスクあたりのコスト</strong>です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Compare models on cost per task ／ Upgrade the model）。コスト計算の基礎は <a href="../../ccdv-f/domain5/04-cost.html#optimize">CCDV-F 分野5</a></p>
+
+  <h2 id="regulated"><span class="num">04</span>規制業界では、データの扱いが選択肢を狭める</h2>
+  <p>金融・医療・政府では、性能より先に<strong>データの保持の条件</strong>で使えるモデルや機能が決まることがあります。</p>
+  <div class="table-wrap"><table>
+    <tr><th>要件</th><th>選択への影響（公式）</th></tr>
+    <tr><td>ゼロデータ保持（<span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span>）が必須</td><td><strong>Fable 5.2・Mythos 5.2 など（Covered Models）は 30 日の保持が必要</strong>なため、Anthropic の明示的な許可がない限り ZDR では使えない。ZDR の組織でも、特定のワークスペースだけ 30 日保持を有効にして使う方法がある</td></tr>
+    <tr><td>HIPAA（<span class="term" tabindex="0" data-tip="BAA（Business Associate Agreement）: HIPAA で、PHI を扱う委託先と結ぶ契約">BAA</span>）の対象にしたい</td><td>HIPAA は米国の医療情報を守る法律、BAA は医療情報を扱う委託先と結ぶ契約（<a href="../2026-12/domain5/05-compliance.html#what-regs">コラム</a>）。機能ごとに対象かどうかが違う。たとえば <strong>Agent Skills・バッチ処理・Files API・MCP connector・コード実行・Managed Agents は HIPAA の対象外</strong>。プロンプトキャッシング・citations・structured outputs・effort は対象</td></tr>
+  </table></div>
+  <p class="muted">一覧は 2026-11-16 時点。規制とガバナンスの詳細は<a href="../domain5/index.html">分野5</a>で扱います。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a>（Model-specific data retention requirements ／ Feature eligibility） ・ <a href="https://platform.claude.com/docs/en/managed-agents/overview">Managed Agents overview</a></p>
+
+  <h2 id="picker"><span class="num">05</span>選び方を試す</h2>
+  <p>要件を3つの段（難しさ・量とレイテンシ・データの条件）で選ぶと、公式の考え方に沿った「最初に試す構成」と、その理由が出ます（学習用の作例。最終判断は必ず自分のデータでの評価で）。まず「例」を押してください。例2と例3は「ZDR が必須か」だけが違います。</p>
+  <div class="picker" id="picker-box">
+    <div class="ex-presets" id="pk-presets">
+      <b>例:</b>
+      <button type="button" data-p="route">1. 大量の問い合わせの振り分け</button>
+      <button type="button" data-p="agent">2. 長時間のコーディングエージェント</button>
+      <button type="button" data-p="agentzdr">3. 例2で ZDR が必須</button>
+      <button type="button" data-p="batch">4. 翌日でよい大量の文書の分析</button>
+    </div>
+    <p class="ex-note" id="pk-note" aria-live="polite"></p>
+    <fieldset><legend>タスクの難しさ</legend>
+      <label><input type="radio" name="dif" value="easy" checked> 単純（分類・抽出・振り分け）</label>
+      <label><input type="radio" name="dif" value="mid"> 中くらい（日常のコード・分析・文章）</label>
+      <label><input type="radio" name="dif" value="hard"> 難しい（長時間のエージェント・深い推論）</label>
+    </fieldset>
+    <fieldset><legend>量とレイテンシ</legend>
+      <label><input type="radio" name="vol" value="rt" checked> 大量・リアルタイム</label>
+      <label><input type="radio" name="vol" value="std"> ふつう</label>
+      <label><input type="radio" name="vol" value="async"> 急がない（翌日でよい）</label>
+    </fieldset>
+    <fieldset><legend>データの条件</legend>
+      <label><input type="radio" name="zdr" value="no" checked> 特になし</label>
+      <label><input type="radio" name="zdr" value="yes"> ZDR が必須</label>
+    </fieldset>
+    <div class="res" id="pres" aria-live="polite"></div>
+  </div>
+
+  <h2 id="switch"><span class="num">06</span>モデルを替えるときの手順</h2>
+  <ol>
+    <li><strong>自分のユースケースのベンチマーク（評価セット）を作る</strong>。公式は「良い評価セットを持つことが一番大事な手順」としている</li>
+    <li>実際のプロンプトとデータでテストする</li>
+    <li>回答の正確さ・質・<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>の扱いを、モデルごとに比べる</li>
+    <li>性能とコストのトレードオフを比べる</li>
+  </ol>
+  <p>新しいモデルでは、前は通ったパラメータが 400 になることがあります（thinking の無効化、ツールの強制指定など）。切り替え前に各モデルの移行ガイドを読みます（<a href="../../ccdv-f/domain5/03-models.html#breaking">CCDV-F 分野5: 互換性のない変更</a>）。モデルの廃止と移行の進め方は<a href="../domain6/index.html">分野6</a>の範囲です。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a>（Decide whether to upgrade or change models）</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>品質に満足していてコストやレイテンシを下げたい → まず <strong>effort を下げて評価</strong>。モデルの格下げはその後。</li>
+      <li>大量・単純・低レイテンシ → <strong>Haiku から</strong>。難しい長時間のエージェント → <strong>Opus 5.5 から</strong>、足りなければ effort を上げ、それでも足りなければ Fable。</li>
+      <li>比べる単位は<strong>完了したタスクあたりのコスト</strong>、見る範囲は<strong>難しい裾</strong>。</li>
+      <li>ZDR が必須 → <strong>Covered Models（Fable 系）は原則使えない</strong>。使う機能が HIPAA の対象かも確かめる。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 前へ</small>分野2の目次と要点</a>
+    <a class="next" href="02-prompts.html"><small>次へ →</small>プロンプトとガードレール</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const out = document.getElementById('pres');
+function pick() {
+  const v = n => document.querySelector(`input[name=${n}]:checked`).value;
+  const dif = v('dif'), vol = v('vol'), zdr = v('zdr');
+  let m, why = [];
+  if (dif === 'easy') { m = 'Haiku 5.5（effort は既定の medium から）'; why.push('公式の Option 1: 効率から始め、足りない能力があるときだけ上げる'); }
+  else if (dif === 'mid') { m = vol === 'rt' ? 'Sonnet 5.5（または Haiku 5.5 で試して比較）' : 'Opus 5.5 か Sonnet 5.5 を評価で比較'; why.push('日常のコーディング・分析は Sonnet 5.5 が速さと能力のバランス。Opus 5.5 を low effort にした場合とタスクあたりのコストで比べる'); }
+  else { m = 'Opus 5.5（既定の medium から。足りなければ xhigh／max）'; why.push('公式の Option 2: 能力から始め、プロンプトを最適化してから effort を下げる'); if (zdr === 'no') why.push('Opus 5.5 の高い effort でも足りなければ Fable 5.2'); }
+  if (vol === 'rt') why.push('ストリーミングで最初の文字を早く見せる。出力の速さが要るなら fast mode（対応モデル・割増料金）も候補');
+  if (vol === 'async') why.push('急がない処理は Batches API で安くできる（ただし HIPAA の対象外）');
+  if (dif !== 'easy') why.push('結果を検査できるなら「低い effort で全件 → 失敗だけ高い effort で再実行」');
+  if (zdr === 'yes') why.push('ZDR 必須: Fable 5.2 などの Covered Models は 30 日保持が必要なため、明示的な許可がない限り使えない');
+  out.innerHTML = `<span class="muted">最初に試す構成</span><br><b class="m">${m}</b><ul>${why.map(x => `<li>${x}</li>`).join('')}</ul><p class="next"><b>次にやること:</b> この構成と、1段上・1段下の候補を自分の評価セットで比べ、完了したタスクあたりのコスト（難しい裾を含む）で決める（<a href="#switch">06 の手順</a>）。</p>`;
+}
+const PK = {
+  route: ['easy', 'rt', 'no', '単純で大量・リアルタイム。小さいモデルから始め、足りないときだけ上げます。'],
+  agent: ['hard', 'std', 'no', '難しい長時間の仕事。能力から始め、足りなければ effort、それでも足りなければ Fable 5.2 へ。'],
+  agentzdr: ['hard', 'std', 'yes', '例2と同じ仕事で ZDR が必須。Fable 5.2 へ上げる道がなくなり、代わりに ZDR の注意が出ます。'],
+  batch: ['mid', 'async', 'no', '急がない処理。Batches API で安くでき、検査できる結果なら失敗だけ再実行も使えます。']
+};
+const pkb = document.querySelectorAll('#pk-presets button');
+pkb.forEach(btn => btn.addEventListener('click', () => {
+  const p = PK[btn.dataset.p];
+  ['dif', 'vol', 'zdr'].forEach((n, i) => { document.querySelector(`input[name="${n}"][value="${p[i]}"]`).checked = true; });
+  pkb.forEach(x => x.classList.toggle('on', x === btn));
+  document.getElementById('pk-note').textContent = p[3];
+  pick();
+}));
+document.querySelectorAll('#picker-box input').forEach(i => i.addEventListener('change', () => {
+  pkb.forEach(x => x.classList.remove('on'));
+  document.getElementById('pk-note').textContent = '';
+  pick();
+}));
+pick();
+</script>
+</body>
+</html>

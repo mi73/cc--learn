@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツールの配分と tool_choice | CCAR-F 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .matrix-box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .matrix-box .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .matrix-box .tabs button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .matrix-box .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .matrix { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 12.5px; }
+  .matrix th { background: none; font-size: 12px; padding: 4px; text-align: center; white-space: normal; }
+  .matrix th.row { text-align: left; white-space: nowrap; font-size: 13px; color: var(--ink); }
+  .matrix td { text-align: center; padding: 0; border: 0; height: 28px; border-radius: 6px; background: var(--surface-2); }
+  .matrix td.on { background: var(--blue); color: #fff; font-weight: 700; }
+  .matrix td.cross { background: var(--violet); color: #fff; font-weight: 700; }
+  .matrix td.risky { background: var(--red-soft); color: var(--red); font-weight: 700; }
+  .matrix-box .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
+  .matrix-box .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; font-style: normal; font-size: 10px; text-align: center; line-height: 14px; font-weight: 700; }
+  .matrix th.row small { color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+  .matrix-box .note { font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+
+  .swap { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin: 12px 0; }
+  .swap .from { background: var(--red-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .swap .to { background: var(--green-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .swap .mid { text-align: center; font-size: 20px; color: var(--ink-3); }
+  @media (max-width: 680px) { .swap { grid-template-columns: 1fr; } .swap .mid { transform: rotate(90deg); } }
+
+  .choice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .choice div { border-radius: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; }
+  .choice code { display: block; font-weight: 700; font-size: 13.5px; margin-bottom: 4px; background: none; border: 0; padding: 0; color: var(--blue); white-space: normal; }
+  @media (max-width: 700px) { .choice { grid-template-columns: 1fr 1fr; } }
+
+  .turns { display: grid; gap: 8px; margin: 12px 0; }
+  .turns div { display: grid; grid-template-columns: 90px 1fr; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+  .turns b { color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野2</a> / ツールの配分と tool_choice</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tool-interface.html">2.1 ツールの説明と境界</a>
+  <a href="02-errors.html">2.2 構造化されたエラー</a>
+  <a class="active" href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
+  <div class="toc">
+    <a href="#many">ツールが多すぎると</a>
+    <a href="#matrix">役割ごとに絞る</a>
+    <a href="#cross">役割横断のツール</a>
+    <a href="#constrain">汎用ツールを制約付きに</a>
+    <a href="#choice">tool_choice</a>
+    <a href="#forced">強制の使い方と注意</a>
+  </div>
+  <a href="04-mcp-integration.html">2.4 MCP サーバーの統合</a>
+  <a href="05-builtin-tools.html">2.5 組み込みツール</a>
+  <a href="06-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 2.3 ・ 分野2 ツール設計と MCP 統合</div>
+  <h1>エージェント間のツールの配分と、ツール選択の設定</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント2.3）</span>
+    <p>エージェント間でツールを適切に配分し、ツール選択を設定する。</p>
+    <p class="muted" style="margin-bottom:0">知識: ツールが多すぎる（4〜5個ではなく18個）と判断が複雑になり選択の信頼性が下がる、専門外のツールは誤用されやすい、役割に必要なツールだけを与え頻度の高いニーズには役割横断のツールを限定的に与える、<code>tool_choice</code> の <code>"auto"</code>・<code>"any"</code>・強制選択。<br>スキル: サブエージェントのツールを役割に絞る、汎用ツールを制約付きのツールに置き換える（<code>fetch_url</code> → <code>load_document</code>）、複雑なケースはコーディネーター経由のまま頻度の高いニーズに限定ツール（<code>verify_fact</code>）、強制選択で最初の呼び出しを決め後続はフォローアップのターンで、<code>"any"</code> で必ずツールを呼ばせる。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.3）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ3 リサーチ</span> <span class="pill blue">シナリオ6 構造化データ抽出</span></p>
+
+  <h2 id="many"><span class="num">01</span>ツールが多すぎると、選択が不安定になる</h2>
+  <p>1つのエージェントに18個のツールを渡すと、毎ターン「どれを使うか」の判断が難しくなり、選択の信頼性が下がります。さらに、<strong>専門外のツールを持っていると使ってしまう</strong>ことがあります。例: 統合担当のエージェントに Web 検索があると、渡された調査結果をまとめる代わりに自分で検索を始める。</p>
+  <p class="muted">ツールの定義はコンテキストも消費します。公式も「サブエージェントのツールは必要最小限に（<code>AgentDefinition</code> の <code>tools</code>）」としています。</p>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop#keep-context-efficient">Agent loop（Keep context efficient）</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/subagents">Subagents in the SDK（Tool restrictions）</a></p>
+
+  <h2 id="matrix"><span class="num">02</span>役割ごとにツールを絞る（シナリオ3）</h2>
+  <p>シナリオ3（マルチエージェントのリサーチ）の5つのエージェントに、7つのツールをどう配るかの表です。行がエージェント、列がツール、色の付いたマスが「そのエージェントが持つツール」です。2つの配り方を切り替えて、<strong>赤い「!」のマス（誤用されやすい組み合わせ）が消える</strong>ことと、行ごとのツールの数を比べてください。</p>
+  <div class="matrix-box">
+    <div class="tabs"><b style="font-size:13.5px;align-self:center">配り方:</b><button type="button" data-m="all" class="on">全員に全部</button><button type="button" data-m="scoped">役割ごとに限定</button></div>
+    <div class="table-wrap" style="margin:0"><table class="matrix" id="matrix-table"></table></div>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--blue);color:#fff">✓</i>持っている</span><span><i style="background:var(--red-soft);color:var(--red)">!</i>持っているが誤用されやすい</span><span><i style="background:var(--violet);color:#fff">✓</i>範囲を絞った役割横断ツール</span><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>持たない</span><span>（ ）内は持つツールの数</span></div>
+    <div class="note" id="m-note" aria-live="polite"></div>
+  </div>
+  <p class="muted">Agent SDK では <code>AgentDefinition</code> の <code>tools</code>（許可リスト）と <code>disallowedTools</code>（拒否リスト）で絞ります。Claude Code のサブエージェント定義（<code>.claude/agents/</code>）でも同じ名前の項目があります。</p>
+  <div class="callout trap">
+    <span class="label">✕ 落とし穴: allowedTools / allowed-tools は「制限」ではない</span>
+    <p>現行の Agent SDK の <code>allowedTools</code>、Claude Code の Skills の <code>allowed-tools</code> は、<strong>許可なしで使えるツールの事前承認</strong>です。書いていないツールも使えます（承認が要る呼び出しは権限モードに回る）。ツールを渡さない・使わせないようにするには、<code>disallowedTools</code>（ツール名だけを書くとそのツールの定義がリクエストから外れる）、サブエージェントの <code>tools</code>、Skills の <code>disallowed-tools</code> を使います。試験ガイドは <code>allowedTools</code>・<code>allowed-tools</code> を「使えるツールの設定」の意味で使っているので、両方の意味を押さえておきましょう（<a href="../domain3/02-skills.html#tools">分野3 スキルの allowed-tools の注意</a>）。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/subagents#agentdefinition-configuration">AgentDefinition configuration</a> ・ <a href="https://code.claude.com/docs/en/sub-agents">Claude Code subagents</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/permissions">Configure permissions（Agent SDK）</a></p>
+
+  <h2 id="cross"><span class="num">03</span>頻度の高いニーズには、範囲を絞った役割横断のツールを</h2>
+  <p>統合エージェントが「この日付は正しい？」と確かめたくなるたびにコーディネーターへ戻ると、往復が増えて遅くなります。だからといって Web 検索を丸ごと渡すと、役割の分離が崩れます。</p>
+  <div class="swap">
+    <div class="from"><b>よくある2つの極端</b><br>・毎回コーディネーター経由（遅い）<br>・統合エージェントに検索ツールを全部（過剰な権限）</div>
+    <div class="mid">→</div>
+    <div class="to"><b>中間の設計</b><br>単純な事実確認（日付・名前・数値）だけをする <code>verify_fact</code> を統合エージェントに渡し、<strong>深い調査が必要なものは今まで通りコーディネーター経由</strong>で検索エージェントへ。</div>
+  </div>
+
+  <h2 id="constrain"><span class="num">04</span>汎用のツールを、制約付きのツールに置き換える</h2>
+  <div class="swap">
+    <div class="from"><code>fetch_url(url)</code><br>どんな URL でも取りに行ける。社内の管理画面や、関係のないサイトにもアクセスできてしまう。</div>
+    <div class="mid">→</div>
+    <div class="to"><code>load_document(url)</code><br>許可したドキュメントサイトの URL かを<strong>ツールの中で検証</strong>してから読み込む。それ以外は検証エラーを返す。</div>
+  </div>
+  <p>ツールの<strong>入口で制約をかける</strong>と、プロンプトで「関係ないサイトは開かないで」と頼むより確実です（分野1の「プロンプトより強制」と同じ考え方）。</p>
+
+  <h2 id="choice"><span class="num">05</span><code>tool_choice</code> の選択肢</h2>
+  <div class="choice">
+    <div><code>{"type": "auto"}</code>ツールを使うかどうかもモデルが決める。<strong>ツールがあるときの既定</strong></div>
+    <div><code>{"type": "any"}</code>どれか1つは<strong>必ず</strong>使う（どれかはモデルが選ぶ）</div>
+    <div><code>{"type": "tool", "name": "…"}</code>指定したツールを<strong>必ず</strong>使う</div>
+    <div><code>{"type": "none"}</code>ツールを使わない。ツールがないときの既定</div>
+  </div>
+  <ul>
+    <li><code>any</code>・<code>tool</code> のときは、API がアシスタントの応答を先に埋めてツール使用を強制するため、<strong>ツールの前に自然言語の説明は出ません</strong>。</li>
+    <li>強制すると、そのターンでは<strong>思考（thinking）もスキップ</strong>されます。考えてから呼ばせたいなら、<code>auto</code> ＋ 指示で促します。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools（Forcing tool use）</a></p>
+
+  <h2 id="forced"><span class="num">06</span>強制選択の使い方と、現行モデルでの注意</h2>
+  <h3>最初の1手だけを強制し、後はフォローアップのターンで</h3>
+  <p>例（シナリオ6）: 文書を受け取ったら、まず <code>extract_metadata</code> で種類・日付・発行元を取り、その結果に応じてエンリッチメント（外部データでの補完）に進めたい。</p>
+  <div class="turns">
+    <div><b>ターン1</b><span><code>tool_choice: {"type": "tool", "name": "extract_metadata"}</code> → 必ずメタデータの抽出から始まる</span></div>
+    <div><b>ターン2〜</b><span><code>tool_choice: {"type": "auto"}</code> に戻す → 抽出結果を見て、Claude がどのエンリッチメントツールを使うか（使わないか）を決める</span></div>
+  </div>
+  <p>会話でテキストだけ返されると困る処理（必ず構造化された形で受け取りたい）では、<code>tool_choice: {"type": "any"}</code> で<strong>必ずどれかのツールを呼ばせる</strong>、が試験ガイドの想定です。</p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 現行モデルでは強制選択が使えない場合がある（2026-11-16 確認）</span>
+    <p>公式ドキュメントでは、<strong>Claude Fable 5.2・Opus 5.5・Sonnet 5.5</strong> など一部の最新モデルと、手動の拡張思考（<code>thinking: {type: "enabled"}</code>）では、<code>any</code> と <code>tool</code> が<strong>エラー（400）</strong>になります。その場合の代わりは次のとおりです。</p>
+    <ul>
+      <li><code>auto</code> ＋ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">strict tool use</a>（<code>strict: true</code> で入力がスキーマに必ず合う）</li>
+      <li>決まった JSON の形で答えがほしいなら <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">structured outputs</a></li>
+    </ul>
+    <p>あわせて、アシスタントの応答の書き出しを自分で埋める<strong>prefill</strong>（messages の最後をアシスタントのターンにする）も、<strong>Claude 4.6 以降のモデルでは 400</strong> になります。「prefill で JSON の形を強制する」方法も、structured outputs などに置き換えます。</p>
+    <p>試験ガイド（2026年7月版）は強制選択が使える前提で書かれています。試験では「確実にツールを呼ばせたい → <code>any</code>」「特定のツールを最初に → 強制選択」という<strong>考え方</strong>を答え、実装ではモデルごとの対応を確かめましょう。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>サブエージェントが専門外のツールを使ってしまう → <strong>そのエージェントのツールを役割に絞る</strong></li>
+      <li>頻繁な単純確認のための往復が遅い → <strong>範囲を絞った役割横断ツール</strong>を渡し、複雑なものはコーディネーター経由のまま</li>
+      <li>特定のツールを最初に必ず → <strong>強制選択</strong>（後続のターンは <code>auto</code>）／テキストでなく必ずツール → <code>any</code></li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools（Forced tool use の対応表）</a></p>
+
+  <nav class="pager">
+    <a href="02-errors.html"><small>← 前へ</small>2.2 構造化されたエラー</a>
+    <a class="next" href="04-mcp-integration.html"><small>次へ →</small>2.4 MCP サーバーの統合</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const TOOLS = ['web_search', 'fetch_url', 'load_document', 'extract_data_points', 'summarize_content', 'verify_fact', 'write_report'];
+const AGENTS = ['コーディネーター', '検索', '文書分析', '統合', 'レポート生成'];
+const SCOPED = {
+  'コーディネーター': [],
+  '検索': ['web_search', 'load_document'],
+  '文書分析': ['load_document', 'extract_data_points', 'summarize_content'],
+  '統合': ['verify_fact'],
+  'レポート生成': ['write_report'],
+};
+const RISKY = { '統合': ['web_search', 'fetch_url'], 'レポート生成': ['web_search', 'fetch_url'], '文書分析': ['fetch_url'] };
+function render(m) {
+  document.querySelectorAll('.matrix-box .tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  let h = '<tr><th></th>' + TOOLS.map(t => `<th><code style="font-size:11px">${t}</code></th>`).join('') + '</tr>';
+  AGENTS.forEach(a => {
+    const n = m === 'all' ? TOOLS.length : SCOPED[a].length;
+    h += `<tr><th class="row">${a}<small>（${n}）</small></th>`;
+    TOOLS.forEach(t => {
+      if (m === 'all') {
+        const r = (RISKY[a] || []).includes(t);
+        h += `<td class="${a === 'コーディネーター' ? 'on' : r ? 'risky' : 'on'}">${r ? '!' : '✓'}</td>`;
+      } else {
+        const on = SCOPED[a].includes(t);
+        h += `<td class="${on ? (t === 'verify_fact' ? 'cross' : 'on') : ''}">${on ? '✓' : ''}</td>`;
+      }
+    });
+    h += '</tr>';
+  });
+  document.getElementById("matrix-table").innerHTML = h;
+  document.getElementById('m-note').innerHTML = m === 'all'
+    ? '<b style="color:var(--red)">「!」は誤用されやすい組み合わせ。</b>統合やレポート生成が自分で検索を始め、渡された調査結果と食い違う内容を書く、などが起きます。各エージェントの選択肢も多くて迷いやすくなります。'
+    : '各エージェントは<b>役割に必要な2〜3個だけ</b>。紫の <code>verify_fact</code> は、統合エージェントの頻繁な単純確認のための<b>範囲を絞った役割横断ツール</b>です。コーディネーターは Task（Agent）ツールで委任し、自分では検索しません。';
+}
+document.querySelectorAll('.matrix-box .tabs button').forEach(b => b.addEventListener('click', () => render(b.dataset.m)));
+render('all');
+</script>
+</body>
+</html>

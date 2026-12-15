@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツールの説明と境界 | CCAR-F 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .anatomy { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 14px 0; }
+  .anatomy div { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .anatomy b { display: block; font-size: 14px; }
+
+  /* 説明の良し悪しで、振り分けがどう変わるか */
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .lab .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .lab .tabs button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .lab .tabs button.on.bad { background: var(--red); color: #fff; border-color: var(--red); }
+  .lab .tabs button.on.good { background: var(--green); color: #fff; border-color: var(--green); }
+  .lab .defs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lab .def { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
+  .lab .def code { font-weight: 700; }
+  .lab table { margin-top: 12px; }
+  .lab td.r-ok { color: var(--green); font-weight: 700; } .lab td.r-ng { color: var(--red); font-weight: 700; } .lab td.r-q { color: var(--amber); font-weight: 700; }
+  @media (max-width: 680px) { .lab .defs { grid-template-columns: 1fr; } }
+
+  .rename { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin: 12px 0; }
+  .rename .from { background: var(--red-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .rename .to { background: var(--green-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .rename .mid { text-align: center; font-size: 20px; color: var(--ink-3); }
+  .splitto { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .splitto div { background: var(--green-soft); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  @media (max-width: 680px) { .rename { grid-template-columns: 1fr; } .rename .mid { transform: rotate(90deg); } .splitto { grid-template-columns: 1fr; } }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野2</a> / ツールの説明と境界</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-tool-interface.html">2.1 ツールの説明と境界</a>
+  <div class="toc">
+    <a href="#why">説明が選択を決める</a>
+    <a href="#write">良い説明の中身</a>
+    <a href="#lab">比べてみる</a>
+    <a href="#overlap">重複をなくす・分割する</a>
+    <a href="#sysprompt">システムプロンプトの影響</a>
+  </div>
+  <a href="02-errors.html">2.2 構造化されたエラー</a>
+  <a href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
+  <a href="04-mcp-integration.html">2.4 MCP サーバーの統合</a>
+  <a href="05-builtin-tools.html">2.5 組み込みツール</a>
+  <a href="06-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 2.1 ・ 分野2 ツール設計と MCP 統合</div>
+  <h1>明確な説明と境界を備えたツールインターフェース</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント2.1）</span>
+    <p>明確な説明と境界を備えた効果的なツールインターフェースを設計する。</p>
+    <p class="muted" style="margin-bottom:0">知識: ツールの説明は LLM がツールを選ぶ主な仕組み（最小限の説明では似たツールの選択が不安定）、説明に入力形式・クエリの例・<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>・境界を含める、曖昧・重複した説明が誤ったルーティングを起こす、システムプロンプトのキーワードに敏感な指示が意図しない関連付けを生む。<br>スキル: 目的・入力・出力・使い分けを区別する説明を書く、名前を変えて重複をなくす、汎用ツールを目的別のツールに分割する、システムプロンプトをレビューする。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.1、8章 演習1）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ1 カスタマーサポート</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
+
+  <h2 id="why"><span class="num">01</span>ツールの説明が、ツールの選択を決める</h2>
+  <p>Claude がどのツールを呼ぶかを決めるとき、主な手がかりは<strong>ツールの名前と説明（<code>description</code>）</strong>です。公式ドキュメントも、詳しい説明を「ツールの性能に<strong>群を抜いて最も重要な要素</strong>」としています。似たツールの説明が1行ずつしかないと、Claude はどちらを選べばよいか判断できません。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>ツールの取り違えが起きたときの<strong>最初の一手</strong>は、説明を詳しくして違いをはっきりさせること。few-shot の例を足す・前段にルーティング用の分類器を作る・ツールを1つに統合する、は根本原因（説明不足）を直さないか、最初の一手としては手間が大きすぎます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools（Best practices for tool definitions）</a></p>
+
+  <h2 id="write"><span class="num">02</span>良い説明に入れるもの</h2>
+  <div class="anatomy">
+    <div><b>何をするか</b>目的。何を返すか（出力の形）</div>
+    <div><b>いつ使うか・使わないか</b>似たツールとの<strong>境界</strong>。「〜のときは X を使う」</div>
+    <div><b>入力の形式</b>各パラメータの意味、ID の書式（例: <code>ORD-</code> で始まる8桁）</div>
+    <div><b>クエリの例</b>このツールが向く問い合わせの例</div>
+    <div><b>エッジケースと制限</b>見つからないときの返り値、返さない情報、件数の上限</div>
+  </div>
+  <p>公式は、1つのツールにつき<strong>少なくとも3〜4文</strong>、複雑なツールならそれ以上を目安にしています。入力が複雑なツールには、スキーマに合った入力例（<code>input_examples</code>）を付けることもできます。そのほか公式のすすめ:</p>
+  <ul>
+    <li><strong>名前に接頭辞を付ける</strong>（例: <code>billing_lookup_invoice</code>、<code>crm_get_customer</code>）。ツールが増えても曖昧になりにくい。</li>
+    <li><strong>返す情報は判断に必要なものだけ</strong>にし、意味のある安定した ID を返す。余計な情報はコンテキストを無駄にする。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a> ・ <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents</a></p>
+
+  <h2 id="lab"><span class="num">03</span>比べてみる（説明を切り替えると、振り分けが変わる）</h2>
+  <p>シナリオ1のサポートエージェントに、FAQ を探すツールと過去の問い合わせを探すツールがあるとします（架空の例）。説明を切り替えて、表の結果がどう変わるかを見てください。見るところは、「境界まで書いた説明」で増えた4つの情報（<strong>何を返すか・いつ使うか・いつ使わないか・入力の形</strong>）です。</p>
+  <div class="lab">
+    <div class="tabs"><button type="button" class="bad on" data-m="bad">最小限の説明</button><button type="button" class="good" data-m="good">境界まで書いた説明</button></div>
+    <div class="defs" id="lab-defs"></div>
+    <div class="table-wrap"><table id="lab-table"></table></div>
+    <p id="lab-sum" style="margin:6px 0 0;font-size:14px" aria-live="polite"></p>
+    <p class="muted" style="margin:4px 0 0;font-size:12.5px">記号: ○ 望ましいツールを選ぶ ／ △ 選び方が安定しない ／ ✕ 取り違える。結果は説明のための想定です（実際の挙動はモデルや文脈で変わります）。</p>
+  </div>
+
+  <h2 id="overlap"><span class="num">04</span>重複をなくす・目的別に分割する</h2>
+  <h3>名前を変えて、役割を分ける</h3>
+  <p>ほぼ同じ説明の <code>analyze_content</code> と <code>analyze_document</code> があると、どちらに振り分けられるかが不安定になります。役割の違いを<strong>名前と説明の両方</strong>に出します。</p>
+  <div class="rename">
+    <div class="from"><code>analyze_content</code>: 「コンテンツを分析する」<br><code>analyze_document</code>: 「ドキュメントを分析する」</div>
+    <div class="mid">→</div>
+    <div class="to"><code>extract_web_results</code>: 「<strong>Web 検索の結果ページ</strong>から本文・日付・URL を取り出す。PDF やアップロード文書には使わない」<br><code>analyze_document</code>: 「アップロードされた PDF・Word を分析する」</div>
+  </div>
+  <h3>汎用ツールを、入出力の契約がはっきりした目的別のツールに分ける</h3>
+  <div class="rename">
+    <div class="from"><code>analyze_document(doc, instruction)</code><br>「文書について何でもする」→ 何が返るか決まっていない</div>
+    <div class="mid">→</div>
+    <div class="splitto">
+      <div><code>extract_data_points</code><br>数値・日付の一覧を返す</div>
+      <div><code>summarize_content</code><br>要約を返す</div>
+      <div><code>verify_claim_against_source</code><br>主張が文書に裏付けられるか（真偽と根拠）を返す</div>
+    </div>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ 「まとめる」と「分ける」は矛盾しない</span>
+    <p>公式は「関連する操作は <code>action</code> パラメータで1つのツールにまとめ、ツールを減らす」こともすすめています。ポイントは<strong>選択の曖昧さを減らすこと</strong>です。<code>create_pr</code>・<code>review_pr</code>・<code>merge_pr</code> のように対象が同じで区別が明らかな操作はまとめ、何でも受け付けて何が返るか分からない汎用ツールは、契約のはっきりした目的別のツールに分けます。</p>
+  </div>
+  <p class="src">出典: 試験ガイド v1.0（2.1 のスキルの例） ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools（Consolidate related operations / namespacing）</a></p>
+
+  <h2 id="sysprompt"><span class="num">05</span>システムプロンプトの言葉が、ツールの選択をゆがめる</h2>
+  <p>ツールの説明を丁寧に書いても、システムプロンプトに<strong>キーワードに反応する指示</strong>があると、そちらが勝つことがあります。</p>
+  <div class="vs">
+    <div class="bad"><b>✕ キーワードに敏感な指示</b>「顧客が『<strong>アカウント</strong>』と言ったら、必ず <code>crm_get_customer</code> を呼ぶこと」<br>→「アカウント削除の手順を教えて」（FAQ で済む）でも顧客情報を取りにいく。<br>→「請求<strong>アカウント</strong>の残高」でも請求ツールではなく顧客ツールへ。</div>
+    <div class="good"><b>○ 目的で書く／ツールの説明に任せる</b>「顧客本人の登録情報が必要なときは、本人確認を先に行う」のように<strong>目的と条件</strong>で書き、どのツールを使うかはツールの説明の境界に任せる。ツールを直したら、システムプロンプトに古い言い回しが残っていないかもレビューする。</div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ 落とし穴</span>
+    <p>説明を直したのに取り違えが続く → システムプロンプトに、特定の単語とツールを結びつける指示が残っていないかを疑います。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次へ</small>分野2の目次と要点</a>
+    <a class="next" href="02-errors.html"><small>次へ →</small>2.2 構造化されたエラー</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const DEFS = {
+  bad: [
+    ['search_faq', 'FAQ を検索する。'],
+    ['search_tickets', '問い合わせを検索する。'],
+  ],
+  good: [
+    ['search_faq', '公開ヘルプ記事（FAQ）を全文検索し、記事タイトル・URL・抜粋を最大5件返す。<strong>手順や一般的なルール</strong>（返品の条件、パスワード再設定の方法）を聞かれたときに使う。特定の顧客や注文の状況は分からない。その場合は search_tickets を使う。'],
+    ['search_tickets', 'この顧客の<strong>過去の問い合わせ履歴</strong>を検索する。入力は customer_id（C- で始まる）と任意のキーワード。「前に連絡した件はどうなった」など、<strong>個別の経緯</strong>を確かめるときに使う。一般的な手順の説明には使わない。該当なしなら空の配列を返す。'],
+  ],
+};
+const ROWS = [
+  ['「返品の送料は誰が負担しますか？」', 'search_faq', { bad: ['?', '迷う。半々で取り違え'], good: ['ok', 'search_faq（一般的なルール）'] }],
+  ['「先週問い合わせた件、返事がまだです」', 'search_tickets', { bad: ['ng', '「検索する」の語に引かれて search_faq'], good: ['ok', 'search_tickets（個別の経緯）'] }],
+  ['「前に相談した返品、条件を満たしていましたか？」', '両方', { bad: ['?', 'どちらか一方だけ'], good: ['ok', 'search_tickets で経緯 → search_faq で条件'] }],
+];
+function render(m) {
+  document.querySelectorAll('.lab .tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.getElementById('lab-defs').innerHTML = DEFS[m].map(([n, d]) => `<div class="def"><code>${n}</code><br>${d}</div>`).join('');
+  document.getElementById('lab-table').innerHTML = '<tr><th>問い合わせ</th><th>望ましいツール</th><th>起こりやすい結果</th></tr>' +
+    ROWS.map(([q, want, r]) => { const [k, t] = r[m]; return `<tr><td>${q}</td><td><code>${want}</code></td><td class="r-${k === '?' ? 'q' : k}">${k === 'ok' ? '○' : k === 'ng' ? '✕' : '△'} ${t}</td></tr>`; }).join('');
+  const okN = ROWS.filter(r => r[2][m][0] === 'ok').length;
+  document.getElementById('lab-sum').innerHTML = m === 'bad'
+    ? `望ましいツールを安定して選べる問い合わせ: <b>${okN} / ${ROWS.length}</b>。「境界まで書いた説明」に切り替えて比べてください。`
+    : `望ましいツールを安定して選べる問い合わせ: <b>${okN} / ${ROWS.length}</b>。変えたのは説明文だけです。振り分けが不安定なときは、まず説明に境界を書きます。`;
+}
+document.querySelectorAll('.lab .tabs button').forEach(b => b.addEventListener('click', () => render(b.dataset.m)));
+render('bad');
+</script>
+</body>
+</html>

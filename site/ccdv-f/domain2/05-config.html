@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>構成管理 | CCDV-F 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .idparts { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; margin: 14px 0 4px; font-family: var(--mono); }
+  .idparts span { padding: 8px 12px; border-radius: 8px; font-size: 16px; font-weight: 700; text-align: center; }
+  .idparts span small { display: block; font-family: var(--font); font-size: 11px; font-weight: 400; margin-top: 2px; }
+  .idparts .dash { padding: 8px 0; color: var(--ink-3); }
+
+  .models { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .models div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .models b { display: block; font-size: 14px; }
+  @media (max-width: 640px) { .models { grid-template-columns: 1fr 1fr; } }
+
+  /* CLAUDE.md の重なり */
+  .stack { display: grid; gap: 6px; margin: 18px 0; }
+  .layer { display: grid; grid-template-columns: 150px 1fr 120px; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+  .layer b { font-size: 14.5px; }
+  .layer code { font-size: 12.5px; white-space: normal; }
+  .layer .share { font-size: 12.5px; text-align: right; }
+  .l1 { background: var(--violet-soft); } .l2 { background: var(--blue-soft); } .l3 { background: var(--green-soft); } .l4 { background: var(--amber-soft); }
+  .stack-note { font-size: 13px; color: var(--ink-3); text-align: center; }
+  @media (max-width: 640px) { .layer { grid-template-columns: 1fr; gap: 2px; } .layer .share { text-align: left; } }
+
+  /* settings の優先順位の階段 */
+  .ladder { display: grid; gap: 6px; margin: 18px 0; }
+  .rung { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; }
+  .rung .rank { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--accent); }
+  .rung .body { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .rung .body b { margin-right: 8px; }
+  .rung:nth-child(1) .body { margin-right: 0; } .rung:nth-child(2) .body { margin-right: 6%; } .rung:nth-child(3) .body { margin-right: 12%; }
+  .rung:nth-child(4) .body { margin-right: 18%; } .rung:nth-child(5) .body { margin-right: 24%; }
+  .rung:nth-child(n+2) .rank { background: color-mix(in srgb, var(--accent) 80%, var(--surface)); }
+  .rung:nth-child(n+4) .rank { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+  .ladder-cap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-3); }
+
+  .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .who .card h4 { margin: 0 0 4px; font-size: 14.5px; }
+  .who .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 640px) { .who { grid-template-columns: 1fr; } }
+
+  .depforms { display: grid; gap: 8px; margin: 12px 0; }
+  .depforms div { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .depforms code { white-space: normal; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野2</a> / 構成管理</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-requirements.html">要件とライフサイクル <small>6.2%</small></a>
+  <a href="02-api.html">Claude API の仕組み <small>6.8%</small></a>
+  <a href="03-swe.html">ソフトウェアエンジニアリング <small>7.4%</small></a>
+  <a href="04-design.html">アプリケーションの設計 <small>8.6%</small></a>
+  <a class="active" href="05-config.html">構成管理 <small>4.1%</small></a>
+  <div class="toc">
+    <a href="#model">モデルバージョンの固定</a>
+    <a href="#prompt">プロンプトのバージョン管理</a>
+    <a href="#claudemd">CLAUDE.md</a>
+    <a href="#settings">settings.json</a>
+    <a href="#plugin">プラグインの依存関係</a>
+  </div>
+  <a href="06-quiz.html">確認問題 <small>16問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow">SKILL 2-6 ・ 配点 4.1%</div>
+  <h1>構成管理</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude のシステムコンポーネントの構成管理。CLAUDE.md ファイル、settings.json、モデルバージョンの固定、プロンプトのバージョン管理、プラグインの依存関係。</p>
+  </div>
+
+  <h2 id="model"><span class="num">01</span>モデルバージョンの固定</h2>
+  <p>モデル ID は、<strong>特定の版に固定（pin）されたもの</strong>です。同じ ID のまま重みが変わることはありません（配信の基盤が変わって、挙動がわずかに変わることはある）。</p>
+  <h3>ID の形式は世代によって違う</h3>
+  <p class="muted" style="margin-bottom:0">4.6 世代から（日付なし。この ID 自体が固定のスナップショット）</p>
+  <div class="idparts">
+    <span style="background:var(--surface-2)">claude<small>固定</small></span><span class="dash">-</span>
+    <span style="background:var(--blue-soft);color:var(--blue)">sonnet<small>名前</small></span><span class="dash">-</span>
+    <span style="background:var(--green-soft);color:var(--green)">5<small>メジャー</small></span><span class="dash">-</span>
+    <span style="background:var(--amber-soft);color:var(--amber)">5<small>マイナー</small></span>
+  </div>
+  <p class="muted" style="margin-bottom:0;margin-top:16px">4.5 世代まで（日付付きが固定。短い名前は<strong>エイリアス</strong>）</p>
+  <div class="idparts">
+    <span style="background:var(--surface-2)">claude-sonnet-4-5<small>短い名前だけだとエイリアス</small></span><span class="dash">-</span>
+    <span style="background:var(--violet-soft);color:var(--violet)">20250929<small>日付 → 固定</small></span>
+  </div>
+  <h3>現行のモデル（2026-11-16 時点）</h3>
+  <div class="models">
+    <div><b>Opus 5.5</b><code>claude-opus-5-5</code></div>
+    <div><b>Sonnet 5.5</b><code>claude-sonnet-5-5</code></div>
+    <div><b>Haiku 5.5</b><code>claude-haiku-5-5</code></div>
+    <div><b>Fable 5.2</b><code>claude-fable-5-2</code></div>
+  </div>
+  <p>他社クラウドでは ID の形式が違います（例: Bedrock は <code>anthropic.claude-opus-5-5</code>）。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>本番では<strong>固定の ID</strong>を設定に書く。エイリアスだと、知らないうちに新しい版に変わることがある。</li>
+      <li>モデルは<strong>ハードコードせず、設定ファイルや環境変数で</strong>切り替えられるようにし、評価で確かめてから切り替える。</li>
+    </ul>
+    <p class="muted" style="margin-bottom:0">※「本番では固定 ID を使う」と明示した一文は公式ドキュメントで見つかっていません。ID が固定であるという説明からの判断です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versions</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/overview">Models overview</a></p>
+
+  <h2 id="prompt"><span class="num">02</span>プロンプトのバージョン管理</h2>
+  <div class="callout warn"><span class="label">⚠ 公式ページなし</span><p>Console のプロンプト管理機能について説明した公式ページは見つかりませんでした。以下は、公式ドキュメントの関連する記述と一般的な実践です。</p></div>
+  <ul>
+    <li>CLAUDE.md は<strong>バージョン管理でチームと共有</strong>する。個人用の <code>CLAUDE.local.md</code> は <code>.gitignore</code> へ。</li>
+    <li>Agent SDK では、プロンプトを<strong>コードとして</strong>管理する（<code>append</code> やカスタムプロンプト）。</li>
+    <li>プロンプトを変えたら、<strong>前のバージョンと比べて評価</strong>する（<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/B テスト</span>）。</li>
+    <li><span class="pill">一般知識</span> プロンプトをコードと同じリポジトリで管理 → 変更をレビュー → 評価セットで退行がないか確かめてからリリース。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">memory</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts">Modifying system prompts</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Develop tests</a></p>
+
+  <h2 id="claudemd"><span class="num">03</span>CLAUDE.md</h2>
+  <p>見つかったファイルは<strong>上書きし合わず、すべてつなげて</strong>読み込まれます。</p>
+  <div class="stack">
+    <div class="layer l1"><b>組織の管理ポリシー</b><code>/Library/Application Support/ClaudeCode/CLAUDE.md</code>（macOS）<span class="share">組織全体・除外不可</span></div>
+    <div class="layer l2"><b>ユーザー</b><code>~/.claude/CLAUDE.md</code><span class="share">自分の全プロジェクト</span></div>
+    <div class="layer l3"><b>プロジェクト</b><code>./CLAUDE.md</code> または <code>./.claude/CLAUDE.md</code><span class="share"><strong>Git でチーム共有</strong></span></div>
+    <div class="layer l4"><b>ローカル</b><code>./CLAUDE.local.md</code><span class="share">自分だけ（.gitignore）</span></div>
+  </div>
+  <p class="stack-note">↓ ルートから作業ディレクトリへ向かう順につながる。同じ階層では CLAUDE.local.md が CLAUDE.md の後ろ。</p>
+  <ul>
+    <li><strong>サブディレクトリの CLAUDE.md</strong> は、そこのファイルを扱ったときに読み込まれる。</li>
+    <li><code>@path/to/file</code> でほかのファイルを取り込める（入れ子は最大4段）。</li>
+    <li><code>.claude/rules/</code> の <code>.md</code> は、frontmatter の <code>paths:</code> で<strong>特定のパスのときだけ</strong>適用できる。</li>
+    <li>おすすめのサイズは<strong>1ファイル200行未満</strong>。<code>/init</code> で下書きを作れる（既にあれば改善案を出す）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/memory">Claude Code memory</a></p>
+
+  <h2 id="settings"><span class="num">04</span>settings.json</h2>
+  <div class="ladder-cap"><span>▲ 強い（上書きする側）</span></div>
+  <div class="ladder">
+    <div class="rung"><div class="rank">1</div><div class="body"><b>managed</b><code>managed-settings.json</code> — 組織が配る。ユーザーは上書きできない</div></div>
+    <div class="rung"><div class="rank">2</div><div class="body"><b>コマンドライン</b><code>--settings</code> など</div></div>
+    <div class="rung"><div class="rank">3</div><div class="body"><b>project local</b><code>.claude/settings.local.json</code> — 自分だけ</div></div>
+    <div class="rung"><div class="rank">4</div><div class="body"><b>shared project</b><code>.claude/settings.json</code> — Git で共有</div></div>
+    <div class="rung"><div class="rank">5</div><div class="body"><b>user</b><code>~/.claude/settings.json</code></div></div>
+  </div>
+  <div class="ladder-cap"><span>▼ 弱い</span></div>
+  <ul>
+    <li><code>permissions.allow</code> のような<strong>配列は、上書きされずに結合</strong>される。</li>
+    <li><strong>環境変数はこの順位の外。</strong>例えば <code>ANTHROPIC_MODEL</code> は、ファイルの <code>model</code> より優先される。</li>
+    <li>主なキー: <code>permissions</code>（allow / deny）、<code>model</code>、<code>env</code>、<code>hooks</code>。どの設定が効いているかは <code>/status</code> で確認。</li>
+  </ul>
+  <h3>どこに書くか</h3>
+  <div class="who">
+    <div class="card"><h4>👥 チーム全員に同じルール</h4><p><code>.claude/settings.json</code>（または CLAUDE.md）を Git で共有</p></div>
+    <div class="card"><h4>🏢 組織として絶対に守らせたい</h4><p>managed settings（危険なコマンドの禁止など）</p></div>
+    <div class="card"><h4>🙋 自分だけの設定</h4><p><code>.claude/settings.local.json</code> や <code>CLAUDE.local.md</code>（Git に入れない）</p></div>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/settings">Settings</a></p>
+
+  <h2 id="plugin"><span class="num">05</span>プラグインの依存関係</h2>
+  <p>マニフェスト（<code>.claude-plugin/plugin.json</code>）で必須なのは <code>name</code>（kebab-case）だけ。依存関係は <code>dependencies</code> の配列に、3通りの書き方で書けます。</p>
+  <div class="depforms">
+    <div><code>"name"</code><span>名前だけ（最新版についていく）</span></div>
+    <div><code>"name@marketplace"</code><span>マーケットプレイスを指定</span></div>
+    <div><code>{ "name": …, "version": "~2.1.0", "marketplace": … }</code><span><strong>バージョンの範囲を指定</strong></span></div>
+  </div>
+  <ul>
+    <li>範囲は <strong>npm と同じ semver の書き方</strong>（<code>^2.0</code>、<code>&gt;=1.4</code>、<code>=2.1.0</code>）。<code>~2.1.0</code> は「2.1.0 以上 2.2.0 未満」（修正版の 2.1.x だけ受け入れる）、<code>^2.0</code> は「2.0.0 以上 3.0.0 未満」（互換のある 2.x を受け入れる）、<code>=2.1.0</code> はその版だけ（<a href="https://github.com/npm/node-semver#advanced-range-syntax">node-semver</a>、2026-12-03 確認）。満たす中で一番新しい git タグ（<code>&lt;名前&gt;--v&lt;バージョン&gt;</code>）が使われる。</li>
+    <li><strong>条件を書かないと、マーケットプレイスの最新版に自動でついていく。</strong></li>
+    <li>マニフェストに <code>version</code> を書くと、その版に固定される。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <p>「プラグインの更新で、ある日突然動かなくなった」→ <strong>依存関係のバージョンの範囲を指定</strong>する（固定、または <code>~</code> で範囲を狭める）。</p>
+  </div>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/plugins/dependencies">Plugin dependencies</a> ・ <a href="https://code.claude.com/docs/en/plugins/manifest-reference">Manifest reference</a></p>
+
+  <nav class="pager">
+    <a href="04-design.html"><small>← 前へ</small>アプリケーションの設計</a>
+    <a class="next" href="06-quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

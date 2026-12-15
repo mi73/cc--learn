@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野2 Claude モデル、プロンプト作成、コンテキストエンジニアリング | CCAR-P 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 13; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--accent); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .goals td:first-child { width: 36px; text-align: center; font-weight: 800; color: var(--accent); }
+  .goals td:last-child { white-space: nowrap; }
+
+  /* 4つの領域のマップ */
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; position: relative; overflow: hidden;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--ink); }
+  .tile .no { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .08em; }
+  .tile h3 { margin: 6px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tile::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--accent); opacity: .5; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  .route { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .route a { text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+  .route a:hover { border-color: var(--accent); }
+  .route a small { display: block; color: var(--ink-3); font-size: 12px; }
+  .route i { color: var(--ink-3); font-style: normal; }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--accent); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-P</a> / 分野2</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 分野2</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#goals">試験ガイドの目標</a>
+    <a href="#map">4つのページ</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+    <a href="#base">CCDV-F との分担</a>
+  </div>
+  <a href="01-models.html">モデルの選択</a>
+  <a href="02-prompts.html">プロンプトとガードレール</a>
+  <a href="03-context.html">コンテキストとトークン</a>
+  <a href="04-reuse.html">プロンプトの再利用</a>
+  <a href="05-quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCAR-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>17%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>19%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>16%</small></a>
+  <a href="../domain5/index.html">5 ガバナンスと安全性 <small>14%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>14%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>7%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--accent)">CCAR-P ・ DOMAIN 2</div>
+      <h1>Claude モデル、プロンプト作成、コンテキストエンジニアリング</h1>
+      <p class="lead">63問のうち<strong>約8問</strong>。「どのモデルを、どんなプロンプトで、どれだけのコンテキストで動かし、何を使い回すか」を、品質・コスト・<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>・規制の制約から決める力が問われます。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野2）＋ 公式ドキュメント（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 13%"><div><span><b>13%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <div class="callout warn">
+    <span class="label">⚠ 試験の改定に注意</span>
+    <p>CCAR-P は <strong>2026-12-07 に出題内容が改定</strong>されます（改訂版の試験ガイドは 2026-11-17 公開予定）。このページは<strong>試験ガイド v1.0（2026年7月）</strong>にもとづいています。12月7日以降に受ける人は、改訂版の目標と見比べてください。</p>
+    <p class="src">出典: <a href="https://www.pearsonvue.com/us/en/anthropic.html">Pearson VUE: Anthropic</a></p>
+  </div>
+
+  <h2 id="goals"><span class="num">GOALS</span>試験ガイドの目標（5つ）とページの対応</h2>
+  <div class="table-wrap"><table class="goals">
+    <tr><th>#</th><th>試験ガイドの目標</th><th>ノート</th></tr>
+    <tr><td>1</td><td><span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>に基づいて適切なClaudeモデルを選択する</td><td><a href="01-models.html">01 モデルの選択</a></td></tr>
+    <tr><td>2</td><td>システムプロンプト、テンプレート、ガードレールを設計する</td><td><a href="02-prompts.html#layers">02 プロンプト（前半）</a></td></tr>
+    <tr><td>3</td><td>プロンプトエンジニアリングの手法（ゼロショット、few-shot、思考の連鎖）を適用する</td><td><a href="02-prompts.html#techniques">02 プロンプト（後半）</a></td></tr>
+    <tr><td>4</td><td>コンテキストウィンドウを最適化し、トークン使用量を管理する</td><td><a href="03-context.html">03 コンテキスト</a></td></tr>
+    <tr><td>5</td><td>プロンプトの再利用戦略（キャッシング、モジュール型プロンプト、スキル）を実装する</td><td><a href="04-reuse.html">04 再利用</a></td></tr>
+  </table></div>
+  <p class="src">出典: <a href="../../../references/exam-guides/CCAR-P_exam-guide_ja.pdf">CCAR-P 試験ガイド v1.0</a> 6章「分野2」（目標の文言はガイドのまま）</p>
+
+  <h2 id="map"><span class="num">MAP</span>4つのページ</h2>
+  <div class="map">
+    <a class="tile" href="01-models.html">
+      <div class="no">01 ・ 目標1</div><h3>モデルの選択</h3>
+      <p>モデル・effort・組み合わせの3つのレバー。規制業界での選び方（ZDR とモデル）、ルーティング、失敗だけ上位で再実行</p>
+      <div class="kw"><span class="pill violet">選択の部品つき</span><span class="pill">effort</span><span class="pill">ZDR</span></div>
+    </a>
+    <a class="tile" href="02-prompts.html">
+      <div class="no">02 ・ 目標2・3</div><h3>プロンプトとガードレール</h3>
+      <p>システムプロンプトの層、テンプレートとバージョン管理、ガードレールの多層化、ゼロショット／few-shot／思考の連鎖の使い分け</p>
+      <div class="kw"><span class="pill">層構造</span><span class="pill">多層防御</span><span class="pill">CoT</span></div>
+    </a>
+    <a class="tile" href="03-context.html">
+      <div class="no">03 ・ 目標4</div><h3>コンテキストとトークン</h3>
+      <p>コンテキストの内訳、context rot、ツール定義とデータの置き場所、compaction・context editing・メモリ・サブエージェント</p>
+      <div class="kw"><span class="pill violet">内訳スライダー</span><span class="pill">compaction</span></div>
+    </a>
+    <a class="tile" href="04-reuse.html">
+      <div class="no">04 ・ 目標5</div><h3>プロンプトの再利用</h3>
+      <p>キャッシュ前提のプロンプト構造（静的→動的）、会話の途中で変えるとき、モジュール型プロンプト、Skills の段階的読み込みと統制</p>
+      <div class="kw"><span class="pill violet">プレフィックス実験</span><span class="pill">Skills</span></div>
+    </a>
+  </div>
+
+  <h2 id="order"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <a href="01-models.html"><small>① 何で動かすか</small>モデルの選択</a><i>→</i>
+    <a href="02-prompts.html"><small>② 何を指示するか</small>プロンプトとガードレール</a><i>→</i>
+    <a href="03-context.html"><small>③ 何を見せるか</small>コンテキストとトークン</a><i>→</i>
+    <a href="04-reuse.html"><small>④ 何を使い回すか</small>プロンプトの再利用</a><i>→</i>
+    <a href="05-quiz.html"><small>⑤ 確かめる</small>確認問題 10問</a>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の6つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① モデルより先に effort</b><p>公式は「effort の調整は、モデルを替えるより良いレバーであることが多い」としている。比べるのは<strong>完了したタスクあたりのコスト</strong>。</p></div>
+    <div class="pair"><b>② 規制が選択肢を狭める</b><p><span class="term" tabindex="0" data-tip="ZDR（Zero Data Retention）: 契約のある組織向けに、API の入力と出力を応答の後に保存しない取り決め（法令などによる例外あり）">ZDR</span> が必須なら、30日保持が必要な <strong>Fable 系（Covered Models）は使えない</strong>（Anthropic の明示的な許可がない限り）。<span class="term" tabindex="0" data-tip="HIPAA: 米国の医療情報の保護を定めた法律。患者の健康情報（PHI）の扱いに義務を課す">HIPAA</span> では Skills・バッチ・コード実行なども対象外。</p></div>
+    <div class="pair"><b>③ ガードレールは重ねる</b><p>プロンプトの指示だけに頼らない。入力の選別、信頼できない内容の分離、最小権限、出力の確認、人の承認を<strong>組み合わせる</strong>。</p></div>
+    <div class="pair"><b>④ 推論は thinking に任せる</b><p>現行モデルは適応型思考が標準。<strong>推論を本文に書かせる古い CoT プロンプト</strong>は、拒否（<code>reasoning_extraction</code>）の原因になりうる。</p></div>
+    <div class="pair"><b>⑤ 少なく、濃いトークン</b><p>コンテキストは「注意の予算」。<strong>目的に効く最小限の高シグナルなトークン</strong>を選び、長い作業は compaction・メモリ・サブエージェントで回す。</p></div>
+    <div class="pair"><b>⑥ 再利用は「並び順」で決まる</b><p>キャッシュは tools → system → messages の<strong>先頭からの一致</strong>。変わらないものを前、変わるものを後ろ。途中で変えるなら mid-conversation system message。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention</a> ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a> ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a></p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断（この分野の全体像）</span>
+    <ul>
+      <li>「一番賢いモデル」「一番安いモデル」に飛びつかず、<strong>要件（品質・遅延・量・規制）から逆算</strong>して選べるか</li>
+      <li>症状（キャッシュが効かない、指示が無視される、長い作業で質が落ちる、拒否が増えた）から、<strong>プロンプト・コンテキスト・設定のどこを直すか</strong>を言えるか</li>
+      <li>再利用の手段（キャッシュ・モジュール・Skills）を、<strong>コストと統制（バージョン、データ保持）</strong>の両面で選べるか</li>
+    </ul>
+  </div>
+
+  <h2 id="base"><span class="num">BASE</span>CCDV-F のノートとの分担</h2>
+  <p>API の書き方・料金の数字・キャッシュの仕組みといった<strong>基礎</strong>は CCDV-F のノートで扱いました。こちらは、その基礎の上で<strong>「どれを選び、どう組み立てるか」という設計判断</strong>に絞っています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>基礎（CCDV-F）</th><th>この分野で扱う設計判断（CCAR-P）</th></tr>
+    <tr><td><a href="../../ccdv-f/domain5/03-models.html">モデルのラインアップ・互換性のない変更</a></td><td>規制業界での選択、ルーティング、effort とモデルの使い分け</td></tr>
+    <tr><td><a href="../../ccdv-f/domain5/04-cost.html">料金・キャッシュの倍率・使用量の追跡</a></td><td>キャッシュ前提のプロンプト構造、会話途中の変更のしかた</td></tr>
+    <tr><td><a href="../../ccdv-f/domain5/01-llm-basics.html">トークン・コンテキスト・思考・few-shot の基本</a></td><td>CoT の現行モデルでの扱い、コンテキストの配分と長い作業の設計</td></tr>
+    <tr><td><a href="../../ccdv-f/domain2/02-api.html">Messages API・キャッシュ・バッチ・他社クラウド</a></td><td>プラットフォームとデータ保持の制約を踏まえた構成</td></tr>
+  </table></div>
+
+  <nav class="pager">
+    <a href="../domain1/index.html"><small>← 分野1</small>ソリューション設計とアーキテクチャ</a>
+    <a class="next" href="01-models.html"><small>まずはここから →</small>モデルの選択</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

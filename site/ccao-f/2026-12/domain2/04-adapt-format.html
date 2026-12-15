@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出力の調整と形式の選択 | CCAO-F 新試験 分野2</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 0; }
+  .tabs button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 10px 10px 0 0; border: 1px solid var(--line); border-bottom: 0; background: var(--surface-2); cursor: pointer; color: var(--ink-2); }
+  .tabs button.on { background: var(--surface); color: var(--accent); font-weight: 700; }
+  .tabpane { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 14px 18px; }
+  .tabpane.on { display: block; }
+  .tabpane .txt { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: 14.5px; }
+  .tabpane .pt { font-size: 13.5px; color: var(--ink-2); margin-top: 8px; }
+
+  .knobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .knobs div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+  .knobs b { display: block; font-size: 14.5px; color: var(--accent); }
+  @media (max-width: 640px) { .knobs { grid-template-columns: 1fr 1fr; } }
+
+  .fmts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .fmt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; }
+  .fmt b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .fmt.nw { border-color: color-mix(in srgb, #d6336c 50%, transparent); }
+  @media (max-width: 760px) { .fmts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px) { .fmts { grid-template-columns: 1fr; } }
+
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .calc > div { border-radius: 14px; padding: 14px 16px; }
+  .calc .a { background: var(--red-soft); } .calc .b { background: var(--green-soft); }
+  .calc h4 { margin: 0 0 6px; font-size: 15px; }
+  .calc p, .calc ul { margin: 4px 0; font-size: 14px; }
+  @media (max-width: 640px) { .calc { grid-template-columns: 1fr; } }
+
+  .chooser { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 14px 0; }
+  .chooser .scenes { display: grid; gap: 6px; }
+  .chooser .scenes button { font: inherit; text-align: left; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; color: var(--ink); }
+  .chooser .scenes button:hover { border-color: var(--blue); }
+  .chooser .scenes button.on { border-color: var(--blue); background: var(--blue-soft); }
+  .chooser .ans { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--surface-2); font-size: 14.5px; min-height: 52px; }
+  .chooser .ans b { font-size: 16px; color: var(--blue); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野2</a> / 出力の調整と形式の選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-evaluate.html">出力の評価と目的への適合性</a>
+  <a href="02-hallucination.html">ハルシネーションの検出と検証</a>
+  <a href="03-review-depth.html">レビューの深さとエスカレーション</a>
+  <a class="active" href="04-adapt-format.html">出力の調整と形式の選択</a>
+  <div class="toc">
+    <a href="#audience">読み手に合わせる</a>
+    <a href="#channel">提供チャネルに合わせる</a>
+    <a href="#formats">出力形式の種類</a>
+    <a href="#code">正確な計算はコード実行で</a>
+    <a href="#skilldoc">Skill が作る文書</a>
+    <a href="#choose">演習: どの形式にする？</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>13問</small></a>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow">分野2 ・ スキル4（20%）</div>
+  <h1>出力の調整と形式の選択</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>Claude の未加工の出力に対して、対象読者や提供チャネルに合わせた編集、調整、出力形式の選択を適用すること。これには、インラインの応答、Artifacts、構造化データ、正確さが求められる計算のためのコード実行による結果、Skill によって作成されたドキュメントが含まれます。</p>
+    <p class="src">出典: 試験ガイド v1.1「5. 出題範囲の概要」分野2 出力の調整と形式の選択</p>
+  </div>
+  <p class="muted">確認日 2026-11-18</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>同じ内容を、読み手（役員・現場・顧客）や渡し方（メール・スライド・表計算）に合わせて<strong>書き分ける</strong>。</li>
+      <li>正確さが求められる計算 → <strong>コード実行の結果</strong>を使う。文章だけの計算を信じない。</li>
+      <li>社内の書式に沿った Word・Excel・PowerPoint の文書 → <strong>Skill が作る文書</strong>を選ぶ。</li>
+      <li>短い答えはインライン、編集・共有するものはアーティファクト、ほかのツールで使うデータは構造化データ。</li>
+    </ul>
+  </div>
+
+  <h2 id="audience"><span class="num">01</span>読み手に合わせる</h2>
+  <p>同じ内容でも、読み手によって知りたいこと・使える時間・知っている言葉が違います。「システム障害の報告」を3人の読み手向けに書き分けた例です。タブを切り替えて、何を先に書き、何を省いたか（各例の下の「ポイント」）を見比べましょう。</p>
+  <div class="tabs" id="au-tabs"><button class="on" data-t="0">役員向け</button><button data-t="1">現場の担当者向け</button><button data-t="2">顧客向け</button></div>
+  <div id="au-panes">
+    <div class="tabpane on"><div class="txt">【結論】11/14 の受注システム停止（2時間）は復旧済み。売上への影響は約120万円の見込み。【対応】再発防止策を11/30までに実施。追加予算は不要。【判断のお願い】顧客への補償の方針を11/20の会議で決めたい。</div><div class="pt">ポイント: 結論と数字を先に。判断してほしいことを明示。技術の詳細は省く。</div></div>
+    <div class="tabpane"><div class="txt">11/14 10:05〜12:10、受注システムが停止しました。原因はデータベースの容量不足です。停止中に電話で受けた注文は、本日中に手入力してください（手順書は共有フォルダの「障害時の手入力」）。同じ症状を見つけたら、すぐに情報システム部（内線1234）へ。</div><div class="pt">ポイント: 時刻・手順・連絡先など、すぐ動ける情報。原因も簡潔に。</div></div>
+    <div class="tabpane"><div class="txt">11月14日の午前、ご注文の受付が一時的にできない状態となり、ご迷惑をおかけしました。現在は通常どおりご利用いただけます。この間にご注文いただけなかったお客さまは、お手数ですが再度お手続きください。</div><div class="pt">ポイント: おわびと現状、お客さまがすべきこと。社内の事情や金額は書かない。</div></div>
+  </div>
+  <p class="muted">文例はこのノートで作成した架空のものです。</p>
+  <div class="knobs">
+    <div><b>読み手</b>役職・専門度・社内か社外か</div>
+    <div><b>目的</b>判断・行動・理解・記録</div>
+    <div><b>長さ</b>1分で読める／詳しい資料</div>
+    <div><b>言葉</b>専門用語・社内用語の扱い</div>
+    <div><b>トーン</b>丁寧・簡潔・親しみやすい</div>
+    <div><b>構成</b>結論先行・時系列・Q&amp;A</div>
+  </div>
+  <p>頼むときは「読み手は〇〇で、△△のために読む」と書くのが近道です。形式は「〜しないで」より「〜で書いて」と、してほしい形で伝えます。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#control-the-format-of-responses">Prompting best practices – Control the format of responses</a>（調整のつまみの整理は一般知識）</p>
+
+  <h2 id="channel"><span class="num">02</span>提供チャネルに合わせる</h2>
+  <p>改訂版ガイドは、読み手に加えて<strong>提供チャネル</strong>（どう届けるか）に合わせることを明記しています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>届け方</th><th>合わせ方</th><th>向く形式</th></tr>
+    <tr><td>チャット・社内メッセージ</td><td>短く、要点を先に。リンクで詳細へ</td><td>インライン</td></tr>
+    <tr><td>メール</td><td>件名で用件が分かる。1通1用件。行動と期限を明記</td><td>インライン（下書き）</td></tr>
+    <tr><td>会議の資料・スライド</td><td>1枚1メッセージ。数字は図や表に</td><td>Skill が作る .pptx、アーティファクト</td></tr>
+    <tr><td>正式な報告書・提出書類</td><td>社内の書式・用語に合わせる。版を管理する</td><td>Skill が作る .docx / PDF</td></tr>
+    <tr><td>表計算での集計・取り込み</td><td>列名と型をそろえる。式が動く</td><td>構造化データ（CSV）、.xlsx</td></tr>
+  </table></div>
+  <p class="muted">チャネルごとの合わせ方はこのノートの作成者による整理です。</p>
+
+  <h2 id="formats"><span class="num">03</span>出力形式の種類</h2>
+  <div class="fmts">
+    <div class="fmt"><b>💬 インライン</b>会話の中の答え。短い答え、その場で読んで終わる説明、ちょっとした下書き。</div>
+    <div class="fmt"><b>📄 アーティファクト</b>会話の横に開く成果物。人に見せる・編集する・あとで使う、まとまったもの。Docs・Slides などのテンプレートがあり、書き出せる。</div>
+    <div class="fmt"><b>📊 構造化データ</b>表・CSV・JSON など。ほかのツールで使う・並べ替えるためのデータ。項目名と形式をそろえる。</div>
+    <div class="fmt nw"><b>🧮 コード実行の結果 <span class="tag-new">NEW</span></b>Claude がコードを実行して出した計算・集計・グラフ。正確さが求められる計算に使う。</div>
+    <div class="fmt nw"><b>🧩 Skill が作る文書 <span class="tag-new">NEW</span></b>Word・Excel・PowerPoint・PDF。Anthropic の Skill や、社内の書式を覚えさせたカスタム Skill で作る。</div>
+    <div class="fmt"><b>🖼 カスタムビジュアル</b>会話の中に出る図やグラフ。その場で考えるためのもので、既定では保存されない。</div>
+  </div>
+  <p>Claude がアーティファクトを作る目安として、ヘルプセンターは「まとまっていて、それだけで完結している」「編集や改良、会話の外での再利用をしそう」「あとで見返しそう」などを挙げています。アーティファクトとファイル作成には、設定の「コード実行とファイル作成」（新しい設定画面では Create and edit files）がオンになっている必要があります。</p>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them">What are artifacts and how do I use them?</a> ・ <a href="https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude">Create and edit files with Claude</a> ・ <a href="https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork">Custom visuals in chat and Cowork</a></p>
+
+  <h2 id="code"><span class="num">04</span>正確な計算はコード実行の結果で <span class="tag-new">NEW</span></h2>
+  <section class="is-new" style="padding:4px 14px 8px">
+  <p>改訂版ガイドは、出力形式の一つとして「<strong>正確さが求められる計算のためのコード実行による結果</strong>」を挙げました。合計・割合・前年比・金額の計算など、1つでも違うと困る数字は、文章で答えさせるのではなく、<strong>Claude にコードで計算させた結果</strong>を使います。</p>
+  <div class="calc">
+    <div class="a"><h4>✕ 文章だけで答えさせる</h4><p>「この1万行の売上データの合計と前年比を教えて」</p><ul><li>計算の過程が見えない</li><li>もっともらしい数字が出ても、確かめようがない</li></ul></div>
+    <div class="b"><h4>✓ コード実行で計算させる</h4><p>「添付の CSV をコードで集計して、月別の合計と前年比を表と .xlsx で出して。計算に使った列と、除いた行があればその理由も書いて」</p><ul><li>元データから実際に計算した結果になる</li><li>使った列や手順を確かめられる</li></ul></div>
+  </div>
+  <p>ヘルプセンターによると、Claude はコード実行とファイル作成で、アップロードしたデータの分析、Python による集計、グラフの作成、<strong>式が動く Excel</strong> の作成などができます。この機能は Free を含むすべてのプランで使えます（Team・Enterprise ではオーナーがオフにしていることがあります）。</p>
+  <div class="callout warn">
+    <span class="label">⚠ コード実行の結果も「使う前に確かめる」</span>
+    <p>計算そのものは正確でも、<strong>使う列や条件を取り違える</strong>ことはあります。合計の件数が元データと合うか、いくつかの行を手で確かめるなど、元データと照らしてから使います（スキル2・3）。</p>
+  </div>
+  </section>
+  <p class="src">出典: 試験ガイド v1.1 分野2 ・ <a href="https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude">Create and edit files with Claude</a>（Advanced data analysis、プランごとの提供） ・ <a href="https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings">Change the model, effort, and thinking settings</a>（計算などの複雑な作業では effort を上げる）。例文はこのノートで作成。</p>
+
+  <h2 id="skilldoc"><span class="num">05</span>Skill が作る文書 <span class="tag-new">NEW</span></h2>
+  <section class="is-new" style="padding:4px 14px 8px">
+  <p><strong>Skill</strong> は、特定の作業をくり返し同じやり方でこなすための指示・スクリプト・資料をまとめたフォルダです。Claude は依頼に関係する Skill を自動で読み込んで使います。</p>
+  <div class="table-wrap"><table>
+    <tr><th>種類</th><th>文書づくりでの使いどころ</th></tr>
+    <tr><td><strong>Anthropic の Skill</strong></td><td>Excel・Word・PowerPoint・PDF の作成。コード実行とファイル作成がオンなら、関係するときに<strong>自動で使われる</strong>（呼び出す操作は不要）。例: 「第3四半期の結果をスライドに」</td></tr>
+    <tr><td><strong>カスタム Skill</strong></td><td>自社のブランドの決まり、メールのテンプレート、議事録の書式など、<strong>社内の形式</strong>に沿った文書。</td></tr>
+    <tr><td><strong>組織が配布する Skill</strong></td><td>Team・Enterprise で、オーナーが全員に配る承認済みの手順。チームで形式をそろえる。</td></tr>
+  </table></div>
+  <p><strong>形式選びでの判断</strong>: 社外に出す提案書や、会社の書式に沿った報告書のように、<strong>決まった形のファイル</strong>が要るなら、Skill が作る文書を選びます。毎回プロンプトで書式を説明するより、形がそろいます。</p>
+  <div class="callout tip">
+    <span class="label">✓ Skill は「形」をそろえる。中身の確認は別</span>
+    <p>Skill は書式や手順をそろえますが、<strong>中の数字や主張が正しいかは保証しません</strong>。社外に出す文書なら、Skill で作ったあとも事実を確かめます。Skill の作り方・管理は分野4・5で扱います。</p>
+  </div>
+  </section>
+  <p class="src">出典: <a href="https://support.claude.com/en/articles/12512176-what-are-skills">What are Skills?</a> ・ <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use Skills in Claude</a>（Use Anthropic skills）</p>
+
+  <h2 id="choose"><span class="num">06</span>演習: どの形式にする？</h2>
+  <p>6つの場面です。押す前に、<a href="#formats">03</a> の6つの形式のどれが向くかを考えてから押すと、向いている形式と理由が出ます。</p>
+  <div class="chooser" id="choose-demo">
+    <div class="scenes">
+      <button data-i="0">「明日の会議は何時から？」への答え</button>
+      <button data-i="1">経費データ2万行から、部門別の合計と前年比を正確に出したい</button>
+      <button data-i="2">会社のテンプレートどおりの月次報告書（Word）を毎月作る</button>
+      <button data-i="3">チームで直しながら作り、あとで共有する企画書</button>
+      <button data-i="4">顧客リストを整理して、別の営業管理ツールに取り込みたい</button>
+      <button data-i="5">役員会で使う、10枚のスライド（PowerPoint）</button>
+    </div>
+    <div class="ans" id="choose-ans" aria-live="polite">場面を選んでください。</div>
+  </div>
+  <p class="muted" id="choose-prog" style="font-size:13px;margin-top:-6px">見た場面: 0 / 6</p>
+  <p class="muted">分かれ道はヘルプセンターの説明をもとに、このノートの作成者が組み立てたものです。</p>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>読み手を考えずに、Claude の最初の出力をそのまま全員に送る。</li>
+      <li>大量の数字の合計を、文章の答えのまま資料に貼る（コード実行の結果を使わない）。</li>
+      <li>Skill で作った文書だから、中身も正しいと考える。</li>
+      <li>短い答えまで、何でもアーティファクトやファイルにする。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="03-review-depth.html"><small>← 前へ</small>レビューの深さとエスカレーション</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題（13問）</a>
+  </nav>
+</div></main>
+</div>
+<script>
+  const tb = document.querySelectorAll('#au-tabs button'), tp = document.querySelectorAll('#au-panes .tabpane');
+  tb.forEach(b => b.addEventListener('click', () => { tb.forEach(x => x.classList.toggle('on', x === b)); tp.forEach((p, i) => p.classList.toggle('on', i === +b.dataset.t)); }));
+  const ANS = [
+    ['インライン', 'その場で読んで終わる短い答えです。アーティファクトやファイルにする必要はありません。'],
+    ['コード実行の結果（表や .xlsx で）', '正確さが求められる計算です。コードで元データから集計させ、使った列や条件を確かめてから使います。'],
+    ['Skill が作る文書（カスタム Skill）', '会社の書式に沿ったファイルを毎回作るなら、書式を覚えさせた Skill が向きます。毎回プロンプトで説明するより形がそろいます。'],
+    ['アーティファクト（Docs など）', '編集・改良・共有するまとまった成果物です。会話の横で直しながら作り、書き出せます。'],
+    ['構造化データ（CSV など）', 'ほかのツールで使うデータは、列名と形式をそろえた構造化データにします。'],
+    ['Skill が作る文書（PowerPoint）', 'Anthropic の PowerPoint の Skill が、コード実行とファイル作成がオンなら自動で使われます。社外や役員向けなら、作ったあとに数字を確かめます。'],
+  ];
+  const sb = document.querySelectorAll('#choose-demo .scenes button'), seenC = new Set();
+  sb.forEach(b => b.addEventListener('click', () => {
+    seenC.add(b.dataset.i);
+    document.getElementById('choose-prog').textContent = '見た場面: ' + seenC.size + ' / ' + sb.length + (seenC.size === sb.length ? ' — 全部見ました。選ぶ軸は「その場で読んで終わるか」「正確な計算か」「決まった形のファイルか」「直しながら共有するか」「ほかのツールで使うか」です。' : '');
+    sb.forEach(x => x.classList.toggle('on', x === b));
+    const a = ANS[+b.dataset.i];
+    document.getElementById('choose-ans').innerHTML = '向いている形式: <b>' + a[0] + '</b><br>' + a[1];
+  }));
+</script>
+</body>
+</html>

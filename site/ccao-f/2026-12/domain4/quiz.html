@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認問題 | CCAO-F 新試験 分野4</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .scoreboard {
+    position: sticky; top: 64px; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px;
+    box-shadow: var(--shadow); margin: 18px 0 24px;
+  }
+  .scoreboard .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scoreboard .big small { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  .progress { flex: 1; min-width: 160px; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; transition: width .3s; }
+  .progress .ok { background: var(--green); } .progress .ng { background: var(--red); }
+  .scoreboard button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .scoreboard button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow); }
+  .q.correct { border-color: var(--green); } .q.wrong { border-color: var(--red); }
+  .qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .qhead .no { font-weight: 800; color: var(--blue); }
+  .qtext { font-size: 15.5px; margin: 4px 0 12px; }
+  .qtext p { margin: 0 0 8px; } .qtext p:last-child { margin-bottom: 0; } .qtext p.ask { font-weight: 600; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; text-align: left; font: inherit; font-size: 14.5px; line-height: 1.6;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt .key { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); }
+  .opt.sel { border-color: var(--blue); background: var(--blue-soft); } .opt.sel .key { background: var(--blue); color: #fff; }
+  .opt.is-answer { border-color: var(--green); background: var(--green-soft); } .opt.is-answer .key { background: var(--green); color: #fff; }
+  .opt.is-wrong { border-color: var(--red); background: var(--red-soft); } .opt.is-wrong .key { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; }
+  .qfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .qfoot .check { font: inherit; font-size: 14px; padding: 7px 18px; border-radius: 99px; cursor: pointer; background: var(--blue); color: #fff; border: 0; font-weight: 600; }
+  .qfoot .check:disabled { opacity: .4; cursor: not-allowed; }
+  .qfoot .hint { font-size: 13px; color: var(--ink-3); }
+  .result { display: none; margin-top: 14px; border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .q.correct .result { display: block; background: var(--green-soft); } .q.wrong .result { display: block; background: var(--red-soft); }
+  .q.correct .result b.v { color: var(--green); } .q.wrong .result b.v { color: var(--red); }
+  .result a { font-size: 13.5px; }
+  .summary { display: none; } .summary.show { display: block; }
+  .bars { display: grid; gap: 8px; margin: 12px 0; }
+  .bars .row { display: grid; grid-template-columns: 220px 1fr 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: var(--green); }
+  @media (max-width: 640px) { .bars .row { grid-template-columns: 1fr 60px; } .bars .track { grid-column: 1 / -1; } }
+  /* ---- 分かりやすくするための追加（ここから）: 進め方・選択肢の札・次の問題へ・未回答へ・結果の欄 ---- */
+  .qx-howto { font-size: 14px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 8px 14px; margin: 10px 0 0; }
+  .q, .summary { scroll-margin-top: 170px; }
+  .q:focus, .summary:focus { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .qx-badge { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1.7;
+    white-space: nowrap; vertical-align: 1px; background: var(--surface); border: 1px solid var(--ink-3); color: var(--ink-2); }
+  .qx-badge.ans { border-color: var(--green); color: var(--green); }
+  .qx-nav { margin-top: 10px; }
+  .qx-nav button, .qx-actions button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .qx-nav button:hover, .qx-actions button:hover { border-color: var(--blue); color: var(--blue); }
+  .scoreboard button.qx-unans { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); }
+  .scoreboard button.qx-unans[hidden] { display: none; }
+  .qx-pending { margin: 8px 0 0; }
+  .summary [hidden] { display: none !important; }
+  .qx-extra h3 { font-size: 15px; margin: 18px 0 6px; }
+  .qx-wrong { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .qx-wrong li { margin: 2px 0; }
+  .qx-next { margin: 0; font-size: 14.5px; }
+  .qx-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .qx-actions button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .qx-actions button.primary:hover { color: #fff; opacity: .9; }
+  /* ---- 分かりやすくするための追加（ここまで） ---- */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAO-F 新試験</a> / <a href="index.html">分野4</a> / 確認問題</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験 分野4</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-end-to-end.html">成果物のエンドツーエンドのワークフロー</a>
+  <a href="02-delegation.html">委任とワークフローの再設計</a>
+  <a href="03-repeatable.html">反復可能なワークフローの設計</a>
+  <a href="04-communication.html">機能に関するコミュニケーション</a>
+  <a class="active" href="quiz.html">確認問題 <small>12問</small></a>
+  <div class="toc">
+    <a href="#quiz">問題</a>
+    <a href="#summary">スキルごとの結果</a>
+  </div>
+  <h4>CCAO-F 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="../domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="../domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="../domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--blue)">QUIZ ・ 分野4 ワークフローの設計と統合（18%）</div>
+  <h1>確認問題（オリジナル12問）</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドのスキル（分野4）</span>
+    <p>成果物のエンドツーエンドのワークフロー／委任とワークフローの再設計／反復可能なワークフローの設計／機能に関するコミュニケーション。</p>
+  </div>
+  <p class="lead">本番と同じく<strong>シナリオ形式</strong>で、択一式と「2つ選ぶ」問題があります。選択肢を選んで「答え合わせ」を押すと、正誤と解説が出ます。<span class="tag-new">NEW</span> は改訂版で新しく範囲に入った知識を問う問題です。</p>
+  <!-- ---- 分かりやすくするための追加: 進め方 ---- -->
+  <p class="qx-howto"><strong>進め方:</strong> 選ぶ → 「答え合わせ」 → 解説と「ノートで確認する」のリンクを読む。全問答えると、ページの最後にスキルごとの結果と、読み直すページが出ます。</p>
+  <p class="muted">試験問題・試験ガイドのサンプル問題・対策サイトの問題を写したものではありません。すべてオリジナルです。製品の仕様は 2026-11-18 時点のヘルプセンターにもとづきます。選択肢の順番は表示のたびに入れ替わります。</p>
+  <div class="callout exam">
+    <span class="label">◎ 迷ったら</span>
+    <p>「全部任せる」と「使わない」はどちらも極端です。<strong>任せる部分と人が持つ部分を分け、その理由を言える</strong>選択肢を探しましょう。</p>
+  </div>
+
+  <div class="scoreboard">
+    <div class="big"><span id="sc-ok">0</span><small> / <span id="sc-total"></span> 問正解</small></div>
+    <div class="progress"><i class="ok" id="pg-ok" style="width:0"></i><i class="ng" id="pg-ng" style="width:0"></i></div>
+    <span class="muted" id="sc-done"></span>
+    <button id="reset">最初からやり直す</button>
+  </div>
+
+  <div id="quiz"></div>
+
+  <section class="summary card" id="summary">
+    <h2 style="margin-top:0"><span class="num">RESULT</span>スキルごとの結果</h2>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-bottom:0">正答率が低いスキルは、ノートの該当ページを読み直しましょう。</p>
+  </section>
+  <p class="src">出典: 試験ガイド v1.1（CCAO-F、2026-12-07 発効）「5. 出題範囲の概要」分野4 ・ 各問の解説のリンク先のノート（ヘルプセンター・Usage Policy にもとづく）</p>
+
+  <nav class="pager">
+    <a href="04-communication.html"><small>← 前へ</small>機能に関するコミュニケーション</a>
+    <a class="next" href="../domain5/index.html"><small>次の分野へ →</small>分野5 設定とナレッジ管理</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const SKILLS = {
+  e2e: { name: '成果物のエンドツーエンド', page: '01-end-to-end.html' },
+  del: { name: '委任とワークフローの再設計', page: '02-delegation.html' },
+  rep: { name: '反復可能なワークフロー', page: '03-repeatable.html' },
+  com: { name: '機能に関するコミュニケーション', page: '04-communication.html' },
+};
+const Q = [
+  { s: 'e2e', q: '事業企画のあなたは、2週間後の役員会に「東南アジア市場への参入を検討すべきか」の提案書を出します。材料は社内の販売データ、関係部署のヒアリングのメモ、公開されている市場の情報です。提案書に誤りが入ったまま役員会に出るリスクを最も下げる Claude の使い方はどれですか。',
+    o: ['材料を1つのチャットにまとめて入れて「参入の提案書を完成させて」と1回で頼み、できた提案書を役員会に出す。', '要件の整理・出典つきのリサーチ・データ分析・計画へのまとめに分け、段階ごとに確かめてから次へ進む。', '公開情報は不確かなので、Claude には社内データの要約だけを頼み、市場の調査は手作業だけで行う。', 'Research に「参入すべきか、根拠を添えて結論を出して」と頼み、その結論を提案書の結論として使う。'],
+    a: [1], e: '決め手は、2週間後の役員会に出す提案書で、社内データ・ヒアリングのメモ・公開情報という性質の違う材料を扱い、誤りが入ったまま出るリスクを下げたい点です。大きな成果物は要件の整理・出典つきのリサーチ・分析・まとめの段階に分け、段階の間で人が確かめると、誤りをその段階で止められます。ほかの案: 1回で完成させて出す案は、どこで誤りが入ったか分からず、確かめる点もありません。市場の調査を手作業だけで行う案は、出典つきのリサーチを使う機会を逃しすぎで、誤りを止める確認点も作っていません。Research の結論をそのまま提案書の結論にする案は、参入するかどうかという人が決めるべき判断を任せています。', l: '#life' },
+  { s: 'e2e', nw: true, q: '営業管理のあなたは、5,000行の受注データ（CSV）から地域別の合計と前年比を出し、経営会議の資料に載せたいと考えています。経営会議の資料に載せる数字の正確さという要件を満たす進め方はどれですか。',
+    o: ['ファイルを貼り付け、会話の中で地域別の合計と前年比を文章で答えてもらい、そのまま資料に載せる。', 'コード実行で集計させ、使った列と条件を確かめ、いくつかの地域の合計を元データと照合してから載せる。', '最上位のモデルと最大の effort に切り替えれば計算を間違えないので、文章で答えてもらって載せる。', 'Claude に計算させた後、同じチャットで「この数字は正しいですか」と確認し、正しいと答えたら載せる。'],
+    a: [1], e: '決め手は、5,000行の受注データから地域別の合計と前年比を出し、経営会議の資料に載せる正確さが要る点です。コード実行に回すと計算の過程を確かめられ、同じ手順で同じ結果を出せますが、どの列や条件を使ったかの誤りは残りうるので、元データとの照合も必要です。ほかの案: 会話の中で文章で答えさせて載せる案は、計算の過程が見えず、正確さを確かめられません。最上位のモデルと最大の effort に切り替える案は、モデルを替えても計算の確かさの代わりにはなりません。同じチャットで「正しいですか」と確認する案は、同じ Claude による確認で、独立した確認になりません。', l: '#code' },
+  { s: 'e2e', q: 'Research で作った競合調査のレポートには、各社のシェアの数字に出典のリンクが付いています。試しに1社の出典ページを開くと、載っていたのは 2023 年の数字で、レポートでは「現在のシェア」とされていました。同じ会話で Claude に確かめさせると、「出典と一致しています」と返ってきました。これを計画書の根拠に使う前に、最初に行うべきことはどれですか。',
+    o: ['出典のリンクが各数字に付いていて Research が情報源を確認済みなので、そのまま計画書の根拠に使う。', '判断に効く数字の出典ページを自分で開き、数字と時点を確かめ、確かめられないものは外すか未確認と明記する。', 'Claude に「出典をもう一度ひととおり確認して、正しければ注記を付けて」と頼み、注記の付いた数字だけを根拠に使う。', '数字は誤りの恐れがあるので計画書から丸ごと削り、各社の動きについての定性的な説明だけにする。'],
+    a: [1], e: '決め手は、1社の出典を開いただけで 2023 年の数字が「現在のシェア」とされていたことが分かり、同じ会話の Claude は「一致しています」と答えた点です。出典があることと内容が正しいことは別なので、判断に効く数字の出典ページを自分で開いて数字と時点を確かめるのが独立した確認です。ほかの案: リンクが付いているので確認済みとみなす案は、リンクが Research がその数字を正しく読み取った証拠にならず、実際に時点のずれが見つかっています。Claude にもう一度確認させて注記を付ける案は、同じ Claude による確認で独立しておらず、すでに誤って「一致」と答えています。数字を丸ごと削る案は、確かめれば使える数字の価値まで失います。', l: '#research' },
+  { s: 'del', nw: true, q: 'カスタマーサポートの責任者のあなたは、製品の不具合の苦情対応に Claude を組み込む流れを設計しています。次のステップのうち、Delegation の基準に照らして、AI に任せたときの影響が最も大きく「人が担当」に割り当てるべきものはどれですか。',
+    o: ['届いた苦情メールを、製品・症状・緊急度で分類する。',
+        '過去の対応記録から似た事例をまとめる。',
+        '返金や交換などの補償の内容と金額を決める。',
+        '月末に苦情の件数と傾向を社内向けに集計する。'],
+    a: [2], e: '決め手は、補償の内容と金額を決めることが、お金が動き、取り消しにくく、影響が大きく、決める権限を持つ人に説明責任がある判断だという点です。Delegation の基準では、AI に任せたときの影響が大きく取り消しにくいステップを人が担当します。ほかの案: 苦情メールを分類するステップは、誤っても人が直せて影響も小さい作業です。過去の似た事例をまとめるステップも、人が見て使う参考の材料で、誤りは直せます。月末の苦情の集計は社内向けで社外に出ず、AI に任せやすいステップです。', l: '#assign' },
+  { s: 'del', nw: true, multi: true, q: '次のうち、<strong>過度な委任</strong>に当たるものはどれですか。<strong>2つ</strong>選んでください。',
+    o: ['取引先への請求額の訂正メールを、Claude が作った文面のまま定期タスクで自動送信する。',
+        '社内会議の議事録の整形と要約を Claude に任せ、配布前に出席者が決定事項だけ確かめる。',
+        '従業員の勤務態度の評価を Claude に出させ、その結果をそのまま人事評価に反映する。',
+        '問い合わせの分類を Claude に任せ、担当者が分類の結果を見ながら返信する。'],
+    a: [0, 2], e: '決め手は、取引先への請求額の訂正メールを人が見ずに自動送信することと、勤務態度の評価をそのまま人事評価に反映することが、どちらも影響が大きいのに人の確認が抜けている点です。請求額の訂正は社外に出て取り消しにくくお金に関わり、人の評価は人の判断と説明責任が要り、Usage Policy でも雇用の評価は有資格者の確認が要る高リスク分野です。ほかの案: 議事録の整形と要約を任せる案は、配布前に出席者が決定事項を確かめるので、取り消せて人が見る機会も残っています。問い合わせの分類を任せる案は、担当者が結果を見ながら返信するので、誤りを直せます。どちらも人の確認を残した任せ方で、過度な委任ではありません。', l: '#over' },
+  { s: 'del', nw: true, q: '経理のあなたは、取引先からの請求書を処理する流れを見直しています。請求書から金額と品目を読み取り、発注書と照合し、支払いを実行する流れです。これまでの流れでは、先月の 120 件のうち 4 件で請求書と発注書の金額が食い違い、そのうち1件は月末の確認で気づいたときにはすでに支払い済みでした。Delegation の観点で、取り消せない操作のリスクを最も下げる割り当てはどれですか。',
+    o: ['読み取り・照合・支払いの実行まで、まとめて Claude に任せ、処理の記録を残して後から追えるようにする。', '読み取りと照合は Claude が行って食い違いに印を付け、支払いの承認と実行は権限を持つ担当者が行う。', '誤りを防ぐため、請求書の読み取りや発注書との照合も含めて、人が手作業で行う。', '支払いの実行までは Claude に任せ、月末に担当者がまとめて支払い結果と請求書・発注書を照らして確認する。'],
+    a: [1], e: '決め手は、先月 120 件中 4 件で金額が食い違い、そのうち1件は月末の確認の時点ですでに支払い済みだった点です。読み取りと照合は取り消せる作業で食い違いの印は人の確認を助け、支払いはお金が動いて取り消しにくく承認の責任者がいる判断なので、承認と実行は権限を持つ担当者が持ちます。ほかの案: 支払いの実行までまとめて任せて記録を残す案は、後から追えても、取り消せない支払いの前に確認点がありません。読み取りや照合まで人が手作業で行う案は、任せてよい部分まで手放しています。支払いまで任せて月末にまとめて確認する案は、先月の1件と同じく、気づいたときには支払い済みになります。', l: '#flow' },
+  { s: 'rep', nw: true, q: '広報チーム6人が、毎週それぞれ自分の言い方で Claude に頼んで、ニュースレターの原稿を作っています。人によって構成や用語がばらばらで、毎回同じ直しをしています。構成や用語がばらつく原因に最も直接的に対処する方法はどれですか。',
+    o: ['各自のアカウントの指示（個人設定）に、チームで決めた構成と用語のルールをそれぞれ書き写して使ってもらう。', 'Project に読み手・用語集・良い例を置き、構成と書式は Skill で共有、各自は毎週の話題だけ渡す。', '文章の質をそろえるため、6人全員が使うモデルを最上位のモデルに統一し、同じ effort の設定で頼むようにする。', '書き方を1人に統一するため、6人のうち1人だけが Claude を使い、ほかの人はその原稿を直す役にする。'],
+    a: [1], e: '決め手は、6人がそれぞれの言い方で頼んでいるため、構成や用語が人によってばらばらになっている点です。一貫性は毎回の言い方に頼らず決まりを共有の部品に置くことで作るので、背景と良い例は Project、構成と書式は Skill に置き、毎週変わる話題だけを依頼で渡します。ほかの案: 各自の個人設定に書き写す案は、決まりを直すたびに6人分を直すことになって写しの版がずれ、ほかの業務の会話にまで効きます。最上位のモデルと同じ effort に統一する案は、モデルを替えても決まりの不足は埋まりません。1人だけが Claude を使う案は、作業を1人に寄せるだけで、決まりを仕組みにしていません。', l: '#consistency' },
+  { s: 'rep', nw: true, q: '月次の在庫レポートを Claude で作る流れを、来月から後輩が担当し、以後は後輩が改善も含めて管理します。あなたは Project を作り、手順をまとめた Skill を後輩に共有済みです。後輩が以後の改善まで管理するという要件を満たす引き継ぎはどれですか。',
+    o: ['Skill はすでに共有済みで、後輩も同じ Project と手順を使えるので、ほかに引き継ぐことはない。', 'Project を後輩に「閲覧のみ」で共有し、Skill の更新は今後もあなたに依頼してもらう。', 'Project は「編集可」で共有、Skill は後輩が編集できる形で渡し、コネクタは後輩自身が認証、一度一緒に回す。', '設定をそのまま使えるよう、あなたのアカウントのログイン情報を後輩に渡し、コネクタも含めて使ってもらう。'],
+    a: [2], e: '決め手は、来月から後輩が担当し、以後は改善も含めて後輩が管理するという要件です。指示やナレッジを直せる「編集可」の Project と編集できる形の Skill が要り、コネクタは各人の権限で動くので後輩自身の認証が必要です（管理者が auto-connect を設定したコネクタは除く）。ほかの案: 共有済みなのでほかに引き継ぐことはないとする案は、共有されたスキルは受け取った人が中身を編集できないので、後輩は改善できません。Project を閲覧のみで共有して Skill の更新をあなたに頼む案は、管理があなたに残り、後輩が改善まで管理する要件に合いません。ログイン情報を渡す案は認証の共有で、組織の管理から外れます。', l: '#handoff' },
+  { s: 'rep', nw: true, q: '週次の売上報告を、Project（背景と用語）・Skill（章立てと書式）・Drive のコネクタ（数字の表）で仕組みにしました。毎週、上司から「今週は新製品について一言入れて」のような、その週だけの注文が入ります。仕組みの決まりを変えずに、その週だけの注文を反映する方法はどれですか。',
+    o: ['その週の依頼のプロンプトで、その回の注文として伝える。', 'Project の指示に書き足し、背景と一緒に毎週読み込ませる。', 'Skill の手順に書き足し、章立てと一緒に毎週反映させる。', 'アカウントの指示に書き足し、どの会話でも反映されるようにする。'],
+    a: [0], e: '決め手は、Project・Skill・コネクタの決まりは変えずに、その週だけの注文を反映したいという点です。その回だけの注文は毎回変わる部分なので、その週の依頼のプロンプトで伝えます。ほかの案: Project の指示に書き足す案は、翌週以降も新製品の一言が入り続け、決まりが散らかります。Skill の手順に書き足す案も、以後の毎回に効いてしまい、出力のばらつきや矛盾の原因になります。アカウントの指示に書き足す案は、売上報告と関係のない会話にまで効いてしまいます。', l: '#sort' },
+  { s: 'com', q: 'AI に詳しくない部長から「契約書のチェックを Claude に任せれば、法務の担当者3人はいらなくなるのか」と聞かれました。部長の判断を過大にも過小にも誤らせるリスクを最も下げる答え方はどれですか。',
+    o: ['「はい。Claude は契約書の条項を正確に読み取れ、ひな形との違いもすぐ出せるので、チェックは任せられ、担当者は不要になります」。', '「AI はもっともらしい誤りを混ぜることがあり、見落とすと損害が大きいので、契約書のような重要な文書には使うべきではありません」。', '「条項の抜き出しやひな形との差分は速くできますが、誤りも混ざるので判断と最終確認は担当者が行います。1か月試して効果を測りましょう」。', '「やってみないと分からないので、まず1か月、全件のチェックを Claude に任せて、問題が出るか様子を見ましょう」。'],
+    a: [2], e: '決め手は、AI に詳しくない部長が「法務の担当者3人はいらなくなるのか」と聞いていて、判断を過大にも過小にも誤らせない答えが求められる点です。その使い道について、できること・確実でないこと・残る人の役割・現実的な成果の確かめ方をそろえて伝えれば、部長は正しく判断できます。ほかの案: 「担当者は不要になります」と答える案は、誤りが混ざることと人の最終確認の役割を伝えない過大な説明です。「重要な文書には使うべきではない」と答える案は、条項の抜き出しなど役に立つ使い道まで否定する過小な説明です。全件を任せて様子を見る案は、確認なしの過度な委任になります。', l: '#three' },
+  { s: 'com', multi: true, q: '社内説明会で、Claude の導入について話す内容を準備しています。<strong>過大にも過小にもなっていない</strong>説明はどれですか。<strong>2つ</strong>選んでください。',
+    o: ['「Claude は最新のニュースも含めて何でも知っているので、調べ物は Claude に聞くだけで十分です」。',
+        '「議事録の要約は Claude が作ります。決定事項と担当者は、出席者が確かめてから配ります」。',
+        '「試行では資料の作成時間が平均3時間から1時間に減りました。引用の誤りが月に数件あり、確認の手順で直しています」。',
+        '「生成 AI は誤りがあるので、社内文書の下書きにも使わないでください」。'],
+    a: [1, 2], e: '決め手は、要約と人の確認をセットにした説明と、試行の数字とうまくいかなかった点（引用の誤り）を含む説明が、どちらもできることと限界をそろえて伝えている点です。こうした説明は、聞き手に過大な期待も過小な警戒も与えません。ほかの案: 「最新のニュースも含めて何でも知っている」とする説明は、知識の期限を無視した過大な説明です。「社内文書の下書きにも使わないで」とする説明は、人が確かめやすい作業まで止める過小な説明です。どちらも、できることと人の役割の線引きを示していません。', l: '#judge' },
+  { s: 'com', q: '情報システム部の担当者が、Claude の導入で「社内のデータがどう扱われるのか」を心配しています。相手の心配に最も直接的に答える説明はどれですか。',
+    o: ['「Anthropic は大きな会社で、多くの大企業も導入済みです。実績があるので、社内のデータの扱いについては心配いりません」。', '「渡すデータと渡さないデータ、コネクタは組織が有効にしたものを本人の権限内でしか読めないこと、人のレビュー範囲をご説明します」。', '「技術的なことは分からないので、まず導入して使い始め、データの扱いで問題が出たら、そのときに情報システム部に相談します」。', '「データの扱いは Claude 自身に聞けば正確に教えてくれるので、気になる点は導入後に Claude に直接質問してください」。'],
+    a: [1], e: '決め手は、情報システム部の担当者が心配しているのが「社内のデータがどう扱われるのか」という具体的な点だということです。相手が気にしていること（渡すデータ・権限・記録・ポリシー）に具体的な事実で答えるのが適切で、渡すデータと渡さないデータ、コネクタが本人の権限内でしか読めないこと、人のレビュー範囲を示せば心配に直接答えられます。ほかの案: 大企業の導入実績を理由に「心配いらない」とする案は、データの扱いという問いに答えていない根拠のない過大な説明です。まず導入して問題が出たら相談する案は、データの扱いを確かめる順番が逆です。Claude 自身に聞けばよいという案は自己申告に頼っており、組織としての確かめ方になっていません。', l: '#audience' },
+];
+
+// 正解の位置が偏らないよう、表示のたびに選択肢の順番を入れ替える
+Q.forEach(item => {
+  const order = item.o.map((_, j) => j);
+  for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+  const orig = item.o;
+  item.o = order.map(j => orig[j]);
+  item.a = item.a.map(a => order.indexOf(a)).sort();
+});
+const KEYS = 'ABCDEF';
+// 問題文の最後の1文（設問文）を別の段落に分ける。「」と <...> の中の「。」では切らない。「2つ選んでください。」は前の文と同じ段落に置く
+function qHtml(q) {
+  const cut = [];
+  let depth = 0, tag = false;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (c === '<') tag = true; else if (c === '>') tag = false;
+    else if (!tag && c === '「') depth++; else if (!tag && c === '」') depth = Math.max(0, depth - 1);
+    else if (!tag && depth === 0 && c === '。' && i < q.length - 1) cut.push(i + 1);
+  }
+  let k = cut.length - 1;
+  if (k >= 0 && /^\s*(<[^>]+>)*\s*[0-9０-９２-５]+つ(<\/[^>]+>)*選んでください。\s*$/.test(q.slice(cut[k]))) k--;
+  if (k < 0) return `<p class="ask">${q}</p>`;
+  return `<p>${q.slice(0, cut[k])}</p><p class="ask">${q.slice(cut[k])}</p>`;
+}
+const state = Q.map(() => ({ sel: new Set(), done: false, ok: false }));
+const root = document.getElementById('quiz');
+Q.forEach((item, i) => {
+  const sk = SKILLS[item.s];
+  const el = document.createElement('article');
+  el.className = 'q';
+  el.innerHTML = `
+    <div class="qhead"><span class="no">問${i + 1}</span>${item.nw ? '<span class="tag-new">NEW</span>' : ''}<span class="pill">${sk.name}</span>${item.multi ? '<span class="pill amber">2つ選ぶ</span>' : '<span class="pill blue">1つ選ぶ</span>'}</div>
+    <div class="qtext">${qHtml(item.q)}</div>
+    <div class="opts">${item.o.map((t, j) => `<button class="opt" data-j="${j}"><span class="key">${KEYS[j]}</span><span>${t}</span></button>`).join('')}</div>
+    <div class="qfoot"><button class="check" disabled>答え合わせ</button><span class="hint">${item.multi ? '2つ選んでください' : ''}</span></div>
+    <div class="result"><b class="v"></b> 正解は <b>${item.a.map(k => KEYS[k]).join('・')}</b><p style="margin:6px 0">${item.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p><a href="${sk.page}${item.l}">→ ノートで確認する（${sk.name}）</a></div>`;
+  root.appendChild(el);
+  const need = item.a.length, btns = el.querySelectorAll('.opt'), check = el.querySelector('.check');
+  btns.forEach(b => b.addEventListener('click', () => {
+    const st = state[i]; if (st.done) return;
+    const j = +b.dataset.j;
+    if (need === 1) { st.sel.clear(); st.sel.add(j); }
+    else if (st.sel.has(j)) st.sel.delete(j);
+    else if (st.sel.size < need) st.sel.add(j);
+    btns.forEach(x => x.classList.toggle('sel', st.sel.has(+x.dataset.j)));
+    check.disabled = st.sel.size !== need;
+  }));
+  check.addEventListener('click', () => {
+    const st = state[i];
+    st.done = true;
+    st.ok = item.a.length === st.sel.size && item.a.every(k => st.sel.has(k));
+    el.classList.add(st.ok ? 'correct' : 'wrong');
+    el.querySelector('.v').textContent = st.ok ? '✓ 正解！' : '✕ 不正解';
+    btns.forEach(x => {
+      const j = +x.dataset.j; x.disabled = true; x.classList.remove('sel');
+      if (item.a.includes(j)) x.classList.add('is-answer'); else if (st.sel.has(j)) x.classList.add('is-wrong');
+    });
+    check.disabled = true;
+    update();
+  });
+});
+function update() {
+  const done = state.filter(s => s.done).length, ok = state.filter(s => s.ok).length;
+  document.getElementById('sc-ok').textContent = ok;
+  document.getElementById('sc-done').textContent = `回答 ${done} / ${Q.length}`;
+  document.getElementById('pg-ok').style.width = (ok / Q.length * 100) + '%';
+  document.getElementById('pg-ng').style.width = ((done - ok) / Q.length * 100) + '%';
+  const sum = document.getElementById('summary');
+  sum.classList.toggle('show', done === Q.length);
+  if (done === Q.length) {
+    document.getElementById('bars').innerHTML = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      const c = idx.filter(i => state[i].ok).length;
+      return `<div class="row"><a href="${sk.page}">${sk.name}</a><div class="track"><i style="width:${c / idx.length * 100}%"></i></div><span>${c} / ${idx.length}</span></div>`;
+    }).join('');
+  }
+}
+document.getElementById('reset').addEventListener('click', () => location.reload());
+document.getElementById('sc-total').textContent = Q.length;
+update();
+
+// ---- 分かりやすくするための追加（ここから）----
+// 選択肢の札・次の問題へ・未回答へ・結果の欄の作り直し・間違えた問題だけ解き直す。
+// 上の Q / SKILLS / state / KEYS / root / update と、#summary・#bars・.scoreboard・#reset を使う。問題データには触れない。
+// 全問正解のときに案内するページ（ページごとに書き換える）
+const QX_NEXT = [
+  { href: '../domain5/quiz.html', text: '分野5の確認問題' },
+  { href: '../mock-exam-story.html', text: '共通シナリオ型の模擬試験（70問・120分）' },
+];
+(() => {
+  const arts = [...root.querySelectorAll('.q')];
+  arts.forEach((el, i) => { el.id = 'quiz-q' + (i + 1); el.tabIndex = -1; });
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sum = document.getElementById('summary');
+  sum.tabIndex = -1;
+  // 固定の得点バーの高さ（スマホでは折り返して高くなる）の分だけ上を空けて移る。scrollIntoView が効かない環境があるため scrollTo を使う
+  const go = el => {
+    const sb = document.querySelector('.scoreboard');
+    const off = sb ? (parseFloat(getComputedStyle(sb).top) || 0) + sb.offsetHeight + 12 : 80;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off), behavior: smooth ? 'smooth' : 'auto' });
+    el.focus({ preventScroll: true });
+  };
+  const unanswered = () => state.map((s, i) => s.done ? -1 : i).filter(i => i >= 0);
+  const qLink = (i, text) => `<a href="#quiz-q${i + 1}" data-qx-go="${i}">${text}</a>`;
+
+  // 得点バーの「未回答へ」
+  const unBtn = document.createElement('button');
+  unBtn.type = 'button'; unBtn.className = 'qx-unans';
+  document.getElementById('reset').before(unBtn);
+  unBtn.addEventListener('click', () => { const u = unanswered(); if (u.length) go(arts[u[0]]); });
+
+  // 結果の欄に足す部品（元の #bars と説明の一文はそのまま使い、表示を切り替える）
+  const bars = document.getElementById('bars');
+  const note = [...sum.querySelectorAll('p.muted')].pop();
+  const pending = document.createElement('p');
+  pending.className = 'qx-pending';
+  sum.querySelector('h2').after(pending);
+  const extra = document.createElement('div');
+  extra.className = 'qx-extra';
+  bars.after(extra);
+
+  // 次の問題へ: 自分より後ろの未回答 → 前の未回答 → 結果
+  function nextTarget(i) {
+    const u = unanswered();
+    const n = u.find(k => k > i) ?? u[0];
+    return n === undefined ? -1 : n;
+  }
+  function refreshNav() {
+    arts.forEach((el, i) => {
+      const b = el.querySelector('.qx-nav button'); if (!b) return;
+      b.textContent = nextTarget(i) < 0 ? '結果を見る ↓' : '次の問題へ ↓';
+    });
+  }
+
+  // 答え合わせの後（元の処理のあとに動く）: 札と「次の問題へ」を付ける
+  root.addEventListener('click', ev => {
+    const check = ev.target.closest('.check'); if (!check) return;
+    const el = check.closest('.q'), i = arts.indexOf(el), st = state[i];
+    if (!st || !st.done || el.querySelector('.qx-nav')) return;
+    el.querySelectorAll('.opt').forEach(x => {
+      const j = +x.dataset.j, t = x.children[1];
+      if (st.sel.has(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge mine">あなたの答え</span>');
+      if (Q[i].a.includes(j)) t.insertAdjacentHTML('beforeend', '<span class="qx-badge ans">正解</span>');
+    });
+    const nav = document.createElement('div');
+    nav.className = 'qx-nav';
+    nav.innerHTML = '<button type="button"></button>';
+    nav.firstChild.addEventListener('click', () => { const n = nextTarget(i); go(n < 0 ? sum : arts[n]); });
+    el.querySelector('.result').appendChild(nav);
+    refreshNav();
+  });
+
+  // ページ内の問題へのリンク（未回答・間違えた問題）
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-qx-go]'); if (!a) return;
+    ev.preventDefault(); go(arts[+a.dataset.qxGo]);
+  });
+
+  // 間違えた問題だけ解き直す: 回答を消し、選択肢を入れ替え直す（正解した問題はそのまま）
+  function retryWrong() {
+    const wrong = state.map((s, i) => s.done && !s.ok ? i : -1).filter(i => i >= 0);
+    if (!wrong.length) return;
+    wrong.forEach(i => {
+      const item = Q[i], el = arts[i], st = state[i];
+      const order = item.o.map((_, j) => j);
+      for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+      const orig = item.o;
+      item.o = order.map(j => orig[j]);
+      item.a = item.a.map(a => order.indexOf(a)).sort();
+      st.sel.clear(); st.done = false; st.ok = false;
+      el.classList.remove('correct', 'wrong');
+      el.querySelectorAll('.opt').forEach(x => {
+        const j = +x.dataset.j;
+        x.disabled = false; x.classList.remove('sel', 'is-answer', 'is-wrong');
+        x.children[1].innerHTML = item.o[j];
+      });
+      el.querySelector('.check').disabled = true;
+      el.querySelector('.result .v').textContent = '';
+      el.querySelector('.result > b:not(.v)').textContent = item.a.map(k => KEYS[k]).join('・');
+      el.querySelector('.qx-nav')?.remove();
+    });
+    update();
+    go(arts[wrong[0]]);
+  }
+
+  function render() {
+    const u = unanswered();
+    unBtn.hidden = u.length === 0;
+    unBtn.textContent = `未回答へ（${u.length}）`;
+    refreshNav();
+    sum.classList.add('show');
+    const all = u.length === 0;
+    bars.hidden = !all; extra.hidden = !all; pending.hidden = all;
+    if (note) note.hidden = true;
+    if (!all) {
+      pending.innerHTML = `あと <b>${u.length}</b> 問で結果がそろいます。` + qLink(u[0], `未回答の問題（問${u[0] + 1}）へ`);
+      return;
+    }
+    // スキルごと（元の #bars に割合を足す）
+    const stats = Object.entries(SKILLS).map(([k, sk]) => {
+      const idx = Q.map((q, i) => q.s === k ? i : -1).filter(i => i >= 0);
+      return { sk, n: idx.length, c: idx.filter(i => state[i].ok).length };
+    }).filter(x => x.n > 0);
+    const wrong = state.map((s, i) => s.ok ? -1 : i).filter(i => i >= 0);
+    let html = '';
+    if (wrong.length) {
+      html += `<h3>間違えた問題（${wrong.length}問）</h3><ul class="qx-wrong">` +
+        wrong.map(i => `<li>${qLink(i, `問${i + 1}`)} ${SKILLS[Q[i].s].name}</li>`).join('') + '</ul>';
+      const low = Math.min(...stats.map(x => x.c / x.n));
+      const worst = stats.filter(x => x.c / x.n === low);
+      html += '<h3>次にやること</h3><p class="qx-next">' +
+        `正答率が一番低いのは${worst.map(x => `「<a href="${x.sk.page}">${x.sk.name}</a>」（${x.c} / ${x.n}）`).join('と')}です。` +
+        'ノートのそのページを読み直してから、間違えた問題を解き直しましょう。間違えた問題の解説にある「ノートで確認する」のリンクから、該当の見出しへ直接移れます。</p>' +
+        '<div class="qx-actions"><button type="button" class="primary" data-qx-retry>間違えた問題だけ解き直す</button></div>';
+    } else {
+      html += '<h3>次にやること</h3><p class="qx-next">全問正解です。' +
+        QX_NEXT.map(x => `<a href="${x.href}">${x.text}</a>`).join('や') + 'に進みましょう。</p>';
+    }
+    extra.innerHTML = html;
+    extra.querySelector('[data-qx-retry]')?.addEventListener('click', retryWrong);
+  }
+  const baseUpdate = update;
+  update = function () { baseUpdate(); render(); };
+  update();
+})();
+// ---- 分かりやすくするための追加（ここまで）----
+</script>
+</body>
+</html>

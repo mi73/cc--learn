@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野1 プロンプト作成とタスク実行 | CCAO-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 14; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--accent); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  .goals { counter-reset: g; list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+  .goals li { counter-increment: g; position: relative; padding: 10px 14px 10px 50px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 0; }
+  .goals li::before { content: "1-" counter(g); position: absolute; left: 12px; top: 10px; font-size: 12px; font-weight: 800; color: var(--accent); }
+  .goals li a { font-size: 13px; margin-left: 6px; }
+
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; position: relative;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--ink); }
+  .tile .step { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: .08em; }
+  .tile h3 { margin: 6px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--accent); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAO-F</a> / 分野1 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 分野1</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#goals">試験ガイドの目標</a>
+    <a href="#pages">ページと学習順</a>
+    <a href="#core">5つの原則</a>
+  </div>
+  <a href="01-prompt.html">効果的なプロンプト</a>
+  <a href="02-decompose.html">分解と反復改良</a>
+  <a href="03-task-types.html">タスクの種類別の書き方</a>
+  <a href="quiz.html">確認問題 <small>9問</small></a>
+  <h4>CCAO-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain2/index.html">2 出力の評価と検証 <small>21%</small></a>
+  <a href="../domain3/index.html">3 製品とモデルの選択 <small>12%</small></a>
+  <a href="../domain4/index.html">4 ワークフロー統合と設計 <small>16%</small></a>
+  <a href="../domain5/index.html">5 設定とナレッジ管理 <small>12%</small></a>
+  <a href="../domain6/index.html">6 ガバナンスとリスク <small>15%</small></a>
+  <a href="../domain7/index.html">7 トラブルシューティング <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">CCAO-F ・ DOMAIN 1</div>
+      <h1>プロンプト作成とタスク実行</h1>
+      <p class="lead">60問のうち<strong>約8問</strong>。「Claude に何を、どう頼むか」の基本です。ほかのすべての分野の土台になります。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野1）＋ 公式ドキュメント・ヘルプセンター（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 14%"><div><span><b>14%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <div class="callout warn">
+    <span class="label">⚠ 改定の予定</span>
+    <p>CCAO-F は <strong>2026-12-07 に出題内容が改定</strong>されます（改訂版の試験ガイドは 2026-11-17 公開予定）。このページは v1.0（2026年7月）のガイドにもとづいています。</p>
+  </div>
+
+  <h2 id="goals"><span class="num">GOALS</span>試験ガイドの目標（4つ）</h2>
+  <ol class="goals">
+    <li>ビジネスタスクおよび技術タスクのための効果的なプロンプトを作成する <a href="01-prompt.html">→ ページ1</a></li>
+    <li>タスク分解の手法を適用して、複雑な依頼を構造化する <a href="02-decompose.html#decompose">→ ページ2</a></li>
+    <li>プロンプトを反復的に改良して出力の品質を高める <a href="02-decompose.html#iterate">→ ページ2</a></li>
+    <li>タスクの種類（分析、調査、下書き、ブレインストーミング）に応じてプロンプト作成の戦略を調整する <a href="03-task-types.html">→ ページ3</a></li>
+  </ol>
+  <p class="src">出典: 試験ガイド v1.0「6. 試験内容の概要」分野1（<code>references/exam-guides/CCAO-F_exam-guide_ja.pdf</code>）</p>
+
+  <h2 id="pages"><span class="num">PAGES</span>ページと学習順</h2>
+  <p>上から順に読むのがおすすめです。最後に確認問題で、目標ごとの理解度を確かめましょう。</p>
+  <div class="map">
+    <a class="tile" href="01-prompt.html">
+      <div class="step">STEP 1 ・ 目標 1-1</div><h3>効果的なプロンプト</h3>
+      <p>「新人の同僚に頼む」つもりで書く。目的・背景・資料・形式・制約をそろえ、理由を添え、例を見せる。</p>
+      <div class="kw"><span class="pill accent">良い例と悪い例の対比</span><span class="pill">チェックリスト</span></div>
+    </a>
+    <a class="tile" href="02-decompose.html">
+      <div class="step">STEP 2 ・ 目標 1-2, 1-3</div><h3>タスクの分解と反復改良</h3>
+      <p>大きな依頼を段階に分け、途中の出力を確かめる。結果を見て、具体的な指摘でプロンプトを直していく。</p>
+      <div class="kw"><span class="pill">分解の型</span><span class="pill">改良のループ</span></div>
+    </a>
+    <a class="tile" href="03-task-types.html">
+      <div class="step">STEP 3 ・ 目標 1-4</div><h3>タスクの種類別の書き方</h3>
+      <p>分析・調査・下書き・ブレインストーミングで、頼み方と使う機能を変える。</p>
+      <div class="kw"><span class="pill">4つのタブで比較</span><span class="pill">Research の使いどころ</span></div>
+    </a>
+    <a class="tile" href="quiz.html">
+      <div class="step">CHECK</div><h3>確認問題（9問）</h3>
+      <p>業務シナリオ形式のオリジナル問題。択一式と「2つ選ぶ」問題。</p>
+      <div class="kw"><span class="pill green">答え合わせつき</span></div>
+    </a>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 具体的に、はっきりと</b><p>Claude は「優秀だが、あなたの職場の事情を知らない新人」。<strong>文脈の少ない同僚が読んで迷うなら、Claude も迷う</strong>。</p></div>
+    <div class="pair"><b>② 理由を添える</b><p>「〜するな」だけより、<strong>なぜそうしてほしいか</strong>を書くと、Claude は意図をくんで応用できる。</p></div>
+    <div class="pair"><b>③ 例で見せる</b><p>形式やトーンをそろえたいときは、<strong>例を3〜5個</strong>。実際の用途に近く、ばらつきのある例にする。</p></div>
+    <div class="pair"><b>④ 分けて、確かめる</b><p>複雑な依頼は段階に分け、<strong>途中の出力を自分の目で確かめてから</strong>次へ進む。</p></div>
+    <div class="pair"><b>⑤ 一度で決めない</b><p>最初の出力はたたき台。<strong>何が足りないかを具体的に伝えて</strong>直していく（説明と見極めのくり返し）。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> ・ <a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>（カリキュラムの「Description-Discernment loop」）</p>
+
+  <div class="callout tip">
+    <span class="label">✓ API の知識はいらない</span>
+    <p>公式のベストプラクティスは開発者向けの書き方（API の例など）も含みますが、<strong>考え方はチャットでも同じ</strong>です。このノートでは、claude.ai での頼み方に置きかえて説明しています。</p>
+  </div>
+
+  <div class="callout">
+    <span class="label">おすすめの公式教材</span>
+    <ul>
+      <li><a href="https://anthropic.skilljar.com/claude-101">Claude 101</a>（Anthropic Academy）: Claude の基本的な使い方</li>
+      <li><a href="https://anthropic.skilljar.com/ai-fluency-framework-foundations">AI Fluency: Framework &amp; Foundations</a>: 4D（Delegation・Description・Discernment・Diligence）の考え方</li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（英語）</li>
+    </ul>
+    <p class="muted">分野とコースの対応づけは、このノートの作成者による提案です（公式の対応表はありません）。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../index.html"><small>← 試験の概要</small>試験の概要</a>
+    <a class="next" href="01-prompt.html"><small>まずはここから →</small>効果的なプロンプト</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

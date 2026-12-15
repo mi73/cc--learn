@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コストとトークンの管理 | CCDV-F 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .mult-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+  .mult-row div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .mult-row b { display: block; font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .mult-row span { font-size: 13px; color: var(--ink-2); }
+
+  /* 計算機 */
+  .calc { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); margin: 18px 0; }
+  .calc h3 { margin-top: 0; }
+  .mpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 18px; }
+  .mpick label { cursor: pointer; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; background: var(--bg); }
+  .mpick label b { display: block; font-size: 15px; }
+  .mpick label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  @media (max-width: 640px) { .mpick { grid-template-columns: 1fr 1fr; } }
+  .fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 22px; }
+  .field label { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .field label output { font-family: var(--mono); color: var(--accent); font-weight: 700; }
+  .field input[type=range] { width: 100%; accent-color: var(--accent); }
+  .field small { font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 640px) { .fields { grid-template-columns: 1fr; } }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+  .toggles .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .toggles .seg label { padding: 6px 12px; font-size: 13px; cursor: pointer; background: var(--bg); }
+  .toggles .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .toggles .chk { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; cursor: pointer; background: var(--bg); }
+  .toggles .chk:has(input:checked) { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 600; }
+
+  .out { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; margin-top: 18px; }
+  .out .big { background: var(--bg); border-radius: 14px; padding: 14px 16px; }
+  .out .big small { font-size: 12.5px; color: var(--ink-3); display: block; }
+  .out .big b { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .out .save { color: var(--green); font-size: 13px; font-weight: 600; }
+  .breakdown { display: flex; height: 14px; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; background: var(--surface-2); }
+  .breakdown i { display: block; height: 100%; }
+  .bk-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--ink-2); }
+  .bk-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  @media (max-width: 700px) { .out { grid-template-columns: 1fr; } }
+
+  .mpick label, .toggles .seg label { position: relative; }
+  .mpick input, .toggles .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .mpick label:has(input:focus-visible), .toggles .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .k-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .k-presets > b { font-size: 13.5px; margin-right: 4px; }
+  .k-presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .k-presets button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .k-pnote { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; min-height: 1.4em; }
+  .calc .k-sub { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 16px 0 6px; }
+  .k-read { font-size: 12px; color: var(--ink-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .k-next { margin-top: 12px; border-radius: 12px; padding: 10px 14px; background: var(--accent-soft); font-size: 13.5px; }
+  @media (max-width: 480px) { .calc { padding: 16px 14px; } .compare .row { grid-template-columns: 80px 1fr 84px; gap: 6px; } }
+  .compare { margin-top: 18px; display: grid; gap: 6px; }
+  .compare .row { display: grid; grid-template-columns: 100px 1fr 110px; gap: 10px; align-items: center; font-size: 13.5px; }
+  .compare .track { height: 16px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .compare .track i { display: block; height: 100%; border-radius: 99px; transition: width .25s; }
+  .compare .v { text-align: right; font-family: var(--mono); font-size: 13px; }
+  .compare .row.cur { font-weight: 700; }
+
+  .wins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .wins .card h3 { margin: 0 0 8px; }
+  .wins ul { margin: 0; font-size: 14px; }
+  @media (max-width: 640px) { .wins { grid-template-columns: 1fr; } }
+
+  .track3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .track3 .card h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .track3 .card p { margin: 0; font-size: 13.5px; }
+  @media (max-width: 700px) { .track3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野5</a> / コストとトークン</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-llm-basics.html">LLM の基礎 <small>5.2%</small></a>
+  <a href="02-tech.html">技術的な基礎 <small>6.1%</small></a>
+  <a href="03-models.html">モデルの選択 <small>2.7%</small></a>
+  <a class="active" href="04-cost.html">コストとトークン <small>2.8%</small></a>
+  <div class="toc">
+    <a href="#price">料金のしくみ</a>
+    <a href="#calc">🧮 コスト計算機</a>
+    <a href="#optimize">節約の考え方</a>
+    <a href="#cache">キャッシュのチェックポイント</a>
+    <a href="#track">使用量を追跡する</a>
+  </div>
+  <a href="05-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--blue)">SKILL 5-4 ・ 配点 2.8%</div>
+  <h1>コストとトークンの管理</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude アプリケーションのトークン予算とコスト管理の手法。トークン使用量の追跡、コストモデリング、コスト最適化のためのキャッシング手法（プロンプトキャッシング、キャッシュのチェックポイント設定）。</p>
+  </div>
+
+  <h2 id="price"><span class="num">01</span>料金のしくみ</h2>
+  <p>基本は <strong>入力トークン × 入力単価 ＋ 出力トークン × 出力単価</strong>（単価は100万トークンあたり）。思考のトークンは<strong>出力</strong>として課金されます。そこに次の倍率がかかります。</p>
+  <div class="mult-row">
+    <div><b>×1.25</b><span>キャッシュ書き込み（5分）</span></div>
+    <div><b>×2</b><span>キャッシュ書き込み（1時間）</span></div>
+    <div><b>×0.1</b><span>キャッシュ読み取り（Opus 5.5・Sonnet 5.5 は ×0.05、Fable 5.2 は ×0.025）</span></div>
+    <div><b>×0.5</b><span>Batches API（入力・出力とも。キャッシュとも重なる）</span></div>
+    <div><b>×1.1</b><span>データの保存場所を US に限定（<code>inference_geo: "us"</code>）</span></div>
+  </div>
+  <ul>
+    <li><strong>元が取れる回数</strong>: 5分キャッシュは<strong>1回</strong>読めば、1時間キャッシュは<strong>2回</strong>読めば得になる。</li>
+    <li><strong>長いコンテキスト</strong>: 4.6 以降のモデルは 1M まで標準料金。<strong>Haiku 5.5 だけは</strong>プロンプトが10万トークンを超えると $0.50 / $2.50 に上がる（キャッシュの読み書きも数える）。</li>
+    <li><strong>高速モード</strong>は割増（例 Opus 5.5 は $8 / $40）。バッチとは併用できない。</li>
+    <li><strong>サーバーツール</strong>: web search は1,000回あたり $10。web fetch は追加料金なし。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a></p>
+
+  <h2 id="calc"><span class="num">02</span>🧮 コスト計算機</h2>
+  <p>条件を変えて、何が一番効くかを体感してみましょう。場面は「社内マニュアルを毎回 system に入れて質問に答えるサポートボット」です。<strong>まず「例」を順に押して</strong>、1か月の金額と内訳の帯がどう変わるかを見てください。下には、同じ条件で4モデルを並べた比較も出ます。</p>
+  <div class="calc">
+    <div class="k-presets" id="k-presets">
+      <b>例:</b>
+      <button type="button" data-p="nocache">1. キャッシュなし</button>
+      <button type="button" data-p="cache">2. 5分キャッシュ</button>
+      <button type="button" data-p="batch">3. 急がないのでバッチも</button>
+      <button type="button" data-p="haikulong">4. Haiku で入力が10万超え</button>
+    </div>
+    <p class="k-pnote" id="k-pnote" aria-live="polite"></p>
+    <h3>モデル</h3>
+    <div class="mpick" id="mpick">
+      <label><input type="radio" name="m" value="fable"><b>Fable 5.2</b>$8 / $40</label>
+      <label><input type="radio" name="m" value="opus"><b>Opus 5.5</b>$4 / $20</label>
+      <label><input type="radio" name="m" value="sonnet" checked><b>Sonnet 5.5</b>$2 / $10</label>
+      <label><input type="radio" name="m" value="haiku"><b>Haiku 5.5</b>$0.10〜 / $0.50〜</label>
+    </div>
+    <div class="k-sub">1リクエストの中身（トークン数）と量</div>
+    <div class="fields">
+      <div class="field"><label for="prefix">毎回同じ部分（system・マニュアル等）<output id="o-prefix" for="prefix"></output></label><input type="range" id="prefix" min="0" max="120000" step="1000" value="8000"><small>キャッシュできる部分のトークン数</small></div>
+      <div class="field"><label for="var">毎回変わる入力<output id="o-var" for="var"></output></label><input type="range" id="var" min="0" max="20000" step="100" value="500"><small>ユーザーの質問など</small></div>
+      <div class="field"><label for="out">出力（思考を含む）<output id="o-out" for="out"></output></label><input type="range" id="out" min="0" max="20000" step="100" value="800"><small>思考のトークンも出力として課金される</small></div>
+      <div class="field"><label for="req">1か月のリクエスト数<output id="o-req" for="req"></output></label><input type="range" id="req" min="1000" max="1000000" step="1000" value="100000"><small>1か月あたりの金額に掛ける回数</small></div>
+      <div class="field"><label for="hit">キャッシュのヒット率<output id="o-hit" for="hit"></output></label><input type="range" id="hit" min="0" max="100" step="1" value="90"><small>キャッシュがオンのとき。公式は約80%を下回ったら原因調査をすすめている</small></div>
+    </div>
+    <div class="k-sub">割引・割増</div>
+    <div class="toggles" style="margin-top:0">
+      <span class="seg" role="radiogroup" aria-label="キャッシュ">
+        <label><input type="radio" name="cache" value="off">キャッシュなし</label>
+        <label><input type="radio" name="cache" value="5m" checked>5分キャッシュ</label>
+        <label><input type="radio" name="cache" value="1h">1時間キャッシュ</label>
+      </span>
+      <label class="chk"><input type="checkbox" id="batch">Batches API（50%引き）</label>
+      <label class="chk"><input type="checkbox" id="geo">US に限定（×1.1）</label>
+    </div>
+    <div class="out">
+      <div class="big"><small>1リクエストあたり</small><b id="r-one"></b></div>
+      <div class="big"><small>1か月あたり</small><b id="r-month"></b><div class="save" id="r-save"></div></div>
+      <div class="big"><small>内訳（1リクエスト）</small>
+        <div class="breakdown" id="r-bar"></div>
+        <div class="bk-legend"><span style="--c:var(--violet)">同じ部分</span><span style="--c:var(--blue)">変わる入力</span><span style="--c:var(--accent)">出力</span></div>
+        <div class="k-read" id="r-read"></div>
+        <div class="muted" id="r-note" style="margin-top:6px;font-size:12px"></div>
+      </div>
+    </div>
+    <div class="k-next" id="r-next" aria-live="polite"></div>
+    <div class="compare" id="r-compare"></div>
+    <p class="muted" style="margin:14px 0 0">※ 学習用の簡易計算です。キャッシュは「ヒットしたら読み取り、外れたら書き込み」として計算し、最小キャッシュ長・ツール用のシステムプロンプト・サーバーツールの料金は含めていません。料金は 2026-11-16 時点の公式の値です。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 計算機で確かめておきたいこと</span>
+    <ul>
+      <li>同じ部分が大きいほど、<strong>キャッシュ</strong>の効果が大きい。</li>
+      <li>急がない処理なら、<strong>バッチ</strong>で全体が半額になる（キャッシュとも重なる）。</li>
+      <li>Haiku 5.5 で入力を10万トークン以上にすると、<strong>単価が上がる</strong>。</li>
+    </ul>
+  </div>
+
+  <h2 id="optimize"><span class="num">03</span>節約の考え方</h2>
+  <div class="wins">
+    <div class="card" style="border-top:4px solid var(--green)">
+      <h3>🆓 品質を落とさない節約（Free wins）</h3>
+      <ul>
+        <li><strong>キャッシュ</strong>（最大の手段）</li>
+        <li>トークンを減らす</li>
+        <li>プロンプトを見直す</li>
+        <li><strong>Batches API</strong></li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:4px solid var(--amber)">
+      <h3>⚖️ 品質と引き換え（Tradeoffs）</h3>
+      <ul>
+        <li>モデルを選ぶ（下げる）</li>
+        <li>effort を下げる</li>
+        <li>出力の上限を決める</li>
+        <li>複数のモデルを組み合わせる</li>
+      </ul>
+    </div>
+  </div>
+  <ul>
+    <li>比べるのはトークン単価ではなく<strong>「完了したタスクあたりのコスト」</strong>。</li>
+    <li>結果を検証できるタスクなら、<strong>まず <code>low</code> で実行し、失敗したものだけ <code>high</code> で再実行</strong>すると、同じ合格率で<strong>約40%安くなる</strong>（公式の例）。</li>
+    <li><code>stop_reason: "max_tokens"</code> で終わるなら、<code>max_tokens</code> を上げる（公式は 64,000 を例示）か、effort を下げる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost">Thinking: steering and cost</a></p>
+
+  <h2 id="cache"><span class="num">04</span>キャッシュのチェックポイント</h2>
+  <div class="grid two">
+    <div class="card"><span class="pill green">推奨の出発点</span><h3 style="margin:8px 0 4px">自動キャッシュ</h3><p style="margin:0">リクエストのトップレベルに <code>cache_control</code> を1つ置くと、最後のキャッシュできるブロックに自動でチェックポイントが付く。</p></div>
+    <div class="card"><span class="pill blue">細かく制御</span><h3 style="margin:8px 0 4px">明示的なブレークポイント</h3><p style="margin:0">ブロックごとに <code>cache_control</code> を付ける。<strong>最大4個</strong>（自動キャッシュも1枠を使う）。さかのぼって探す範囲は20ブロック。</p></div>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ キャッシュが壊れる原因（公式）</span>
+    <ul>
+      <li>毎回変わる値（タイムスタンプなど）を<strong>前のほう</strong>に置く</li>
+      <li><code>effort</code>・thinking の設定・<code>speed</code>・system・tools を変える</li>
+      <li>最小キャッシュ長（モデルによって 512〜4,096）より短い → エラーにならず、キャッシュされないだけ</li>
+    </ul>
+    <p>キャッシュの仕組み（どこを変えるとどこまで無効になるか）は<a href="../domain2/02-api.html#cache">分野2の実験</a>で試せます。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a></p>
+
+  <h2 id="track"><span class="num">05</span>使用量を追跡する</h2>
+  <div class="track3">
+    <div class="card"><h4>📄 レスポンスごと</h4><p><code>usage</code> の <code>input_tokens</code>・<code>output_tokens</code>・<code>cache_creation_input_tokens</code>・<code>cache_read_input_tokens</code>。思考の量は <code>output_tokens_details.thinking_tokens</code>、web search の回数は <code>server_tool_use.web_search_requests</code>。</p></div>
+    <div class="card"><h4>🏢 組織全体</h4><p><strong>Usage and Cost API</strong>（Admin API キーが必要。データは通常5分以内に反映）。新しく作るなら <strong>Usage and Cost Analytics API</strong>（ベータ）。</p></div>
+    <div class="card"><h4>💻 Claude Code</h4><p><code>/usage</code> で金額・モデル別のトークン・キャッシュを確認。組織では Console のワークスペース上限、Analytics API、OpenTelemetry。</p></div>
+  </div>
+  <ul>
+    <li>入力の合計は <strong><code>input_tokens</code> ＋ <code>cache_creation_input_tokens</code> ＋ <code>cache_read_input_tokens</code></strong>（<code>input_tokens</code> は最後のブレークポイントより後ろの分だけ）。</li>
+    <li>送る前に見積もるなら <code>count_tokens</code>（無料・推定値）。</li>
+    <li>Claude Code での節約: <code>/clear</code>、<code>/compact</code>、ふだんは Sonnet で難しい判断だけ Opus、<code>/effort</code>、サブエージェントに任せる。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-api">Usage and Cost API</a> ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a> ・ <a href="https://code.claude.com/docs/en/costs">Claude Code costs</a></p>
+
+  <nav class="pager">
+    <a href="03-models.html"><small>← 前へ</small>モデルの選択とトレードオフ</a>
+    <a class="next" href="05-quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const M = {
+  fable:  { name: 'Fable 5.2',  in: 8,   out: 40,  read: 0.025, color: '#6a4fa3' },
+  opus:   { name: 'Opus 5.5',   in: 4,   out: 20,  read: 0.05,  color: '#c96442' },
+  sonnet: { name: 'Sonnet 5.5', in: 2,   out: 10,  read: 0.05,  color: '#3b6ea8' },
+  haiku:  { name: 'Haiku 5.5',  in: 0.1, out: 0.5, read: 0.1,   color: '#3d7a4f', longIn: 0.5, longOut: 2.5, longAt: 100000 },
+};
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('ja-JP');
+const usd = (n, perReq) => '$' + (perReq
+  ? (n < 0.01 ? n.toFixed(5) : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }))
+  : n.toLocaleString('en-US', { maximumFractionDigits: n < 100 ? 2 : 0 }));
+
+function cost(key, p) {
+  const m = M[key];
+  let pin = m.in, pout = m.out, note = '';
+  if (m.longAt && p.prefix + p.var > m.longAt) { pin = m.longIn; pout = m.longOut; note = 'Haiku 5.5: 入力が10万トークンを超えたので長いコンテキストの単価'; }
+  const w = p.cache === '1h' ? 2 : 1.25;
+  const pre = p.cache === 'off' ? p.prefix * pin : p.prefix * pin * (p.hit * m.read + (1 - p.hit) * w);
+  const v = p.var * pin, o = p.out * pout;
+  const k = (p.batch ? 0.5 : 1) * (p.geo ? 1.1 : 1) / 1e6;
+  return { pre: pre * k, v: v * k, o: o * k, total: (pre + v + o) * k, note };
+}
+function params(over = {}) {
+  return Object.assign({
+    prefix: +$('prefix').value, var: +$('var').value, out: +$('out').value, req: +$('req').value,
+    hit: +$('hit').value / 100, cache: document.querySelector('input[name=cache]:checked').value,
+    batch: $('batch').checked, geo: $('geo').checked,
+  }, over);
+}
+function render() {
+  const p = params(), key = document.querySelector('input[name=m]:checked').value;
+  $('o-prefix').textContent = fmt(p.prefix); $('o-var').textContent = fmt(p.var);
+  $('o-out').textContent = fmt(p.out); $('o-req').textContent = fmt(p.req); $('o-hit').textContent = Math.round(p.hit * 100) + '%';
+  const c = cost(key, p);
+  $('r-one').textContent = usd(c.total, true);
+  $('r-month').textContent = usd(c.total * p.req);
+  const plain = cost(key, params({ cache: 'off', batch: false }));
+  const saved = 1 - c.total / plain.total;
+  $('r-save').textContent = saved > 0.005 ? `キャッシュ・バッチなしより ${Math.round(saved * 100)}% 安い` : '';
+  const t = c.total || 1;
+  $('r-bar').innerHTML = `<i style="width:${c.pre / t * 100}%;background:var(--violet)"></i><i style="width:${c.v / t * 100}%;background:var(--blue)"></i><i style="width:${c.o / t * 100}%;background:var(--accent)"></i>`;
+  $('r-note').textContent = c.note;
+  $('r-read').textContent = `同じ部分 ${usd(c.pre, true)} ／ 変わる入力 ${usd(c.v, true)} ／ 出力 ${usd(c.o, true)}`;
+  const parts = [['pre', '毎回同じ部分'], ['v', '毎回変わる入力'], ['o', '出力']], top = parts.reduce((a, b) => c[b[0]] > c[a[0]] ? b : a);
+  let nx = `<b>いちばん大きいのは「${top[1]}」</b>（1リクエストの ${Math.round(c[top[0]] / t * 100)}%）。<b>次にやること</b>: `;
+  if (top[0] === 'pre') nx += p.cache === 'off' ? 'キャッシュをオンにします（最大の手段）。' : (p.hit < 0.8 ? 'ヒット率が約80%を下回っています。キャッシュが壊れる原因（下の <a href="#cache">04</a>）を調べます。' : (p.batch ? 'キャッシュもバッチも効いています。さらに下げるなら、入れる量（トークン）を減らすか、品質と引き換えにモデルを選びます。' : 'キャッシュは効いています。急がない処理ならバッチ、または入れる量（トークン）を減らします。'));
+  else if (top[0] === 'o') nx += '出力の上限を決める・effort を下げる・モデルを選ぶ、といった品質と引き換えの手段を、評価で確かめながら検討します。';
+  else nx += 'プロンプトを見直してトークンを減らします。急がない処理ならバッチも使えます。';
+  $('r-next').innerHTML = nx;
+  const all = Object.keys(M).map(k => [k, cost(k, p).total * p.req]);
+  const max = Math.max(...all.map(a => a[1])) || 1;
+  $('r-compare').innerHTML = '<div class="muted" style="font-size:12.5px">同じ条件で4モデルを比べると（1か月）</div>' + all.map(([k, v]) =>
+    `<div class="row ${k === key ? 'cur' : ''}"><span>${M[k].name}</span><div class="track"><i style="width:${v / max * 100}%;background:${M[k].color}"></i></div><span class="v">${usd(v)}</span></div>`).join('');
+}
+const KP = {
+  nocache:   { m: 'sonnet', prefix: 50000, var: 500, out: 800, req: 100000, hit: 90, cache: 'off', batch: false, geo: false, n: '毎回5万トークンのマニュアルを、毎回定価で読み込んでいます。内訳の帯のほとんどが「同じ部分」（紫）です。' },
+  cache:     { m: 'sonnet', prefix: 50000, var: 500, out: 800, req: 100000, hit: 90, cache: '5m', batch: false, geo: false, n: '1 との違いはキャッシュだけ。ヒットした分は読み取りの単価になり、1か月の金額が大きく下がります。' },
+  batch:     { m: 'sonnet', prefix: 50000, var: 500, out: 800, req: 100000, hit: 90, cache: '5m', batch: true, geo: false, n: '2 にバッチを足すと、全体がさらに半額。キャッシュとバッチの割引は重なります。' },
+  haikulong: { m: 'haiku', prefix: 110000, var: 500, out: 800, req: 100000, hit: 90, cache: '5m', batch: false, geo: false, n: 'Haiku 5.5 で入力が10万トークンを超えると、長いコンテキストの単価に上がります（内訳の下に注記が出ます）。' },
+};
+document.querySelectorAll('#k-presets button').forEach(b => b.addEventListener('click', () => {
+  const k = KP[b.dataset.p];
+  document.querySelector(`input[name=m][value=${k.m}]`).checked = true;
+  ['prefix', 'var', 'out', 'req', 'hit'].forEach(id => $(id).value = k[id]);
+  document.querySelector(`input[name=cache][value="${k.cache}"]`).checked = true;
+  $('batch').checked = k.batch; $('geo').checked = k.geo;
+  document.querySelectorAll('#k-presets button').forEach(x => x.classList.toggle('on', x === b));
+  $('k-pnote').textContent = '見るところ: ' + k.n;
+  render();
+}));
+document.querySelectorAll('.calc input').forEach(el => el.addEventListener('input', () => {
+  document.querySelectorAll('#k-presets button').forEach(x => x.classList.remove('on'));
+  $('k-pnote').textContent = '';
+  render();
+}));
+render();
+</script>
+</body>
+</html>

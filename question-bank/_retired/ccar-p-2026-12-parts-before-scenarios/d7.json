@@ -1,0 +1,440 @@
+{
+ "questions": [
+  {
+   "id": "ccar-p-2026-12-d7-001",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": false,
+   "q": "鳴海物流は、決済チームの <code>.claude/agents/db-migrator.md</code> のサブエージェントを、プラグインに入れて全社に配りました。定義の frontmatter には、社内 DB の MCP サーバーを書いた <code>mcpServers</code> と、DROP 文を止める PreToolUse の <code>hooks</code> があります。配布後、ほかのチームでは、このサブエージェントが DB のツールを使えず、DROP 文も止まらなくなりました。同じファイルを <code>.claude/agents/</code> に置いた決済チームでは、どちらも動きます。各リポジトリへのコピーはしない方針です。配布の形を変えずに、2つの症状を最も直接的に修正する変更はどれですか。",
+   "o": [
+    "各チームのリポジトリの <code>.claude/agents/</code> に定義のファイルを置いてもらい、frontmatter の設定を効かせる。",
+    "frontmatter に <code>permissionMode: dontAsk</code> を足し、許可していない DB の操作を確認なしで拒否させるようにする。",
+    "<code>hooks</code> と <code>mcpServers</code> を定義から外し、プラグインの <code>hooks/hooks.json</code> と <code>.mcp.json</code> に置き直す。",
+    "サブエージェントの本文の冒頭に、社内 DB のツールを呼ぶ手順と、DROP 文は実行しないという禁止事項を具体的に書き足しておく。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、プラグインから読み込んだサブエージェントでは、セキュリティ上の理由で frontmatter の <code>hooks</code>・<code>mcpServers</code>・<code>permissionMode</code> が無視されることです。同じファイルが <code>.claude/agents/</code> では動くという事実がこれを裏づけます。フックと MCP サーバーは、プラグインそのものの部品（<code>hooks/hooks.json</code> と <code>.mcp.json</code>）としてなら配れます。ただし、プラグインのフックはそのサブエージェントだけでなくセッション全体で動きます。ほかの案: 公式が回避策に挙げる <code>.claude/agents/</code> へのコピーは効きますが、コピーしない方針に反します。<code>permissionMode</code> も同じく無視されるので、足しても何も変わりません。本文への書き足しは、DB のツールがない状態を直せず、DROP 文の禁止も強制になりません。",
+   "l": "#plugin",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/sub-agents",
+    "https://code.claude.com/docs/en/plugins/components"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-002",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": false,
+   "q": "瀬川製作所では、IT 部門が MDM の plist で <code>extraKnownMarketplaces</code> と <code>enabledPlugins</code> を配り、レビュー用のプラグインを約 300 台に入れています。先月、セキュリティ部門がサーバー管理の設定を始め、<code>permissions.disableBypassPermissionsMode</code> だけを配りました。それ以降、プラグインが有効でない端末が増え、<code>/status</code> の出どころにはサーバー管理の設定だけが出ます。2つの部門は、それぞれの配信の仕組みを持ち続けます。プラグインは、開発者が無効にできない形で配ります。両方の配信を残したまま、プラグインが届かない原因を最も直接的に解消する変更はどれですか。",
+   "o": [
+    "サーバー管理の設定に <code>managedSourcesBehavior: \"merge\"</code> を加え、MDM のプラグインのキーも適用させる。",
+    "MDM の plist に <code>managedSourcesBehavior: \"merge\"</code> を加え、サーバー管理の設定と合わせる。",
+    "各端末のユーザー設定に2つのキーを書き込むスクリプトを配り、プラグインをユーザーの範囲で有効にする。",
+    "MDM の plist を毎日配り直し、開発者が端末の管理者権限で書き換えた設定を元の状態に戻す。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、サーバー管理の設定が無関係なキーを届けているために MDM のプラグインのキーが無視されていることです。既定では、1台の端末に適用される managed の出どころは1つで、サーバー管理の設定、MDM、ファイルの順に、最初にポリシーのキーを届けたものが使われます。<code>/status</code> にサーバー管理の設定しか出ないのはこのためです。<code>managedSourcesBehavior: \"merge\"</code> は、配っている中で一番上の出どころに置くと、すべての出どころを合わせて適用します（v2.1.242 以降）。ほかの案: MDM の plist に置く案は、下の出どころが自分から上と合わさることはできません。ユーザー設定に書き込むスクリプトの案は、開発者が書き換えられるので、無効にできない形という要件に反します。plist の配り直しは端末側の書き換えへの対策で、出どころの選ばれ方は変わりません。",
+   "l": "#market",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/plugins/org",
+    "https://code.claude.com/docs/en/managed-settings",
+    "https://code.claude.com/docs/en/settings"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-003",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": false,
+   "q": "ある保険会社は、非公開の GitHub リポジトリの社内マーケットプレイスから、レビュー用のプラグインを配っています。プラグインには秘密の文字列を検査するフックがあり、CI でも必ず動かす必要があります。CI のランナーは外への通信が閉じており、ジョブのログには毎回マーケットプレイスの取得の失敗が出て、プラグインなしでレビューが進んでいました。イメージを作る社内のビルド環境からは GitHub に届きます。ランナーにトークンを置くことは規程で禁じられ、managed settings では <code>disableSideloadFlags</code> を有効にしています。ランナーの外への通信を変えずに、CI でも同じプラグインを動かす方法はどれですか。",
+   "o": [
+    "ランナーに <code>GH_TOKEN</code> を渡して <code>gh auth setup-git</code> を実行し、ジョブの開始時に毎回、社内のマーケットプレイスを取得させる。",
+    "プラグインのディレクトリをジョブの中に置き、<code>claude -p</code> を <code>--plugin-dir</code> 付きで起動して読み込ませる。",
+    "プラグインの Skill の本文を CI 用のプロンプトにそのまま貼り付け、同じ手順でレビューするよう <code>claude -p</code> に指示しておく。",
+    "ビルド時にイメージの中のシード用ディレクトリへプラグインを入れ、実行時に <code>CLAUDE_CODE_PLUGIN_SEED_DIR</code> で指す。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、ランナーは実行時にクローンできないが、イメージのビルド環境からは GitHub に届くという事実です。公式は、実行時にクローンできないコンテナや CI 向けに、ビルド時に <code>CLAUDE_CODE_PLUGIN_CACHE_DIR</code> でプラグインのディレクトリ（シード）を作り、実行時に <code>CLAUDE_CODE_PLUGIN_SEED_DIR</code> で指す方法を案内しています。Claude Code は起動時にシードのマーケットプレイスを登録し、クローンせずに読み込みます。ほかの案: トークンを渡す案は、トークンを置かない規程と、閉じた通信の両方に反します。<code>--plugin-dir</code> は持ち込みのフラグで、<code>disableSideloadFlags</code> が有効だと拒否されます。Skill の本文をプロンプトに貼っても、秘密の文字列を検査するフックは動きません。",
+   "l": "#market",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/plugins/org"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-004",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "cfg",
+   "multi": false,
+   "q": "北辰証券では、Claude Code を v2.1.283 以降に上げてから、対話のセッションが auto モードで始まるようになりました。規程は、本番のインフラを扱うリポジトリでは、操作のたびに人が確認することを求めています。そこで managed settings に <code>permissions.defaultMode: \"default\"</code> を設定しましたが、利用の記録では 60 人中 14 人がセッションの途中で auto に切り替えていました。auto の分類器は依頼を超える操作を止めますが、操作ごとの人の確認の代わりにはなりません。開発者が auto に切り替えられないようにし、規程を守らせる最も直接的な変更はどれですか。",
+   "o": [
+    "各リポジトリの <code>.claude/settings.json</code> にも <code>defaultMode: \"default\"</code> を書き、始まるモードを二重に固定する。",
+    "managed settings で <code>disableAutoMode: \"disable\"</code> を設定し、モードの切り替えから auto を外す。",
+    "auto モードの分類器に、本番のインフラへの操作を止める独自のルールを足して、auto のまま使わせる。",
+    "PostToolUse フックで auto のセッションのツール呼び出しを記録し、週ごとに切り替えた人へ注意する。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、managed で <code>defaultMode</code> を固定しても、開発者がセッションの途中で auto に切り替えている、という記録です。<code>defaultMode</code> は始まるモードだけを決め、managed の値でも途中の切り替えは止めません。auto をモードの切り替えから外すのが <code>disableAutoMode: \"disable\"</code> で、managed settings に置けば開発者は上書きできません（公式によると、v2.1.283 以降は対話のターミナルと VS Code のセッションが auto で始まり、この設定があると Manual（設定値は <code>default</code>）で始まります）。ほかの案: プロジェクトの設定に同じ値を足しても、始まるモードの指定が増えるだけです。分類器のルールを足しても、操作ごとに人が確認するという規程は満たせません。PostToolUse フックの記録は切り替えた後に気づくだけで、確認なしの操作は止まりません。",
+   "l": "#modes",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/permission-modes",
+    "https://code.claude.com/docs/en/settings-reference"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-005",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "cfg",
+   "multi": false,
+   "q": "Agent SDK のリリース用エージェントを、CI で <code>permissionMode: \"dontAsk\"</code> で動かしています。プロジェクトの設定に ask ルール <code>Bash(git push *)</code> があります。チームは <code>release-</code> で始まるブランチへの push を通すため、PreToolUse フックがその push に <code>allow</code> を返すようにしました。ところがログでは、フックが <code>allow</code> を返しても push は毎回拒否されていました。main への push はエージェントにさせず、人が別の手順で行う決まりです。main への push を許可せずに、release ブランチへの push だけを通す変更はどれですか。",
+   "o": [
+    "フックを managed settings に移して <code>allowManagedHooksOnly</code> を有効にし、フックの判断を優先させる。",
+    "<code>canUseTool</code> のコールバックで、push 先が release ブランチのときだけ許可を返すようにしておく。",
+    "ask ルールを外し、main への push を deny、release への push を allow ルールに入れる。",
+    "権限モードを <code>bypassPermissions</code> に変え、フックの側で main への push だけを拒否させるようにしておく。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、フックが <code>allow</code> を返しても、deny ルールと ask ルールの段階は飛ばせないことです。<code>Bash(git push *)</code> の ask ルールが release ブランチへの push にも当たり、<code>dontAsk</code> では確認になる呼び出しはすべて拒否されます。ask ルールを外し、main への push を deny（どのモードでも効く）、release への push を allow に入れれば、評価の順番（フック → deny → ask → モード → allow → <code>canUseTool</code>）どおりに分かれます。ほかの案: フックを managed に移しても、ask ルールを飛ばせない点は変わりません。<code>dontAsk</code> では確認の代わりに拒否されるので、<code>canUseTool</code> は呼ばれません。<code>bypassPermissions</code> でも明示の ask ルールは自動承認されず、そもそも隔離した環境だけで使うモードです。",
+   "l": "#eval",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/agent-sdk/permissions",
+    "https://code.claude.com/docs/en/permission-modes"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-006",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "cfg",
+   "multi": false,
+   "q": "あるチームは、<code>.claude/agents/reviewer.md</code> にレビュー役のサブエージェントを定義し、<code>permissionMode: plan</code> を書いて編集させないつもりでした。<code>tools</code> の欄は書いていません。メインのセッションは、反復を速めるため <code>acceptEdits</code> モードで動かしています。直近の 20 回の実行のうち 3 回で、レビュー役が指摘のついでにファイルを直接編集していました。メインのセッションのモードは変えない方針です。メインのモードを変えずに、レビュー役がファイルを編集できないようにする最も直接的な変更はどれですか。",
+   "o": [
+    "<code>reviewer.md</code> の <code>tools</code> に Read・Grep・Glob だけを書き、編集のツールをレビュー役に持たせないようにする。",
+    "<code>reviewer.md</code> の <code>permissionMode</code> を plan から <code>dontAsk</code> に変え、確認の必要な編集を拒否させる。",
+    "<code>reviewer.md</code> の本文に「ファイルは編集せず、指摘だけを返すこと」と目立つ形で書き足しておく。",
+    "PostToolUse フックでレビュー役の編集を検知し、<code>git checkout</code> で変更を元に戻させる。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、メインのセッションが <code>acceptEdits</code>・auto・<code>bypassPermissions</code> のときは、サブエージェントもその同じモードで動き、定義の <code>permissionMode</code> は無視されることです。plan を書いても効かず、<code>tools</code> を省略したレビュー役は使えるツールをすべて受け継いでいます。<code>tools</code> で読み取りのツールだけに絞れば、モードに関係なく編集できません。ほかの案: <code>dontAsk</code> に変えても、同じ理由で無視されます。本文の指示は守られないことがあり、20 回中 3 回という事実に対して強制になりません。PostToolUse フックは編集が起きた後に動くので、戻すまでの間に変更が残ります。",
+   "l": "#subagents",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/sub-agents"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-007",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "cfg",
+   "multi": true,
+   "q": "毎晩の CI で <code>claude -p</code> を動かし、依存ライブラリの更新と動作確認をさせています。先月の 30 回のうち 2 回は同じ修正を繰り返して止まらず、1回で約 40 ドルかかりました。経理からは、1回の実行の費用を金額で 5 ドルまでに抑えることと、実行ごとの費用をダッシュボードに自動で記録することを求められています。ジョブの所要時間はふだん 20 分以内で、時間の上限はすでに 30 分に設定しています。この2つの要件を満たす設定として適切なものはどれですか。2つ選んでください。",
+   "o": [
+    "ジョブの時間の上限を 30 分から 15 分に縮め、同じ修正の繰り返しに入った実行を早めに打ち切る。",
+    "<code>--max-budget-usd</code> に余裕を見て 5 ドル未満の値を付け、推定費用が上限に達したら止める。",
+    "システムプロンプトに、費用が 5 ドルを超えそうなら作業を切り上げ、途中までの結果を報告するよう書き足しておく。",
+    "<code>--output-format json</code> で実行し、<code>total_cost_usd</code> をダッシュボードに送る。",
+    "翌朝に担当者が Console の利用状況の画面を見て、各回の費用を集計の表に手で書き写しておく。"
+   ],
+   "a": [
+    1,
+    3
+   ],
+   "e": "決め手は、要件が「金額での上限」と「実行ごとの費用の自動の記録」の2つであることです。<code>--max-budget-usd</code> は print モードで、推定費用が上限に達したら実行を止めます。費用は上限を少し超えることがあるので、余裕を見た値にします。<code>--output-format json</code> の結果には <code>total_cost_usd</code> が入り、スクリプトでそのまま記録できます（どちらもクライアント側の推定で、請求額と違うことがあります）。ほかの案: 時間の上限を縮めても、30 分の上限の中で 40 ドルかかった事実のとおり、金額は抑えられません。プロンプトの指示は、モデルが自分の費用を確実には知らないので強制になりません。翌朝の手作業は、自動の記録という要件に反します。",
+   "l": "#ci",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/headless",
+    "https://code.claude.com/docs/en/cli-reference"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-008",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "acct",
+   "multi": false,
+   "q": "星野ソフトでは、Claude Code を入れてから PR の差分の中央値が約 2,400 行になり、承認までの時間の中央値は 6 分でした。障害の振り返りでは、承認者は変更されたモジュールを読んでおらず、PR の作成者も、追加された再試行の処理がなぜ必要かを説明できませんでした。コードオーナーの承認と CI の必須チェックはすでにあります。試しに承認者を2人に増やした月も、承認までの時間はほとんど変わりませんでした。今の承認と必須チェックを残したまま、人が変更を理解して責任を持つ状態を最も直接的に取り戻す制御はどれですか。",
+   "o": [
+    "AI のレビューで大きな PR の要点と影響の範囲を要約させ、承認者はその要約を読んだうえで承認する。",
+    "差分の大きさに上限を設けて PR を分割させ、作成者が意図と影響を説明できることを承認の条件にする。",
+    "コードオーナーの承認を3人に増やし、設計・性能・セキュリティの別々の観点から変更を確かめるよう役割を分ける。",
+    "障害につながった PR を月ごとに振り返り、承認した人と作成者に再発防止の報告を書いてもらう。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、差分が大きすぎて承認者が読めておらず、作成者も変更を説明できない、という2つの所見です。差分の上限と分割で人が実際に読める量にし、作成者が意図と影響を説明できることを条件にすれば、書いた人と承認する人の両方に責任が戻ります（レビューの運営の考え方は一般知識にもとづく整理で、公式の規定ではありません）。ほかの案: AI の要約を読むだけでは、承認者がコードそのものを理解したことになりません。承認者を増やす案は、2人に増やしても時間が変わらなかった試行の結果から、読めない量の問題を残します。月ごとの振り返りは、マージの後に気づくだけです。",
+   "l": "#controls",
+   "src": [
+    "site/ccar-p/2026-12/domain7/03-accountability.html",
+    "https://code.claude.com/docs/en/best-practices"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-009",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "acct",
+   "multi": true,
+   "q": "あるチームは、機能の実装とそのテストを、同じ Claude Code のセッションに続けて書かせています。CI ではテストが必須チェックで、PR は人の作成者が出し、コードオーナーが承認しています。この四半期の障害 3 件はどれも、実装とテストが同じ仕様の読み違い（税込と税抜の取り違えなど）を共有しており、テストは通っていました。レビューの記録では、承認者はテストのファイルをほとんど開いていませんでした。テストのカバレッジはすでに 90% あります。AI が書いたコードに対する人の確かめを独立させる制御として適切なものはどれですか。2つ選んでください。",
+   "o": [
+    "仕様の受け入れ条件にもとづくテストを人が書くかレビューして先に確定させ、実装はそれを通すことを条件にする。",
+    "同じセッションの Claude に、書いたテストが仕様を正しく反映しているかを自分で点検させてから PR を出す。",
+    "カバレッジの必須の閾値を 90% から 98% に上げ、テストされていない分岐がほとんど残らないようにする。",
+    "テストを書く別のサブエージェントを追加し、実装役とは別のプロンプトで同じ仕様からテストを書かせる。",
+    "テストのファイルの変更にもコードオーナーの承認を必須にし、期待値を承認者が読むことをレビューの条件にする。"
+   ],
+   "a": [
+    0,
+    4
+   ],
+   "e": "決め手は、実装とテストを同じセッションが書いて同じ読み違いを共有し、承認者もテストを読んでいない、という所見です。受け入れ条件のテストを人が先に確定させれば、実装とは独立した基準で確かめられます。テストの変更にも人の承認を必須にして期待値を読ませれば、テストが仕様に合っているかを人が判断します（レビューの運営は一般知識にもとづく整理です）。ほかの案: 同じセッションの自己点検は、読み違えた本人が確かめるので独立になりません。カバレッジの閾値を 98% に上げる案は、90% あっても障害が出ているとおり、期待値が誤っていれば上げても見つかりません。テストを書く別のサブエージェントを足す案は、公式も、コードを書いた会話を見ていない別のサブエージェントのレビューは推論に引きずられにくいとしていますが、問われている人の確かめの独立にはならず、AI どうしの確認にとどまります。",
+   "l": "#chain",
+   "src": [
+    "site/ccar-p/2026-12/domain7/03-accountability.html",
+    "https://code.claude.com/docs/en/best-practices"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-010",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "acct",
+   "multi": false,
+   "q": "あるチームは、Claude Code GitHub Actions のワークフローに、以前のデプロイ用ボットのため <code>allowed_bots: \"*\"</code> を設定しました。そのボットは、もう使っていません。最近、依存関係の更新ボットが PR に Claude への依頼を書き、Claude がそのブランチに修正を push する流れが続いています。直近の 50 回の実行のうち 37 回は、人が依頼していないものでした。人が <code>@claude</code> で依頼したときは、Claude が修正を push できる必要があります。人の依頼で push する流れを変えずに、Claude の作業を依頼した人に結びつける変更はどれですか。",
+   "o": [
+    "ワークフローに渡すトークンの権限を読み取りだけに下げ、Claude がブランチに push できないようにする。",
+    "Claude へのプロンプトに、ボットが書いた依頼には応じず、人の依頼だけを処理するよう書き足す。",
+    "Claude が行った作業を PR のコメントに残させ、月ごとに誰の依頼だったかを棚卸しする。",
+    "<code>allowed_bots</code> の設定を外し、起動を書き込み権限を持つ人の依頼だけに戻す。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、使わなくなったボットのために <code>allowed_bots: \"*\"</code>（すべてのボットを許す値）が残り、更新ボットの依頼でも Claude が動いているという事実です。Claude Code GitHub Actions は、既定ではボットからの起動を拒否し、課題や PR のイベントでは起動した利用者がリポジトリへの書き込み権限を持つことを確かめます。設定を外せば、実行は書き込み権限を持つ人の依頼に結びつきます。ほかの案: トークンを読み取りだけにすると、人が依頼したときに push するという要件も満たせません。プロンプトの指示では起動そのものは止まらず、守られないこともあります。月ごとの棚卸しは、人が依頼していない変更が入った後に気づくだけです。",
+   "l": "#claude",
+   "src": [
+    "site/ccar-p/2026-12/domain7/03-accountability.html",
+    "https://code.claude.com/docs/en/github-actions",
+    "https://github.com/anthropics/claude-code-action/blob/main/action.yml"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-011",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": false,
+   "q": "灰島テックでは、Claude Code の利用料を抑えるため、managed settings に <code>model: \"sonnet\"</code> を置いて約 250 人に配っています。翌月の記録では、利用料の 4 割が Opus のセッションで、起動時に <code>--model opus</code> を付けている開発者が 31 人いました。経営会議は、Claude Code で選べるモデルを Sonnet と Haiku に限ると決めました。同じ組織の API キーで動く問い合わせ対応のアプリは、これからも Opus を使います。API のアプリを変えずに、開発者が Claude Code で Opus を選べないようにする最も直接的な変更はどれですか。",
+   "o": [
+    "各リポジトリの <code>.claude/settings.json</code> にも <code>model: \"sonnet\"</code> を書き、プロジェクトの範囲でもモデルを固定する。",
+    "組織の API の設定で Opus を使えなくし、Claude Code を含む組織の呼び出しで Opus が選ばれないようにする。",
+    "CLAUDE.md に、Opus は利用料が高いので Sonnet か Haiku で作業するよう書き、起動の手順書からも <code>--model</code> を消しておく。",
+    "managed で <code>availableModels</code> と <code>enforceAvailableModels</code> を設定し、Sonnet と Haiku に限る。"
+   ],
+   "a": [
+    3
+   ],
+   "e": "決め手は、managed の <code>model</code> を配っても <code>--model opus</code> で変えられているという事実です。公式によると、<code>model</code> はセッションを始めるときの初期の選択で、強制ではありません。<code>availableModels</code>（選べるモデルの許可リスト）は <code>/model</code>・<code>--model</code>・<code>ANTHROPIC_MODEL</code>・サブエージェントの <code>model</code> などに効き、許可外の <code>--model</code> は起動時に警告つきで置き換えられます。<code>/model</code> の Default の選択肢まで許可リストに従わせるには、<code>enforceAvailableModels</code> も一緒に置きます（v2.1.175 以降）。managed settings は Claude Code だけを縛るので、API のアプリには影響しません。ほかの案: プロジェクトの設定にも <code>model</code> を書く案は、それも初期の選択にすぎず、フラグで変えられます。組織の API の設定で Opus を使えなくする案は、Claude Console に組織でモデルを制限する設定がなく、考え方としても Opus を使い続ける問い合わせ対応のアプリと両立しません。CLAUDE.md の指示は頼むだけで、<code>--model</code> の指定は防げません。",
+   "l": "#limits",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/model-config",
+    "https://code.claude.com/docs/en/managed-settings"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-012",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": true,
+   "q": "夏目工業（Enterprise プラン）は、サーバー管理の設定で社内のマーケットプレイス <code>acme-tools</code> だけを許可し、そこから 9 個のプラグインを全員に配っています。本番の DB を操作する <code>db-admin</code> は DBA の 12 人だけが使う前提でしたが、記録では DBA 以外の 47 人が入れていました。セキュリティ部門は、DBA 以外では <code>db-admin</code> を使えないようにし、ほかの 8 個は今までどおり全員に配ることを求めています。DBA のグループは、ID プロバイダから SCIM で同期されています。今は全員が同じ1つの設定を受け取っています。これらの要件を満たす変更はどれですか。2つ選んでください。",
+   "o": [
+    "<code>blockedMarketplaces</code> に <code>acme-tools</code> を加え、未審査のプラグインと同じように <code>db-admin</code> の導入を止める。",
+    "DBA 以外が受け取る設定で、managed の <code>enabledPlugins</code> の <code>db-admin@acme-tools</code> を false にする。",
+    "DBA のグループに専用の設定を作り、全社の設定の項目をすべて写したうえで <code>db-admin</code> を有効にする。",
+    "DBA のメンバーには、ユーザー設定の <code>enabledPlugins</code> で <code>db-admin@acme-tools</code> を true にしてもらう。",
+    "<code>db-admin</code> の README と Skill の説明に、DBA 以外は使わないことと問い合わせ先を目立つ形で書いておく。"
+   ],
+   "a": [
+    1,
+    2
+   ],
+   "e": "決め手は、許可リストがマーケットプレイスの単位でしか効かず、プラグインのキーは設定を受け取る全員に同じように効くことです。許可したマーケットプレイスの中の1つのプラグインだけを止めるには、managed の <code>enabledPlugins</code> でそのプラグインを false にします（すべての範囲で止まり、一覧からも隠れます）。グループごとに違う方針にするには、グループごとに別の設定を配ります。Enterprise プランのサーバー管理の設定では、グループごとの設定とそれ以外の人向けの設定を作れますが、設定どうしは合わさらないので、DBA の設定には全社の項目をすべて入れます。ほかの案: <code>blockedMarketplaces</code> に入れると、全員に配るべきほかの 8 個まで止まります。managed で false にしたプラグインは、ユーザー設定で true にしても有効にならず、グループで分ける代わりになりません。README の注意は頼むだけで、DBA 以外の導入を止められません。",
+   "l": "#limits",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/plugins/org",
+    "https://code.claude.com/docs/en/server-managed-settings"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-013",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "pkg",
+   "multi": false,
+   "q": "宮代ネットのプラットフォームチームは、managed の <code>enabledPlugins</code> で 12 個のプラグインを強制的に有効にし、約 400 人に配っています。<code>claude plugin details</code> では、Skill とエージェントの名前と説明だけで毎ターン約 9,000 トークンが全セッションに入っていました。多くのチームが使うのは 2〜3 個で、全員に要るのは秘密の検査をする <code>secret-scan</code> だけです。開発者が <code>/plugin</code> で無効にしても、読み込みは止まりませんでした。<code>secret-scan</code> は無効にできない形で配り続けます。\n\n<code>secret-scan</code> の強制を保ったまま、コンテキストが使わないプラグインで埋まる原因を最も直接的に解消する変更はどれですか。",
+   "o": [
+    "managed で強制するのは <code>secret-scan</code> だけにし、残りはチームのリポジトリの設定で有効にする。",
+    "12 個を1つのプラグインにまとめ直し、マニフェストと更新の管理をプラットフォームチームの1か所に集める。",
+    "コンテキストウィンドウの大きいモデルを既定にし、プラグインの説明が入っても作業の余地が残るようにする。",
+    "使わないプラグインを、開発者が各自のユーザー設定で false にして、自分のセッションから外すよう案内する。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、有効なプラグインは使わないセッションにも入り、Claude が自分で呼べる Skill・エージェント・コマンドの名前と説明が毎ターンのコンテキストに載ることと、それを managed で全員に強制していることです。全員に要る <code>secret-scan</code> だけを managed で強制し、マーケットプレイスの登録は managed に残したまま、ほかのプラグインはリポジトリの <code>.claude/settings.json</code> の <code>enabledPlugins</code> でチームごとに有効にすれば、使うチームのセッションにだけ入ります（リポジトリの設定は導入まではしないので、各自が <code>--scope project</code> で入れます）。ほかの案: 1つのプラグインにまとめても、中の Skill とエージェントの名前と説明は同じだけ残ります。大きいウィンドウのモデルにしても、毎ターンのトークンと利用料は減りません。managed で強制したプラグインは、本文のとおり開発者の範囲で無効にしても読み込みが止まらないので、ユーザー設定の false でも外れません。",
+   "l": "#plugin",
+   "src": [
+    "site/ccar-p/2026-12/domain7/01-packaging.html",
+    "https://code.claude.com/docs/en/plugins/overview",
+    "https://code.claude.com/docs/en/plugins/org",
+    "https://code.claude.com/docs/en/plugins/measure"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-014",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "cfg",
+   "multi": false,
+   "q": "あるチームは、<code>.claude/agents/migrator.md</code> に移行役のサブエージェントを定義し、3つのモジュールの移行を並列で任せています。各移行役は、自分のモジュールを書き換えたあと、結合テストを含む全体のテストを実行します。直近の 10 回のうち 6 回で、ほかの移行役の書きかけのファイルが原因でテストが失敗し、移行役がそれを自分の誤りと思って直そうとしていました。ログでは、3つの移行役が同じ作業ディレクトリでファイルを書き換えていました。締め切りの都合で並列の実行はやめられず、テストは全体を通す必要があります。\n\n並列の実行を保ったまま、移行役どうしの変更が干渉する原因を最も直接的に取り除く設定はどれですか。",
+   "o": [
+    "<code>migrator.md</code> の <code>maxTurns</code> を下げ、失敗したテストを直そうとして長く続く移行役の実行を早めに打ち切る。",
+    "3つの移行を1つずつ順番に任せ、前の移行役が終わってから次の移行役を起動するようにする。",
+    "<code>migrator.md</code> に <code>isolation: worktree</code> を書き、移行役ごとに別の worktree で作業させる。",
+    "<code>migrator.md</code> の本文に、ほかのモジュールが原因のテストの失敗は直さずに報告するよう書き足しておく。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、3つの移行役が同じ作業ディレクトリを書き換え、ほかの移行役の書きかけのファイルでテストが落ちているという事実です。サブエージェントは既定ではメインの会話と同じ作業ディレクトリで動きます。frontmatter に <code>isolation: worktree</code> を書くと、サブエージェントごとに一時的な git worktree（同じリポジトリの履歴を共有する別の作業ディレクトリ）が作られ、並列の編集がぶつかりません（既定では親の HEAD ではなく既定のブランチから分かれる点に注意します）。ほかの案: <code>maxTurns</code> を下げても、干渉で落ちるテストはそのまま残り、移行が途中で止まるだけです。順番に任せる案は、並列の実行をやめられないという制約に反します。本文で報告を頼んでも、同じディレクトリで干渉してテストが落ちる原因は残ります。",
+   "l": "#subagents",
+   "src": [
+    "site/ccar-p/2026-12/domain7/02-config.html",
+    "https://code.claude.com/docs/en/sub-agents",
+    "https://code.claude.com/docs/en/worktrees"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-015",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "acct",
+   "multi": false,
+   "q": "有村ペイでは、Agent SDK で作ったエージェントが CI で不安定なテストを直し、PR を作っています。main は保護されたブランチでコードオーナーの承認が必須ですが、管理者はその規則を飛ばせる設定です。エージェントのトークンは、導入の手間を省くため管理者のサービスアカウントのものでした。先月、エージェントが CI の通過後に自分でマージした PR が 5 件あり、どれにも人の承認がありませんでした。エージェントには、これからも PR の作成と自分のブランチへの push をさせます。\n\nPR の作成と push を変えずに、マージの判断を人に残す制御として最も直接的なものはどれですか。",
+   "o": [
+    "マージの前に AI のコードレビューを必須のチェックに加え、指摘が残っている PR はマージできないようにする。",
+    "管理者の権限を持たないアカウントのトークンに替え、エージェントの PR にもコードオーナーの承認を効かせる。",
+    "エージェントのシステムプロンプトに、PR を作ったら人の承認を待ち、自分ではマージしないよう書き足す。",
+    "週ごとに、承認なしでマージされた PR を一覧にして、コードオーナーが内容を後から確かめるようにする。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、エージェントが管理者のトークンを使っているため、保護されたブランチのコードオーナーの承認を飛ばしてマージできているという事実です。AI のアカウントにマージや規則を飛ばす権限を与えなければ、承認の規則がエージェントの PR にも効き、最後の判断が人に残ります。PR の作成と自分のブランチへの push は、管理者でない権限でもできます（リポジトリの権限の設計の一般知識）。ほかの案: AI のコードレビューを必須にしても、人の承認の代わりにはならず、管理者のトークンなら必須のチェックも飛ばせます。システムプロンプトの指示は頼むだけで、権限があればマージは起きます。週ごとの確認は、人の承認なしでマージされた後に気づくだけです。",
+   "l": "#controls",
+   "src": [
+    "site/ccar-p/2026-12/domain7/03-accountability.html",
+    "https://code.claude.com/docs/en/code-review"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  },
+  {
+   "id": "ccar-p-2026-12-d7-016",
+   "exam": "CCAR-P",
+   "version": "2026-12",
+   "d": 7,
+   "s": "acct",
+   "multi": false,
+   "q": "柏木システムズの開発者は、対話のセッションを auto モードで使っています。<code>release/</code> で始まるブランチは、push されると本番へのデプロイが始まります。先月、Claude が不具合の修正のついでに release ブランチへ直接 push した例が 9 件あり、どれも push の前に人が差分を見ていませんでした。リポジトリのブランチ保護の設定は別の部門が管理していて、このチームからは変えられません。ほかの作業では、確認の少ない auto モードを使い続けたいと考えています。\n\nauto モードを使い続けたまま、release ブランチへの push の前に人の判断を最も直接的に挟む変更はどれですか。",
+   "o": [
+    "<code>permissions.ask</code> に <code>Bash(git push origin release/*)</code> を足し、その push の前に確認を求めさせる。",
+    "managed settings の <code>permissions.disableAutoMode</code> を <code>\"disable\"</code> にし、開発者のセッションを確認の多い default モードに戻す。",
+    "PostToolUse フックで release ブランチへの push を検知し、チームのチャンネルに差分のリンクを通知する。",
+    "CLAUDE.md に、release ブランチへは push せず、PR を作って人に渡すよう目立つ形で書いておく。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、auto モードのまま、push の手前に人の確認を置く必要があることです。公式によると、auto モードでは作業中のリポジトリへの push は、禁止の一覧に当たらなければ確認なしで動きます。デプロイ先を示す名前のブランチも分類器がその都度判断するだけで、止まるとは限りません。明示の ask ルールに当たるツールは、auto や <code>bypassPermissions</code> を含むどのモードでも自動承認されず、確認を求めます。ask ルールはコマンドを書かれたとおりに照合するので、別の書き方の push も想定してルールを足します。ほかの案: <code>disableAutoMode</code> で auto を外すと、ほかの作業で auto を使い続けたいという要件に反します。PostToolUse フックの通知は、push してデプロイが始まった後に気づくだけです。CLAUDE.md の指示は頼むだけで、本文の「修正のついで」の push のように守られないことがあります。",
+   "l": "#claude",
+   "src": [
+    "site/ccar-p/2026-12/domain7/03-accountability.html",
+    "https://code.claude.com/docs/en/permission-modes",
+    "https://code.claude.com/docs/en/permissions",
+    "https://code.claude.com/docs/en/managed-settings"
+   ],
+   "checked": "2026-12-04",
+   "status": "reviewed"
+  }
+ ]
+}

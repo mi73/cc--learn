@@ -1,0 +1,177 @@
+{
+ "scenario": {
+  "id": "S35",
+  "name": "決済サービスのチームの Claude Code",
+  "co": "Bramblespring Systems",
+  "short": "チームで共有する設定・指示・プラグインと CI のエージェント",
+  "ctx": "あなたは Bramblespring Systems の決済サービス開発チームのエンジニアです。Bramblespring Systems は従業員約350名の IT 企業で、受託開発と、加盟店約2,000店が使う自社の決済サービスを手がけています。決済サービスのチーム（開発者8人）は Claude Code を毎日使っていて、決済サービスのリポジトリを1つ共有し、設定やサブエージェントの定義、CLAUDE.md の一部をコミットしています。社内のマーケットプレイスには、チームが作ったレビュー用などのプラグインが載っています。テストは単体テストと E2E のテストに分かれていて、時間のかかる E2E は必要なときだけ走らせます。CI では GitHub Actions のジョブとして <code>claude -p</code> によるレビューと、Agent SDK で作ったコーディングエージェントが動いていて、CI の実行には承認する人がいません。新しいメンバーは月に1人ほどのペースで加わります。各自の端末の <code>~/.claude/</code> には、個人の設定もあります。チームの決まりとして、共有の設定は全員と CI に同じように効かせ、個人の好みは各自の手元だけで変えることになっています。決済の処理に関わる変更やデータベースのマイグレーションは、Bramblespring Systems の社内規程により、人のレビューを経てから取り込む決まりです。"
+ },
+ "questions": [
+  {
+   "id": "ccdv-f-2026-12-d3-002",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 3,
+   "s": "op",
+   "multi": false,
+   "q": "篠原さんは、自分の <code>~/.claude/settings.json</code> に <code>\"model\": \"opus\"</code> を書いています。ほかのリポジトリでは Opus で始まりますが、決済サービスのリポジトリだけは Sonnet で始まり、その <code>.claude/settings.json</code> にはチームで決めた <code>\"model\": \"sonnet\"</code> がコミットされていました。ほかのメンバーは Sonnet のままにする必要があり、篠原さんも起動のたびにフラグを付けるのは避けたいと考えています。チームの設定を変えずに篠原さんのセッションだけを Opus で始める変更として、最も適切なものはどれですか。",
+   "o": [
+    "そのリポジトリの <code>.claude/settings.local.json</code> に <code>\"model\": \"opus\"</code> を書き、手元だけで上書きする。",
+    "チームで共有する <code>.claude/settings.json</code> の <code>model</code> を <code>opus</code> に書き換え、チームの全員に向けてそのままコミットし直す。",
+    "プロジェクトの CLAUDE.md に「このリポジトリでは Opus のモデルとして動くこと」と書き足してチームにコミットする。",
+    "組織の managed settings に <code>\"model\": \"opus\"</code> を入れ、どの設定ファイルよりも優先させて起動させる。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、設定の優先順位が managed ＞ コマンドライン（<code>--settings</code>）＞ <code>.claude/settings.local.json</code> ＞ <code>.claude/settings.json</code> ＞ <code>~/.claude/settings.json</code> で、同じキーは上の層の値が使われることです。ユーザー設定の <code>model</code> がプロジェクトの共有設定に負けているので、その上にある自分だけのローカル設定（Git の管理から外す個人用のファイル）に書けば、チームの値を変えずに自分のセッションだけが Opus で始まり、起動のたびのフラグも要りません。個人用のファイルとして Git の管理から外す前提なので、篠原さんの値がチームのリポジトリに入って、ほかのメンバーに広がることもありません。ほかのリポジトリではこれまでどおりユーザー設定の Opus が効くので、篠原さんの使い方も変わりません。ほかの案: 共有の <code>.claude/settings.json</code> を書き換える案は、Sonnet のままにすべきほかのメンバーも Opus になります。チームで決めた値を個人の好みで変えることになり、共有の設定は全員に同じように効かせるというチームの決まりにも反します。CLAUDE.md に書き足す案は、文脈に入る指示で、どのモデルで起動するかという設定は変えられません。起動したモデルは Sonnet のままで、変わるのは文脈に入る指示の文だけです。managed settings に入れる案は、組織全体に効く層なのでほかのメンバーまで Opus になるうえ、個人の好みに使うには重すぎます。",
+   "l": "#init",
+   "src": [
+    "site/ccdv-f/2026-12/domain3/01-operation.html",
+    "https://code.claude.com/docs/en/settings"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-014",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 2,
+   "s": "cfg",
+   "multi": false,
+   "q": "ある開発者は、チームで決めたテストの書き方の規約を、リポジトリのルートの <code>CLAUDE.local.md</code> に書きました。本人の Claude Code では守られますが、ほかのメンバーの手元と CI の <code>claude -p</code> のレビューでは守られず、調べると <code>CLAUDE.local.md</code> は <code>.gitignore</code> で除外されていました。規約はこのリポジトリで作業する全員と CI に同じように効かせる必要があります。規約がほかのメンバーと CI に届かない原因への修正として、最も直接的なものはどれですか。",
+   "o": [
+    "各メンバーに、同じ規約を自分の <code>~/.claude/CLAUDE.md</code> に書き写してもらい、各自の手元で読み込ませるようにする。",
+    "規約をリポジトリのルートにあるプロジェクトの <code>CLAUDE.md</code> に移してコミットし、<code>CLAUDE.local.md</code> からは消しておく。",
+    "CI のワークフローで <code>--append-system-prompt</code> に規約を渡し、メンバーにはチームのチャットや口頭で同じ規約を伝える。",
+    "組織の managed の CLAUDE.md に規約を書き、全社の開発者の端末に配布して、どのリポジトリの作業でも効かせる。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、規約が <code>CLAUDE.local.md</code> に書かれていて、リポジトリに入っていなかった点です。<code>CLAUDE.local.md</code> は自分だけのメモの置き場所で、<code>.gitignore</code> に入れて共有しない前提のファイルなので、チーム全員と CI に効かせたい規約は、リポジトリにコミットするプロジェクトの <code>CLAUDE.md</code> に置きます。こうすれば、クローンした全員の手元と、チェックアウトして動く CI のジョブに同じ規約が届きます。規約を直すときも、プロジェクトの <code>CLAUDE.md</code> を1か所変えてコミットすれば、全員と CI に同時に行き渡ります。<code>CLAUDE.local.md</code> から消しておけば、本人の手元で古い規約と新しい規約が二重に読み込まれることもありません。ほかの案: 各自の <code>~/.claude/CLAUDE.md</code> に書き写す案は、本人の端末にしかなく、CI には届かず、規約を直すたびに全員の書き直しも要ります。月に1人ほど加わる新しいメンバーにも、そのたびに書き写してもらう手間が増えます。CI にだけ <code>--append-system-prompt</code> で渡す案は、口頭で伝えてもメンバーの手元では効かないままです。CI とメンバーで規約の渡し方が分かれ、片方だけを直して食い違うおそれもあります。managed の CLAUDE.md に書く案は、組織が配布した端末のすべてのプロジェクトに効くので、このリポジトリだけの規約には範囲が広すぎます。全社の端末に配るには組織の管理者の手続きも要り、1つのチームの規約を直すたびに頼むことになります。",
+   "l": "#claudemd",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/03-config.html",
+    "https://code.claude.com/docs/en/memory"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-030",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 2,
+   "s": "bnd",
+   "multi": false,
+   "q": "別の開発者は、Claude Code の長いセッションの最初に「テストは <code>pnpm test:unit</code> だけで走らせ、E2E のテストは走らせない」と会話で伝えました。数時間後に自動の compaction が起きたことがセッションの表示に出て、その後から Claude が E2E を含む全体のテストを走らせるようになりました。チームは、このリポジトリで作業する全員に、今後のセッションでも同じ指示を効かせたいと考えています。これらの要件を満たす指示の置き場所として、最も適切なものはどれですか。",
+   "o": [
+    "指示を自分の <code>~/.claude/CLAUDE.md</code> に書き、どのプロジェクトのセッションでも毎回読み込まれるようにする。",
+    "指示をプロジェクトのルートの <code>CLAUDE.md</code> に書いてコミットし、チームの全員のセッションで同じ指示を共有する。",
+    "compaction が起きるたびに、テストの指示を会話で改めて伝え直すことを、チームの作業の手順として決めておく。",
+    "指示を <code>e2e/CLAUDE.md</code> に書き、E2E のテストのディレクトリのファイルを扱うときに読み込まれるようにする。"
+   ],
+   "a": [
+    1
+   ],
+   "e": "決め手は、会話で伝えた指示が compaction の後に守られなくなり、今後もチームの全員に効かせたい点です。会話の中の指示は compaction で要約されると落ちることがありますが、公式ドキュメントによると、プロジェクトのルートの CLAUDE.md は compaction の後にディスクから読み直されて入り直します。ずっと守らせたい指示はそこに書き、コミットすればチームの全員にも届きます。時間のかかる E2E は必要なときだけ走らせるというチームの運用とも合い、長いセッションの途中で自動の compaction が何度起きても、単体テストだけを走らせる指示が保たれます。月に1人ほど加わる新しいメンバーも、クローンした最初のセッションから同じ指示のもとで作業できます。ほかの案: <code>~/.claude/CLAUDE.md</code> に書く案は、自分のマシンだけに効き、チームの全員という要件を満たしません。しかも、ほかのプロジェクトのセッションにまで同じテストの指示が入り、<code>pnpm</code> を使わないリポジトリでは誤りのもとになります。compaction のたびに伝え直す案は、人の記憶に頼るだけで、忘れれば同じことが起き、自動の compaction に気づかないこともあります。8人が毎日使うので、伝え直しの漏れはいずれどこかで起きます。<code>e2e/CLAUDE.md</code> に書く案は、そのディレクトリのファイルを扱ったときにだけ読み込まれるので、テストのコマンドを走らせる場面で読み込まれている保証がありません。",
+   "l": "#session",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/02-boundary.html",
+    "https://code.claude.com/docs/en/memory",
+    "https://code.claude.com/docs/en/how-claude-code-works"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d2-034",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 2,
+   "s": "cfg",
+   "multi": false,
+   "q": "チームのリーダーは、社内マーケットプレイスの <code>review-kit</code> プラグインをプロジェクトのスコープで入れ、<code>.claude/settings.json</code> の <code>enabledPlugins</code> と <code>extraKnownMarketplaces</code> をコミットしました。リーダーの手元では使えますが、メンバーのセッションではコマンドが出ず、<code>/plugin</code> の Errors タブには <code>isn't installed here</code> で終わる行が出ていました。このプラグインを組織全体に配る予定はありません。メンバーの手元で読み込まれない原因への対応として、最も直接的なものはどれですか。",
+   "o": [
+    "各メンバーがリポジトリの中で <code>claude plugin install</code> を <code>--scope project</code> 付きで 1 回実行する。",
+    "リーダーがプラグインをユーザーのスコープで入れ直し、<code>~/.claude/settings.json</code> に記録させる。",
+    "プラグインを managed settings で配り、全社の開発者の端末で自動的に有効になるようにしてメンバーに使わせる。",
+    "<code>enabledPlugins</code> の行を <code>.claude/settings.local.json</code> に移し、手元の設定として優先させる。"
+   ],
+   "a": [
+    0
+   ],
+   "e": "決め手は、メンバーの Errors タブに <code>isn't installed here</code> で終わる行が出ている点です。プロジェクトのスコープで有効にした記録をコミットしても、プラグインそのものは各自のマシンにダウンロードされないので、公式ドキュメントのとおり、各メンバーがクローンごとに <code>claude plugin install &lt;名前&gt;@&lt;マーケットプレイス&gt; --scope project</code> を実行します。マーケットプレイスの情報はコミット済みなので、実行すれば各自の手元にプラグインが入ります。インストールが済めば、その後のセッションでは、コミット済みの <code>enabledPlugins</code> のとおりに読み込まれます。新しく加わるメンバーにも、クローンした後に同じコマンドを1回実行する手順として伝えられます。ほかの案: リーダーがユーザーのスコープで入れ直す案は、リーダーのマシンにしか効かず、メンバーの状況は変わりません。メンバーの Errors タブの行は、メンバー自身のマシンにプラグインが入っていないことを示しているので、リーダーの側をいくら変えても解消しません。managed settings で配る案は、組織全体に届ける手段で、その予定はないという条件に合わず重すぎます。<code>enabledPlugins</code> を <code>.claude/settings.local.json</code> に移す案は、各自の手元だけのファイルで Git に入らないので、メンバーには届きません。そもそも有効にする記録はすでにコミットされていて、足りないのはプラグインの本体のほうです。",
+   "l": "#plugin",
+   "src": [
+    "site/ccdv-f/2026-12/domain2/03-config.html",
+    "https://code.claude.com/docs/en/discover-plugins",
+    "https://code.claude.com/docs/en/plugins/loading"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d3-006",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 3,
+   "s": "ext",
+   "multi": false,
+   "q": "チームは <code>.claude/agents/reviewer.md</code> にレビュー用のサブエージェントを定義し、本文にレビュー観点を細かく書いています。frontmatter には <code>name</code> と <code>description</code> だけがあり、<code>tools</code> は書いていません。先週、メインの会話が <code>acceptEdits</code> モードで動いていたとき、このサブエージェントがレビューの途中で、指摘した箇所を自分で書き換えていました。レビュー役は読んで指摘を返すだけにし、本文のレビュー観点はそのまま使い続けたいと考えています。レビュー役に書き換えをさせない変更として、最も直接的なものはどれですか。",
+   "o": [
+    "本文の最後に「ファイルは読んで指摘を返すことに徹し、書き換えはしないこと」と、強い調子の一文を書き足して念を押す。",
+    "PostToolUse のフックで、サブエージェントが Edit を使ったらチームのチャンネルにすぐ通知して元に戻させる。",
+    "frontmatter に <code>tools: Read, Grep, Glob</code> を書き、レビュー役に渡すツールを読み取りだけに絞る。",
+    "定義を使うのをやめ、読み取り専用の組み込みの Explore サブエージェントにレビューを任せて、指摘だけを返させる。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、frontmatter に <code>tools</code> がないことです。<code>tools</code> を省くとサブエージェントは使えるツールをすべて引き継ぎ、メインの会話の権限モードも引き継ぐので、<code>acceptEdits</code> のもとでは Edit も確認なしで通ります。<code>tools: Read, Grep, Glob</code> にすれば書き換えるツールがそもそも渡らず、決済のコードへの意図しない変更も防げ、本文のレビュー観点もそのまま使えます（<code>disallowedTools: Write, Edit</code> で外す書き方もあります）。ツールを絞るのは呼べるツール自体を決める設定なので、メインの会話がどの権限モードで動いていても、レビュー役が書き換えに回ることはありません。決済の処理に関わる変更は人のレビューを経てから取り込む決まりなので、レビュー役が勝手に直した変更が紛れ込む道をふさぐ意味もあります。ほかの案: 本文に「書き換えない」と書き足す案は、お願いにすぎず、<code>acceptEdits</code> で通る Edit を止める仕組みにはなりません。書き換えたのも、レビューの途中で直したほうが早いとモデルが判断したからで、文を足しても同じ判断が起こりえます。PostToolUse のフックで通知する案は、書き換えた後に動くので、気づけても書き換え自体は防げません。元に戻すまでの間に、その変更が別の作業に混ざるおそれも残ります。組み込みの Explore に任せる案は、読み取り専用ではあっても、チームのレビュー観点を書いた本文を使い続けるという要件に反します。",
+   "l": "#agents",
+   "src": [
+    "site/ccdv-f/2026-12/domain3/02-extend.html",
+    "https://code.claude.com/docs/en/sub-agents"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  },
+  {
+   "id": "ccdv-f-2026-12-d1-008",
+   "exam": "CCDV-F",
+   "version": "2026-12",
+   "c": "S35",
+   "d": 1,
+   "s": "sdk",
+   "multi": false,
+   "q": "CI で動く Agent SDK のコーディングエージェントでは、<code>db/migrations/</code> の下は人がレビューしてから変える決まりなので、<code>matcher=\"Write|Edit\"</code> の <code>PreToolUse</code> フックで、このディレクトリへの書き込みを deny にしています。ところがトレースでは、エージェントが Bash の <code>sed -i</code> でマイグレーションを書き換えていて、フックのコールバックは呼ばれていませんでした。エージェントはテストの実行に Bash を使うので Bash 自体は止められません。フックの設定の誤りへの修正として最も直接的なものはどれですか。",
+   "o": [
+    "フックを PostToolUse に移し、マイグレーションのファイルが変わったら差分を記録してチームの担当者に通知する。",
+    "システムプロンプトに、マイグレーションのファイルは Bash の <code>sed</code> を含むどの方法でも書き換えないよう明記して書き足す。",
+    "マッチャーに Bash を加えてコマンドの中身を調べ、<code>db/migrations/</code> を書き換えるものには deny を返す。",
+    "<code>allowed_tools</code> から Bash を外し、テストを実行するたびに Bash の呼び出しに人の承認が要るように変える。"
+   ],
+   "a": [
+    2
+   ],
+   "e": "決め手は、トレースでフックのコールバックが呼ばれていない点です。マッチャーはツールの名前に当たるので、\"Write|Edit\" のフックは Bash での書き込みでは動きません（公式ドキュメントにも同じ注意があります）。Bash もマッチャーに加えてコマンドの中身を検査し、deny を返せば、Bash を止めずに書き換えだけを拒否できます（文字列の検査には抜け道が残りうるため、公式は SDK の <code>sandbox</code> を有効にして <code>filesystem.denyWrite</code> に止めたいパスを絶対パスで書く方法も案内しており、OS のしくみで子プロセスの書き込みにも効きます）。マイグレーションは人のレビューを経てから取り込む決まりなので、CI のエージェントが手を出せないよう、書き込みの経路を Bash まで含めて閉じておく必要があります。テストの実行のための Bash はこれまでどおり通るので、CI の作業も止まりません。ほかの案: PostToolUse に移す案は実行の後に動くので、書き換えを止められず、後から気づくだけです。承認する人のいない CI では、通知が届いても、書き換えた変更がそのまま次の工程に進むおそれがあります。プロンプトに書き足す案は、モデルが従うのはたいていの場合で、保証にはなりません。今回の <code>sed -i</code> のように、指示の想定にない手段で書き換えられることもあります。<code>allowed_tools</code> から Bash を外す案は、事前承認がなくなって Bash の呼び出しに承認が要るようになり、承認する人のいない CI ではテストの実行まで進まなくなります。",
+   "l": "#enforce",
+   "src": [
+    "site/ccdv-f/2026-12/domain1/02-sdk-hooks.html",
+    "https://code.claude.com/docs/en/agent-sdk/hooks",
+    "https://code.claude.com/docs/en/agent-sdk/python",
+    "https://code.claude.com/docs/en/settings-reference"
+   ],
+   "checked": "2026-12-14",
+   "status": "draft"
+  }
+ ]
+}

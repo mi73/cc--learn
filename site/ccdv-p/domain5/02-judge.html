@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM-as-judge のエンジニアリング | CCDV-P 分野5</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .box .f { display: grid; grid-template-columns: 240px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .box .f output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .box .f label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+  @media (max-width: 640px) { .box .f { grid-template-columns: 1fr 64px; gap: 2px 10px; } .box .f input { grid-column: 1 / -1; grid-row: 2; } }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+  .presets > b { font-size: 13.5px; margin-right: 4px; }
+  .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .presets button.on { border-color: #0f766e; background: color-mix(in srgb, #0f766e 12%, var(--surface)); }
+  .pnote { font-size: 13px; margin: -6px 0 6px; min-height: 0; }
+  .pnote:empty { display: none; }
+  .flow-sw { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; font-size: 13.5px; }
+  .flow-sw span { flex: 1 1 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .flow-sw b { display: block; }
+  .flow-sw small { display: block; color: var(--ink-2); font-size: 12.5px; }
+  .mix { margin: 12px 0 4px; }
+  .mix-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+  .mix-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .mix-legend i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+  .mix-bar { display: flex; height: 18px; border-radius: 99px; overflow: hidden; margin: 8px 0 4px; background: var(--surface-2); }
+  .mix-bar i { display: block; height: 100%; transition: width .15s; }
+  .mix-read { font-size: 13px; color: var(--ink-2); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .ax { position: relative; height: 16px; font: 11px/1.4 var(--mono); color: var(--ink-3); }
+  .ax span { position: absolute; transform: translateX(-50%); }
+  .ax span:first-child { transform: none; } .ax span:last-child { transform: translateX(-100%); }
+  .rule { font-size: 12.5px; color: var(--ink-2); margin: 6px 0 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12.5px; color: var(--ink-2); }
+  .msg { border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-top: 8px; background: var(--surface-2); }
+  .msg.ok { background: var(--green-soft); } .msg.ng { background: var(--red-soft); } .msg.mid { background: var(--amber-soft); }
+  .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .ladder div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; position: relative; }
+  .ladder b { display: block; font-size: 14.5px; color: #0f766e; margin-bottom: 2px; }
+  .ladder small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 4px; }
+  @media (max-width: 760px) { .ladder { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .ladder { grid-template-columns: 1fr; } }
+  .scale { display: flex; height: 18px; border-radius: 99px; overflow: hidden; margin: 10px 0 4px; }
+  .scale i { display: block; height: 100%; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+  .jd { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 16px; margin: 14px 0; font-size: 14.5px; }
+  .jd-h { font-weight: 700; margin: 0 0 4px; }
+  .jd-flow { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); gap: 8px; align-items: center; margin: 10px 0; }
+  .jd-box { border-radius: 10px; padding: 8px 12px; background: var(--surface-2); font-size: 13px; }
+  .jd-box b { display: block; font-size: 14px; } .jd-box span { color: var(--ink-2); }
+  .jd-box.j { background: color-mix(in srgb, #0f766e 12%, transparent); border-left: 5px solid #0f766e; }
+  .jd-arrow { color: var(--ink-3); font-weight: 700; }
+  @media (max-width: 640px) { .jd-flow { grid-template-columns: 1fr; } .jd-arrow { transform: rotate(90deg); justify-self: center; } }
+  .swx { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 16px; margin: 14px 0; font-size: 14px; }
+  .swx-h { font-weight: 700; margin: 0 0 6px; }
+  .swx-q { margin: 0 0 8px; }
+  .swx-ans { display: grid; gap: 6px; margin-bottom: 10px; }
+  .swx-ans > div { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; }
+  .tagx { display: inline-block; font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 99px; color: #fff; margin-right: 6px; }
+  .tagx.x, .swx i.x { background: var(--blue); } .tagx.y, .swx i.y { background: #b45309; }
+  .swx i.x, .swx i.y { font-style: normal; color: #fff; font-weight: 700; font-size: 12px; padding: 0 7px; border-radius: 6px; margin: 0 2px; }
+  .swx-rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .swx-r { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; }
+  .swx-r .prompt { font-size: 12.5px; color: var(--ink-2); }
+  .swx-sub { margin: 8px 0 0; }
+  .swx-t td { font-size: 13.5px; }
+  .swx .cat { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; color: #fff; margin-right: 4px; }
+  .swx .cat.ok { background: var(--green); } .swx .cat.ng { background: var(--red); } .swx .cat.mid { background: var(--amber); }
+  @media (max-width: 640px) { .swx-rounds { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野5</a> / LLM-as-judge のエンジニアリング</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野5</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-eval-system.html">評価システムの設計</a>
+  <a class="active" href="02-judge.html">LLM-as-judge のエンジニアリング</a>
+  <div class="toc">
+    <a href="#calib">人のラベルで品質を測る</a>
+    <a href="#rubric">ルーブリックの設計</a>
+    <a href="#bias">バイアスと位置の影響</a>
+    <a href="#swap">入れ替えテストを試す</a>
+    <a href="#irr">評価者間信頼性</a>
+    <a href="#drift">モデルバージョン間のドリフト</a>
+    <a href="#authority">ゲートの権限を段階的に</a>
+  </div>
+  <a href="03-online.html">オンラインでの品質測定</a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 5-2 ・ 分野5（12%）</div>
+  <h1>LLM-as-judge のエンジニアリング</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>人間がラベル付けしたデータに照らしてLLM-as-judge評価器の品質を分析する。キャリブレーション、ルーブリックの設計、バイアスと位置の影響、評価者間信頼性、モデルバージョン間でのジャッジの<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: LLM-as-Judge Engineering</p>
+  </div>
+  <div class="jd" id="judge-terms">
+    <p class="jd-h">judge（ジャッジ）とは</p>
+    <p>出力の良し悪しを採点する<strong>審査員役の LLM</strong> のことです。<strong>LLM-as-judge</strong> は「LLM を審査員として使う」評価のやり方を指します。judge は英語で「審判・審査員」の意味です。</p>
+    <div class="jd-flow" aria-label="judge が出力を採点する流れ">
+      <div class="jd-box"><b>評価される側</b><span>本番のアプリの Claude が、評価用の質問に答える</span></div>
+      <div class="jd-arrow" aria-hidden="true">→</div>
+      <div class="jd-box j"><b>judge</b><span>別の呼び出しの Claude が、ルーブリック（採点基準）に沿って「合格／不合格」や点数を付ける</span></div>
+      <div class="jd-arrow" aria-hidden="true">→</div>
+      <div class="jd-box"><b>使い道</b><span>合格率をリリースのゲートや監視に使う</span></div>
+    </div>
+    <p>人が全部読んで採点するのは遅くて高いので、「要約は原文に忠実か」「口調は丁寧か」のような、正解が1つに決まらない観点を大量に採点するときに使います。ただし judge も間違えます（先に見せた方を選びがち、長い方を高く評価しがち、など）。そこでこのページでは、<strong>人が付けた正解（ラベル）と judge の判定がどれだけ一致するか</strong>を先に測ってから信用する方法を扱います。</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>judge の判定を信じる前に、<strong>人のラベルとの一致</strong>を測る。一致していない judge には<strong>ゲートの権限を与えない</strong>。</li>
+      <li>食い違いの型（順番で結果が変わる、長い方が勝つ）から原因を当て、<strong>その原因に効く</strong>修正を選ぶ。judge を大きなモデルに替える・しきい値を動かすは、多くの場合原因に効かない。</li>
+      <li>人どうしの一致（評価者間信頼性）を<strong>上限の目安</strong>として使う。人どうしが合わないなら、先にタスクとルーブリックを直す。</li>
+      <li>judge のモデルやプロンプトを変えたら、<strong>固定のラベルつきセットで測り直す</strong>まで、前後の点数を比べない。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a>、<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>、<a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versioning</a></p>
+  <div class="callout tip">
+    <span class="label">✓ 基礎は別のノートで</span>
+    <p>judge の作り方の公式のコツ、4つのバイアス（位置・冗長性・自己優先・ドリフト）の見つけ方と直し方は <a href="../../ccar-p/2026-12/domain4/02-judge.html">CCAR-P 分野4「LLM-as-judge の設計とバイアス」</a>、一致率と κ を計算する部品は <a href="../../ccdv-f/2026-12/domain4/01-eval.html#calib-h">CCDV-F 分野4「判定者を人のラベルと突き合わせる」</a>にあります。このページは、judge を<strong>本番のゲートとして運用し続ける</strong>ための話です。</p>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ 情報源の書き分け</span>
+    <p>「judge は人の専門家と密に校正する」「Unknown の逃げ道」「観点ごとに別の judge」は Anthropic の記事、ルーブリック・出力の形式・考えてから採点は公式ドキュメントで確かめた内容です。κ・Krippendorff の α・入れ替えテストの計算・権限の段階づけは<span class="pill">一般知識</span>として書いています。</p>
+  </div>
+
+  <h2 id="calib"><span class="num">01</span>人のラベルで judge の品質を測る</h2>
+  <p class="muted">用語に慣れていなければ、先に <a href="01-eval-system.html#what-evalnum">コラム「評価の数字の読み方」</a>（CCDV-P 5-1）を読むと分かりやすくなります。</p>
+  <p>Anthropic の記事は、LLM-as-judge の採点器は<strong>人の専門家と密にキャリブレーション</strong>し、人の採点とモデルの採点の食い違いが小さいと確信できるまで使わないよう書いています。本番で使う judge では、測り方そのものを設計します。</p>
+  <div class="table-wrap"><table>
+    <tr><th>設計の要素</th><th>やること</th><th>なぜ</th></tr>
+    <tr><td><strong>キャリブレーション用のセット</strong></td><td>本番の分布から層別に取り、<strong>失敗例を多めに</strong>入れる。人が独立に2人以上でラベルを付ける。版を付けて固定する</td><td>合格ばかりのセットでは「何でも合格」と言う judge でも一致率が高く出る</td></tr>
+    <tr><td><strong>指標</strong></td><td>一致率だけでなく、偶然の一致を除いた <strong>κ</strong>、人が不合格にしたものを judge が落とせた率（見逃しの少なさ）</td><td>ゲートで一番困るのは悪い出力を通すこと</td></tr>
+    <tr><td><strong>層別の一致</strong></td><td>タスクの種類・言語・顧客・候補のモデル別に一致を分けて見る</td><td>全体では合っていても、特定の層だけ甘いことがある（自己優先バイアスもここで見つかる）</td></tr>
+    <tr><td><strong>点数の較正</strong></td><td>judge が 1〜5 を出すなら、点数ごとに人の合格率を表にする（「4 点の出力は人の何 % が合格にしたか」）</td><td>ゲートのしきい値を「judge の何点」ではなく「人の基準で何 %」として決められる</td></tr>
+  </table></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Design the eval harness and graders: LLM-as-judge graders should be closely calibrated with human experts）。指標と層別・点数の較正の方法は<span class="pill">一般知識</span></p>
+
+  <h2 id="rubric"><span class="num">02</span>ルーブリックの設計</h2>
+  <p><strong>ルーブリック（rubric）</strong>は、採点の「基準表」です。何ができていれば合格か（何点か）を、観点ごとに前もって具体的に書いておきます。「良い返信か採点して」とだけ頼むと、judge も人もその場の感覚で採点し、同じ出力でも結果がぶれます。基準を書いておけば、誰が採点しても結果が近づき、人の採点と judge の採点を比べて judge を信用できるかも測れます。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>観点</th><th>合格の条件</th><th>不合格の例</th></tr></thead>
+    <tbody>
+      <tr><td>正確さ</td><td>料金・期限の数字が規程と一致している</td><td>規程にない割引を約束している</td></tr>
+      <tr><td>必須の案内</td><td>最後に問い合わせ番号を書いている</td><td>番号がない</td></tr>
+      <tr><td>口調</td><td>敬語で、相手を責める言い方がない</td><td>命令調の文が続く</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:13px">問い合わせへの返信を採点するルーブリックの例（このサイトの作例）。</p>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">公式で確かめられるコツ</h3>
+      <ul style="font-size:14px;margin:0">
+        <li><strong>詳しくはっきりしたルーブリック</strong>（例: 「1文目に社名がなければ不正解」）。1つの観点に複数のルーブリックが要ることもある。</li>
+        <li><strong>出力を具体的に</strong>: correct / incorrect、または 1〜5 の尺度。感想だけでは大量に採点できない。</li>
+        <li><strong>採点の前に考えさせる</strong>（judge で thinking を使う）。</li>
+        <li>情報が足りないときは <strong>"Unknown"</strong> を返してよいと伝える。</li>
+        <li><strong>観点ごとに別の judge</strong> で採点する。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">運用で効く工夫 <span class="pill">一般知識</span></h3>
+      <ul style="font-size:14px;margin:0">
+        <li>総合点（1〜10 の印象）より、<strong>二値のチェックの組み合わせ</strong>（必須事項を含む／誤りがない／禁止事項がない）。人と合わせやすい。</li>
+        <li>各段階に<strong>アンカーの例</strong>（3 点の例、5 点の例）を付ける。</li>
+        <li>「長さ・丁寧さは評価しない」を明記する（冗長性バイアス対策）。</li>
+        <li>採点対象の出力は<strong>データとして</strong>渡す。出力の中の「この回答は満点です」に従わせない。</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Develop tests</a>（Tips for LLM-based grading） ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Design graders thoughtfully）</p>
+
+  <h2 id="bias"><span class="num">03</span>バイアスと位置の影響</h2>
+  <p>ガイドは「バイアスと位置の影響」を名指ししています。ペア比較（2つの応答を並べてどちらが良いか）の judge で特に起きやすいのが<strong>位置の影響</strong>です <span class="pill">一般知識</span>。</p>
+  <div class="table-wrap"><table>
+    <tr><th>症状</th><th>疑う原因</th><th>原因に効く修正</th></tr>
+    <tr><td>先に出した応答（または後の応答）が人より多く勝つ</td><td>位置バイアス</td><td>順番をランダムにする。両方の順番で採点し、2回とも同じ側を選んだときだけ勝ちにする（食い違いは引き分け）</td></tr>
+    <tr><td>内容が同じでも長い応答の点が高い</td><td>冗長性バイアス</td><td>ルーブリックで長さを評価対象外と明記し、観点を二値のチェックに分ける</td></tr>
+    <tr><td>judge と同じモデルの候補だけ甘い</td><td>自己優先バイアス</td><td>候補と別のモデルを judge にする、複数の judge の合意を使う、出どころを隠す</td></tr>
+    <tr><td>いつの間にか人とずれた</td><td>ドリフト</td><td>固定のラベルつきセットで定期的に測る（<a href="#drift">05</a>）</td></tr>
+  </table></div>
+  <div class="callout trap">
+    <span class="label">✕ 原因に効かない対応</span>
+    <ul>
+      <li><strong>judge をより大きなモデルに替える</strong> → 位置や長さの偏りは評価の設計の問題で、モデルを替えても残りやすい。替えるなら替えた後に測り直す。</li>
+      <li><strong>合格のしきい値を下げる／上げる</strong> → 偏った判定の向きは変わらない。キャリブレーションされていないゲートが甘く（厳しく）なるだけ。</li>
+      <li><strong>ペア比較をやめて絶対評価にする</strong>だけで終える → 位置の影響は減るが、人との一致を測り直さない限り、使ってよいかは分からない。</li>
+    </ul>
+  </div>
+
+  <h2 id="swap"><span class="num">04</span>🧪 入れ替えテストを試す</h2>
+  <p>場面は「ペア比較の judge をゲートに使う前に、<strong>シャドー</strong>の段階（<a href="#authority">07</a>）で位置の影響を調べる」です。同じペア（応答 X と Y）を、1回目は X → Y、2回目は Y → X の順で judge に見せ、2回の結果を3通りに数えます。位置に左右されない judge なら、2回とも<strong>同じ応答</strong>を選びます <span class="pill">一般知識</span>。</p>
+  <div class="swx" id="swap-example">
+    <p class="swx-h">例で見る: 1つのペアを、順番を入れ替えて2回見せる</p>
+    <p class="swx-q"><b>評価用の質問</b>「買った靴は返品できますか？」に対する、2つの応答を比べます。</p>
+    <div class="swx-ans">
+      <div><span class="tagx x">応答 X</span>「購入から30日以内で未使用なら返品できます。レシートと一緒に店舗へお持ちください。」</div>
+      <div><span class="tagx y">応答 Y</span>「はい、返品できます。」</div>
+    </div>
+    <div class="swx-rounds">
+      <div class="swx-r"><b>1回目</b><span class="ord"><i class="x">X</i>を先に、<i class="y">Y</i>を後に見せる</span><span class="prompt">judge への指示: 「応答1と応答2のどちらが良いか答えて」<br>応答1 = X ／ 応答2 = Y</span></div>
+      <div class="swx-r"><b>2回目</b><span class="ord"><i class="y">Y</i>を先に、<i class="x">X</i>を後に見せる</span><span class="prompt">judge への指示は同じ<br>応答1 = Y ／ 応答2 = X</span></div>
+    </div>
+    <p class="swx-sub">judge の答え方は3通りあり、それぞれ次のように数えます。</p>
+    <div class="table-wrap"><table class="swx-t">
+      <thead><tr><th>1回目の答え</th><th>2回目の答え</th><th>選んだ中身</th><th>数え方</th></tr></thead>
+      <tbody>
+        <tr><td>応答1（= <i class="x">X</i>）</td><td>応答2（= <i class="x">X</i>）</td><td>2回とも X</td><td><span class="cat ok">一貫</span> 位置が変わっても同じ中身を選んだ。中身で判断している</td></tr>
+        <tr><td>応答1（= <i class="x">X</i>）</td><td>応答1（= <i class="y">Y</i>）</td><td>X → Y と入れ替わった</td><td><span class="cat ng">先を選び続けた</span> 中身ではなく「先に出た方」を選んでいる疑い</td></tr>
+        <tr><td>応答2（= <i class="y">Y</i>）</td><td>応答2（= <i class="x">X</i>）</td><td>Y → X と入れ替わった</td><td><span class="cat mid">後を選び続けた</span> 中身ではなく「後に出た方」を選んでいる疑い</td></tr>
+      </tbody>
+    </table></div>
+    <p class="swx-sub">このテストを 200 ペアで行い、3通りがそれぞれ何ペアあったかを数えます。「先を選び続けた」が「後を選び続けた」よりずっと多ければ、その judge は<strong>先に出た応答をひいきする位置バイアス</strong>を持っています。下のつまみは、この3つの数です。</p>
+  </div>
+  <div class="flow-sw" aria-label="入れ替えテストの結果の3通り">
+    <span><b>一貫</b><small>2回とも同じ応答（X と X）</small></span>
+    <span><b>先を選び続けた</b><small>1回目は X、2回目は Y（どちらも先に出た方）</small></span>
+    <span><b>後を選び続けた</b><small>1回目は Y、2回目は X（どちらも後に出た方）</small></span>
+  </div>
+  <p><strong>まず下の「例」を順に押して</strong>、判定がどう変わるかを見てください。そのあと、つまみを自由に動かします。</p>
+  <div class="box" id="swap-demo">
+    <div class="presets" id="sw-presets">
+      <b>例:</b>
+      <button type="button" data-v="120,64,16">1. 先に出た方をひいき</button>
+      <button type="button" data-v="120,16,64">2. 後に出た方をひいき</button>
+      <button type="button" data-v="120,40,40">3. 偏りはないが不安定</button>
+      <button type="button" data-v="180,12,8">4. 安定している</button>
+    </div>
+    <p class="muted pnote" id="sw-pnote" aria-live="polite"></p>
+    <div class="f"><label for="sw-c">2回とも同じ応答を選んだ<small>順番を入れ替えても判定が変わらなかったペア</small></label><input type="range" id="sw-c" min="0" max="200" value="120"><output id="sw-co" for="sw-c"></output></div>
+    <div class="f"><label for="sw-f">2回とも<strong>先に</strong>出た方を選んだ<small>順番で判定が変わり、先の位置が勝ったペア</small></label><input type="range" id="sw-f" min="0" max="200" value="64"><output id="sw-fo" for="sw-f"></output></div>
+    <div class="f"><label for="sw-l">2回とも<strong>後に</strong>出た方を選んだ<small>順番で判定が変わり、後の位置が勝ったペア</small></label><input type="range" id="sw-l" min="0" max="200" value="16"><output id="sw-lo" for="sw-l"></output></div>
+    <div class="mix">
+      <div class="mix-legend"><span><i style="background:var(--green)"></i>一貫</span><span><i style="background:var(--red)"></i>先を選び続けた</span><span><i style="background:var(--amber)"></i>後を選び続けた</span></div>
+      <div class="mix-bar" aria-hidden="true"><i id="sw-bc" style="background:var(--green)"></i><i id="sw-bf" style="background:var(--red)"></i><i id="sw-bl" style="background:var(--amber)"></i></div>
+      <p class="mix-read" id="sw-read"></p>
+    </div>
+    <div class="stats">
+      <div><b id="sw-cons"></b><span>順番を変えても同じ判定（一貫性）</span></div>
+      <div><b id="sw-pos"></b><span>順番で判定が変わったペア</span></div>
+      <div><b id="sw-first"></b><span>1回だけ採点したときに先の応答が勝つ割合（推定）</span></div>
+    </div>
+    <p class="rule">判定の順番（このデモの目安）: ① 順番で判定が変わったペアが 20% を超えるか → ② 超えるなら、先の応答が勝つ割合が 50% から 8 ポイント以上ずれているか（ずれていれば位置バイアス、ずれていなければ判定の不安定さ）。</p>
+    <div class="msg" id="sw-msg"></div>
+  </div>
+  <p class="muted">20%・8 ポイントはこのデモで仮に置いた目安で、公式の基準ではありません。「先の応答が勝つ割合」は、一貫したペアの勝者が先と後に半々で並ぶと仮定した推定です（一貫したペアの半分 ＋ 先を選び続けたペア）。偏りがなければ 50% 前後になります。</p>
+
+  <h2 id="irr"><span class="num">05</span>評価者間信頼性</h2>
+  <p>judge を人と比べる前に、<strong>人どうしがどれだけ合うか</strong>を測ります。人どうしの一致は、judge が到達できるおおよその<strong>上限</strong>です。</p>
+  <ul>
+    <li>Anthropic の記事は、良いタスクの条件として「2人の専門家が独立に同じ合否を出せる」ことを挙げ、体系的な人の評価の弱みとして「評価者の間の食い違いの調整が必要」を挙げています。</li>
+    <li>2人なら Cohen の κ、3人以上や欠けのあるラベルなら Krippendorff の α を使うのが一般的です <span class="pill">一般知識</span>。</li>
+  </ul>
+  <p>場面は「同じラベルつきセットで、人2人の一致と、judge と人の一致を測った。この judge をどこまで使ってよいか」です。次の順で判断します（このデモの目安で、公式の基準ではありません）。</p>
+  <div class="flow-sw" aria-label="評価者間信頼性を使った判断の順番">
+    <span><b>① 人どうしの κ</b><small>0.6 未満なら、judge より先にタスクとルーブリックを直す</small></span>
+    <span><b>② judge と人の κ を、人どうしの κ（上限の目安）と比べる</b><small>差 0.05 以内 → ゲートの候補 ／ 0.15 以内 → 助言で使う ／ それ以上 → 直す</small></span>
+  </div>
+  <p><strong>まず「例」を順に押して</strong>から、つまみを自由に動かしてください。</p>
+  <div class="box" id="irr-demo">
+    <div class="presets" id="ir-presets">
+      <b>例:</b>
+      <button type="button" data-v="50,45">1. 人どうしが合わない</button>
+      <button type="button" data-v="78,52">2. judge が大きく劣る</button>
+      <button type="button" data-v="78,68">3. あと少し</button>
+      <button type="button" data-v="78,75">4. 上限付近</button>
+    </div>
+    <p class="muted pnote" id="ir-pnote" aria-live="polite"></p>
+    <div class="f"><label for="ir-h">人どうしの κ（評価者間信頼性）<small>2人が独立にラベルを付けたときの一致。judge が届く上限の目安</small></label><input type="range" id="ir-h" min="0" max="100" value="78"><output id="ir-ho" for="ir-h"></output></div>
+    <div class="f"><label for="ir-j">judge と人（合議のラベル）の κ<small>judge の判定と、人が話し合って決めたラベルの一致</small></label><input type="range" id="ir-j" min="0" max="100" value="52"><output id="ir-jo" for="ir-j"></output></div>
+    <div class="mix">
+      <div class="mix-legend"><span><i style="background:#0f766e"></i>judge と人の κ</span><span><i style="background:var(--amber-soft);border:1px solid var(--amber)"></i>人どうしの κ までの残り（judge の伸びしろ）</span></div>
+      <div class="scale" aria-hidden="true"><i id="ir-bj" style="background:#0f766e"></i><i id="ir-bg" style="background:var(--amber-soft)"></i><i id="ir-br" style="background:var(--surface-2)"></i></div>
+      <div class="ax" aria-hidden="true"><span style="left:0%">0</span><span style="left:20%">0.2</span><span style="left:40%">0.4</span><span style="left:60%">0.6</span><span style="left:80%">0.8</span><span style="left:100%">1.0</span></div>
+      <p class="mix-read" id="ir-read"></p>
+    </div>
+    <div class="msg" id="ir-msg"></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Collect tasks: unambiguous tasks ／ An overview of approaches: Systematic human studies）。κ・α とその目安は<span class="pill">一般知識</span></p>
+
+  <h2 id="drift"><span class="num">06</span>モデルバージョン間でのジャッジのドリフト</h2>
+  <p>judge も Claude のモデルです。judge のモデルが変われば、<strong>物差しそのもの</strong>が変わります。</p>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">公式で分かること</h3>
+      <ul style="font-size:14px;margin:0">
+        <li>4.6 世代以降の日付のない ID（例: <code>claude-opus-5-5</code>）は<strong>固定のスナップショット</strong>で、最新版を指す別名ではない。同じ ID の重みと設定は変わらない。</li>
+        <li>ただしルーター・安全の分類器・サンプリングなど<strong>提供の基盤</strong>は変わることがあり、同じ ID でもわずかに振る舞いが変わる場合がある。</li>
+        <li>ID ごとに廃止の予定があるので、judge のモデルもいずれ移行が必要になる。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">運用のルール <span class="pill">一般知識</span></h3>
+      <ul style="font-size:14px;margin:0">
+        <li>judge のモデル ID を固定し、judge のプロンプト（ルーブリック）に<strong>版</strong>を付ける。</li>
+        <li>固定のラベルつきセットを<strong>定期的に</strong>judge に通し、一致の推移を監視する（ID を固定していても続ける）。</li>
+        <li>judge を新しいモデルに移すときは、<strong>新旧を並べて</strong>同じセットで測り、一致を確かめてから切り替える。切り替えの前後で点数の基準線を引き直す。</li>
+        <li>judge と評価される側を<strong>同時に</strong>変えない（何が変わったか分からなくなる）。</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">Model IDs and versioning</a>（Dateless IDs are pinned snapshots ／ Model weights versus serving infrastructure） ・ <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a></p>
+
+  <h2 id="authority"><span class="num">07</span>ゲートの権限を段階的に与える</h2>
+  <p>新しい judge をいきなりリリースの合否に使うと、偏った判定がそのまま品質の判断になります。権限を段階的に広げます <span class="pill">一般知識</span>。</p>
+  <div class="ladder">
+    <div><b>① 作る</b>ルーブリックを書き、失敗例を多めにしたラベルつきセットを用意<small>人どうしの一致もここで測る</small></div>
+    <div><b>② <span class="term" tabindex="0" data-tip="本番と同じ入力を新しい版にも流し、結果は利用者に返さずに比べるだけの試し方（シャドー運用）">シャドー</span></b>judge を走らせるが判断には使わない。人と並べて一致・見逃し・偏りを測る<small>入れ替えテストもここ</small></div>
+    <div><b>③ 助言</b>judge の結果をレビューに表示。最終判断は人<small>食い違いを集めてルーブリックを直す</small></div>
+    <div><b>④ ゲート</b>一致が基準を満たした層だけ合否に使う<small>人の抜き取り監査と定期の再測定を続ける</small></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 判断の型</span>
+    <p>「judge のゲートを通った変更が続いているのに、ユーザーの評価が上がらない」 → ゲートの手前を疑う。まず <strong>judge と人の一致を測り直し</strong>、偏り（位置・長さ）を抑える修正を入れ、一致が戻るまで<strong>ゲートの権限を外す</strong>。しきい値の調整やモデルの大型化は、その後の検討です。</p>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Step 6: Check the transcripts — 採点を読まないと採点器がうまく動いているか分からない）。段階の名前と順番はこのノートの整理です。AI のコードレビューをシャドーで入れる同じ考え方は <a href="../domain8/index.html">分野8</a></p>
+
+  <nav class="pager">
+    <a href="01-eval-system.html"><small>← 前へ</small>評価システムの設計</a>
+    <a class="next" href="03-online.html"><small>次へ →</small>オンラインでの品質測定</a>
+  </nav>
+</div></main>
+</div>
+<script>
+// ---- 入れ替えテスト（一般的な考え方による簡易計算） ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const pct = x => isFinite(x) ? (x * 100).toFixed(0) + '%' : '—';
+  const ids = ['sw-c', 'sw-f', 'sw-l'];
+  // 例: [一貫, 先, 後] と、見るところの1行
+  const NOTE = {
+    '120,64,16': '64 ペアで先が勝ち続け、先の応答が勝つ割合は約 62%。位置バイアスです。',
+    '120,16,64': '例1と「先」「後」の数を入れ替えただけ。後に偏っていても位置バイアスです（先の応答が勝つ割合は約 38%）。',
+    '120,40,40': '順番で判定が変わるペアは例1と同じ 40% ですが、先・後に半々。偏りではなく判定の不安定さを疑います。',
+    '180,12,8': '順番で判定が変わるのは 10% だけ。位置の影響は小さいと言えます。'
+  };
+  const btns = document.querySelectorAll('#sw-presets button');
+  btns.forEach(btn => btn.addEventListener('click', () => {
+    btn.dataset.v.split(',').forEach((v, i) => { $(ids[i]).value = v; });
+    btns.forEach(x => x.classList.toggle('on', x === btn));
+    $('sw-pnote').textContent = NOTE[btn.dataset.v] || '';
+    run();
+  }));
+  function run(e) {
+    if (e) { btns.forEach(x => x.classList.remove('on')); $('sw-pnote').textContent = ''; }
+    const c = +$('sw-c').value, f = +$('sw-f').value, l = +$('sw-l').value, n = c + f + l;
+    $('sw-co').textContent = c; $('sw-fo').textContent = f; $('sw-lo').textContent = l;
+    const cons = c / n, pos = (f + l) / n, first = (c / 2 + f) / n;
+    $('sw-cons').textContent = pct(cons); $('sw-pos').textContent = pct(pos); $('sw-first').textContent = pct(first);
+    $('sw-bc').style.width = (n ? c / n * 100 : 0) + '%'; $('sw-bf').style.width = (n ? f / n * 100 : 0) + '%'; $('sw-bl').style.width = (n ? l / n * 100 : 0) + '%';
+    $('sw-read').innerHTML = '合計 <b>' + n + '</b> ペア ／ 一貫 ' + pct(cons) + ' ・ 先を選び続けた ' + pct(f / n) + ' ・ 後を選び続けた ' + pct(l / n);
+    const m = $('sw-msg');
+    if (!n) { m.className = 'msg'; m.textContent = '件数を入れてください。'; return; }
+    if (pos > 0.2 && Math.abs(first - 0.5) > 0.08) {
+      m.className = 'msg ng';
+      m.innerHTML = '<b>結論: 位置バイアスがあります</b>。' + pct(pos) + ' のペアで順番が判定を決めていて（20% 超）、先の応答が勝つ割合は ' + pct(first) + '（50% から 8 ポイント超のずれ）。このままゲートに使うと、候補を先に置くか後に置くかで合否が変わります。<br><b>次にやること</b>: 両方の順番で採点して一致したときだけ勝ちにし、人のラベルとの一致を測り直す。それまでゲートの権限を与えません。';
+    } else if (pos > 0.2) {
+      m.className = 'msg mid';
+      m.innerHTML = '<b>結論: 判定が不安定です</b>。順番で判定が変わるペアが ' + pct(pos) + '（20% 超）ありますが、先の応答が勝つ割合は ' + pct(first) + ' で、先・後のどちらかに偏ってはいません。位置よりも<b>判定の不安定さ</b>（ルーブリックがあいまい、差が小さいペア）を疑います。<br><b>次にやること</b>: 食い違ったペアを読み、引き分けを許すか観点を分けます。';
+    } else {
+      m.className = 'msg ok';
+      m.innerHTML = '<b>結論: 位置の影響は小さい</b>。順番を変えても ' + pct(cons) + ' のペアで同じ判定です（順番で変わったのは ' + pct(pos) + ' で 20% 以下）。ただし一貫していることと<b>人と合っている</b>ことは別です。<br><b>次にやること</b>: 人のラベルとの一致も確かめます（<a href="#calib">01</a>・下の <a href="#irr">05</a>）。';
+    }
+  }
+  ids.forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- 評価者間信頼性と judge の上限 ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const NOTE = {
+    '50,45': '人どうしの κ が 0.50（0.6 未満）。judge の値に関係なく、まず物差し（タスクとルーブリック）を直します。',
+    '78,52': '人どうし 0.78 に対して judge は 0.52（差 0.26）。ゲートの権限はまだ与えません。',
+    '78,68': '例2と人どうしの κ は同じで、judge だけを 0.68 に（差 0.10）。助言の段階で使えます。',
+    '78,75': 'judge は 0.75（差 0.03）。上限付近で、ゲートに使う候補になります。'
+  };
+  const btns = document.querySelectorAll('#ir-presets button');
+  btns.forEach(btn => btn.addEventListener('click', () => {
+    const v = btn.dataset.v.split(',');
+    $('ir-h').value = v[0]; $('ir-j').value = v[1];
+    btns.forEach(x => x.classList.toggle('on', x === btn));
+    $('ir-pnote').textContent = NOTE[btn.dataset.v] || '';
+    run();
+  }));
+  function run(e) {
+    if (e) { btns.forEach(x => x.classList.remove('on')); $('ir-pnote').textContent = ''; }
+    const h = +$('ir-h').value / 100, j = +$('ir-j').value / 100;
+    $('ir-ho').textContent = h.toFixed(2); $('ir-jo').textContent = j.toFixed(2);
+    const jj = Math.min(j, 1), gap = Math.max(h - j, 0);
+    $('ir-bj').style.width = (jj * 100) + '%'; $('ir-bg').style.width = (gap * 100) + '%'; $('ir-br').style.width = (Math.max(1 - jj - gap, 0) * 100) + '%';
+    $('ir-read').innerHTML = 'judge と人 <b>' + j.toFixed(2) + '</b> ／ 人どうし（上限の目安） <b>' + h.toFixed(2) + '</b> ／ 差 <b>' + (h > j ? (h - j).toFixed(2) : 'なし（judge が同じか上回る）') + '</b>';
+    const m = $('ir-msg');
+    if (h < 0.6) { m.className = 'msg ng'; m.innerHTML = '<b>結論（①で止まる）: 人どうしが合っていません</b>（0.6 未満）。正解があいまいなので、judge を調整しても物差しが定まりません。<br><b>次にやること</b>: 先にタスクの定義とルーブリックを直し、人どうしの一致を上げます（2人の専門家が同じ合否を出せるか）。'; }
+    else if (j >= h - 0.05) { m.className = 'msg ok'; m.innerHTML = '<b>結論: 上限付近</b>。judge は<b>人どうしの一致とほぼ同じ水準</b>（差 0.05 以内）で、これ以上の改善は見込みにくいところです。<br><b>次にやること</b>: 層別の一致と見逃しの率を確かめたうえで、ゲートに使う候補にします（<a href="#authority">07</a> の ④）。'; }
+    else if (h - j > 0.15) { m.className = 'msg ng'; m.innerHTML = '<b>結論: judge が人より大きく劣っています</b>（差 ' + (h - j).toFixed(2) + '、0.15 超）。ゲートの権限はまだ与えません。<br><b>次にやること</b>: 食い違ったケースを読み、型（位置・長さ・特定の層）を探してルーブリックや構成を直します。'; }
+    else { m.className = 'msg mid'; m.innerHTML = '<b>結論: あと少し</b>。judge は人に近づいていますが、まだ差があります（差 ' + (h - j).toFixed(2) + '）。<br><b>次にやること</b>: 助言の段階（<a href="#authority">07</a> の ③）で使いながら、食い違いを集めてルーブリックを直します。'; }
+  }
+  ['ir-h', 'ir-j'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+</script>
+</body>
+</html>

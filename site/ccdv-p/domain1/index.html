@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高度なエージェントアーキテクチャとオーケストレーション | CCDV-P 分野1</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  :root { --p-teal: #0f766e; --p-teal-soft: #ddf3f0; }
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 30px; box-shadow: var(--shadow); }
+  .ring { --p: 17; width: 132px; height: 132px; border-radius: 50%; background: conic-gradient(var(--p-teal) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--p-teal); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+  .map { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: var(--p-teal); color: var(--ink); }
+  .tile .no { font-size: 12px; color: var(--ink-3); font-weight: 700; letter-spacing: .1em; }
+  .tile h3 { margin: 8px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 760px) { .map { grid-template-columns: 1fr; } }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; }
+  .route span { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; }
+  .route .a { border: 0; background: none; color: var(--ink-3); padding: 0; }
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--p-teal); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+  .fromf { border: 2px solid color-mix(in srgb, var(--p-teal) 45%, transparent); background: color-mix(in srgb, var(--p-teal) 5%, var(--surface)); border-radius: 16px; padding: 18px 22px; margin: 20px 0; }
+  .fromf h2 { margin-top: 0; }
+  .fromf .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fromf .col { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .fromf .col h3 { margin: 0 0 6px; font-size: 15px; }
+  .fromf .col ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  @media (max-width: 700px) { .fromf .cols { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / 分野1 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野1</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#fromf">CCDV-F からの発展</a>
+    <a href="#skills">4つのスキル</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+  </div>
+  <a href="01-orchestration.html">マルチエージェントのオーケストレーション</a>
+  <a href="02-durable.html">耐久性のある実行と状態管理</a>
+  <a href="02-durable.html#what-stateless" style="padding-left:22px;font-size:13px">コラム: ステートレスと状態の置き場所</a>
+  <a href="03-architecture.html">大規模環境でのアーキテクチャの選択</a>
+  <a href="04-context-memory.html">コンテキストとメモリのアーキテクチャ</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">CCDV-P の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:#0f766e">CCDV-P ・ DOMAIN 1</div>
+      <h1>高度なエージェントアーキテクチャとオーケストレーション</h1>
+      <p class="lead">採点対象の60問のうち<strong>約10問</strong>。複数のエージェントを本番で動かすときの<strong>分け方・つなぎ方・止まったときの続け方</strong>と、長く動くエージェントの<strong>コンテキストとメモリの方針</strong>が問われます。</p>
+      <p class="muted">作成日 2026-11-18 ／ 出典: CCDV-P 試験ガイド v1.0（2026年11月発効、5章 分野1）、公式ドキュメント（2026-11-18 確認）</p>
+    </div>
+    <div class="ring" aria-label="配点 17%"><div><span><b>17%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <section class="fromf" id="fromf">
+    <h2><span class="num">FROM F</span>CCDV-F からの発展</h2>
+    <p>Foundations では「<strong>どう作るか</strong>」を学びました。Professional では、同じ部品を<strong>本番で、大規模に、止まらずに動かす</strong>判断が問われます。基礎はリンク先で復習し、このノートでは繰り返しません。</p>
+    <div class="cols">
+      <div class="col">
+        <h3>前提にする（CCDV-F）</h3>
+        <ul>
+          <li>ワークフローとエージェントの違い、5つのパターン（<a href="../../ccdv-f/2026-12/domain1/01-architecture.html#patterns">F 1-1</a>）</li>
+          <li>スーパーバイザー階層とサブエージェントの役割（<a href="../../ccdv-f/2026-12/domain1/01-architecture.html#hierarchy">F 1-1</a>）</li>
+          <li>Agent SDK のループ、フック、権限の順番（<a href="../../ccdv-f/2026-12/domain1/02-sdk-hooks.html">F 1-2</a>）</li>
+          <li>ツールループ・サブエージェント・メモリ・コンテキスト管理の診断（<a href="../../ccdv-f/2026-12/domain1/03-diagnosis.html">F 1-3</a>）</li>
+          <li>肥大化と<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>、4つの管理手法（<a href="../../ccdv-f/2026-12/domain6/01-context.html">F 6-1</a>）</li>
+          <li>キャッシュのブレークポイント（<a href="../../ccdv-f/2026-12/domain5/03-cost.html#breakpoints">F 5-3</a>）</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>新しく求められる（CCDV-P）</h3>
+        <ul>
+          <li><strong>エージェント間の障害</strong>の封じ込めと、承認フローを複数スレッドにまたがって設計する</li>
+          <li><strong>中断・再起動・モデルの版の変更</strong>をまたいで作業を続ける（セッションの永続化、チェックポイント、再開）</li>
+          <li><strong>本番のデータ</strong>（コスト・成功率・品質）でワークフローとエージェントの間を<strong>移行</strong>するか決める。チームの標準のハーネスを選ぶ</li>
+          <li>上限に近い長時間のエージェントに、圧縮・編集・永続メモリ・<strong>キャッシュを壊さない指示の変更</strong>・ツール検索を組み合わせる</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>4つのスキル</h2>
+  <div class="map">
+    <a class="tile" href="01-orchestration.html">
+      <div class="no">SKILL 1-1</div><h3>マルチエージェントのオーケストレーション</h3>
+      <p>スーパーバイザー／ワーカー、並列ディスパッチ、委任とコンテキスト分離の境界、エージェント間の通信、エージェント間の障害、human-in-the-loop と承認</p>
+      <div class="kw"><span class="pill">subagents</span><span class="pill">workflow runs</span><span class="pill accent">構成を選ぶ練習</span></div>
+    </a>
+    <a class="tile" href="02-durable.html">
+      <div class="no">SKILL 1-2</div><h3>耐久性のある実行と状態管理</h3>
+      <p>セッションの永続化、チェックポイント、再開、ホストをまたぐ再開、副作用の二重実行の防止、モデルの版の変更</p>
+      <div class="kw"><span class="pill">resume / fork</span><span class="pill">checkpoint</span><span class="pill accent">再起動のシミュレーター</span></div>
+    </a>
+    <a class="tile" href="03-architecture.html">
+      <div class="no">SKILL 1-3</div><h3>大規模環境でのアーキテクチャの選択</h3>
+      <p>本番のデータでワークフロー型とエージェント型の間を移行するか決める。ハーネス・フレームワーク・再利用パターンの標準を選ぶ</p>
+      <div class="kw"><span class="pill">migration</span><span class="pill">harness</span><span class="pill accent">ダッシュボードで判断</span></div>
+    </a>
+    <a class="tile" href="04-context-memory.html">
+      <div class="no">SKILL 1-4</div><h3>コンテキストとメモリのアーキテクチャ</h3>
+      <p>圧縮とコンテキスト編集、永続メモリ、会話の途中でキャッシュを壊さずに指示を変える方法、大規模なツールカタログをウィンドウの外に置く</p>
+      <div class="kw"><span class="pill">compaction</span><span class="pill">tool search</span><span class="pill accent">文脈の増え方の比較</span></div>
+    </a>
+  </div>
+
+  <h2 id="order"><span class="num">ROUTE</span>学習の順番</h2>
+  <div class="route">
+    <span>① どう分けて、どうつなぐか</span><span class="a">→</span>
+    <span>② 止まっても続けるには</span><span class="a">→</span>
+    <span>③ データで構成を見直す</span><span class="a">→</span>
+    <span>④ 長く動くときの文脈とメモリ</span><span class="a">→</span>
+    <span>⑤ 確認問題 12問</span>
+  </div>
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <ul>
+      <li>トレースからマルチエージェントの障害を読む力は<a href="../domain3/index.html">分野3</a>と<a href="../domain4/index.html">分野4</a>。この分野は「そもそもどう組むか」。</li>
+      <li>キャッシュのコストの最適化は<a href="../domain6/index.html">分野6</a>、承認ゲートや権限の強制は<a href="../domain7/index.html">分野7</a>、コーディングエージェントの並列実行は<a href="../domain8/index.html">分野8</a>。</li>
+      <li>API の再試行や<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>は<a href="../domain2/01-reliability.html">分野2 2-1</a>。</li>
+    </ul>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の6つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 分けるのは理由があるとき</b><p>並列化・専門化・難所だけ格上げ、のどれかに当たるときに分ける。マルチエージェントはトークンを多く使う（公式の研究では chat の約15倍）。</p></div>
+    <div class="pair"><b>② 境界は明示的に渡す</b><p>サブエージェントは自分の文脈しか持たない。目的・範囲・返す形を渡し、結果は要約して受け取る。共有するもの（<span class="term" tabindex="0" data-tip="サンドボックス（sandbox、もとは「砂場」）: 中で何をしても外に影響が出ないよう、届く範囲（ファイル・ネットワーク・資格情報）を仕組みで制限した隔離された実行場所。Managed Agents ではツールが動くコンテナ、Claude Code では Bash が届く範囲を OS で制限する機能、コード実行ツールでは Anthropic 側のコンテナを指す">サンドボックス</span>・認証情報）とされないもの（会話）を区別する。</p></div>
+    <div class="pair"><b>③ 「完了」は「成功」ではない</b><p>ワークフローの実行は、途中のスレッドが失敗しても completed で終わることがある。各ワーカーの結果を検証してから統合する。</p></div>
+    <div class="pair"><b>④ 状態はモデルの外に置く</b><p>会話はセッションに、ファイルはチェックポイントに、進み具合は外部の記録に。副作用のある操作は<span class="term" tabindex="0" data-tip="同じ操作を何回くり返しても、1回だけ行ったのと同じ結果になる性質。再試行しても二重に処理されない">冪等</span>にして、再開しても二重に起きないようにする。</p></div>
+    <div class="pair"><b>⑤ 構成は本番のデータで変える</b><p>経路が固まっている大量の処理はワークフローへ、ロングテールで失敗するならエージェントへ。成功率・タスクあたりのコスト・品質を比べて決める。</p></div>
+    <div class="pair"><b>⑥ 文脈の方針はキャッシュとセットで</b><p>消す・まとめるとキャッシュが崩れる。途中の指示は system を書き換えず会話の途中に足す。大量のツールは検索で必要なときだけ読み込む。</p></div>
+  </div>
+  <p class="src">出典: CCDV-P 試験ガイド v1.0（5章 分野1）・ <a href="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">Multiagent orchestration</a> ・ <a href="https://platform.claude.com/docs/en/managed-agents/workflow-runs">Workflow runs</a> ・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>（トークン量）・ <a href="https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages">Mid-conversation system messages</a>（2026-11-18 確認）</p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 読むときの注意</span>
+    <p>Managed Agents のマルチエージェント機能（<code>multiagent_20261001</code>、ワークフローの実行、アドバイザー）はベータで、仕様が変わりやすい部分です。試験は特定の時点の知識で作られている可能性があります。細かい数値より、<mark>「障害を封じ込める・状態を外に出す・人の確認を確実に挟む」</mark>という判断の筋で選びましょう。</p>
+  </div>
+
+  <div class="callout tip">
+    <span class="label">✓ この分野のコラム</span>
+    <p><a href="02-durable.html#what-stateless"><strong>コラム「ステートレスと状態の置き場所」</strong></a>: API に毎回履歴を送る理由、MCP のステートレス化、セッション・メモリ・チェックポイント。用語に慣れていなければ、ページを読む前に目を通すと分かりやすくなります。ほかのコラムは<a href="../../index.html#columns">ホームの一覧</a>にあります。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../index.html"><small>← 試験の概要</small>試験の概要</a>
+    <a class="next" href="01-orchestration.html"><small>まずはここから →</small>マルチエージェントのオーケストレーション</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野6 プロンプトとコンテキストのエンジニアリング | CCDV-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 11; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--violet) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--violet); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  /* 3つのスキルを「入力 → モデル → 出力」の流れで並べる */
+  .flow { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: stretch; margin: 18px 0; }
+  .flow .arrow { display: grid; place-items: center; color: var(--ink-3); font-size: 20px; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 22px; position: relative; overflow: hidden;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--violet); color: var(--ink); }
+  .tile .stage { font-size: 11.5px; letter-spacing: .1em; color: var(--ink-3); font-weight: 700; }
+  .tile .pct { font-size: 28px; font-weight: 800; color: var(--violet); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile h3 { margin: 6px 0 4px; font-size: 16.5px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .tile .fill { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--violet); }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); height: 28px; } }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--violet); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+
+  .order { counter-reset: o; list-style: none; padding: 0; display: grid; gap: 8px; }
+  .order li { counter-increment: o; position: relative; padding: 10px 14px 10px 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 0; }
+  .order li::before { content: counter(o); position: absolute; left: 14px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--violet); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / 分野6 / 目次と要点</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野6</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <div class="toc">
+    <a href="#skills">3つのスキル</a>
+    <a href="#order">学習の順番</a>
+    <a href="#core">この分野の原則</a>
+  </div>
+  <a href="01-prompt.html">プロンプトエンジニアリング <small>4.6%</small></a>
+  <a href="02-context.html">コンテキストエンジニアリング <small>3.8%</small></a>
+  <a href="03-output.html">出力の処理 <small>2.6%</small></a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+  <a href="../domain8/index.html">分野8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--violet)">CCDV-F ・ DOMAIN 6</div>
+      <h1>プロンプトとコンテキストのエンジニアリング</h1>
+      <p class="lead">53問のうち<strong>約6問</strong>。「モデルに何を、どこに、どれだけ渡すか」と「返ってきた答えをどう扱うか」を判断する力が問われます。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野6）＋ 公式ドキュメント（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 11.0%"><div><span><b>11.0%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2 id="skills"><span class="num">SKILLS</span>3つのスキル（入力 → モデル → 出力）</h2>
+  <p>3つのスキルは、1回の呼び出しの流れに沿って並べると覚えやすくなります。</p>
+  <div class="flow">
+    <a class="tile" href="02-context.html">
+      <div class="stage">① 何を渡すか</div>
+      <div class="pct">3.8%</div><h3>コンテキストエンジニアリング</h3>
+      <p>コンテキストウィンドウの管理、ドリフトと肥大化の防止（ツール出力の刈り込み、コンパクション）、サブエージェントによる分離</p>
+      <div class="kw"><span class="pill">context rot</span><span class="pill">compaction</span><span class="pill">context editing</span></div>
+      <div class="fill" style="width:83%"></div>
+    </a>
+    <div class="arrow">→</div>
+    <a class="tile" href="01-prompt.html">
+      <div class="stage">② どう書くか</div>
+      <div class="pct">4.6%</div><h3>プロンプトエンジニアリング</h3>
+      <p>指示の明確さ、few-shot、system と user の置き分け、出力の制約、反復的な改善、入力のサニタイズ</p>
+      <div class="kw"><span class="pill">XML タグ</span><span class="pill">few-shot</span><span class="pill">評価して直す</span></div>
+      <div class="fill" style="width:100%"></div>
+    </a>
+    <div class="arrow">→</div>
+    <a class="tile" href="03-output.html">
+      <div class="stage">③ どう受け取るか</div>
+      <div class="pct">2.6%</div><h3>出力の処理</h3>
+      <p>構造化出力のパターン、応答の検証、防御的なパース、自信のある出力を鵜呑みにしない</p>
+      <div class="kw"><span class="pill">structured outputs</span><span class="pill">stop_reason</span><span class="pill">検証</span></div>
+      <div class="fill" style="width:57%"></div>
+    </a>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>スキル</th><th>配点</th><th>試験ガイドの定義（要約）</th></tr>
+    <tr><td><a href="02-context.html">コンテキストエンジニアリング</a></td><td>3.8%</td><td>コンテキストとメモリの管理。ウィンドウの管理、<span class="term" tabindex="0" data-tip="本来の状態や基準から、時間とともに少しずつずれていくこと（入力や出力の傾向、judge の採点、長い会話での指示の守り方など）">ドリフト</span>と肥大化の防止（ツール出力の刈り込み、コンパクション）、サブエージェントや複数ステップのワークフローによる分離</td></tr>
+    <tr><td><a href="01-prompt.html">プロンプトエンジニアリング</a></td><td>4.6%</td><td>指示の明確さ、少数ショットの例、system と user のどちらに置くか、出力の制約、コンポーネント間での指示の配置、反復的な改良、調整、入力のサニタイズ</td></tr>
+    <tr><td><a href="03-output.html">出力の処理</a></td><td>2.6%</td><td>出力を生成・検証・利用するパターン。構造化出力、応答の検証、防御的なパース、自信に満ちた出力を鵜呑みにしない姿勢</td></tr>
+  </table></div>
+  <p class="src">出典: 試験ガイド v1.0「6. 試験ブループリント」分野6（<code>references/exam-guides/text/CCDV-F_exam-guide_ja.txt</code>）</p>
+
+  <h2 id="order"><span class="num">ORDER</span>学習の順番</h2>
+  <ol class="order">
+    <li><a href="01-prompt.html">プロンプトエンジニアリング</a>から。配点が一番大きく、残り2つの土台になる。</li>
+    <li><a href="02-context.html">コンテキストエンジニアリング</a>。「プロンプトの書き方」から「会話全体で何を残すか」へ視野を広げる。</li>
+    <li><a href="03-output.html">出力の処理</a>。<a href="../domain2/04-design.html#schema">分野2のスキーマ設計</a>と合わせて読む。</li>
+    <li><a href="quiz.html">確認問題</a>で判断の練習。</li>
+  </ol>
+
+  <div class="callout tip">
+    <span class="label">✓ ほかの分野との関係</span>
+    <p>few-shot の基本とトークン・コンテキストウィンドウの仕組みは<a href="../domain5/01-llm-basics.html">分野5 LLM の基礎</a>、信頼できない入力の境界と structured outputs の書き方は<a href="../domain2/04-design.html">分野2 アプリケーションの設計</a>、プロンプトインジェクションの対策は<a href="../domain7/01-appsec.html">分野7</a>で扱います。この分野のページでは重複を避けてリンクし、<strong>「どう渡し、どう受け取るか」の判断</strong>に絞っています。</p>
+  </div>
+
+  <h2 id="core"><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① 文脈は有限の資源</b><p>トークンが増えるほど、思い出す精度は下がる（<strong>context rot</strong>）。「入るから全部入れる」ではなく、<strong>効く情報を最小限</strong>に絞る。</p></div>
+    <div class="pair"><b>② 必要なときに取りに行く</b><p>全部を最初に読み込まず、ファイルパスやクエリなどの<strong>参照だけを持ち、ツールで必要な分を読む</strong>（just in time）。</p></div>
+    <div class="pair"><b>③ 新人の同僚に頼むように</b><p>はっきり、具体的に、<strong>理由も添えて</strong>書く。「文脈を知らない同僚が読んで迷うなら、Claude も迷う」。</p></div>
+    <div class="pair"><b>④ 評価してから直す</b><p>成功の基準とテストを先に作り、失敗の例を見てプロンプトを直す。<strong>勘で書き足さない</strong>。</p></div>
+    <div class="pair"><b>⑤ 出力は検証してから使う</b><p>形は structured outputs で保証できるが、<strong>中身の正しさは保証されない</strong>。<code>stop_reason</code> を見て、値を検証してから下流に渡す。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a></p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 試験ガイドと最新ドキュメントの差</span>
+    <p>試験ガイドは2026年7月版です。その後のドキュメントでは、<strong>prefill（assistant の書き出しを指定する手法）は Claude 4.6 以降で 400 エラー</strong>、temperature などのサンプリング設定も現行モデルでは使えません。古い前提の選択肢（「prefill で JSON を強制する」「temperature を下げて一貫させる」）が出たら、<mark>今ならどう解決するか</mark>（structured outputs、指示、例）で考えましょう。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain5/index.html"><small>← 分野5</small>モデルの選択と最適化</a>
+    <a class="next" href="01-prompt.html"><small>まずはここから →</small>プロンプトエンジニアリング</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

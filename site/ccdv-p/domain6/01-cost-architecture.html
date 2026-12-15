@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大規模環境でのコストアーキテクチャ | CCDV-P 分野6</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .box .f { display: grid; grid-template-columns: 230px 1fr 96px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .box .f output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .box select { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  @media (max-width: 640px) { .box .f { grid-template-columns: 1fr 96px; gap: 2px 10px; } .box .f input, .box .f select { grid-column: 1 / -1; grid-row: 2; min-width: 0; max-width: 100%; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12.5px; color: var(--ink-2); }
+  .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; margin: 10px 0 4px; background: var(--surface-2); }
+  .stack i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; background: var(--c); vertical-align: -1px; }
+  .fc { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; align-items: end; height: 120px; }
+  .fc div { background: color-mix(in srgb, #0f766e 70%, var(--surface)); border-radius: 6px 6px 0 0; position: relative; }
+  .fc div span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 11px; white-space: nowrap; color: var(--ink-2); }
+  .fcl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; font-size: 11.5px; color: var(--ink-3); text-align: center; }
+  .msg { border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-top: 8px; background: var(--surface-2); }
+  .msg.ok { background: var(--green-soft); } .msg.ng { background: var(--red-soft); } .msg.mid { background: var(--amber-soft); }
+  .strat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .strat .card h3 { margin: 6px 0 4px; font-size: 15.5px; }
+  .strat .card p { font-size: 13.5px; margin: 0; }
+  @media (max-width: 860px) { .strat { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .strat { grid-template-columns: 1fr; } }
+  .flow { display: grid; gap: 10px; }
+  .flow .qq { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+  .flow .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flow button { font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .flow button.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  @media (max-width: 640px) { :not(pre) > code { white-space: normal; overflow-wrap: anywhere; } }
+  /* ---- デモの共通部品（例・段・読み取り・チェック） ---- */
+  .steps-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; font-size: 13.5px; }
+  .steps-flow span { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .steps-flow i { font-style: normal; color: var(--ink-3); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+  .presets > b { font-size: 13.5px; margin-right: 4px; }
+  .presets button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .presets button.on { border-color: #0f766e; background: color-mix(in srgb, #0f766e 12%, var(--surface)); }
+  .pnote { font-size: 13px; color: var(--ink-2); margin: -4px 0 6px; min-height: 1em; }
+  .stp { border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px; }
+  .stp > h4 { margin: 0 0 2px; font-size: 14.5px; }
+  .stp > p { margin: 0 0 6px; font-size: 13px; color: var(--ink-2); }
+  .box .f label small { display: block; font-size: 12px; color: var(--ink-3); line-height: 1.4; font-weight: 400; }
+  .box .f output:empty { display: none; }
+  .chart-h { font-size: 13.5px; font-weight: 700; margin: 14px 0 0; }
+  .read { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+  .howto { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 0; }
+  .fca { font-size: 11.5px; color: var(--ink-3); text-align: right; margin-top: 2px; }
+  .checks { display: grid; gap: 6px; margin-top: 12px; }
+  .ck { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; font-size: 13.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .ck .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: var(--ink-3); }
+  .ck.ok .ic { background: var(--green); } .ck.ng .ic { background: var(--red); }
+  .flow .prog { font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .flow .prog button { font-size: 12.5px; padding: 4px 10px; }
+  .sym { display: inline-block; margin-left: 6px; font: 700 12px/1.4 var(--mono); color: var(--accent); background: var(--accent-soft); padding: 0 6px; border-radius: 6px; }
+  .fx { margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 12px; }
+  .fx summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+  .fx-body { display: grid; gap: 8px; margin-top: 8px; font-size: 13.5px; }
+  .fx-row { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px 12px; align-items: baseline; border-top: 1px dashed var(--line); padding-top: 6px; }
+  .fx-row b { font-size: 13.5px; }
+  .fx-row .eq { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .fx-row .eq .v { color: var(--ink-2); }
+  .fx-row .eq .r { font-weight: 700; color: var(--ink); }
+  .fx-note { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+  @media (max-width: 640px) { .fx-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-P</a> / <a href="index.html">分野6</a> / 大規模環境でのコストアーキテクチャ</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-P 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-cost-architecture.html">大規模環境でのコストアーキテクチャ</a>
+  <div class="toc">
+    <a href="#model">コストのモデル化と予測</a>
+    <a href="#fleet">フリートのコストを試す</a>
+    <a href="#routing">ルーティングとカスケード</a>
+    <a href="#cascade">カスケードの損益を試す</a>
+    <a href="#cache">キャッシュ戦略と診断</a>
+    <a href="#batch">バッチとリアルタイム</a>
+    <a href="#tenant">テナントごとの予算</a>
+  </div>
+  <a href="02-latency.html">レイテンシエンジニアリング</a>
+  <a href="quiz.html">確認問題 <small>8問</small></a>
+  <h4>CCDV-P のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 高度なエージェントアーキテクチャ <small>17%</small></a>
+  <a href="../domain2/index.html">2 本番の統合・信頼性・グラウンディング <small>20%</small></a>
+  <a href="../domain3/index.html">3 オブザーバビリティ <small>12%</small></a>
+  <a href="../domain4/index.html">4 デバッグとインシデント対応 <small>10%</small></a>
+  <a href="../domain5/index.html">5 評価エンジニアリング <small>12%</small></a>
+  <a href="../domain6/index.html">6 コストとレイテンシ <small>8%</small></a>
+  <a href="../domain7/index.html">7 ガードレールとセキュリティ <small>11%</small></a>
+  <a href="../domain8/index.html">8 エージェントフリートの運用 <small>10%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow" style="color:#0f766e">SKILL 6-1 ・ 分野6（8%）</div>
+  <h1>大規模環境でのコストアーキテクチャ</h1>
+  <div class="callout">
+    <span class="label">試験ガイド（CCDV-P v1.0）の定義</span>
+    <p>使用量とコストのデータを用いて、<span class="term" tabindex="0" data-tip="フリート（fleet）: もとは「船団・車両の一団」。ここでは、組織の中で同時にたくさん動いている AI エージェントやアプリの集まり全体のこと。1つずつではなく、まとめて管理・監視・費用の最適化をする対象として扱う">フリート</span>レベルの最適化戦略を評価する。コストのモデリングと予測、Claudeモデルファミリー全体にわたるモデルルーティングとカスケード、キャッシング戦略とキャッシュの診断、バッチとリアルタイムの経済性の比較、<span class="term" tabindex="0" data-tip="1つのサービスを共有して使う利用者の単位（取引先の企業ごと、など）。マルチテナントは複数のテナントが同じ仕組みを使う形">テナント</span>ごとの予算の適用を含む。</p>
+    <p class="muted" style="margin-bottom:0">英語: Cost Architecture at Scale</p>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>コストは<strong>トークン単価ではなく、完了したタスクあたり</strong>で比べる。予測では、ターン数・トラフィックの構成・キャッシュの読み取り率・トークナイザーの違いを要因として扱う。</li>
+      <li>ルーティングやカスケードは、<strong>失敗の信号</strong>（検証できる出力）があり、<strong>モデル1つの effort の曲線</strong>に勝つときだけ採用する。会話の途中でモデルを変えるとキャッシュが外れる。</li>
+      <li>キャッシュの読み取り率が落ちたら、<strong>cache diagnostics</strong> で前のリクエストとの最初の分岐点を特定する。</li>
+      <li>誰も待っていない処理は<strong>バッチ</strong>へ。テナントの予算は、<strong>集計の遅れ</strong>と<strong>キャッシュの分離</strong>を考えて、どの層で止めるかを決める。</li>
+    </ul>
+  </div>
+  <p class="muted">確認日 2026-11-18 ／ 料金は 2026-11-18 時点の公式の値 ／ 主な出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>、<a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a>、<a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a>、<a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a></p>
+  <div class="callout tip">
+    <span class="label">✓ 前提（CCDV-F で学ぶこと）</span>
+    <p>料金の倍率、ブレークポイントの3つの置き方（単一・階層型・ローリング）、Batches API、トークン予算、効果の定量化は <a href="../../ccdv-f/2026-12/domain5/03-cost.html">CCDV-F 分野5「コストの診断と最適化」</a>、<span class="term" tabindex="0" data-tip="動いているシステムから集める計測データ（ログ・メトリクス・トレースなど）">テレメトリ</span>から集中箇所を読む練習は <a href="../../ccar-p/2026-12/domain4/05-cost-latency.html">CCAR-P 分野4「コストとレイテンシの最適化」</a>にあります。このページは、それを<strong>フリート全体とテナント単位</strong>で設計する話です。</p>
+  </div>
+
+  <h2 id="model"><span class="num">01</span>コストのモデル化と予測</h2>
+  <p>公式は、タスクの費用を<strong>応答の <code>usage</code> の5種類のトークン数</strong>をそれぞれの単価で足して求めるよう示しています（キャッシュなしの入力、5分と1時間のキャッシュ書き込み＝入力の 1.25 倍と 2 倍、キャッシュ読み取り、出力）。フリートの費用は、それを<span class="term" tabindex="0" data-tip="システムにかかる処理の種類と量（夜間のバッチ、対話のチャットなど）">ワークロード</span>ごとに件数で掛けて足したものです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>予測で効く要因</th><th>公式で分かること</th></tr>
+    <tr><td><strong>ターン数</strong></td><td>エージェントは毎ターン伸びた会話を送り直すので、40 ターンの作業は最初のターンを 40 回送る。タスクの費用はおよそ<strong>ターン数の2乗</strong>で増える</td></tr>
+    <tr><td><strong>キャッシュの読み取り率</strong></td><td>実トラフィックのエージェントのループは入力の中央値 84% をキャッシュから読む。約 80% を下回ったらキャッシュを壊す原因を探す</td></tr>
+    <tr><td><strong>モデルとトークナイザー</strong></td><td>Claude 4.7 以降は同じ文章で約 30% 多くトークンを数える。トークン単価で比べると新しいモデルが高く見えるので、<strong>解けたタスクあたり</strong>で比べる</td></tr>
+    <tr><td><strong>裾（テイル）</strong></td><td>中央値ではなく難しい上位 1 割で比べる。公式の例では 20 問のうち 2 問が費用の 43% を占めた</td></tr>
+    <tr><td><strong>価格の条件</strong></td><td>Haiku 5.5 はプロンプトが 10 万トークンを超えると全トークンが 5 倍。米国内の推論（<code>inference_geo: "us"</code>）は 1.1 倍。fast mode は割増</td></tr>
+  </table></div>
+  <ul>
+    <li>実績のデータは <strong>Usage and Cost Analytics API</strong>（ベータ）で、モデル・ワークスペース・API キー・actor（利用者やサービスアカウント）などで分けて取れます。cost の側は <code>cost_type</code>・<code>token_type</code> でも分けられます。</li>
+    <li>ただし<strong>データの反映は通常 4 時間以内、最大 24 時間</strong>かかり、月末から約 7 日後まで値が修正されることがあります。予測と配賦には向きますが、<strong>リアルタイムの歯止め</strong>には使えません（<a href="#tenant">07</a>）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Why caching comes first ／ Compare models on cost per task ／ Upgrade the model ／ How to price a task） ・ <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a>（Long context pricing ／ Data residency pricing） ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a>（How results are shaped ／ Data freshness）</p>
+
+  <h2 id="fleet"><span class="num">02</span>🧪 フリートのコストを試す</h2>
+  <p>1つのワークロード（例: 社内のサポート用アシスタント。毎回同じ長い指示とツール定義を送り、問い合わせの文と答えだけが変わる）の月の費用と、6か月の予測を計算します。見る順番は次のとおりです。</p>
+  <div class="steps-flow" aria-label="デモの見る順番">
+    <span>① 条件を決める<br><small>モデル・件数・トークン数</small></span><i>→</i>
+    <span>② 内訳の帯を見る<br><small>1リクエストの費用で一番大きい部分</small></span><i>→</i>
+    <span>③ その部分に効くレバーを動かす<br><small>キャッシュ・バッチ</small></span>
+  </div>
+  <p><strong>まず下の「例」を順に押して</strong>、内訳の帯と費用がどう変わるかを見てください。そのあと、つまみを自由に動かします。</p>
+  <div class="box" id="fleet-demo">
+    <div class="presets" id="fl-presets">
+      <b>例:</b>
+      <button type="button" data-p="miss">1. キャッシュがほとんど外れている</button>
+      <button type="button" data-p="hit">2. 読み取り率を 90% に上げた</button>
+      <button type="button" data-p="batch">3. 半分をバッチへ回した</button>
+      <button type="button" data-p="long">4. Haiku で入力が 10 万トークン超</button>
+      <button type="button" data-p="short">5. 入力を 10 万トークン未満に抑えた</button>
+    </div>
+    <p class="pnote" id="fl-pnote" aria-live="polite"></p>
+
+    <div class="stp">
+      <h4>① ワークロード</h4>
+      <p>どのモデルで、どれだけの量を処理するか。</p>
+      <div class="f"><label for="fl-m">モデル<small>（入力 / 出力の単価、100万トークンあたり）</small></label><select id="fl-m"><option value="haiku">Haiku 5.5（$0.10 / $0.50）</option><option value="sonnet" selected>Sonnet 5.5（$2 / $10）</option><option value="opus">Opus 5.5（$4 / $20）</option><option value="fable">Fable 5.2（$8 / $40）</option></select><output></output></div>
+      <div class="f"><label for="fl-n">1日のリクエスト数<small>今月の費用はこれ × 30日</small></label><input type="range" id="fl-n" min="1000" max="1000000" step="1000" value="200000"><output id="fl-no" for="fl-n"></output></div>
+      <div class="f"><label for="fl-g">トラフィックの月の伸び<small>6か月の予測に使う（毎月この率で増える）</small></label><input type="range" id="fl-g" min="0" max="30" value="8"><output id="fl-go" for="fl-g"></output></div>
+    </div>
+
+    <div class="stp">
+      <h4>② 1リクエストのトークン数</h4>
+      <p>毎回同じ部分（キャッシュできる）と、毎回変わる部分を分けます。</p>
+      <div class="f"><label for="fl-p">共通の前置き（トークン）<small>指示・ツール定義など、毎回同じ部分</small></label><input type="range" id="fl-p" min="0" max="100000" step="500" value="12000"><output id="fl-po" for="fl-p"></output></div>
+      <div class="f"><label for="fl-v">毎回変わる入力（トークン）<small>問い合わせの文、取得した文書、ツールの結果</small></label><input type="range" id="fl-v" min="100" max="20000" step="100" value="1500"><output id="fl-vo" for="fl-v"></output></div>
+      <div class="f"><label for="fl-o">出力（思考を含む、トークン）<small>出力の単価は入力の 5 倍</small></label><input type="range" id="fl-o" min="50" max="8000" step="50" value="700"><output id="fl-oo" for="fl-o"></output></div>
+    </div>
+
+    <div class="stp">
+      <h4>③ 節約のレバー</h4>
+      <p>品質を変えずに費用を下げる2つ。</p>
+      <div class="f"><label for="fl-h">前置きのキャッシュ読み取り率<small>外れた分は書き込みの単価（入力の 1.25 倍）、当たった分は読み取りの単価</small></label><input type="range" id="fl-h" min="0" max="99" value="60"><output id="fl-ho" for="fl-h"></output></div>
+      <div class="f"><label for="fl-b">バッチに回す割合<small>その分は全トークン 50% 引き。誰も待っていない処理だけ</small></label><input type="range" id="fl-b" min="0" max="100" step="5" value="0"><output id="fl-bo" for="fl-b"></output></div>
+    </div>
+
+    <div class="stats">
+      <div><b id="fl-req"></b><span>1リクエストの費用（リアルタイム）</span></div>
+      <div><b id="fl-mon"></b><span>今月の費用（30日、バッチの割引込み）</span></div>
+      <div><b id="fl-6"></b><span>6か月後（+5か月）の月の費用</span></div>
+    </div>
+    <p class="chart-h">1リクエストの費用の内訳（リアルタイム）</p>
+    <div class="stack" aria-hidden="true"><i id="fl-s1" style="background:var(--amber)"></i><i id="fl-s2" style="background:var(--green)"></i><i id="fl-s3" style="background:var(--blue)"></i><i id="fl-s4" style="background:var(--violet)"></i></div>
+    <div class="legend"><span style="--c:var(--amber)">キャッシュ書き込み（外れた前置き）</span><span style="--c:var(--green)">キャッシュ読み取り</span><span style="--c:var(--blue)">変わる入力</span><span style="--c:var(--violet)">出力</span></div>
+    <p class="read" id="fl-read"></p>
+    <p class="howto">読み方: 帯の幅は費用の割合です。<strong>一番幅の広い色</strong>が、最初に手を付ける部分です。</p>
+    <p class="chart-h">月の費用の予測（棒の上の数字が月の費用）</p>
+    <div class="fc" id="fl-fc"></div><div class="fcl"><span>今月</span><span>+1</span><span>+2</span><span>+3</span><span>+4</span><span>+5</span></div>
+    <div class="fca">（か月後）</div>
+    <div class="msg" id="fl-msg" aria-live="polite"></div>
+  </div>
+  <p class="muted" style="font-size:13px">計算の前提: 単価は公式の料金表の値（100万トークンあたり、5分キャッシュ）。キャッシュが外れた前置きは書き込みの単価になります。バッチの分は全トークン 50% 引きとし、バッチ内でもヒット率は同じと仮定した単純化です。Haiku 5.5 で入力の合計（前置き＋変わる入力）が 10 万トークンを超える設定にすると、全トークンが高い単価になります（計算に反映しています）。例の件数・トークン数は架空です。</p>
+
+  <h2 id="routing"><span class="num">03</span>モデルファミリー全体のルーティングとカスケード</h2>
+  <p>公式の現行のラインナップは、安く速い順に Haiku 5.5 → Sonnet 5.5 → Opus 5.5 → Fable 5.2 です。複数のモデルを組み合わせる前に、公式は<strong>まず今のモデルで effort を振り</strong>、組み合わせはその<strong>曲線全体に勝つときだけ</strong>採用するよう書いています。</p>
+  <div class="strat">
+    <div class="card" style="border-top:4px solid var(--green)"><span class="pill green">振り分け</span><h3>ルーティング</h3><p>入力の種類で最初からモデルを決める（分類は Haiku、難しい調査は上位）。振り分けの誤りが品質の下限を割らないか評価で確かめる。<span class="pill">一般知識</span></p></div>
+    <div class="card" style="border-top:4px solid var(--amber)"><span class="pill amber">段階</span><h3>カスケード</h3><p>安いモデル・低い effort で試し、検証で落ちたものだけ上位へ。公式の測定: low で流し失敗だけ high で再実行すると、全部 high より約 40% 安く同じ合格率。</p></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><span class="pill blue">相談</span><h3>advisor</h3><p>実行役のモデルが難しい判断だけ上位に相談する。相談しないと効かない。相談の率をまず測る。ツール定義が毎回約 1,000 トークン増える。</p></div>
+    <div class="card" style="border-top:4px solid var(--violet)"><span class="pill violet">分担</span><h3>orchestrator</h3><p>上位のモデルが大量の作業を安いモデルに渡す。効いたのは「費用の裾が長い定型作業」と「1つのコンテキストに収まらない作業」だけ。</p></div>
+  </div>
+  <div class="callout warn">
+    <span class="label">⚠ カスケードの条件（公式）</span>
+    <ul>
+      <li><strong>失敗の信号が要る</strong>（テスト、検証器）。悪い出力を通す検証器では、その失敗がそのまま出ていく。</li>
+      <li>最初の試行で失敗したものは<strong>2回分の時間</strong>がかかる。節約は<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>で払う。</li>
+      <li>公式は「出力を検査できる大量の処理は、まず Haiku 5.5 を試す」「多くのエージェントのワークロードは Opus 5.5 の既定の effort から始める」としています。</li>
+    </ul>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ ルーティングでキャッシュを壊す</span>
+    <p>キャッシュは<strong>モデルごと</strong>です。会話の途中でルーターや<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>が別のモデルを選ぶと、前置き全体が書き込み直しになります（cache diagnostics の <code>model_changed</code>）。振り分けは<strong>会話の最初</strong>に決め、会話の中ではモデルを固定します。fast mode と標準の速度の切り替えもキャッシュを共有しません。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Start here ／ Re-run failures at higher effort ／ Combine models: Advisor strategy・Orchestrator strategy） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（Cache miss reason types） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/fast-mode">Fast mode</a>（Retries and fallbacks）</p>
+
+  <h2 id="cascade"><span class="num">04</span>🧪 カスケードの損益を試す</h2>
+  <p>場面は「出力をテストで検査できる大量の処理を、上位のモデルだけで回している。安いモデルを先に通すカスケードにすると得か」です。2つのやり方を、<strong>1タスクの期待費用</strong>と<strong>最終的に失敗が残る率</strong>の2点で比べます。</p>
+  <div class="steps-flow" aria-label="カスケードの流れ">
+    <span>安いモデルで試す</span><i>→</i>
+    <span>検証器で確かめる</span><i>→ 落ちたと分かったものだけ</i>
+    <span>上位モデルでやり直す</span>
+  </div>
+  <p>検証器が見逃した失敗は、上位に回らずそのまま出ていきます。<strong>まず「例」を順に押して</strong>、2つの判定がどう変わるかを見てください。</p>
+  <div class="box" id="cas-demo">
+    <div class="presets" id="cs-presets">
+      <b>例:</b>
+      <button type="button" data-p="good">1. 安くなり、失敗も増えない</button>
+      <button type="button" data-p="weak">2. 検証器が弱い</button>
+      <button type="button" data-p="bad">3. 安いモデルが半分以上落ちる</button>
+    </div>
+    <p class="pnote" id="cs-pnote" aria-live="polite"></p>
+
+    <div class="stp">
+      <h4>① 安いモデル（最初の試行）</h4>
+      <div class="f"><label for="cs-c1">1タスクの費用（¢）<span class="sym">c₁</span><small>全タスクがまずここを通る</small></label><input type="range" id="cs-c1" min="0.1" max="20" step="0.1" value="1.5"><output id="cs-c1o" for="cs-c1"></output></div>
+      <div class="f"><label for="cs-p1">合格率<span class="sym">p₁</span><small>残りは失敗した出力</small></label><input type="range" id="cs-p1" min="30" max="99" value="82"><output id="cs-p1o" for="cs-p1"></output></div>
+    </div>
+    <div class="stp">
+      <h4>② 検証器（失敗の信号）</h4>
+      <div class="f"><label for="cs-d">失敗を見つける率<span class="sym">d</span><small>見逃した失敗はそのまま出ていく</small></label><input type="range" id="cs-d" min="30" max="100" value="90"><output id="cs-do" for="cs-d"></output></div>
+      <div class="f"><label for="cs-v">1タスクの費用（¢）<span class="sym">v</span><small>全タスクにかかる</small></label><input type="range" id="cs-v" min="0" max="5" step="0.1" value="0.3"><output id="cs-vo" for="cs-v"></output></div>
+    </div>
+    <div class="stp">
+      <h4>③ 上位モデル（比べる相手でもある）</h4>
+      <div class="f"><label for="cs-c2">1タスクの費用（¢）<span class="sym">c₂</span><small>カスケードでは、見つかった失敗の分だけかかる</small></label><input type="range" id="cs-c2" min="1" max="60" step="0.5" value="9"><output id="cs-c2o" for="cs-c2"></output></div>
+      <div class="f"><label for="cs-p2">合格率<span class="sym">p₂</span><small>「上位モデルだけ」の失敗率はこの残り</small></label><input type="range" id="cs-p2" min="30" max="99" value="95"><output id="cs-p2o" for="cs-p2"></output></div>
+    </div>
+
+    <div class="stats">
+      <div><b id="cs-ec"></b><span>カスケードの1タスクの期待費用</span></div>
+      <div><b id="cs-ef"></b><span>カスケードで最終的に失敗が残る率</span></div>
+      <div><b id="cs-sc"></b><span>上位モデルだけの費用 ／ 失敗率</span></div>
+    </div>
+    <p class="read" id="cs-read"></p>
+    <details class="fx" open>
+      <summary>計算式（今の値を代入）</summary>
+      <div class="fx-body" id="cs-fx"></div>
+    </details>
+    <div class="checks" aria-live="polite">
+      <div class="ck" id="cs-ck1"><span class="ic"></span><div></div></div>
+      <div class="ck" id="cs-ck2"><span class="ic"></span><div></div></div>
+    </div>
+    <div class="msg" id="cs-msg"></div>
+  </div>
+  <p class="muted" style="font-size:13px">計算の前提: 期待費用 ＝ 安いモデル ＋ 検証 ＋（失敗率 × 見つける率）× 上位モデル。検証器は合格した出力を落とさない（誤検知なし）とみなした単純化です。<span class="pill">一般知識</span>の期待値の計算で、数値は架空の例です。</p>
+
+  <h2 id="cache"><span class="num">05</span>キャッシング戦略とキャッシュの診断</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="margin-top:0">フリートで決めること</h3>
+      <ul style="font-size:14px;margin:0">
+        <li><strong>キャッシュは最初に入れる</strong>レバー。公式の例では、キャッシュなしの費用はキャッシュありの 1.7〜7.3 倍。</li>
+        <li><strong>期間</strong>: 人が考える間（5分〜1時間）が 20 ターンに1回以上あり、1時間を超える間が少なければ 1 時間。ただし Opus 5.5・Sonnet 5.5 では、その間が 20 回に1〜2回で30分ほどまでなら、Fable 5.1・5.2 では間が数分なら、<code>max_tokens: 0</code> の依頼で<strong>5分のキャッシュを温め続ける</strong>ほうが安いことがある。会話の最初に決める。</li>
+        <li><strong>事前のウォームアップ</strong>: <code>max_tokens: 0</code> で前置きだけ書き込み、最初の利用者の <span class="term" tabindex="0" data-tip="TTFT（Time To First Token）: リクエストを送ってから、最初の文字が返ってくるまでの時間">TTFT</span> を下げる（書き込みの料金はかかる）。</li>
+        <li><strong><span class="term" tabindex="0" data-tip="一定時間に処理できる量（1分あたりのリクエスト数やトークン数など）">スループット</span></strong>: キャッシュの読み取りは <span class="term" tabindex="0" data-tip="ITPM（Input Tokens Per Minute）: 1分あたりの入力トークン数のレート制限">ITPM</span> のレート制限に数えない。読み取り率 80% なら、同じ上限で実質 5 倍の入力を処理できる。</li>
+        <li><strong>分離</strong>: Claude API ではキャッシュは<strong>ワークスペースごと</strong>に分かれる。テナントごとにワークスペースを分けると、共通の前置きもワークスペースの数だけ書き込まれる。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">診断の読み方</h3>
+      <p style="font-size:14px;margin:0 0 6px">リクエストに <code>diagnostics.previous_message_id</code>（前の応答の id）を付けると、応答の <code>cache_miss_reason</code> に<strong>最初の分岐点</strong>が入ります（Claude API のみ）。</p>
+      <div class="table-wrap" style="margin:0"><table>
+        <tr><th>診断</th><th>読み取り</th><th>意味</th></tr>
+        <tr><td>null</td><td>多い</td><td>ヒットした</td></tr>
+        <tr><td>null</td><td>ほぼ 0</td><td>リクエストは同じ。期限切れか最小の長さ未満</td></tr>
+        <tr><td><code>*_changed</code></td><td>ほぼ 0</td><td>model・system・tools・messages のどれかが変わった。その型を直す</td></tr>
+        <tr><td><code>unavailable</code></td><td>—</td><td>tool_choice・thinking・output_config・ベータのヘッダーなどの違い、または長すぎる会話</td></tr>
+      </table></div>
+    </div>
+  </div>
+  <p>報告されるのは<strong>最も早い分岐だけ</strong>です。直した後に、その奥の分岐が見えることがあります。前のリクエストは<strong>同じワークスペース</strong>で送られている必要があります。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Why caching comes first ／ Pick the cache duration（モデル別の行は 2026-12-04 確認） ／ What breaks the cache） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（Pre-warming the cache ／ Cache storage and sharing） ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（cache_read_input_tokens は ITPM に数えない） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">Cache diagnostics</a>（Reading diagnostics alongside usage ／ Limitations）</p>
+
+  <h2 id="batch"><span class="num">06</span>バッチとリアルタイムの経済性</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>リアルタイム（Messages API）</th><th>バッチ（Message Batches API）</th></tr>
+    <tr><td>料金</td><td>標準</td><td>入力・出力・キャッシュ分も含めて<strong>全トークン 50% 引き</strong>。キャッシュの割引と重なる</td></tr>
+    <tr><td>待ち時間</td><td>すぐ</td><td>多くは1時間以内。24 時間で終わらなければ期限切れ（期限切れの分は課金されない）</td></tr>
+    <tr><td>規模</td><td>レート制限の範囲</td><td>1バッチ最大 10 万件または 256 MB。結果は 29 日間取得できる。結果の順番は保証されない</td></tr>
+    <tr><td>併用できないもの</td><td>—</td><td>fast mode、message threads、Managed Agents のセッション。<code>max_tokens: 0</code> のウォームアップ</td></tr>
+    <tr><td>キャッシュ</td><td>5分が基本</td><td>5分を超えることがあるので、共通の前置きには 1 時間のキャッシュがすすめられている</td></tr>
+    <tr><td>レート制限</td><td>RPM・ITPM・OTPM に加え、急な増加で 429 になる <strong>ramp 制限</strong>（<code>ramp_limit_exceeded</code>）。一括の処理は低い速度で始めて均す</td><td>バッチ独自の上限（RPM・処理待ちの件数）。<strong>ramp 制限の対象外</strong></td></tr>
+  </table></div>
+  <ul>
+    <li>公式は、無人のエージェント作業ではバッチを<strong>キャッシュに次ぐ2番目に大きい「品質を落とさない」節約</strong>と位置づけ、評価の実行・データの埋め戻し・定期ジョブを例に挙げています。</li>
+    <li>判断の軸は「誰かが結果を待っているか」です。待っている人がいるのにバッチに回すと、品質ではなく<strong>体験</strong>を壊します。</li>
+    <li>サービスティア（Priority Tier）は<strong>レガシー</strong>で、容量の約束は新しく購入できなくなっています。容量の保証が必要なら営業に問い合わせる、と公式にあります。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a>（Batch processing） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait） ・ <a href="https://platform.claude.com/docs/en/api/service-tiers">Service tiers</a> ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Ramp limits ／ Message Batches API、2026-12-04 確認）</p>
+
+  <h2 id="tenant"><span class="num">07</span>テナントごとの予算の適用</h2>
+  <p>マルチテナントのサービスでは、1つのテナントの暴走が全体の予算とレート制限を食いつぶさないようにします。<strong>どの層で数え、どの層で止めるか</strong>を組み合わせます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>仕組み</th><th>単位・強さ</th><th>注意</th></tr>
+    <tr><td><strong>ワークスペースの支出上限</strong></td><td>ワークスペースの月額。上限に達すると 400 <code>invalid_request_error</code>（workspace API usage limits）で止まる</td><td>Default Workspace にも設定できる（Google Cloud の Anthropic 管理版・Claude Platform on AWS を除く。Console や Managed Agents のセッションなどの使用は数えられないことがあり、それも組織の上限では止まる）。組織の上限は常に優先。ワークスペースを分けるとキャッシュも分かれる</td></tr>
+    <tr><td><strong>ワークスペースのレート制限</strong></td><td><span class="term" tabindex="0" data-tip="RPM（Requests Per Minute）: 1分あたりのリクエスト数のレート制限">RPM</span>・入力 <span class="term" tabindex="0" data-tip="TPM（Tokens Per Minute）: 1分あたりのトークン数の上限（クラウドのプラットフォームでの呼び方）">TPM</span>・出力 TPM。Rate Limits API でも設定できる</td><td>組織の上限を上げることはできない（低い方が効く）</td></tr>
+    <tr><td><strong>Usage and Cost Analytics API</strong></td><td>ワークスペース・API キー・actor ごとの実績の集計</td><td>反映に最大 24 時間。配賦と請求の照合向け。リアルタイムの歯止めには使えない</td></tr>
+    <tr><td><strong>アプリ側の計量</strong> <span class="pill">一般知識</span></td><td>各応答の <code>usage</code> からテナントごとの費用をその場で積み上げる</td><td>ソフトな上限（通知、下位モデルや低い effort へ、バッチへ回す）とハードな上限（明示のエラーで断る）を分ける</td></tr>
+    <tr><td><strong>Managed Agents のセッション予算</strong></td><td>1セッションの金額の上限。達すると <code>budget_reached</code> で一時停止</td><td>セッション単位。テナントの月の予算とは別</td></tr>
+  </table></div>
+  <div class="callout warn">
+    <span class="label">⚠ 名前の似た API に注意</span>
+    <p><strong>Spend Limits API</strong> は、<strong>Claude Enterprise</strong> のメンバー（人）ごとの月の支出上限を読み書きし、上限を上げる申請を承認・却下する API です（Enterprise プランで、利用クレジットが有効な組織が前提）。自社サービスの<strong>API のテナント</strong>の予算を止める仕組みではありません。</p>
+  </div>
+  <p>自分のサービスを想定して①〜③の質問に1つずつ答えると、上の表の仕組みを<strong>どの層でどう組み合わせるか</strong>の例が出ます。答えを1つ変えると結果のどこが変わるかも比べてみてください（①は数える・止める層、②は止め方、③はキャッシュの分離に効きます）。</p>
+  <div class="box flow" id="ten-demo">
+    <div><div class="qq">① テナントの数と規模は？</div><div class="btns" data-q="size"><button type="button" data-v="few">大口が数社</button><button type="button" data-v="many">小口が数千</button></div></div>
+    <div><div class="qq">② 上限を超えたら、どうしたい？</div><div class="btns" data-q="stop"><button type="button" data-v="hard">確実に止める</button><button type="button" data-v="soft">品質を落として続ける</button></div></div>
+    <div><div class="qq">③ テナント間で共通の長い前置き（指示・ツール定義）を使う？</div><div class="btns" data-q="share"><button type="button" data-v="yes">使う</button><button type="button" data-v="no">テナントごとに違う</button></div></div>
+    <div class="prog"><span id="ten-prog">0 / 3 問に回答</span><button type="button" id="ten-reset">選び直す</button></div>
+    <div class="msg" id="ten-out" aria-live="polite">3つ選んでください。</div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a>（Setting workspace limits、2026-12-04 確認） ・ <a href="https://platform.claude.com/docs/en/api/rate-limits">Rate limits</a>（Spend limits） ・ <a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">Usage and Cost Analytics API</a>（Data freshness） ・ <a href="https://platform.claude.com/docs/en/manage-claude/spend-limits-api">Spend Limits API</a>（Overview ／ Prerequisites） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a>（ワークスペース単位の分離） ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Set budgets and output caps）。組み合わせ方は<span class="pill">一般知識</span>。<span class="term" tabindex="0" data-tip="使える量の上限として割り当てられた枠（テナントごと・期間ごとなど）">クォータ</span>と分離の設計は <a href="../domain2/index.html">分野2</a>、コストのテレメトリは <a href="../domain3/index.html">分野3</a></p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野6の目次と要点</a>
+    <a class="next" href="02-latency.html"><small>次へ →</small>レイテンシエンジニアリング</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+const usd = x => x >= 100 ? '$' + fmt(x) : '$' + x.toFixed(x < 1 ? 4 : 2);
+// ---- フリートのコスト（公式の料金表の値、100万トークンあたり） ----
+(function () {
+  const P = {
+    haiku: { in: 0.10, w: 0.125, r: 0.01, out: 0.50, long: 5 },
+    sonnet: { in: 2, w: 2.5, r: 0.10, out: 10 },
+    opus: { in: 4, w: 5, r: 0.20, out: 20 },
+    fable: { in: 8, w: 10, r: 0.20, out: 40 }
+  };
+  const $ = id => document.getElementById(id);
+  const IDS = ['fl-m', 'fl-n', 'fl-p', 'fl-v', 'fl-o', 'fl-h', 'fl-b', 'fl-g'];
+  // 例: [モデル, 1日の件数, 前置き, 変わる入力, 出力, 読み取り率%, バッチ%, 月の伸び%, 説明]（架空の数字）
+  const EX = {
+    miss: ['sonnet', 200000, 12000, 1500, 700, 20, 0, 8, '読み取り率 20%。外れた前置きの書き込み（橙）が費用の約 7 割を占めています。'],
+    hit: ['sonnet', 200000, 12000, 1500, 700, 90, 0, 8, '例1と読み取り率だけが違います（20% → 90%）。1リクエストの費用が約 4 割（$0.0342 → $0.0141）になり、一番大きいのは出力に変わります。'],
+    batch: ['sonnet', 200000, 12000, 1500, 700, 90, 50, 8, '例2の半分をバッチへ。1リクエスト（リアルタイム）の費用は同じで、今月の費用が 25% 減ります（バッチの分が半額）。'],
+    long: ['haiku', 200000, 95000, 8000, 700, 80, 0, 8, '前置き 95,000 ＋ 変わる入力 8,000 で 10 万トークンを超え、全トークンが 5 倍の単価になっています。'],
+    short: ['haiku', 200000, 95000, 4000, 700, 80, 0, 8, '例4と変わる入力だけが違います（8,000 → 4,000）。合計が 10 万未満になり、1リクエストの費用が約 18%（$0.0214 → $0.0039）に下がります。']
+  };
+  const pbtns = document.querySelectorAll('#fl-presets button');
+  pbtns.forEach(btn => btn.addEventListener('click', () => {
+    const e = EX[btn.dataset.p];
+    IDS.forEach((id, i) => { $(id).value = e[i]; });
+    pbtns.forEach(x => x.classList.toggle('on', x === btn));
+    $('fl-pnote').textContent = e[8];
+    run();
+  }));
+  function run(ev) {
+    if (ev) { pbtns.forEach(x => x.classList.remove('on')); $('fl-pnote').textContent = ''; }
+    const m = $('fl-m').value, n = +$('fl-n').value, p = +$('fl-p').value, v = +$('fl-v').value, o = +$('fl-o').value;
+    const h = +$('fl-h').value / 100, b = +$('fl-b').value / 100, g = +$('fl-g').value / 100;
+    $('fl-no').textContent = fmt(n); $('fl-po').textContent = fmt(p); $('fl-vo').textContent = fmt(v); $('fl-oo').textContent = fmt(o);
+    $('fl-ho').textContent = Math.round(h * 100) + '%'; $('fl-bo').textContent = Math.round(b * 100) + '%'; $('fl-go').textContent = Math.round(g * 100) + '%';
+    const pr = P[m], k = (pr.long && p + v > 100000) ? pr.long : 1;
+    const w = p * (1 - h) * pr.w * k / 1e6, r = p * h * pr.r * k / 1e6, vi = v * pr.in * k / 1e6, out = o * pr.out * k / 1e6;
+    const req = w + r + vi + out, eff = req * (1 - b * 0.5), mon = eff * n * 30;
+    $('fl-req').textContent = usd(req); $('fl-mon').textContent = usd(mon); $('fl-6').textContent = usd(mon * Math.pow(1 + g, 5));
+    [w, r, vi, out].forEach((x, i) => $('fl-s' + (i + 1)).style.width = (x / req * 100) + '%');
+    const fc = $('fl-fc'), vals = [0, 1, 2, 3, 4, 5].map(i => mon * Math.pow(1 + g, i)), mx = Math.max(...vals);
+    fc.innerHTML = vals.map(x => '<div style="height:' + (x / mx * 100) + '%"><span>' + (x >= 1000 ? '$' + (x / 1000).toFixed(0) + 'k' : '$' + x.toFixed(0)) + '</span></div>').join('');
+    const pc = x => Math.round(x / req * 100) + '%';
+    $('fl-read').innerHTML = '書き込み <b>' + usd(w) + '</b>（' + pc(w) + '） ／ 読み取り <b>' + usd(r) + '</b>（' + pc(r) + '） ／ 変わる入力 <b>' + usd(vi) + '</b>（' + pc(vi) + '） ／ 出力 <b>' + usd(out) + '</b>（' + pc(out) + '）';
+    const parts = [['外れた前置きの書き込み', w], ['キャッシュ読み取り', r], ['変わる入力', vi], ['出力', out]].sort((a, z) => z[1] - a[1]);
+    let msg = '<b>結論</b>: 1リクエストの費用で一番大きいのは<b>' + parts[0][0] + '</b>（' + Math.round(parts[0][1] / req * 100) + '%）です。<br><b>次にやること</b>: ';
+    if (parts[0][0] === '外れた前置きの書き込み') msg += 'キャッシュの読み取り率を上げるのが先です。80% を下回るなら、cache diagnostics で前置きを壊している原因を探します。';
+    else if (parts[0][0] === '出力') msg += '入力側の対策では減りません。effort、返答の長さの指定、待てる分のバッチ化を検討します（評価で品質を確認）。';
+    else if (parts[0][0] === '変わる入力') msg += '毎回変わる部分の大きさ（取得した文書、ツールの結果）を絞れないかを見ます。';
+    else msg += 'キャッシュは効いています。次は出力や件数（バッチ化）を見ます。';
+    if (k > 1) msg += '<br><b>注意</b>: <b>Haiku 5.5 の 10 万トークン超の単価</b>（5 倍）になっています。圧縮で 10 万未満に保つと大きく下がります。';
+    $('fl-msg').innerHTML = msg;
+  }
+  ['fl-m', 'fl-n', 'fl-p', 'fl-v', 'fl-o', 'fl-h', 'fl-b', 'fl-g'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- カスケードの期待費用 ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const IDS = ['cs-c1', 'cs-p1', 'cs-d', 'cs-v', 'cs-c2', 'cs-p2'];
+  // 例: [安いモデルの費用¢, 合格率%, 見つける率%, 検証の費用¢, 上位モデルの費用¢, 合格率%, 説明]（架空の数字）
+  const EX = {
+    good: [1.5, 82, 90, 0.3, 9, 95, '安いモデルが 8 割以上を片づけ、検証器も失敗の 9 割を見つけます。費用・失敗率の両方で上位モデルだけに勝ちます。'],
+    weak: [1.5, 82, 50, 0.3, 9, 95, '例1と「失敗を見つける率」だけが違います（90% → 50%）。費用はさらに下がりますが、見逃した失敗がそのまま出ていき、失敗が残る率が上位モデルだけ（5%）を超えます。'],
+    bad: [4, 40, 90, 1, 9, 95, '安いモデルの合格率が 40% で、安いモデルと検証の費用も高い例。54% のタスクが上位に回り、上位モデルだけより高くつきます。']
+  };
+  const pbtns = document.querySelectorAll('#cs-presets button');
+  pbtns.forEach(btn => btn.addEventListener('click', () => {
+    const e = EX[btn.dataset.p];
+    IDS.forEach((id, i) => { $(id).value = e[i]; });
+    pbtns.forEach(x => x.classList.toggle('on', x === btn));
+    $('cs-pnote').textContent = e[6];
+    run();
+  }));
+  const ck = (id, ok, html) => { const el = $(id); el.className = 'ck ' + (ok ? 'ok' : 'ng'); el.querySelector('.ic').textContent = ok ? '✓' : '✕'; el.lastElementChild.innerHTML = html; };
+  function run(ev) {
+    if (ev) { pbtns.forEach(x => x.classList.remove('on')); $('cs-pnote').textContent = ''; }
+    const c1 = +$('cs-c1').value, p1 = +$('cs-p1').value / 100, d = +$('cs-d').value / 100, v = +$('cs-v').value, c2 = +$('cs-c2').value, p2 = +$('cs-p2').value / 100;
+    $('cs-c1o').textContent = c1.toFixed(1) + '¢'; $('cs-p1o').textContent = Math.round(p1 * 100) + '%'; $('cs-do').textContent = Math.round(d * 100) + '%';
+    $('cs-vo').textContent = v.toFixed(1) + '¢'; $('cs-c2o').textContent = c2.toFixed(1) + '¢'; $('cs-p2o').textContent = Math.round(p2 * 100) + '%';
+    const esc = (1 - p1) * d, ec = c1 + v + esc * c2;
+    const fail = (1 - p1) * (1 - d) + esc * (1 - p2);
+    $('cs-ec').textContent = ec.toFixed(2) + '¢'; $('cs-ef').textContent = (fail * 100).toFixed(1) + '%';
+    $('cs-sc').textContent = c2.toFixed(1) + '¢ ／ ' + ((1 - p2) * 100).toFixed(1) + '%';
+    $('cs-read').innerHTML = '100 件あたり: 安いモデルで合格 <b>' + (p1 * 100).toFixed(0) + '件</b> ／ 失敗が見つかり上位へ回る <b>' + (esc * 100).toFixed(1) + '件</b> ／ 失敗なのに見逃して出ていく <b>' + ((1 - p1) * (1 - d) * 100).toFixed(1) + '件</b>';
+    const P = x => (x * 100).toFixed(1) + '%', C = x => x.toFixed(2) + '¢', miss = (1 - p1) * (1 - d);
+    const row = (name, sym, val, res) => '<div class="fx-row"><b>' + name + '</b><div class="eq">' + sym + '<br><span class="v">= ' + val + '</span> = <span class="r">' + res + '</span></div></div>';
+    $('cs-fx').innerHTML =
+      row('① 上位へ回る率 r', 'r = (1 − p₁) × d', '(1 − ' + P(p1) + ') × ' + P(d), P(esc)) +
+      row('② カスケードの期待費用', 'c₁ + v + r × c₂', C(c1) + ' + ' + C(v) + ' + ' + P(esc) + ' × ' + C(c2), C(ec)) +
+      row('③ 見逃して出ていく率', '(1 − p₁) × (1 − d)', '(1 − ' + P(p1) + ') × (1 − ' + P(d) + ')', P(miss)) +
+      row('④ 最終的に失敗が残る率', '③ + r × (1 − p₂)', P(miss) + ' + ' + P(esc) + ' × (1 − ' + P(p2) + ')', P(fail)) +
+      row('⑤ 上位モデルだけ', '費用 = c₂ ／ 失敗率 = 1 − p₂', C(c2) + ' ／ 1 − ' + P(p2), C(c2) + ' ／ ' + P(1 - p2)) +
+      row('⑥ 費用の差', '1 − ② ÷ c₂', '1 − ' + C(ec) + ' ÷ ' + C(c2), (ec < c2 ? Math.round((1 - ec / c2) * 100) + '% 安い' : Math.round((ec / c2 - 1) * 100) + '% 高い')) +
+      '<p class="fx-note">判定: ① 費用は ② &lt; c₂ なら「カスケードが安い」。② 品質は ④ ≦ 1 − p₂ なら「上位モデルだけと同じかそれ以下」（0.5 ポイントまでの差は同じとみなす）。前提: 検証器は合格した出力を落とさない（誤検知なし）。上位モデルは、回ってきたタスクでも合格率 p₂ で解く。</p>';
+    const m = $('cs-msg'), cheaper = ec < c2, worse = fail > (1 - p2) + 0.005;
+    ck('cs-ck1', cheaper, '<b>① 費用: ' + (cheaper ? 'カスケードが安い' : 'カスケードが高い') + '</b> — カスケードの期待費用 ' + ec.toFixed(2) + '¢ と、上位モデルだけの ' + c2.toFixed(1) + '¢ を比べます。');
+    ck('cs-ck2', !worse, '<b>② 失敗が残る率: ' + (worse ? '上位モデルだけより多い' : '上位モデルだけと同じかそれ以下') + '</b> — カスケードの ' + (fail * 100).toFixed(1) + '% と、上位モデルだけの ' + ((1 - p2) * 100).toFixed(1) + '% を比べます。');
+    if (cheaper && !worse) { m.className = 'msg ok'; m.innerHTML = '<b>結論: カスケードを採用できる</b>。カスケードの方が <b>' + Math.round((1 - ec / c2) * 100) + '% 安く</b>、失敗率も上位モデルだけと同じかそれ以下です。上位に回る率は ' + (esc * 100).toFixed(0) + '%。<br><b>次にやること</b>: 回ったタスクは2回分の時間がかかる点をレイテンシの目標と照らします。'; }
+    else if (cheaper && worse) { m.className = 'msg mid'; m.innerHTML = '<b>結論: 安いが品質で負ける</b>。安くはなりますが（' + Math.round((1 - ec / c2) * 100) + '% 減）、<b>失敗が多く残ります</b>。検証器が見逃した失敗（' + ((1 - p1) * (1 - d) * 100).toFixed(1) + '%）がそのまま出ていきます。<br><b>次にやること</b>: 品質の下限を満たすか確かめ、検証器を強くします。'; }
+    else { m.className = 'msg ng'; m.innerHTML = '<b>結論: カスケードは損</b>。カスケードの方が<b>高く</b>なります。安いモデルの合格率が低い、または検証の費用が大きいと、上位モデルだけの方が安上がりです。<br><b>次にやること</b>: 上位モデルだけで処理し、まずそのモデルの effort を振って比べます（<a href="#routing">03</a>）。'; }
+  }
+  ['cs-c1', 'cs-p1', 'cs-d', 'cs-v', 'cs-c2', 'cs-p2'].forEach(id => $(id).addEventListener('input', run));
+  run();
+})();
+
+// ---- テナントの予算の組み合わせ ----
+(function () {
+  const sel = {};
+  document.querySelectorAll('#ten-demo .btns').forEach(g => g.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    sel[g.dataset.q] = b.dataset.v;
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    show();
+  })));
+  document.getElementById('ten-reset').addEventListener('click', () => {
+    Object.keys(sel).forEach(k => delete sel[k]);
+    document.querySelectorAll('#ten-demo .btns button').forEach(x => x.classList.remove('on'));
+    show();
+  });
+  function show() {
+    const out = document.getElementById('ten-out');
+    const done = ['size', 'stop', 'share'].filter(k => sel[k]).length;
+    document.getElementById('ten-prog').textContent = done + ' / 3 問に回答';
+    if (done < 3) { out.className = 'msg'; out.textContent = 'あと ' + (3 - done) + ' つ選んでください。'; return; }
+    const L = [];
+    if (sel.size === 'few') {
+      L.push('大口のテナントごとに<b>ワークスペース</b>を分け、ワークスペースの<b>支出上限とレート制限</b>を設定する（最後の歯止め）。Usage and Cost Analytics API でワークスペースごとに配賦する。');
+      if (sel.share === 'yes') L.push('ただしキャッシュはワークスペースごとに分かれるので、共通の前置きは<b>テナントの数だけ書き込まれる</b>。数社なら許容範囲かを試算する。');
+    } else {
+      L.push('数千のテナントにワークスペースを1つずつは現実的でない。共有のワークスペースで、<b>アプリ側で各応答の usage からテナントの費用を積み上げる</b>。ワークスペースの上限は全体の歯止めとして残す。');
+      if (sel.share === 'yes') L.push('共有のワークスペースなら、共通の前置きのキャッシュを<b>テナント間で再利用</b>できる（同じワークスペース・同じ前置き）。テナント固有の内容は前置きの後ろに置く。');
+    }
+    if (sel.stop === 'hard') L.push('上限を超えたら、アプリ側で<b>明示のエラー</b>を返して断る。集計 API は最大 24 時間遅れるので、止める判断には使わない。');
+    else L.push('ソフトな上限を段階で決める（例: 80% で通知、100% で下位モデル・低い effort へ、急がない処理はバッチへ）。品質の下限は評価で確かめておく。');
+    out.className = 'msg ok';
+    out.innerHTML = '<ul style="margin:0">' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  }
+})();
+</script>
+</body>
+</html>

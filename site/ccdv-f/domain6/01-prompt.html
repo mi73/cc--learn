@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロンプトエンジニアリング | CCDV-F 分野6</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  /* 書き直し前後の比較 */
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14.5px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  .vs pre { margin: 8px 0 0; font-size: 12.5px; white-space: pre-wrap; }
+  @media (max-width: 640px) { .vs { grid-template-columns: minmax(0, 1fr); } }
+
+  /* 高度（altitude）のスライダー */
+  .altitude { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); margin: 14px 0; }
+  .altitude > div { padding: 14px 16px; font-size: 14px; }
+  .altitude .lo { background: var(--red-soft); } .altitude .mid { background: var(--green-soft); } .altitude .hi { background: var(--amber-soft); }
+  .altitude h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .altitude .lo h4 { color: var(--red); } .altitude .mid h4 { color: var(--green); } .altitude .hi h4 { color: var(--amber); }
+  @media (max-width: 640px) { .altitude { grid-template-columns: 1fr; } }
+
+  /* 置き場所の仕分けゲーム */
+  .sorter { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .sorter .item { font-size: 15px; font-weight: 600; margin: 4px 0 12px; min-height: 2.6em; }
+  .sorter .count { font-size: 12.5px; color: var(--ink-3); }
+  .bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .bins button { font: inherit; font-size: 13.5px; padding: 10px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; line-height: 1.4; }
+  .bins button:hover:not(:disabled) { border-color: var(--violet); }
+  .bins button small { display: block; font-size: 11px; color: var(--ink-3); }
+  .bins button.ok { border-color: var(--green); background: var(--green-soft); }
+  .bins button.ng { border-color: var(--red); background: var(--red-soft); }
+  .sorter .fb { margin-top: 12px; font-size: 14px; min-height: 1.6em; }
+  .sorter .next { font: inherit; font-size: 13.5px; padding: 6px 16px; border-radius: 99px; border: 0; background: var(--violet); color: #fff; cursor: pointer; margin-top: 8px; display: none; }
+
+  /* 改善のサイクル */
+  .cycle { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
+  .cycle div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; line-height: 1.6; position: relative; }
+  .cycle div b { display: block; color: var(--violet); font-size: 12px; letter-spacing: .06em; }
+  .cycle div:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 40%; color: var(--ink-3); }
+  @media (max-width: 760px) { .cycle { grid-template-columns: 1fr; } .cycle div:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -18px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野6</a> / プロンプトエンジニアリング</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野6</h4>
+  <a href="index.html">目次と要点</a>
+  <a class="active" href="01-prompt.html">プロンプトエンジニアリング <small>4.6%</small></a>
+  <div class="toc">
+    <a href="#clear">明確で直接的に</a>
+    <a href="#examples">少数ショットの例</a>
+    <a href="#placement">指示の置き場所</a>
+    <a href="#output">出力の制約</a>
+    <a href="#iterate">反復的な改良</a>
+    <a href="#sanitize">入力のサニタイズ</a>
+  </div>
+  <a href="02-context.html">コンテキストエンジニアリング <small>3.8%</small></a>
+  <a href="03-output.html">出力の処理 <small>2.6%</small></a>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+  <a href="../domain8/index.html">分野8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--violet)">SKILL 6-2 ・ 配点 4.6% ・ 分野6で最大</div>
+  <h1>プロンプトエンジニアリング</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>Claude 向けのプロンプトを作成し、反復的に改善する際の原則と方法（指示の明確さ、少数ショットの例、システムとユーザーのどちらに配置するか、出力の制約、コンポーネント間でのプロンプトと指示の配置、反復的な改良、プロンプトの調整、入力のサニタイズ）。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16。公式の「Prompting best practices」は現行モデル（Fable 5.x、Opus 5.5、Sonnet 5.5、Haiku 5.5 など）向けに書かれ、モデルごとの専用ページもあります。</p>
+
+  <h2 id="clear"><span class="num">01</span>明確で直接的に</h2>
+  <p>公式のたとえは「<strong>優秀だが、あなたの職場の決まりを知らない新人</strong>」。何をしてほしいかを正確に説明するほど、結果が良くなります。</p>
+  <div class="callout tip">
+    <span class="label">✓ 公式の「キーテスト」</span>
+    <p>そのプロンプトを、タスクの事情をほとんど知らない同僚に見せて、そのとおりに作業してもらう。<strong>同僚が迷うなら、Claude も迷う。</strong></p>
+  </div>
+  <ul>
+    <li><strong>出力の形式と制約</strong>を具体的に書く（長さ、項目、言語、対象読者）。</li>
+    <li>順番や抜け漏れが大事な手順は、<strong>番号付きリスト</strong>で書く。</li>
+    <li><strong>理由（動機）も添える</strong>。「読み上げ用なので、記号を使わない」のように書くと、Claude は理由から一般化して、書いていないケースにも合わせられる。</li>
+    <li>期待以上のこと（「できるだけ多くの機能を入れて」など）が欲しいなら、<strong>はっきり頼む</strong>。曖昧な指示から推測させない。</li>
+    <li>行動してほしいときは「変更案を出せる？」ではなく「<strong>この関数を変更して</strong>」と書く。最新モデルは指示を正確に守るので、提案だけで止まることがある。</li>
+  </ul>
+  <div class="vs">
+    <div class="bad"><b>✕ 曖昧</b>
+<pre><code>問い合わせを要約して。</code></pre></div>
+    <div class="good"><b>○ 明確（理由・形式・制約つき）</b>
+<pre><code>サポート担当者が引き継ぎに使う要約を書いてください。
+担当者は30秒で状況をつかむ必要があるため、
+1. 顧客の要望（1文）
+2. これまでに試したこと（箇条書き）
+3. 未解決の点
+の3項目だけを、合計150字以内で書いてください。</code></pre></div>
+  </div>
+
+  <h3>指示の「高度」をちょうどよく</h3>
+  <p>Anthropic のエンジニアリング記事は、システムプロンプトの書き方の失敗を2つの極端として説明しています。</p>
+  <div class="altitude">
+    <div class="lo"><h4>低すぎる</h4>if-else のような細かいロジックをハードコードする。<strong>壊れやすく、保守が大変</strong>。</div>
+    <div class="mid"><h4>ちょうどよい</h4>行動を導くのに十分具体的で、<strong>強い経験則（ヒューリスティック）</strong>を与えつつ柔軟。</div>
+    <div class="hi"><h4>高すぎる</h4>ぼんやりした方針だけ。具体的な手がかりがなく、<strong>共有していない前提を当てにしている</strong>。</div>
+  </div>
+  <ul>
+    <li>「最小限」は「短い」ではない。期待する行動を<strong>過不足なく</strong>書き切る。</li>
+    <li>まず<strong>最小限のプロンプトを、使える最良のモデル</strong>で試し、見つかった失敗に応じて指示と例を足していく。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Be clear and direct / Add context） ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>（The anatomy of effective context）</p>
+
+  <h2 id="examples"><span class="num">02</span>少数ショット（few-shot）の例</h2>
+  <p>例は、出力の<strong>形式・口調・構造</strong>を揃える一番確実な方法のひとつです。ゼロショット／シングルショット／マルチショットの区別は<a href="../domain5/01-llm-basics.html#shots">分野5</a>で扱いました。ここでは「どんな例を入れるか」です。</p>
+  <div class="grid">
+    <div class="card"><span class="pill violet">Relevant</span><p style="margin:6px 0 0">実際の使い方に<strong>近い</strong>例にする</p></div>
+    <div class="card"><span class="pill violet">Diverse</span><p style="margin:6px 0 0"><span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>も含め<strong>ばらつき</strong>を持たせ、意図しないパターン（長さ・言い回し）を拾わせない</p></div>
+    <div class="card"><span class="pill violet">Structured</span><p style="margin:6px 0 0"><code>&lt;example&gt;</code>（複数なら <code>&lt;examples&gt;</code>）で囲み、指示と区別する</p></div>
+  </div>
+  <ul>
+    <li>公式の目安は <strong>3〜5例</strong>。Claude に例の関連性・多様性を評価させたり、追加の例を作らせたりもできる。</li>
+    <li>ルールを網羅しようとして<strong>エッジケースを延々と並べるのはすすめられていない</strong>。代わりに、期待する行動をよく表す「多様で典型的な例」を厳選する。</li>
+    <li>thinking を使うときも例は効く。例は「問題・使う方法・期待する答え」の形で示す。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Use examples effectively / Leverage thinking） ・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a>（Examples）</p>
+
+  <h2 id="placement"><span class="num">03</span>指示の置き場所（system・user・コンポーネント間）</h2>
+  <p>アプリでは、プロンプトは1か所ではなく、<strong>system・user ターン・ツールの説明・ツール結果・例</strong>に分かれて入ります。何をどこに置くかで、効き方と安全性が変わります。</p>
+  <div class="table-wrap"><table>
+    <tr><th>置き場所</th><th>入れるもの</th><th>注意</th></tr>
+    <tr><td><code>system</code></td><td><strong>役割</strong>（1文でも効果あり）、ずっと守る方針、口調、ツールの使い方の方針</td><td>会話全体に効く。リクエストごとに変わる値はここに入れない（キャッシュも崩れる）</td></tr>
+    <tr><td><code>user</code> ターン</td><td>そのタスクの指示、入力データ、質問</td><td>長い文書（20k トークン以上）は<strong>上</strong>に、質問は<strong>最後</strong>に（品質が最大30%向上）</td></tr>
+    <tr><td>ツールの <code>description</code></td><td>ツールが何をし、いつ使い、結果がどこから来るか</td><td>ツールの使い方は system よりここに書く。詳しくは<a href="../domain8/01-tools.html#describe">分野8</a></td></tr>
+    <tr><td><code>tool_result</code></td><td>ツールの実行結果、外部の文書・Web・メール</td><td><strong>自分の指示を混ぜない</strong>（信頼できないデータとして扱われ、無視されることがある）。指示は後の user ターンで</td></tr>
+    <tr><td><code>&lt;examples&gt;</code></td><td>入力と出力の例</td><td>タグで囲んで指示と区別する</td></tr>
+  </table></div>
+  <ul>
+    <li>指示・文脈・例・入力は <strong>XML タグ</strong>（<code>&lt;instructions&gt;</code>、<code>&lt;context&gt;</code>、<code>&lt;input&gt;</code>）で分ける。タグ名は一貫させ、自然な階層があれば入れ子にする。</li>
+    <li>Claude Code の <code>CLAUDE.md</code> はシステムプロンプトではなく<strong>ユーザーメッセージとして</strong>渡される。インターフェースごとの違いは<a href="../domain2/04-design.html#iface">分野2</a>。</li>
+  </ul>
+
+  <h3>試してみる: これはどこに置く？</h3>
+  <p>プロンプトに入れたい中身が1つずつ出ます（全6問）。4つの置き場所から1つ選ぶと、正誤と理由が出ます。手がかりは「<strong>ずっと効くか、今回だけか</strong>」「<strong>自分の指示か、外から来たデータか</strong>」です。</p>
+  <div class="sorter" id="sorter">
+    <div class="count" id="s-count"></div>
+    <div class="item" id="s-item"></div>
+    <div class="bins" id="s-bins"></div>
+    <div class="fb" id="s-fb" aria-live="polite"></div>
+    <button class="next" id="s-next">次へ</button>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Structure prompts with XML tags / Give Claude a role / Long context prompting） ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks and prompt injections</a>（Don't put your own instructions in tool results）</p>
+
+  <h2 id="output"><span class="num">04</span>出力の制約</h2>
+  <ol>
+    <li><strong>「しないで」より「こうして」</strong>: 「Markdown を使わないで」より「なめらかな段落の文章で書いて」。</li>
+    <li><strong>XML の形式指定</strong>: 「本文は <code>&lt;answer&gt;</code> タグの中に書いて」とし、アプリ側でタグの中だけ取り出す。</li>
+    <li><strong>プロンプトの書き方を出力に合わせる</strong>: プロンプトから Markdown を減らすと、出力の Markdown も減る。</li>
+    <li><strong>形を必ず守らせたいなら structured outputs</strong>: 指示だけでは保証にならない。詳しくは<a href="03-output.html#structured">出力の処理</a>。</li>
+  </ol>
+  <div class="callout trap">
+    <span class="label">✕ 古いテクニック: prefill</span>
+    <p>assistant ターンの書き出し（例: <code>{</code>）を指定して形式を強制する prefill は、<strong>Claude 4.6 以降のモデルでは 400 エラー</strong>になります。公式の移行先は、形式の強制なら <strong>structured outputs</strong>（分類なら enum のツールか structured outputs）、前置きを消したいなら <strong>system での直接の指示</strong>、続きを書かせたいなら <strong>user ターンに途中までの文を入れて頼む</strong>、です。</p>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Control the format of responses / Migrating away from prefilled responses） ・ <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency">Increase output consistency</a></p>
+
+  <h2 id="iterate"><span class="num">05</span>反復的な改良とプロンプトの調整</h2>
+  <p>公式は、プロンプトを直し始める前に<strong>3つ</strong>を用意するよう求めています: ①成功の基準、②その基準で実際に試す方法（評価）、③最初の下書き。</p>
+  <div class="cycle">
+    <div><b>1 基準</b>何ができたら成功か決める</div>
+    <div><b>2 評価</b>テストケースを用意する</div>
+    <div><b>3 試す</b>最小限のプロンプトで実行</div>
+    <div><b>4 失敗を見る</b>どのケースで、なぜ外れたか</div>
+    <div><b>5 直す</b>指示・例を足す → 2へ戻る</div>
+  </div>
+  <ul>
+    <li><strong>プロンプトで直すべきでない問題もある</strong>: 公式は「<span class="term" tabindex="0" data-tip="リクエストを送ってから応答が返るまでの時間（遅延）">レイテンシ</span>やコストは、別のモデルを選ぶほうが簡単に改善できることがある」としている（<a href="../domain5/03-models.html#how">分野5</a>）。</li>
+    <li><strong>モデルを替えたら調整し直す</strong>: 最新モデルは system プロンプトによく反応する。昔の「<code>CRITICAL: 必ずこのツールを使え</code>」のような強い言い方は<strong>使いすぎ（過剰なトリガー）</strong>を招くので、「〜のときにこのツールを使う」程度に和らげる。</li>
+    <li><strong>モデル専用の案内</strong>を先に読む（Prompting Claude Opus 5.5 など）。挙動の差（応答の長さ、サブエージェントの使い方、検証のしすぎ）と直し方が書いてある。</li>
+    <li><strong>プロンプトの連鎖（チェーン）</strong>: 途中の出力を確かめたいときや、決まった手順を強制したいときは、下書き → 基準でレビュー → 直す、を別々の呼び出しにする。各段階でログ・評価・分岐ができる。</li>
+    <li>直したプロンプトは<strong>バージョン管理</strong>する（<a href="../domain2/05-config.html#prompt">分野2 構成管理</a>）。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>出力が時々おかしい → まず<strong>評価用のケースを集めて失敗のパターンを確かめ</strong>、それに合わせて指示や例を直す（思いつきで注意書きを足し続けない）</li>
+      <li>新しいモデルに替えたらツールを呼びすぎる → <strong>強すぎる言い回しを和らげる</strong></li>
+      <li>例を入れたら出力が例の言い回しを真似する → <strong>例を多様にする</strong></li>
+      <li>指示が守られない → <strong>具体的に、理由と一緒に</strong>書き直す。大文字や「絶対に」を増やすのは解決策ではない</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Tool usage / Chain complex prompts / Model-specific guidance）</p>
+
+  <h2 id="sanitize"><span class="num">06</span>入力のサニタイズ</h2>
+  <p>ユーザーや外部から来た文字列を、そのままプロンプトに混ぜない、という考え方です。公式ドキュメントでは主にジェイルブレイクとプロンプトインジェクションの対策として書かれています。</p>
+  <div class="grid two">
+    <div class="card">
+      <span class="pill blue">ユーザーの入力</span>
+      <ul style="margin:8px 0 0">
+        <li><strong>入力の検証</strong>: 既知のインジェクションのパターンをメインの会話に届く前にふるい落とす</li>
+        <li><strong>無害性スクリーン</strong>: Haiku 5.5 などの軽いモデルで事前に分類し、structured outputs で判定を受け取る</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill red">外部のコンテンツ</span>
+      <ul style="margin:8px 0 0">
+        <li><code>tool_result</code> にだけ入れ、出どころを明示する</li>
+        <li><strong>JSON エンコード</strong>して入れる（引用符やタグを閉じて「指示の側」に抜け出されるのを防ぐ）</li>
+      </ul>
+    </div>
+  </div>
+  <ul>
+    <li>XML タグで入力を囲むときは、入力の中に同じ閉じタグ（例 <code>&lt;/input&gt;</code>）が含まれていないかを確かめ、含まれていればエスケープする。<span class="muted">（一般知識。公式は同じ目的で JSON エンコードをすすめている）</span></li>
+    <li>サニタイズは<strong>防御の1層</strong>にすぎない。すり抜けても被害が出ないよう、最小権限やフックと組み合わせる。詳しくは<a href="../domain7/01-appsec.html">分野7 AI アプリケーションのセキュリティ</a>。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">Mitigate jailbreaks and prompt injections</a></p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 目次</small>分野6の目次と要点</a>
+    <a class="next" href="02-context.html"><small>次へ →</small>コンテキストエンジニアリング</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// 置き場所の仕分け。正解は配列の添字
+const BINS = [
+  ['system', 'ずっと効く方針'],
+  ['user ターン', 'このタスクの指示'],
+  ['ツールの description', 'ツールの使い方'],
+  ['tool_result', '外部から来たデータ'],
+];
+const ITEMS = [
+  { t: '「あなたは法務部門のアシスタントです」という役割の設定', a: 0, e: '役割は system に置くと、会話全体の振る舞いと口調が決まります。' },
+  { t: '社外から届いたメールの本文（要約の対象）', a: 3, e: '第三者のコンテンツは tool_result に入れ、出どころを明示します。system や user のテキストに直接混ぜません。' },
+  { t: '「このツールは在庫数を返す。価格は返さない。在庫が0でもエラーにはならない」', a: 2, e: 'ツールが何をして何をしないかは、ツールの description に書きます。' },
+  { t: '「上の契約書から、解約条件を3点抜き出してください」という今回の質問', a: 1, e: 'そのタスクの指示と質問は user ターン。長い文書の後ろ（最後）に置くと品質が上がります。' },
+  { t: 'ツール結果を受け取った後に伝えたい「結果を表にまとめて」という追加の指示', a: 1, e: '自分の指示を tool_result に混ぜると、信頼できないデータとして扱われることがあります。tool_result の後の user ターンで送ります。' },
+  { t: '「回答はすべて敬体で、専門用語には短い説明を添える」という毎回の方針', a: 0, e: 'どのリクエストでも変わらない方針は system に置きます。' },
+];
+let idx = 0, score = 0;
+const $ = id => document.getElementById(id);
+function render() {
+  const it = ITEMS[idx];
+  $('s-count').textContent = `${idx + 1} / ${ITEMS.length}（正解 ${score}）`;
+  $('s-item').textContent = it.t;
+  $('s-fb').textContent = '';
+  $('s-next').style.display = 'none';
+  $('s-bins').innerHTML = BINS.map((b, j) => `<button data-j="${j}">${b[0]}<small>${b[1]}</small></button>`).join('');
+  $('s-bins').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+    const j = +btn.dataset.j, ok = j === it.a;
+    if (ok) score++;
+    $('s-bins').querySelectorAll('button').forEach(x => { x.disabled = true; if (+x.dataset.j === it.a) x.classList.add('ok'); });
+    if (!ok) btn.classList.add('ng');
+    $('s-fb').innerHTML = `<b style="color:var(--${ok ? 'green' : 'red'})">${ok ? '✓ 正解' : '✕ ちがいます'}</b> ${it.e}`;
+    if (idx === ITEMS.length - 1) $('s-fb').innerHTML += `<br><b>結果: ${ITEMS.length}問中 ${score}問正解</b>。${score === ITEMS.length ? '全問正解です。' : '間違えたものは、上の表（置き場所と入れるもの）を見直してみてください。'}`;
+    $('s-next').textContent = idx < ITEMS.length - 1 ? '次へ' : `結果: ${score} / ${ITEMS.length}（もう一度）`;
+    $('s-next').style.display = 'inline-block';
+  }));
+}
+$('s-next').addEventListener('click', () => { if (idx < ITEMS.length - 1) idx++; else { idx = 0; score = 0; } render(); });
+render();
+</script>
+</body>
+</html>

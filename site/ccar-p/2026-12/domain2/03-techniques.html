@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロンプト手法の選択 | CCAR-P 新試験 分野2</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+<style>
+  .tech { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .tech .card { padding: 12px 14px; } .tech h3 { margin: 0 0 4px; font-size: 15px; }
+  .tech p { margin: 4px 0 0; font-size: 13px; }
+  .tech .cost { font-size: 12px; color: var(--ink-3); }
+  .tech .cost i { display: block; height: 6px; border-radius: 99px; background: var(--accent); margin-top: 3px; }
+  @media (max-width: 760px) { .tech { grid-template-columns: 1fr 1fr; } }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .vs ul { margin: 0; padding-left: 1.2em; font-size: 13.5px; }
+  @media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+  .fp { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; }
+  .fp .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fp .btns button { font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .fp .btns button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .fp .ans { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--green-soft); font-size: 14.5px; }
+  .fp .ans b.t { color: var(--green); font-size: 16px; }
+  .fp .ans .no { margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
+  .fp .lbl { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin: 0 0 6px; }
+  .fp .ans .k { display: block; font-size: 12.5px; color: var(--ink-3); font-weight: 700; margin-top: 8px; }
+  .fp .ans .k:first-child { margin-top: 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../../index.html">ホーム</a> / <a href="../index.html">CCAR-P 新試験</a> / <a href="index.html">分野2</a> / プロンプト手法の選択</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-P 新試験 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-models.html">モデルティアの選択</a>
+  <a href="02-system-prompt.html">システムプロンプトの診断</a>
+  <a class="active" href="03-techniques.html">プロンプト手法の選択</a>
+  <div class="toc">
+    <a href="#four">4つの手法とトークンの代金</a>
+    <a href="#fewshot">zero-shot と few-shot</a>
+    <a href="#thinking">促す推論 vs ネイティブの思考</a>
+    <a href="#structured">構造化出力</a>
+    <a href="#picker">失敗から選ぶ</a>
+  </div>
+  <a href="04-context-economics.html">コンテキストとトークンの経済性</a>
+  <a href="05-cache-packaging.html">キャッシュとパッケージ化</a>
+  <a href="06-effort-lifecycle.html">エフォートとコンテキストの寿命</a>
+  <a href="quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-P 新試験のほかの分野</h4>
+  <a href="../index.html">新試験の概要</a>
+  <a href="../domain1/index.html">1 ソリューション設計 <small>18%</small></a>
+  <a href="../domain2/index.html">2 モデル・プロンプト・コンテキスト <small>13%</small></a>
+  <a href="../domain3/index.html">3 統合 <small>21%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・最適化 <small>17%</small></a>
+  <a href="../domain5/index.html">5 ガバナンス・安全性・リスク <small>16%</small></a>
+  <a href="../domain6/index.html">6 ステークホルダーとライフサイクル <small>7%</small></a>
+  <a href="../domain7/index.html">7 開発者の生産性 <small>8%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に対応したノートです。</span><a href="../../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+  <div class="eyebrow" style="color:var(--accent)">DOMAIN 2 ・ スキル 3</div>
+  <h1>プロンプト手法の選択</h1>
+  <div class="callout">
+    <span class="label">改訂版ガイドの定義</span>
+    <p>記載された複雑さのタスクについて、不要なトークンコストをかけずに、観察された失敗パターンに対処するプロンプト手法（zero-shot、few-shot、プロンプトで促す推論とネイティブの思考モードの使い分け、構造化出力）を適用すること。</p>
+  </div>
+  <p class="muted">作成日 2026-11-18（公式ドキュメントは 2026-11-18 取得） ／ 旧 v1.0 の目標3（ゼロショット・few-shot・思考の連鎖）から継続。<strong>「思考の連鎖」の語は消え</strong>、プロンプトで促す推論とネイティブの思考モードの使い分けと、構造化出力が新しく入りました。</p>
+
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>観察された失敗に<strong>直接効く</strong>手法を1つ選ぶ。形式が崩れる → 構造化出力。口調や構造がばらつく → few-shot。推論が浅い → effort とネイティブの思考。</li>
+      <li>効くが<strong>トークンの代金が大きすぎる</strong>手法を退ける。単純な分類に長い推論を書かせる、全件を最高の effort で走らせる、など。</li>
+      <li>答えの前に推論を<strong>本文に書かせる</strong>プロンプトは、現行のモデルでは拒否の原因になりうる。</li>
+    </ul>
+  </div>
+
+  <h2 id="four"><span class="num">01</span>4つの手法と、トークンの代金</h2>
+  <div class="tech">
+    <div class="card"><h3>zero-shot</h3><p>明確な指示だけで頼む。まずここから。</p><span class="cost">トークンの代金<i style="width:15%"></i></span></div>
+    <div class="card"><h3>few-shot</h3><p>例を 3〜5 個見せて、形式・口調・構造をそろえる。</p><span class="cost">トークンの代金（例の分、キャッシュで軽くなる）<i style="width:40%"></i></span></div>
+    <div class="card is-new"><h3>推論 <span class="tag-new">NEW</span></h3><p>プロンプトで促す推論か、ネイティブの思考（thinking と effort）か。</p><span class="cost">トークンの代金（思考は出力として課金）<i style="width:70%"></i></span></div>
+    <div class="card is-new"><h3>構造化出力 <span class="tag-new">NEW</span></h3><p>JSON スキーマに沿った出力を、制約つきのデコードで保証する。</p><span class="cost">トークンの代金（ほぼ増えない。初回はスキーマのコンパイルで遅い）<i style="width:12%"></i></span></div>
+  </div>
+  <p class="muted">バーは相対的なイメージで、公式の値ではありません。</p>
+
+  <h2 id="fewshot"><span class="num">02</span>zero-shot と few-shot</h2>
+  <ul>
+    <li><strong>zero-shot</strong>: 明確で具体的な指示、形式と制約、順番が大事なら番号付きの手順。足りないときに例を足します。</li>
+    <li><strong>few-shot</strong>: 例は「形式・口調・構造をそろえる一番確かな方法の一つ」。<strong>Relevant</strong>（本番に近い）・<strong>Diverse</strong>（<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>も含め、意図しない型を拾わないよう多様に）・<strong>Structured</strong>（<code>&lt;example&gt;</code> で囲む）。数は 3〜5 個が目安。</li>
+    <li>例が1つだけ・似た例ばかりだと、Claude は例の表面（長さ・言い回し）をまねます。</li>
+    <li>例はプロンプトの固定部分なので、キャッシュすれば多めに入れても安くなります（<a href="05-cache-packaging.html">キャッシュ</a>）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a>（Be clear and direct ／ Use examples effectively）</p>
+
+  <h2 id="thinking"><span class="num">03</span>プロンプトで促す推論 vs ネイティブの思考 <span class="tag-new">NEW</span></h2>
+  <section class="is-new">
+    <p>旧版の「思考の連鎖（CoT）」は、答えの前に推論を本文に書かせるプロンプトでした。現行のモデルには<strong>ネイティブの思考（adaptive thinking）</strong>があり、推論は <code>thinking</code> ブロックで行われます。</p>
+    <div class="vs">
+      <div class="card"><span class="pill accent">ネイティブの思考（既定にする）</span><h3>effort で量を調整する</h3><ul>
+        <li>Claude 4.6 以降は adaptive thinking。Claude がリクエストごとに、考えるか・どれだけ考えるかを決める</li>
+        <li>Fable 5.2・Opus 5.5 などは思考が常にオン</li>
+        <li>主な制御は <code>output_config.effort</code>。考えすぎなら effort を下げる、が最初の手</li>
+        <li>ツールの結果を見て考え直す（interleaved thinking）</li>
+        <li>推論の中身を見たいなら <code>display: "summarized"</code> で要約を読む。課金は表示に関係なく、生成した思考の全トークン</li></ul></div>
+      <div class="card"><span class="pill blue">プロンプトで促す推論（補助として）</span><h3>考える「きっかけ」を言葉で調整する</h3><ul>
+        <li>システムプロンプトで「多段の推論が要る問題だけ考える」「迷ったら直接答える」と考える頻度を調整できる</li>
+        <li>メッセージごとに「よく考えてから答えて」「考え込まずに答えて」と足せる</li>
+        <li>ただし Sonnet 5.5・Haiku 5.5・Fable 5.2 では、考えないよう言葉で頼んでも確実には減らない → effort を下げる</li>
+        <li><strong>推論を本文やフィールドに書かせない</strong>（次の囲み）</li></ul></div>
+    </div>
+    <div class="callout warn">
+      <span class="label">⚠ 推論を本文に書かせると拒否されうる</span>
+      <p>答えの前に埋める <code>&lt;thinking&gt;</code>・<code>&lt;reasoning&gt;</code>・スクラッチパッドの欄、JSON やツール入力の <code>reasoning</code>／<code>thinking</code>／<code>trace</code> の項目、推論を「そのまま」「全部」出させる指示は、<code>reasoning_extraction</code> の拒否の原因になります。文言はシステムプロンプトだけでなく、Skill やツールの説明にあることもあります。この拒否には推奨の<span class="term" tabindex="0" data-tip="主な手段が失敗したときに切り替える、代わりの手段">フォールバック</span>先がないので、<strong>プロンプトを直します</strong>。短い説明・結果の根拠・行った操作の要約を頼むのは問題ありません。</p>
+    </div>
+  </section>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Thinking</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking">Steering thinking</a>（How Claude determines when to think ／ Steering how often Claude thinks ／ Pricing） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">Refusals and fallback</a>（Keep reasoning in thinking blocks） ・ <a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking</a>（<code>budget_tokens</code> の手動の思考は非推奨で、Claude 4.7 以降は 400）</p>
+
+  <h2 id="structured"><span class="num">04</span>構造化出力 <span class="tag-new">NEW</span></h2>
+  <section class="is-new">
+    <p>後続のシステムが出力を機械的に読むなら、プロンプトで「JSON で」と頼むより<strong>構造化出力</strong>を使います。制約つきのデコードで、スキーマに合う出力を保証します。</p>
+    <ul>
+      <li><strong>JSON outputs</strong>: <code>output_config.format</code> に <code>type: "json_schema"</code> でスキーマを渡す。</li>
+      <li><strong>strict tool use</strong>: ツールに <code>strict: true</code> を付けると、ツール名と入力がスキーマに合うことを保証する。</li>
+      <li>JSON Schema の一部の機能には対応していない（制限あり）。初めて使うスキーマはコンパイルで最初の1回だけ遅い。</li>
+      <li>形は保証しても、<strong>中身の正しさ</strong>は保証しない。値の検証や評価は別に要る。</li>
+    </ul>
+  </section>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>（2026-11-18 取得）</p>
+
+  <h2 id="picker"><span class="num">05</span>失敗から選ぶ（試してみる）</h2>
+  <p>観察された失敗を選ぶと、まず試す手法と、選ばない手法の理由が出ます（学習用の整理）。考え方は「<strong>失敗の原因に合う手法を1つだけ足す</strong>」です。形が壊れるなら形を保証する手法、口調がばらつくなら例、考えが足りないなら思考、考えすぎなら effort を下げる、失敗がなければ足さない。ボタンを押す前に、どれになるかを予想してみてください。</p>
+  <div class="fp" id="fp-demo">
+    <p class="lbl">観察された失敗（1つ選ぶ）</p>
+    <div class="btns" id="fp-btns" role="group" aria-label="観察された失敗"></div>
+    <div class="ans" id="fp-ans" aria-live="polite"></div>
+  </div>
+
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <ul>
+      <li>単純な大量の分類に「ステップごとに考えてから答えて」と書く → トークンと時間だけが増える。分類は zero-shot か few-shot、effort は低めに。</li>
+      <li>JSON の項目に <code>reasoning</code> 欄を作って推論を書かせる → 拒否の原因。推論は thinking に任せ、必要なら短い <code>rationale</code>（根拠の要約）を求める。</li>
+      <li>形式の崩れに few-shot を 20 個足す → 後続システムが読むなら構造化出力のほうが確実で安い。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-system-prompt.html"><small>← 前へ</small>システムプロンプトの診断</a>
+    <a class="next" href="04-context-economics.html"><small>次へ →</small>コンテキストとトークンの経済性</a>
+  </nav>
+</div></main>
+</div>
+<script>
+const FP = {
+  json: { n: 'JSON が時々壊れて後続の処理が止まる', t: '構造化出力（output_config.format または strict tool use）', d: '形をデコードの段階で保証する。プロンプトの強調や例の追加より確実で、トークンもほぼ増えない。', no: '選ばない: 「必ず JSON で」の強調（保証にならない）、few-shot の大量追加（代金が大きく、保証もない）。' },
+  tone: { n: '要約の口調と構造が毎回ばらつく', t: 'few-shot（3〜5 個の多様な例を <example> で）', d: '形式・口調・構造をそろえる一番確かな方法の一つ。例は固定部分なのでキャッシュで安くできる。', no: '選ばない: effort を上げる（考える量の問題ではない）、構造化出力（自由文の口調はそろわない）。' },
+  shallow: { n: '多段の計算や条件の組み合わせで答えを間違える', t: 'ネイティブの思考＋effort を上げる（必要な所だけ）', d: '推論は thinking に任せ、effort で深さを調整する。失敗だけ高い effort で再実行するのも手。', no: '選ばない: 本文に推論欄を作って書かせる（拒否の原因、トークンも二重）、全件を max で走らせる（代金が過大）。' },
+  over: { n: '簡単な質問にも長く考えて遅い', t: 'effort を下げる（それでも多ければ、プロンプトで考える頻度を調整）', d: '公式は、考える頻度を減らしたいなら、言葉での調整より先に effort を下げるよう書いている。', no: '選ばない: thinking を前提にした処理を消す、思考を無効にする設定の乱用（モデルや effort の水準によっては 400）。' },
+  simple: { n: '単純な分類で、もう十分な精度が出ている', t: 'zero-shot のまま（足さない）', d: '観察された失敗がないのに手法を足すと、トークンと保守の手間だけが増える。', no: '選ばない: 念のための few-shot・推論の追加。' },
+};
+const btns = document.getElementById('fp-btns'), ans = document.getElementById('fp-ans');
+btns.innerHTML = Object.entries(FP).map(([k, v]) => `<button type="button" data-k="${k}">${v.n}</button>`).join('');
+function show(k) {
+  const v = FP[k];
+  btns.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+  ans.innerHTML = `<span class="k">まず試す手法</span><b class="t">${v.t.replace(/</g, '&lt;')}</b><span class="k">理由</span><p style="margin:2px 0 0">${v.d.replace(/</g, '&lt;')}</p><span class="k">選ばない手法と理由</span><div class="no" style="margin-top:2px">${v.no.replace(/^選ばない: /, '')}</div>`;
+}
+btns.querySelectorAll('button').forEach(b => b.addEventListener('click', () => show(b.dataset.k)));
+show('json');
+</script>
+</body>
+</html>

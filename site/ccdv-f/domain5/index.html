@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分野5 モデルの選択と最適化 | CCDV-F 学習ノート</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 30px; box-shadow: var(--shadow);
+  }
+  .ring { --p: 16.8; width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--blue) calc(var(--p) * 1%), var(--surface-2) 0); display: grid; place-items: center; }
+  .ring > div { width: 100px; height: 100px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; line-height: 1.2; }
+  .ring b { font-size: 26px; color: var(--blue); } .ring small { font-size: 11.5px; color: var(--ink-3); }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+
+  /* 2x2 のスキルマップ */
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+  .tile {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; position: relative; overflow: hidden;
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--blue); color: var(--ink); }
+  .tile .pct { font-size: 30px; font-weight: 800; color: var(--blue); line-height: 1; font-variant-numeric: tabular-nums; }
+  .tile h3 { margin: 8px 0 4px; font-size: 17px; }
+  .tile p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+  .tile .fill { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--blue); }
+  .tile .kw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+
+  .pairs { display: grid; gap: 10px; margin: 14px 0; }
+  .pair { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .pair b { color: var(--accent); }
+  .pair p { margin: 0; font-size: 14.5px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / 分野5</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野5</h4>
+  <a class="active" href="index.html">目次と要点</a>
+  <a href="01-llm-basics.html">LLM の基礎 <small>5.2%</small></a>
+  <a href="02-tech.html">技術的な基礎 <small>6.1%</small></a>
+  <a href="03-models.html">モデルの選択 <small>2.7%</small></a>
+  <a href="04-cost.html">コストとトークン <small>2.8%</small></a>
+  <a href="05-quiz.html">確認問題 <small>14問</small></a>
+  <h4>CCDV-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントとワークフロー <small>14.7%</small></a>
+  <a href="../domain2/index.html">2 アプリケーションと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">4 評価・テスト・デバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">5 モデルの選択と最適化 <small>16.8%</small></a>
+  <a href="../domain6/index.html">6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">7 セキュリティと安全性 <small>8.1%</small></a>
+  <a href="../domain8/index.html">8 ツールと MCP <small>10.6%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow" style="color:var(--blue)">CCDV-F ・ DOMAIN 5</div>
+      <h1>モデルの選択と最適化</h1>
+      <p class="lead">分野2に次いで配点が大きい分野。53問のうち<strong>約9問</strong>。「どのモデルを、どの設定で、いくらで動かすか」を判断する力が問われます。</p>
+      <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 分野5）＋ 公式ドキュメント（2026-11-16 取得）</p>
+    </div>
+    <div class="ring" aria-label="配点 16.8%"><div><span><b>16.8%</b><br><small>試験全体のうち</small></span></div></div>
+  </section>
+
+  <h2><span class="num">SKILLS</span>4つのスキル</h2>
+  <div class="map">
+    <a class="tile" href="01-llm-basics.html">
+      <div class="pct">5.2%</div><h3>LLM の基礎</h3>
+      <p>トークン、コンテキストウィンドウ、サンプリングと非決定性、思考のオプション、few-shot</p>
+      <div class="kw"><span class="pill">adaptive thinking</span><span class="pill">effort</span><span class="pill">fast mode</span></div>
+      <div class="fill" style="width:85%"></div>
+    </a>
+    <a class="tile" href="02-tech.html">
+      <div class="pct">6.1%</div><h3>技術的な基礎</h3>
+      <p>REST API をラップする SDK、SSE と WebSocket</p>
+      <div class="kw"><span class="pill">SDK</span><span class="pill">SSE</span><span class="pill">WebSocket</span></div>
+      <div class="fill" style="width:100%"></div>
+    </a>
+    <a class="tile" href="03-models.html">
+      <div class="pct">2.7%</div><h3>モデルの選択とトレードオフ</h3>
+      <p>Fable・Opus・Sonnet・Haiku の使い分け、品質／レイテンシ／コスト、モデル間の互換性のない変更</p>
+      <div class="kw"><span class="pill">選び方</span><span class="pill">breaking changes</span></div>
+      <div class="fill" style="width:44%"></div>
+    </a>
+    <a class="tile" href="04-cost.html">
+      <div class="pct">2.8%</div><h3>コストとトークンの管理</h3>
+      <p>トークン使用量の追跡、コストの見積もり、キャッシュとチェックポイント</p>
+      <div class="kw"><span class="pill accent">コスト計算機つき</span></div>
+      <div class="fill" style="width:46%"></div>
+    </a>
+  </div>
+
+  <div class="callout tip">
+    <span class="label">✓ 分野2との関係</span>
+    <p>SDK の仕組み・エラー処理・キャッシュの書き方・バッチの仕様は<a href="../domain2/index.html">分野2</a>で詳しく扱いました。分野5のページでは重複を避けてリンクし、<strong>「どれを選ぶか」「いくらかかるか」</strong>の判断に絞っています。</p>
+  </div>
+
+  <h2><span class="num">CORE</span>この分野の5つの原則</h2>
+  <div class="pairs">
+    <div class="pair"><b>① まず effort を調整</b><p>コストや遅延を変えたいとき、公式は「<strong>モデルを替えるより effort の調整のほうが良い手段であることが多い</strong>」としている。</p></div>
+    <div class="pair"><b>② タスクあたりで比べる</b><p>比べるのはトークン単価ではなく、<strong>完了したタスクあたりのコスト</strong>。安いモデルでも失敗してやり直せば高くつく。</p></div>
+    <div class="pair"><b>③ 品質を落とさない節約から</b><p>キャッシュ、トークンの削減、バッチは<strong>品質を落とさない</strong>節約。モデルの格下げや effort の引き下げは品質との引き換え。</p></div>
+    <div class="pair"><b>④ 替える前に評価</b><p>モデルを替えると<strong>使えなくなるパラメータや挙動の変化</strong>がある。移行ガイドを読み、評価で確かめてから切り替える。</p></div>
+    <div class="pair"><b>⑤ 非決定的と心得る</b><p>同じ入力でも出力は変わりうる（temperature 0 でも完全には決まらない）。一貫性は<strong>形式の指定・例・structured outputs</strong> で高める。</p></div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing a model</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a> ・ <a href="https://platform.claude.com/docs/en/about-claude/glossary">Glossary</a></p>
+
+  <div class="callout warn">
+    <span class="label">⚠ 読むときの注意</span>
+    <p>モデル名・料金・使えるパラメータは、試験ガイド（2026年7月版）の後も変わっています。試験では「Opus／Sonnet／Haiku の役割の違い」「品質・速さ・コストの<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>」といった<mark>考え方</mark>が問われると考え、具体的な数値は最新のドキュメントで確かめる習慣をつけましょう。</p>
+  </div>
+
+  <nav class="pager">
+    <a href="../domain4/index.html"><small>← 分野4</small>評価、テスト、デバッグ</a>
+    <a class="next" href="01-llm-basics.html"><small>まずはここから →</small>LLM の基礎</a>
+  </nav>
+</div></main>
+</div>
+</body>
+</html>

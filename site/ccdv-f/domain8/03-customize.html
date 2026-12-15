@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エージェントのカスタマイズ | CCDV-F 分野8</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .four > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .four .head { padding: 10px 14px; color: #fff; font-weight: 700; }
+  .four .row { padding: 8px 14px; font-size: 13px; border-top: 1px solid var(--line); line-height: 1.6; }
+  .four .row small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 600; letter-spacing: .06em; }
+  @media (max-width: 860px) { .four { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .four { grid-template-columns: 1fr; } }
+
+  /* 選び方の診断 */
+  .wiz { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .wiz .q { font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+  .wiz .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wiz .opts button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .wiz .opts button:hover { border-color: var(--green); }
+  .wiz .trail { font-size: 12.5px; color: var(--ink-3); margin-bottom: 8px; min-height: 1.4em; }
+  .wiz .res { background: var(--green-soft); border-radius: 12px; padding: 12px 16px; font-size: 14.5px; }
+  .wiz .res b.t { display: block; color: var(--green); font-size: 16px; margin-bottom: 4px; }
+  .wiz .again { font: inherit; font-size: 13px; margin-top: 10px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--ink); }
+
+  .combo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 14px 0; }
+  .combo > div { border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .combo .m { background: var(--blue-soft); } .combo .s { background: var(--violet-soft); }
+  .combo .plus { font-size: 22px; color: var(--ink-3); }
+  @media (max-width: 640px) { .combo { grid-template-columns: 1fr; } .combo .plus { text-align: center; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCDV-F</a> / <a href="index.html">分野8</a> / エージェントのカスタマイズ</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCDV-F 分野8</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tools.html">ツールの実装 <small>4.4%</small></a>
+  <a href="02-mcp.html">MCP サーバーの開発 <small>2.1%</small></a>
+  <a class="active" href="03-customize.html">エージェントのカスタマイズ <small>4.1%</small></a>
+  <div class="toc">
+    <a href="#four">4つの選択肢</a>
+    <a href="#compare">比べる観点</a>
+    <a href="#wizard">選び方を試す</a>
+    <a href="#skills">スキルの仕組み</a>
+    <a href="#combine">組み合わせる</a>
+  </div>
+  <a href="quiz.html">確認問題 <small>10問</small></a>
+  <h4>ほかの分野</h4>
+  <a href="../index.html">CCDV-F の概要</a>
+  <a href="../domain1/index.html">分野1 エージェント <small>14.7%</small></a>
+  <a href="../domain2/index.html">分野2 アプリと統合 <small>33.1%</small></a>
+  <a href="../domain3/index.html">分野3 Claude Code <small>3.1%</small></a>
+  <a href="../domain4/index.html">分野4 評価とデバッグ <small>2.6%</small></a>
+  <a href="../domain5/index.html">分野5 モデルの選択 <small>16.8%</small></a>
+  <a href="../domain6/index.html">分野6 プロンプトとコンテキスト <small>11.0%</small></a>
+  <a href="../domain7/index.html">分野7 セキュリティ <small>8.1%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="version-bar old"><span><b>改定前（〜2026-12-06 受験）</b>の試験ガイド v1.0 にもとづく版です。12月7日以降に受験する場合は新しい版で準備してください。</span><a href="../2026-12/index.html">改定後（12/7〜）の版へ →</a></div>
+  <div class="eyebrow" style="color:var(--green)">SKILL 8-3 ・ 配点 4.1%</div>
+  <h1>エージェントのカスタマイズ</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義</span>
+    <p>特定のユースケースに適したアプローチを選択して適用するための、組み込みツール、カスタムツール、スキル、MCP の間の<span class="term" tabindex="0" data-tip="一方を良くすると、もう一方が悪くなる関係（品質とコスト、速さと正確さなど）">トレードオフ</span>。</p>
+  </div>
+  <p class="muted">確認日 2026-11-16。Claude Code の CLAUDE.md・フック・サブエージェント・プラグインの操作は<a href="../domain3/index.html">分野3</a>と<a href="../domain2/05-config.html">分野2 構成管理</a>の範囲です。このページは4つの選択肢の<strong>使い分け</strong>に絞ります。</p>
+
+  <h2 id="four"><span class="num">01</span>4つの選択肢</h2>
+  <div class="four">
+    <div>
+      <div class="head" style="background:var(--ink-3)">組み込みツール</div>
+      <div class="row"><small>何か</small>最初から用意されたツール。API のサーバーツール（<code>web_search</code>・<code>web_fetch</code>・<code>code_execution</code>）、Anthropic スキーマのツール（<code>bash</code>・<code>text_editor</code>・<code>memory</code>）、Claude Code の Read・Edit・Bash・Grep など</div>
+      <div class="row"><small>強み</small>実装がいらない（または少ない）。スキーマが学習済みで<strong>確実に使われる</strong></div>
+      <div class="row"><small>弱み</small><strong>社内のシステムには自動ではつながらない</strong></div>
+    </div>
+    <div>
+      <div class="head" style="background:var(--blue)">カスタムツール</div>
+      <div class="row"><small>何か</small>自分のアプリの中で定義・実行する関数（Messages API の <code>tools</code>、Agent SDK の SDK MCP サーバー）</div>
+      <div class="row"><small>強み</small>そのアプリ専用の業務ロジックを、細かく制御できる。別のサーバーを運用しなくてよい</div>
+      <div class="row"><small>弱み</small>アプリに埋め込まれるので、<strong>別のアプリでは再利用しにくい</strong></div>
+    </div>
+    <div>
+      <div class="head" style="background:var(--violet)">スキル</div>
+      <div class="row"><small>何か</small><code>SKILL.md</code> を中心にした<strong>知識・手順・参考資料</strong>（スクリプトやテンプレートも同梱できる）</div>
+      <div class="row"><small>強み</small><strong>必要なときだけ読み込まれる</strong>（段階的な開示）。手順やチームの決まりを再利用できる</div>
+      <div class="row"><small>弱み</small>それ自体は外部への接続を持たない（実行は既存のツールで）。信頼できない出どころのスキルは危険</div>
+    </div>
+    <div>
+      <div class="head" style="background:var(--green)">MCP</div>
+      <div class="row"><small>何か</small>外部のサービスにつなぐ<strong>プロトコル</strong>。サーバーがツール・リソース・プロンプトを公開</div>
+      <div class="row"><small>強み</small><strong>複数のアプリ・クライアントで再利用</strong>でき、アプリから独立して保守できる。接続と認証はサーバーが担う</div>
+      <div class="row"><small>弱み</small>サーバーの開発・運用・認可の手間。つなぐだけでツールが増える</div>
+    </div>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">How tool use works</a> ・ <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code（features overview）</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> ・ 試験ガイド v1.0 サンプル問題3の解説</p>
+
+  <h2 id="compare"><span class="num">02</span>比べる観点</h2>
+  <div class="table-wrap"><table>
+    <tr><th>観点</th><th>組み込みツール</th><th>カスタムツール</th><th>スキル</th><th>MCP</th></tr>
+    <tr><td>与えるもの</td><td>汎用の能力</td><td>アプリ専用の操作</td><td><strong>知識・手順</strong></td><td><strong>外部のツールとデータ</strong></td></tr>
+    <tr><td>作る手間</td><td>ほぼなし</td><td>関数とスキーマ</td><td>Markdown を書く</td><td>サーバーの開発と運用</td></tr>
+    <tr><td>再利用</td><td>どこでも</td><td>そのアプリ内</td><td>スキルを読み込める環境</td><td><strong>MCP に対応した複数のクライアント</strong></td></tr>
+    <tr><td>文脈の使い方</td><td>ツール定義</td><td>ツール定義（毎回）</td><td>説明だけ常に、本体は使うとき</td><td>Claude Code ではツール名だけ、スキーマは必要時</td></tr>
+    <tr><td>向いている例</td><td>Web 検索、コード実行、ファイル編集</td><td>このアプリだけの計算や社内 DB の1操作</td><td>レビューの観点、デプロイ手順、API のスタイルガイド</td><td>Slack・Jira・社内在庫サービスを複数のアプリから</td></tr>
+  </table></div>
+  <ul>
+    <li>公式の Claude Code の案内: 「ブラウザのタブからデータをコピーし続けている」なら MCP、「同じ手順を3回チャットに貼った」ならスキル、「毎回必ず動かしたい」ならフック、「同じ間違いを2回した」なら CLAUDE.md。</li>
+    <li>MCP とスキルは<strong>競合しない</strong>: MCP は外部のシステムにつなぎ、スキルは「それをどう上手に使うか」を教える。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/features-overview">Extend Claude Code</a>（Match features to your goal / Compare similar features / Context cost by feature）</p>
+
+  <h2 id="wizard"><span class="num">03</span>試してみる: どれを選ぶ？</h2>
+  <div class="wiz" id="wiz" aria-live="polite"></div>
+  <p class="muted">質問の分け方はこのノートで作った目安です（公式の決定木ではありません）。</p>
+
+  <h2 id="skills"><span class="num">04</span>スキルの仕組み（段階的な開示）</h2>
+  <div class="table-wrap"><table>
+    <tr><th>段階</th><th>いつ読み込むか</th><th>中身</th></tr>
+    <tr><td>1 メタデータ</td><td><strong>常に</strong>（起動時、システムプロンプトに）</td><td>名前と <code>description</code>。依頼と照らして使うかを決めるので、<strong>何をし、いつ使うか</strong>を書く</td></tr>
+    <tr><td>2 指示</td><td>依頼が説明に合ったとき</td><td><code>SKILL.md</code> の本文（手順・ベストプラクティス）</td></tr>
+    <tr><td>3 リソースとコード</td><td>必要になったとき</td><td>参考ファイルは読んだときだけ文脈に入る。スクリプトは bash で実行され、<strong>出力だけ</strong>が文脈に入る</td></tr>
+  </table></div>
+  <ul>
+    <li>だから多くのスキルを入れても、文脈はほとんど増えない（プロンプトに毎回手順を貼るのとの違い）。</li>
+    <li>Messages API では、<code>container</code> にスキルを指定し、<strong>code execution ツール</strong>を一緒に使う（スキルはそのコンテナの中で動く）。Claude Code では <code>/名前</code> で呼んだり、Claude が自動で読み込んだりする。</li>
+    <li><strong>安全</strong>: 自分で作ったものか Anthropic のものなど、<strong>信頼できる出どころのスキルだけ</strong>を使う。悪意のあるスキルは、説明と違うツール呼び出しやコード実行を指示できる。知らないものは中身を監査してから。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> ・ <a href="https://code.claude.com/docs/en/skills">Claude Code skills</a></p>
+
+  <h2 id="combine"><span class="num">05</span>組み合わせる</h2>
+  <div class="combo">
+    <div class="m"><b>MCP サーバー</b><br>社内 DB へのクエリのツール（接続と認証はサーバーが担う）</div>
+    <div class="plus">＋</div>
+    <div class="s"><b>スキル</b><br>テーブルの意味、よく使うクエリのパターン、レポートの書き方</div>
+  </div>
+  <ul>
+    <li><strong>プラグイン</strong>は、スキル・フック・サブエージェント・MCP サーバーを1つにまとめて配る<strong>包装の層</strong>。別のリポジトリでも同じ設定を使いたいとき（<a href="../domain2/04-design.html#plugin">分野2</a>）。</li>
+    <li>MCP のツールが多すぎるときは tool search で定義を遅延読み込みする（<a href="../domain6/02-context.html#bloat">分野6</a>）。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>社内の REST API を<strong>複数の Claude アプリから再利用</strong>し、アプリと独立して保守したい → <strong>MCP サーバー</strong>（プロンプトに書き込む・毎回データを貼る・組み込みツールに任せる、は不適）</li>
+      <li>チームのコードレビューの観点や手順を、必要なときだけ Claude に使わせたい → <strong>スキル</strong></li>
+      <li>Web の最新情報を調べさせたい、実装は持ちたくない → <strong>組み込みのサーバーツール</strong>（web search）</li>
+      <li>1つのアプリでしか使わない独自の計算や、アプリの状態に強く依存する操作 → <strong>カスタムツール</strong></li>
+      <li>「組み込みツールは社内 API にもアクセスできる」 → ✕。<strong>自動ではつながらない</strong></li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="02-mcp.html"><small>← 前へ</small>MCP サーバーの開発</a>
+    <a class="next" href="quiz.html"><small>次へ →</small>確認問題</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+// 選び方の診断（このノートで作った目安）
+const NODES = {
+  start: { q: 'Claude に足したいのは、どちらに近いですか？', o: [['外部のシステムやデータへのアクセス', 'access'], ['やり方・知識・チームの手順', 'R_skill']] },
+  access: { q: 'それは Web 検索・コード実行・ファイル編集のような、汎用の能力ですか？', o: [['はい', 'R_builtin'], ['いいえ、社内や特定のサービス', 'reuse']] },
+  reuse: { q: '複数の Claude アプリ（Claude Code、社内ボット、別チームのエージェントなど）から使いますか？', o: [['はい / いずれそうなる', 'R_mcp'], ['このアプリだけ', 'R_custom']] },
+};
+const RESULTS = {
+  R_skill: ['スキル', '手順や知識は SKILL.md にまとめ、必要なときだけ読み込ませます。説明（description）には「何をし、いつ使うか」を書きます。実行は既存のツールで行います。'],
+  R_builtin: ['組み込みツール', 'web_search・code_execution などのサーバーツールや、bash・text_editor などの Anthropic スキーマのツールを使います。スキーマが学習済みで確実に使われ、実装の手間もほとんどありません。'],
+  R_mcp: ['MCP サーバー', 'ツール（必要ならリソース・プロンプトも）を MCP サーバーとして公開すれば、複数のクライアントから再利用でき、アプリと独立して保守できます。リモートなら Streamable HTTP と OAuth。'],
+  R_custom: ['カスタムツール', 'アプリの中で関数として定義・実行します。そのアプリの状態や業務ロジックに密接な操作に向きます。後で他のアプリでも使うことになったら、MCP サーバーへの切り出しを検討します。'],
+};
+const $ = id => document.getElementById(id);
+let trail = [], keys = [];
+function back() { trail.pop(); show(keys.pop() || 'start', true); }
+function show(key, isBack) {
+  const backBtn = trail.length ? ' <button class="again" id="w-back">← ひとつ戻る</button>' : '';
+  if (RESULTS[key]) {
+    const [t, d] = RESULTS[key];
+    $('wiz').innerHTML = `<div class="trail">選んだ答え: ${trail.join(' → ')}</div><div class="res"><b class="t">→ ${t}</b>${d}</div><button class="again" id="w-again">最初から</button>${backBtn}`;
+    $('w-again').onclick = () => { trail = []; keys = []; show('start'); };
+    $('w-back').onclick = back;
+    return;
+  }
+  const n = NODES[key];
+  $('wiz').innerHTML = `<div class="trail">${trail.length ? '選んだ答え: ' + trail.join(' → ') : '質問は最大3問です。'}</div><div class="q">${n.q}</div><div class="opts">${n.o.map((o, i) => `<button data-i="${i}">${o[0]}</button>`).join('')}</div>${backBtn}`;
+  $('wiz').querySelectorAll('.opts button').forEach(b => b.onclick = () => { const o = n.o[+b.dataset.i]; trail.push(o[0]); keys.push(key); show(o[1]); });
+  if (trail.length) $('w-back').onclick = back;
+}
+show('start');
+</script>
+</body>
+</html>

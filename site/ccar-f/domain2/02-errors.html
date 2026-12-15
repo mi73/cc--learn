@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP ツールの構造化されたエラー | CCAR-F 分野2</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .two-err { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .two-err .card h3 { margin: 0 0 4px; font-size: 15.5px; }
+  .two-err pre { font-size: 12px; margin: 8px 0 0; }
+  @media (max-width: 680px) { .two-err { grid-template-columns: minmax(0, 1fr); } }
+
+  .cat td:first-child { white-space: nowrap; font-weight: 700; }
+  .yes { color: var(--green); font-weight: 700; } .no { color: var(--red); font-weight: 700; }
+
+  /* エラーの仕分け練習 */
+  .sorter { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); margin: 18px 0; }
+  .sorter .msg { font-family: var(--mono); font-size: 13.5px; background: #1f1e1b; color: #ece9e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; min-height: 48px; }
+  .sorter .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sorter .btns button { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .sorter .btns button:disabled { cursor: default; opacity: .6; }
+  .sorter .fb { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; display: none; }
+  .sorter .fb.ok { display: block; background: var(--green-soft); } .sorter .fb.ng { display: block; background: var(--red-soft); }
+  .sorter .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .sorter .next:disabled { opacity: .4; cursor: not-allowed; }
+  .sorter .cues { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+  .sorter .cues b { color: var(--ink); }
+  @media (max-width: 560px) { .sorter .cues { grid-template-columns: minmax(0, 1fr); } }
+  .sorter .sum { display: none; margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 14px; background: var(--surface-2); }
+  .sorter .next { font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 99px; cursor: pointer; border: 0; background: var(--blue); color: #fff; }
+
+  .flow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: center; margin: 16px 0; }
+  .flow .b { border-radius: 12px; padding: 10px 12px; font-size: 13.5px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); }
+  .flow .b b { display: block; }
+  .flow .a { text-align: center; color: var(--ink-3); }
+  .flow .local { border-color: var(--green); } .flow .up { border-color: var(--accent); }
+  @media (max-width: 700px) { .flow { grid-template-columns: 1fr; } .flow .a { transform: rotate(90deg); } }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .vs > div { border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  .vs .bad { background: var(--red-soft); } .vs .good { background: var(--green-soft); }
+  .vs b { display: block; margin-bottom: 4px; }
+  .vs .bad b { color: var(--red); } .vs .good b { color: var(--green); }
+  .vs pre { font-size: 12px; margin: 8px 0 0; }
+  @media (max-width: 640px) { .vs { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="../index.html">CCAR-F</a> / <a href="index.html">分野2</a> / 構造化されたエラー</nav>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAR-F 分野2</h4>
+  <a href="index.html">目次と要点</a>
+  <a href="01-tool-interface.html">2.1 ツールの説明と境界</a>
+  <a class="active" href="02-errors.html">2.2 構造化されたエラー</a>
+  <div class="toc">
+    <a href="#iserror">isError フラグ</a>
+    <a href="#kinds">エラーの4つの種類</a>
+    <a href="#meta">構造化されたメタデータ</a>
+    <a href="#sorter">仕分けの練習</a>
+    <a href="#local">ローカルで復旧、残りを伝播</a>
+    <a href="#empty">失敗と「空の結果」</a>
+  </div>
+  <a href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
+  <a href="04-mcp-integration.html">2.4 MCP サーバーの統合</a>
+  <a href="05-builtin-tools.html">2.5 組み込みツール</a>
+  <a href="06-quiz.html">確認問題 <small>12問</small></a>
+  <h4>CCAR-F のほかの分野</h4>
+  <a href="../index.html">試験の概要</a>
+  <a href="../domain1/index.html">1 エージェントアーキテクチャ <small>27%</small></a>
+  <a href="../domain2/index.html">2 ツール設計と MCP <small>18%</small></a>
+  <a href="../domain3/index.html">3 Claude Code の設定 <small>20%</small></a>
+  <a href="../domain4/index.html">4 プロンプトと構造化出力 <small>20%</small></a>
+  <a href="../domain5/index.html">5 コンテキストと信頼性 <small>15%</small></a>
+</aside>
+
+<main><div class="content">
+  <div class="eyebrow">TASK 2.2 ・ 分野2 ツール設計と MCP 統合</div>
+  <h1>MCP ツールの構造化されたエラーレスポンス</h1>
+  <div class="callout">
+    <span class="label">試験ガイドの定義（タスクステートメント2.2）</span>
+    <p>MCP ツールの構造化されたエラーレスポンスを実装する。</p>
+    <p class="muted" style="margin-bottom:0">知識: MCP の <code>isError</code> フラグ、一時的・検証・ビジネス・権限のエラーの違い、一律の "Operation failed" では復旧の判断ができない理由、リトライ可能・不可能の違いと、構造化メタデータで無駄なリトライを防ぐ仕組み。<br>スキル: <code>errorCategory</code>・<code>isRetryable</code>・人が読める説明を返す、ビジネスルール違反に <code>retriable: false</code> と顧客向けの説明を付ける、一時的な失敗はサブエージェント内で復旧し、解決できないものだけを部分的な結果と試した内容とともに伝える、アクセスの失敗と有効な空の結果を区別する。</p>
+  </div>
+  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.2、8章 演習1・4）＋ MCP 仕様・公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ1 カスタマーサポート</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
+
+  <h2 id="iserror"><span class="num">01</span>MCP の <code>isError</code> フラグ</h2>
+  <p>MCP 仕様では、ツールのエラーの伝え方が2つに分かれています。エージェントが自分で直せる可能性があるのは、<strong>ツール結果の中で <code>isError: true</code> として返すエラー</strong>のほうです。</p>
+  <div class="two-err">
+    <div class="card"><span class="pill">プロトコルエラー</span><h3>JSON-RPC のエラー</h3><p style="font-size:13.5px;margin:0">存在しないツール名、形の崩れたリクエスト、サーバーのエラー。<strong>モデルが直せることは少ない。</strong></p>
+<pre><code>{<span class="k">"error"</span>: {<span class="k">"code"</span>: <span class="s">-32602</span>,
+  <span class="k">"message"</span>: <span class="s">"Unknown tool: lookup_ordr"</span>}}</code></pre></div>
+    <div class="card"><span class="pill accent">ツール実行エラー</span><h3>結果の中の <code>isError: true</code></h3><p style="font-size:13.5px;margin:0">API の失敗、入力の検証エラー、ビジネスロジックのエラー。<strong>モデルが読んで、直して再試行できる</strong>具体的な内容を書く。</p>
+<pre><code>{<span class="k">"content"</span>: [{<span class="k">"type"</span>: <span class="s">"text"</span>,
+  <span class="k">"text"</span>: <span class="s">"注文番号は ORD- で始まる8桁です"</span>}],
+ <span class="k">"isError"</span>: <span class="s">true</span>}</code></pre></div>
+  </div>
+  <ul>
+    <li>仕様は、クライアントはツール実行エラーを<strong>モデルに渡すべき（SHOULD）</strong>としています。</li>
+    <li>Claude API で自前のツールを実行する場合は、<code>tool_result</code> の <code>is_error: true</code> が同じ役目です。公式は「<code>"failed"</code> のような一般的なエラーではなく、<strong>何が起きて次に何を試すべきか</strong>を書く」ようすすめています。</li>
+    <li>Agent SDK のカスタムツールでは、ハンドラーが例外を投げてもループは止まらず、生の例外メッセージが Claude に届きます。自分で捕まえて <code>isError: true</code>（Python は <code>"is_error": True</code>）で返すと、Claude が読むメッセージを自分で組み立てられます。</li>
+  </ul>
+  <div class="callout warn">
+    <span class="label">⚠ MCP 仕様は 2026-07-28 版で大きく変わった</span>
+    <p>試験ガイドの後に出た 2026-07-28 版では、MCP がステートレスになりました（<code>initialize</code> の<span class="term" tabindex="0" data-tip="通信を始める前に、お互いの版や使える機能を確かめ合うやり取り">ハンドシェイク</span>とプロトコルのセッションを廃止、<code>server/discover</code> が必須、すべての結果に <code>resultType</code> が必須など）。それでも、<strong>ツール実行エラーを <code>isError: true</code> で返す</strong>という仕組みは変わっていません。上の例は要点だけを示すため <code>resultType</code> を省いています。変更の全体は <a href="../../ccdv-f/2026-12/domain8/02-mcp.html#version">CCDV-F 分野8 MCP の仕様のバージョン</a>を参照してください。</p>
+  </div>
+  <p class="src">出典: <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">MCP Specification – Tools（Error Handling）</a> ・ <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP Specification – Key Changes（2026-07-28）</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">Handle tool calls（is_error）</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/custom-tools">Custom tools（Handle errors）</a></p>
+
+  <h2 id="kinds"><span class="num">02</span>エラーの4つの種類</h2>
+  <div class="table-wrap"><table class="cat">
+    <tr><th>種類</th><th>例</th><th>リトライで直る？</th><th>エージェントがすべきこと</th></tr>
+    <tr><td style="color:var(--amber)">一時的（transient）</td><td>タイムアウト、サービス停止中、混雑</td><td class="yes">直りうる</td><td>間を置いて再試行。だめなら代わりの手段か、状況を伝える</td></tr>
+    <tr><td style="color:var(--blue)">検証（validation）</td><td>ID の書式が違う、必須項目がない、日付が過去</td><td class="yes">入力を直せば</td><td><strong>同じ入力では再試行しない</strong>。入力を直す、または顧客に確認する</td></tr>
+    <tr><td style="color:var(--red)">ビジネス（ポリシー違反）</td><td>返品期限切れ、上限額を超える返金</td><td class="no">直らない</td><td>再試行しない。顧客に分かる言葉で理由を伝え、必要ならエスカレーション</td></tr>
+    <tr><td style="color:var(--violet)">権限（permission）</td><td>このエージェントには閲覧権限がない、認証切れ</td><td class="no">そのままでは直らない</td><td>再試行しない。権限を持つ経路（人間・コーディネーター）へ</td></tr>
+  </table></div>
+  <div class="vs">
+    <div class="bad"><b>✕ 一律のエラー</b>どの失敗でも <code>"Operation failed"</code>。エージェントは、待てば直るのか、入力が悪いのか、そもそもできないのかが分からない。<strong>ポリシー違反を何度もリトライする</strong>、一時的な障害なのに顧客に「できません」と言う、が起きる。</div>
+    <div class="good"><b>○ 種類が分かるエラー</b>種類・リトライ可否・説明が付いていれば、エージェントは「待って再試行」「入力を直す」「理由を説明してエスカレーション」を選び分けられる。</div>
+  </div>
+
+  <h2 id="meta"><span class="num">03</span>構造化されたエラーメタデータを返す</h2>
+<pre><code><span class="c">// 一時的なエラー（lookup_order）</span>
+{<span class="k">"isError"</span>: <span class="s">true</span>, <span class="k">"content"</span>: [{<span class="k">"type"</span>: <span class="s">"text"</span>, <span class="k">"text"</span>: <span class="s">"{\"errorCategory\":\"transient\",\"isRetryable\":true,
+  \"message\":\"注文システムが応答しません（5秒でタイムアウト）。30秒後に再試行できます\"}"</span>}]}
+
+<span class="c">// ビジネスルール違反（process_refund）</span>
+{<span class="k">"isError"</span>: <span class="s">true</span>, <span class="k">"content"</span>: [{<span class="k">"type"</span>: <span class="s">"text"</span>, <span class="k">"text"</span>: <span class="s">"{\"errorCategory\":\"business\",\"retriable\":false,
+  \"message\":\"返品期限（受け取りから30日）を過ぎています\",
+  \"customerMessage\":\"恐れ入りますが、このご注文は返品の受付期間を過ぎています\"}"</span>}]}</code></pre>
+  <div class="callout warn">
+    <span class="label">⚠ これらのフィールド名は MCP の標準ではない</span>
+    <p>MCP 仕様が定めているのは <code>isError</code> まで（2026-07-28 版で確認）です。<code>errorCategory</code>・<code>isRetryable</code>・<code>retriable</code> は試験ガイドが示す<strong>設計上の取り決め</strong>で、ツールの結果の中身（テキストの JSON や構造化された出力）に自分で入れます。なお試験ガイドの中でも <code>isRetryable</code> と <code>retriable</code> の2つの綴りが出てきます。どちらも「リトライしてよいか」を表すフラグとして読めば十分です。</p>
+  </div>
+
+  <h2 id="sorter"><span class="num">04</span>仕分けの練習（エラーメッセージを見て種類を選ぶ）</h2>
+  <p>ツールが返したエラーメッセージ（全6問）を1つずつ見て、02 の4種類のどれかを選びます。選ぶと正解と「エージェントが次にすること」が出ます。</p>
+  <div class="sorter" id="sorter-box">
+    <div class="cues" aria-label="見分ける手がかり">
+      <span><b>一時的</b>: 待てば直りうる（タイムアウト、503）</span>
+      <span><b>検証</b>: 入力の形が悪い（書式、必須項目）</span>
+      <span><b>ビジネス</b>: ルール上できない（期限、上限額）</span>
+      <span><b>権限</b>: このエージェントには許されていない</span>
+    </div>
+    <div class="msg" id="s-msg"></div>
+    <div class="btns" id="s-btns">
+      <button type="button" data-v="transient">一時的</button><button type="button" data-v="validation">検証</button><button type="button" data-v="business">ビジネス</button><button type="button" data-v="permission">権限</button>
+    </div>
+    <div class="fb" id="s-fb" aria-live="polite"></div>
+    <div class="sum" id="s-sum" aria-live="polite"></div>
+    <div class="foot"><span id="s-count"></span><button type="button" class="next" id="s-next">次の問題 ▶</button></div>
+  </div>
+
+  <h2 id="local"><span class="num">05</span>ローカルで復旧し、解決できないものだけを上に伝える</h2>
+  <p>マルチエージェントでは、一時的な失敗は<strong>サブエージェントの中で</strong>リトライなどで片付けます。全部をコーディネーターに上げると、コーディネーターのコンテキストが雑音で埋まります。逆に、ローカルで解決できないものは<strong>握りつぶさず</strong>、判断に必要な情報と一緒に伝えます。</p>
+  <div class="flow">
+    <div class="b local"><b>サブエージェント</b>タイムアウト → 間を置いて再試行（ローカルで復旧）</div>
+    <div class="a">→</div>
+    <div class="b"><b>まだ失敗</b>別の情報源も試したが取れない</div>
+    <div class="a">→</div>
+    <div class="b up"><b>コーディネーターへ</b>失敗の種類・試したこと・部分的な結果を構造化して返す</div>
+  </div>
+<pre><code>{<span class="k">"status"</span>: <span class="s">"partial"</span>,
+ <span class="k">"error"</span>: {<span class="k">"errorCategory"</span>: <span class="s">"transient"</span>, <span class="k">"isRetryable"</span>: <span class="s">true</span>,
+           <span class="k">"message"</span>: <span class="s">"統計局のサイトが3回ともタイムアウト"</span>},
+ <span class="k">"attempted"</span>: [<span class="s">"統計局 API"</span>, <span class="s">"統計局サイトの HTML"</span>, <span class="s">"国際機関のデータベース"</span>],
+ <span class="k">"partial_results"</span>: [ <span class="c">/* 国際機関のデータで取れた 2024 年までの値 */</span> ]}</code></pre>
+  <p>コーディネーターはこれを見て、「別のクエリで再委任」「部分的な結果で進め、レポートに<strong><span class="term" tabindex="0" data-tip="評価やテストが、起こりうるケースをどれだけ網羅しているかの度合い">カバレッジ</span>の欠落を注記</strong>」などを決められます（エラーの伝播の全体像は<a href="../domain5/02-escalation-errors.html#structured-error">分野5 エスカレーションとエラー伝播</a>）。</p>
+
+  <h2 id="empty"><span class="num">06</span>「アクセスの失敗」と「有効な空の結果」を区別する</h2>
+  <div class="vs">
+    <div class="bad"><b>✕ どちらも空の配列で返す</b>
+<pre><code><span class="c">// 検索サービスが落ちていた</span>
+{<span class="k">"results"</span>: []}
+<span class="c">// 本当に該当がなかった</span>
+{<span class="k">"results"</span>: []}</code></pre>エージェントは「該当なし」と顧客に答えてしまう。失敗を成功に見せかけるのは最悪の握りつぶし。</div>
+    <div class="good"><b>○ 区別して返す</b>
+<pre><code><span class="c">// 失敗（リトライを判断する）</span>
+{<span class="k">"isError"</span>: <span class="s">true</span>, … <span class="s">"transient"</span> …}
+<span class="c">// 成功したが該当なし（これも答え）</span>
+{<span class="k">"results"</span>: [], <span class="k">"total"</span>: <span class="s">0</span>,
+ <span class="k">"query"</span>: <span class="s">"customer_id=C-77, 2026-10"</span>}</code></pre>「該当なし」は正しい結果なので、リトライしない。</div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>エージェントがポリシー違反を何度もリトライする → エラーに<strong>種類とリトライ不可のフラグ</strong>を付ける</li>
+      <li>タイムアウトしたサブエージェントの扱い → 汎用の「失敗」や空の成功ではなく、<strong>種類・試したこと・部分的な結果</strong>を返す</li>
+      <li>「見つからない」の意味が曖昧 → 失敗は <code>isError</code>、該当なしは成功として返す</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a href="01-tool-interface.html"><small>← 前へ</small>2.1 ツールの説明と境界</a>
+    <a class="next" href="03-tool-distribution.html"><small>次へ →</small>2.3 ツールの配分と tool_choice</a>
+  </nav>
+</div></main>
+</div>
+
+<script>
+const ERRS = [
+  { m: 'process_refund: 返金額 ¥82,000 は1回あたりの上限 ¥50,000 を超えています', a: 'business', e: 'ポリシー（上限額）違反。リトライしても直りません。理由を伝えて、人間の承認に回します。' },
+  { m: 'lookup_order: upstream timeout after 5000ms (order-service)', a: 'transient', e: '注文システムの一時的な不調。間を置いて再試行する価値があります。' },
+  { m: 'get_customer: email "taro@@example" is not a valid address', a: 'validation', e: '入力の形式が不正。同じ入力で再試行せず、正しいメールアドレスを顧客に確かめます。' },
+  { m: 'get_customer: this agent role is not allowed to read payment details', a: 'permission', e: 'このエージェントの権限では読めない情報。再試行せず、権限のある経路へ回します。' },
+  { m: 'search_papers: 503 Service Unavailable (retry-after: 60)', a: 'transient', e: '503 と retry-after は一時的な停止の典型。60秒後に再試行できます。' },
+  { m: 'lookup_order: order_id must match ^ORD-[0-9]{8}$ (got "12345")', a: 'validation', e: 'ID の書式違い。顧客に正しい注文番号を確かめるか、別の識別子で探します。' },
+];
+const NAMES = { transient: '一時的', validation: '検証', business: 'ビジネス', permission: '権限' };
+let idx = 0, score = 0, answered = 0;
+const msg = document.getElementById('s-msg'), fb = document.getElementById('s-fb'), btns = document.querySelectorAll('#s-btns button');
+const nextBtn = document.getElementById('s-next'), sum = document.getElementById('s-sum');
+function show() {
+  const it = ERRS[idx % ERRS.length];
+  msg.textContent = it.m; fb.className = 'fb'; fb.textContent = '';
+  btns.forEach(b => b.disabled = false);
+  nextBtn.disabled = true; nextBtn.textContent = '次の問題 ▶'; sum.style.display = 'none';
+  document.getElementById('s-count').textContent = `${(idx % ERRS.length) + 1} / ${ERRS.length} 問目 ・ 正解 ${score} / ${answered}`;
+}
+btns.forEach(b => b.addEventListener('click', () => {
+  const it = ERRS[idx % ERRS.length], ok = b.dataset.v === it.a;
+  answered++; if (ok) score++;
+  fb.className = 'fb ' + (ok ? 'ok' : 'ng');
+  fb.innerHTML = (ok ? '<b>○ 正解。</b>' : `<b>✕ 正解は「${NAMES[it.a]}」。</b>`) + it.e;
+  btns.forEach(x => x.disabled = true);
+  document.getElementById('s-count').textContent = `${(idx % ERRS.length) + 1} / ${ERRS.length} 問目 ・ 正解 ${score} / ${answered}`;
+  nextBtn.disabled = false;
+  if (idx === ERRS.length - 1) {
+    sum.style.display = 'block';
+    sum.innerHTML = `<b>${ERRS.length} 問中 ${score} 問 正解。</b>` + (score === ERRS.length
+      ? '見分けの軸は「リトライで直るか」です。次は 05 で、直らないエラーをどこまで上に伝えるかを確かめてください。'
+      : '迷ったら、02 の表の「リトライで直る？」の列を見直してから、もう一度解いてください。');
+    nextBtn.textContent = 'もう一度 ▶';
+  }
+}));
+nextBtn.addEventListener('click', () => {
+  if (idx === ERRS.length - 1) { idx = 0; score = 0; answered = 0; } else idx++;
+  show();
+});
+show();
+</script>
+</body>
+</html>
