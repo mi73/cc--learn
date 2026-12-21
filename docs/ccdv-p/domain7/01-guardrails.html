@@ -352,7 +352,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
       <li>偽陽性（正常な操作まで止める）と偽陰性（止めるべきものを通す）は<strong>操作の重さで</strong>調整する（<a href="#tuning">06</a>）。重い操作は止めすぎを許し、人の確認キューで吸収する</li>
     </ul>
   </div>
-  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認。基礎（確率的な層と決定的な層、フックの終了コード）は <a href="../../ccdv-f/2026-12/domain7/02-guardrails.html">CCDV-F 7-2</a>、配置の考え方は <a href="../../ccar-p/2026-12/domain5/01-guardrails.html">CCAR-P 5-1</a> にあります。</p>
+  <p class="muted">作成日 2026-11-18 ／ 公式ドキュメントは 2026-11-18 に確認（「取り消せない操作」の表のカスタムツールの行は 2026-12-16 に公式の Permission policies で確かめて直した）。基礎（確率的な層と決定的な層、フックの終了コード）は <a href="../../ccdv-f/2026-12/domain7/02-guardrails.html">CCDV-F 7-2</a>、配置の考え方は <a href="../../ccar-p/2026-12/domain5/01-guardrails.html">CCAR-P 5-1</a> にあります。</p>
 
   <h2 id="layers"><span class="num">01</span>ガードレールの層を並べる</h2>
   <p>1つの層ですべてを止めることはできません。<strong>層ごとに「止められるもの」と「強さ」が違う</strong>ので、重ねて使います。色は強さの種類です（緑＝決定的、黄＝確率的、青＝事後の検知）。</p>
@@ -397,9 +397,10 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <tr><th>場所</th><th>決定論的な手段</th><th>注意</th></tr>
     <tr><td>Claude Code・Agent SDK</td><td>deny ルール、PreToolUse フック（exit 2 か JSON の deny）、マネージド設定でロック</td><td>exit 1 は止まらない。PostToolUse は実行後（<a href="../../ccdv-f/2026-12/domain7/02-guardrails.html#hooks">CCDV-F 7-2</a>）</td></tr>
     <tr><td>Managed Agents の組み込みツール・MCP</td><td>権限ポリシー <code>always_ask</code>、ツールを無効にする</td><td>エージェントツールセットの既定は <code>always_allow</code>、MCP ツールセットの既定は <code>always_ask</code></td></tr>
-    <tr><td>Managed Agents のカスタムツール</td><td>自分のアプリのコードで実行するか決める</td><td><strong>権限ポリシーは効かない</strong>。人の承認を待ってから実行する</td></tr>
+    <tr><td>Managed Agents のカスタムツール</td><td>ツールの定義に権限ポリシー（<code>permission_policy</code>）を付ける（<code>always_ask</code> など）。実行するのは自分のアプリ</td><td>既定は <code>always_allow</code>。アプリが各呼び出しの <code>evaluated_permission</code> を見て、<code>allow</code> だけを実行し、<code>ask</code> は <code>user.tool_confirmation</code> で許可されてから実行、<code>deny</code> は実行しない。見ないと、拒否された呼び出しや承認待ちの呼び出しまで実行してしまう（古い SDK のツールランナーも同じなので、最新版にする）</td></tr>
     <tr><td>自作のツール全般</td><td>ツールの実装で範囲を限る（そのチケットの顧客だけ、宛先の許可リスト）</td><td>ID をモデルの出力から受け取らない</td></tr>
   </table></div>
+  <p class="src">出典（カスタムツールの行）: <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Permission policies</a>（Custom tools、Respond to confirmation requests。2026-12-16 確認）。以前のこのノートは「カスタムツールには権限ポリシーは効かない」としていましたが、今の仕様では付けられます。</p>
   <div class="callout trap">
     <span class="label">✕ よくある落とし穴: <code>auto</code> を人の確認だと思う</span>
     <ul>

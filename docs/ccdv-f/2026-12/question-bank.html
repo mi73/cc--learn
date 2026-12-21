@@ -1177,9 +1177,9 @@ BANK.forEach(q => { EXQ[q.id] = Object.assign({}, q, { src: 'bank' }); });
 MQ.forEach(q => { const sk = SK[q.s]; if (!sk) return; const id = 'mock-' + hashId(q.q); EXQ[id] = Object.assign({}, q, { id, d: sk.d, c: q.c != null ? 'M' + q.c : undefined, src: 'mock' }); });
 const EXALL = Object.values(EXQ);
 // CCAR-F のシナリオ: 問題集の S01・S02 は模擬試験のシナリオ1と同じ種類（サポート）、S03・S04 はシナリオ2（Claude Code での開発）…のように、
-// 番号の2つずつが模擬試験の6つの種類に当たる。本番と同じく6種類から4つを抽選し、種類ごとに3つのシナリオのどれかを使う
+// 番号の2つずつが模擬試験の6つの種類に当たる（S13 以降はシナリオの type で種類を持つ）。本番と同じく6種類から4つを抽選し、種類ごとにどれか1つのシナリオを使う
 const EXSCN = {};
-Object.keys(SCN).forEach(k => { EXSCN[k] = { name: SCN[k].name, ctx: SCN[k].ctx, src: '問題集', type: String(Math.ceil(parseInt(k.replace(/\D/g, ''), 10) / 2)) }; });
+Object.keys(SCN).forEach(k => { EXSCN[k] = { name: SCN[k].name, ctx: SCN[k].ctx, src: '問題集', type: SCN[k].type || String(Math.ceil(parseInt(k.replace(/\D/g, ''), 10) / 2)) }; });
 Object.keys(MSCN_X).forEach(k => { EXSCN['M' + k] = { name: MSCN_X[k].name + (MSCN_X[k].co ? `・${MSCN_X[k].co}` : ''), ctx: MSCN_X[k].ctx, src: '模擬試験', type: String(k) }; });
 Object.keys(MSCN).forEach(k => { EXSCN['M' + k] = { name: MSCN[k].name + (MSCN[k].co ? `（${MSCN[k].co}）` : ''), ctx: MSCN[k].ctx, src: '模擬試験', type: String(k) }; });
 // 分野ごとの問題数: 60 × 配点 を最大剰余法で整数にする
