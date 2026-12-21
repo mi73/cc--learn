@@ -306,6 +306,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <a href="#lab">比べてみる</a>
     <a href="#overlap">重複をなくす・分割する</a>
     <a href="#sysprompt">システムプロンプトの影響</a>
+    <a href="#miss">説明に書き漏らしやすいこと</a>
   </div>
   <a href="02-errors.html">2.2 構造化されたエラー</a>
   <a href="03-tool-distribution.html">2.3 ツールの配分と tool_choice</a>
@@ -329,7 +330,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <p>明確な説明と境界を備えた効果的なツールインターフェースを設計する。</p>
     <p class="muted" style="margin-bottom:0">知識: ツールの説明は LLM がツールを選ぶ主な仕組み（最小限の説明では似たツールの選択が不安定）、説明に入力形式・クエリの例・<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>・境界を含める、曖昧・重複した説明が誤ったルーティングを起こす、システムプロンプトのキーワードに敏感な指示が意図しない関連付けを生む。<br>スキル: 目的・入力・出力・使い分けを区別する説明を書く、名前を変えて重複をなくす、汎用ツールを目的別のツールに分割する、システムプロンプトをレビューする。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 2.1、8章 演習1）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ1 カスタマーサポート</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-21 に 06 を加筆）／ 出典: 試験ガイド v1.0（6章 2.1、8章 演習1）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ1 カスタマーサポート</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
 
   <h2 id="why"><span class="num">01</span>ツールの説明が、ツールの選択を決める</h2>
   <p>Claude がどのツールを呼ぶかを決めるとき、主な手がかりは<strong>ツールの名前と説明（<code>description</code>）</strong>です。公式ドキュメントも、詳しい説明を「ツールの性能に<strong>群を抜いて最も重要な要素</strong>」としています。似たツールの説明が1行ずつしかないと、Claude はどちらを選べばよいか判断できません。</p>
@@ -398,6 +399,43 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <span class="label">✕ 落とし穴</span>
     <p>説明を直したのに取り違えが続く → システムプロンプトに、特定の単語とツールを結びつける指示が残っていないかを疑います。</p>
   </div>
+
+  <h2 id="miss"><span class="num">06</span>説明に書き漏らしやすいこと</h2>
+  <p>「何をするか」は書いてあっても、次の項目が抜けているせいで、呼び方を誤ったり結果を読み違えたりすることがよくあります。試験の問題でも、症状からどの項目が抜けているかを見抜く形で問われます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>書き漏らしやすい項目</th><th>抜けていると起きること</th><th>説明に書くこと（例）</th></tr>
+    <tr><td><strong>副作用・コスト</strong></td><td>読むだけのつもりで編集ロックをかける、料金のかかる検索を何度も回す</td><td>「開くと編集ロックがかかる。内容を読むだけなら <code>get_ticket</code> を使う」「実行ごとに走査した量で課金される。列の確認は <code>describe_table</code> で」</td></tr>
+    <tr><td><strong>返す範囲の制限</strong></td><td>範囲外のデータを探して 0件になり、「存在しない」と誤って答える</td><td>「直近30日だけを返す。それより前は空の一覧になる。古い期間は月次の報告書を見る」「承認済みだけを返す。申請中は <code>list_pending</code>」</td></tr>
+    <tr><td><strong>出力の各項目の意味と単位</strong></td><td>数値の単位を取り違える、値の良し悪しを逆に読む</td><td>「<code>latency</code> はミリ秒の中央値」「<code>margin</code> は負の値なら基準を満たしていない」</td></tr>
+    <tr><td><strong>出力の位置づけ</strong></td><td>登録済みの値を、原本の記載と思って根拠に使う</td><td>「返すのは台帳に登録した値で、原本の記載ではない。原本との照合には使わない」</td></tr>
+    <tr><td><strong>引数の名前と書式</strong></td><td><code>date</code> に何の日付を入れるか迷い、作成日を渡してしまう</td><td>名前を <code>effective_date</code> にし、「この日に有効な版を返す。形式は YYYY-MM-DD（例: 2026-04-01）」と書く</td></tr>
+    <tr><td><strong>入力に入れないもの</strong></td><td>検索語に余計な語を入れて 0件になる</td><td>「<code>query</code> には製品名だけを入れる。型番や数量は含めない。例: <code>"保冷バッグ"</code>」</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:12.5px">例はこのページ用に作ったものです。</p>
+  <p>返す値そのものも、説明と同じくらい選択と判断に効きます。公式の記事は、<strong>意味の分からない UUID より、人が読める名前や意味のある ID</strong> を返すと、エージェントの誤りが減るとしています。返す項目は、次の判断に要るものだけに絞ります。</p>
+<pre><code>{
+  "name": "orders_get_shipment",
+  "description": "注文番号から、出荷の状況（受付・出荷済み・配達済み）と配送業者の追跡番号を返す。
+    返金・キャンセルの状況は返さない（それは orders_get_refund を使う）。
+    注文番号は ORD- で始まる8桁（例: ORD-20481733）。顧客が番号を知らないときは、先に orders_search を使う。
+    出荷前の注文では tracking_number が null になる。過去2年より前の注文は対象外で、not_found を返す。",
+  "input_schema": { "type": "object",
+    "properties": { "order_id": { "type": "string", "description": "ORD- で始まる8桁の注文番号" } },
+    "required": ["order_id"] }
+}</code></pre>
+  <p class="muted" style="font-size:12.5px">架空のツールの例です（description は読みやすさのため改行しています）。目的・使わない場面・入力の書式・前提のツール・null や対象外のときの返り値を、3〜4文以上で書いています。</p>
+
+  <h3 id="enum">似たツールが並ぶときは、引数の enum でまとめる</h3>
+  <p>料金プランごとに <code>simulate_bill_basic</code>・<code>simulate_bill_plus</code>…と6つのツールがあると、どれを呼ぶかで迷い、比べたいときに何度も呼ぶことになります。<strong>1つの <code>simulate_bill</code> にまとめて、プランを enum の引数</strong>にし、各プランがどんな使い方に向くかを説明に書くと、選択の曖昧さが消えます（<a href="#overlap">04</a> の「まとめる」）。逆に、入力と出力の形がまったく違う操作を1つにまとめるのは、「分ける」側です。</p>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>ツールを読むだけのつもりで副作用を起こす／料金のかかる呼び出しが多い → 説明に<strong>副作用・コストと、代わりに使うツール</strong>を書く。</li>
+      <li>データがあるのに「見つからない」と答える → 説明に<strong>返す範囲の制限</strong>と、範囲外のときの返り値・代わりの調べ先を書く。</li>
+      <li>結果の数値を読み違える → <strong>出力の項目の意味と単位</strong>を書く。引数の取り違え → <strong>名前を意味の分かるものにし、書式と例</strong>を書く。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools（Best practices for tool definitions）</a> ・ <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing effective tools for agents（Returning meaningful context）</a></p>
 
   <nav class="pager">
     <a href="index.html"><small>← 目次へ</small>分野2の目次と要点</a>

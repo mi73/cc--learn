@@ -84,7 +84,7 @@
     <p><strong>4.1</strong> 精度を高め誤検知を減らすために、明示的な基準を備えたプロンプトを設計する。<br>
     <strong>4.2</strong> 出力の一貫性と品質を高めるために few-shot プロンプティングを適用する。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野4）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ5 CI のコードレビュー</span> <span class="pill blue">シナリオ6 構造化データ抽出</span> <span class="pill">シナリオ1 サポート（ツール選択・エスカレーション）</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-21 に 01・06 を加筆）／ 出典: CCAR-F 試験ガイド v1.0（6章 分野4）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ5 CI のコードレビュー</span> <span class="pill blue">シナリオ6 構造化データ抽出</span> <span class="pill">シナリオ1 サポート（ツール選択・エスカレーション）</span></p>
 
   <h2 id="explicit"><span class="num">01</span>曖昧な指示より、明示的な基準</h2>
   <p>レビューや分類で誤検知（本当は問題でないものを指摘する）が多いとき、まず見直すのは<strong>「何を報告し、何を報告しないか」の基準</strong>です。</p>
@@ -101,6 +101,20 @@
 - このファイルの中だけで一貫している局所的なパターン
 &lt;/review_criteria&gt;</code></pre>
   <p>公式のプロンプトのガイドも「明確で直接的な指示」「<strong>理由（なぜそうしてほしいか）</strong>を添える」ことをすすめています。理由があると、Claude は書かれていないケースにも一般化できます。</p>
+  <h3 id="explicit-other">コードレビュー以外でも、書き方は同じ</h3>
+  <p>試験のシナリオでは、分類・抽出・通知の判断でも同じ考え方が問われます。共通するのは、<strong>「入れるもの／入れないもの」を具体例で書き分ける</strong>こと、<strong>数値の条件にする</strong>こと、<strong>境目と欠けたときの扱いまで決める</strong>ことです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>場面</th><th>✕ 曖昧な指示</th><th>✓ 明示的な基準</th></tr>
+    <tr><td>抽出の欄の定義</td><td>「費用を取り出して」</td><td>「<code>shipping_fee</code> に入れるのは配送の対価だけ。梱包料・代引き手数料・保険料は入れない。『送料』『配送料』『運賃』はどれも同じ欄」— 呼び名のゆれも書く</td></tr>
+    <tr><td>通知・エスカレーション</td><td>「重要なときに知らせて」</td><td>「決済 API の失敗が10分間で1%を超えたら当番を呼ぶ。社内向けの集計の遅れはチケットだけ」— 数字と対象で書く</td></tr>
+    <tr><td>分類のラベル</td><td>「情報が足りなければ needs-info」</td><td>「再現の手順・バージョン・実際の結果のどれかが欠けたら needs-info」— 何が欠けたら付けるかを並べる</td></tr>
+    <tr><td>境目と欠けたとき</td><td>（書いていない）</td><td>「ちょうど90日のときは対象に含める。日付が書かれていないときは判定せず <code>unknown</code> にする」</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:12.5px">例はこのページ用に作ったものです。</p>
+  <ul>
+    <li>重大度や優先度も同じで、「重大」を言葉で定義するより、<strong>業務への影響の基準</strong>（お金の損失が出るか、顧客に見えるか、やり直しが必要か）と、過去の判断例で決めます（<a href="#severity">04</a>）。</li>
+    <li>規則には<strong>理由</strong>を添えます。「金額を断定しない。会話の時点では割引の適用が確定していないため」のように書くと、規則に書いていない似た場面でも同じ判断ができます。</li>
+  </ul>
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices — Be clear and direct / Add context</a> ・ 試験ガイド 6章 タスク 4.1</p>
 
   <h2 id="generic"><span class="num">02</span>「保守的に判断して」が効かない理由</h2>
@@ -162,7 +176,9 @@
     <li><strong>的を絞った2〜4個</strong>（試験ガイド）。公式は一般に3〜5個をすすめている。曖昧な判断の境目に置く。</li>
     <li><strong>関連・多様・構造化</strong>（公式）: 実際の使い方に近く、<span class="term" tabindex="0" data-tip="めったに起きない、境界や例外にあたる入力や状況">エッジケース</span>を含めて変化をつけ（意図しないパターンを拾わせない）、<code>&lt;example&gt;</code> タグで指示と区別する。</li>
     <li>結論だけでなく、<strong>もっともらしい別案ではなくそれを選んだ理由</strong>を書く。</li>
-    <li><strong>許容されるパターンと本当の問題</strong>の両方を見せると、誤検知が減る。</li>
+    <li><strong>許容されるパターンと本当の問題</strong>の両方を見せると、誤検知が減る。特に効くのは、<strong>見た目は似ているのに判定が違う組</strong>（下の catch の2例のような対）。どこが判定を分けたかが例から読み取れる。</li>
+    <li>置き場所は、<strong>基準（定義）を書いた後</strong>。規則を何十行も並べて例を後回しにするより、規則は要点に絞り、判断の割れる境目は例で見せる。</li>
+    <li>例が1つの種類に偏ると（同じ言語だけ、「報告する」例だけ）、その偏りをまねる。言語・判定・重大度を<strong>混ぜて</strong>選ぶ。</li>
   </ul>
   <div class="ex"><div class="h">例: 許容されるパターン（報告しない）</div>
 <pre><code>&lt;example&gt;
@@ -196,6 +212,7 @@
     <ul>
       <li>詳しい指示でも形式がぶれる → <strong>求める形式を示す few-shot</strong>。</li>
       <li>曖昧なケースの判断が割れる → その境目の例を<strong>理由つき</strong>で2〜4個。</li>
+      <li>分類・抽出・通知の判断がぶれる → 「入れるもの／入れないもの」、数値の条件、境目と欠けたときの扱いを<strong>具体的に書き分ける</strong>。</li>
       <li>文書の形式によって必須フィールドが空になる → <strong>多様な形式からの正しい抽出例</strong>を足す。</li>
       <li>例を足しても直らないのが「そもそも文書に情報がない」場合 → 例ではなく、null を許すスキーマで扱う（<a href="02-structured.html#nullable">次のページ</a>）。</li>
     </ul>

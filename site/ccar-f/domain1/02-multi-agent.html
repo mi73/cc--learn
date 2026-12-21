@@ -99,7 +99,7 @@
     <p><strong>1.2</strong> コーディネーター・サブエージェントパターンでマルチエージェントシステムをオーケストレーションする。<br><strong>1.3</strong> サブエージェントの呼び出し、コンテキストの受け渡し、生成を設定する。</p>
     <p class="muted" style="margin-bottom:0">主な知識: ハブアンドスポーク、サブエージェントは親の会話を継承しない、コーディネーターの役割（分解・委任・集約・呼ぶ相手の選択）、分解が狭すぎるリスク、Task ツールと <code>allowedTools</code>、<code>AgentDefinition</code>、フォーク。<br>主なスキル: 動的な選択、範囲の分割、反復的な改善ループ、全通信をコーディネーター経由に、調査結果をプロンプトに直接渡す、内容とメタデータを分ける、1つの応答で複数の Task 呼び出し、目標と品質基準を書くプロンプト。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 1.2・1.3、8章 演習4）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-21 に 05・06 を加筆） ／ 出典: 試験ガイド v1.0（6章 1.2・1.3、8章 演習4）＋ 公式ドキュメント（2026-11-16 取得）。主なシナリオ: <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span></p>
 
   <h2 id="hub"><span class="num">01</span>ハブアンドスポーク型の構成</h2>
   <p>コーディネーター（ハブ）が真ん中にいて、専門のサブエージェント（スポーク）に仕事を配ります。<strong>サブエージェント同士は直接やり取りしません。</strong>通信・エラー処理・情報の受け渡しは、すべてコーディネーターを通ります。</p>
@@ -198,6 +198,14 @@
     <tr><td><code>tools</code></td><td>使えるツールの一覧。省くと使えるツールを全部引き継ぐ</td></tr>
     <tr><td><code>model</code>・<code>maxTurns</code>・<code>effort</code> など</td><td>モデルの上書き、ターンの上限、推論の深さなど</td></tr>
   </table></div>
+  <h3 id="spawn-fields">description・prompt・tools・model の書き分け</h3>
+  <div class="table-wrap"><table>
+    <tr><th>書く場所</th><th>書くこと</th><th>よくある誤り</th></tr>
+    <tr><td><code>description</code></td><td><strong>いつ呼ぶか</strong>（どんな依頼・差分・問い合わせで使うか）と、何を調べて何を返すか。コーディネーターの選択の手がかり</td><td>「コードを見る」のような1行だけで、似た役割のエージェントとの境目がない。振る舞いの決まりまで description に詰め込む</td></tr>
+    <tr><td><code>prompt</code></td><td><strong>呼ばれた後の振る舞い</strong>: 役割、守る決まり（「推測で時刻を答えない」「規格の番号と版を付けて返す」）、返す形</td><td>決まりを description に書いてしまい、サブエージェント自身には届かない（description は選ぶための説明で、サブエージェントのシステムプロンプトではない）</td></tr>
+    <tr><td><code>tools</code></td><td>その役割に<strong>必要なツールだけ</strong>（<a href="../domain2/03-tool-distribution.html">分野2 ツールの配分</a>）。顧客への送信などの外向きの操作はコーディネーターに残す</td><td>省いて全ツールを引き継ぎ、調査役が顧客に直接 SMS を送ってしまう</td></tr>
+    <tr><td><code>model</code></td><td>役割ごとに選ぶ。定型の確認・分類は小さく速いモデル、判断の重い役割は上位のモデル</td><td>全員を同じ上位モデルにしてコストと待ち時間がかさむ。逆に全員を小さいモデルにして難しい役割の質が落ちる</td></tr>
+  </table></div>
   <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/subagents">Subagents in the SDK</a> ・ <a href="https://code.claude.com/docs/en/sub-agents">Claude Code subagents</a> ・ <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">Agent loop（allowedTools）</a></p>
 
   <h2 id="context"><span class="num">06</span>コンテキストの渡し方</h2>
@@ -222,7 +230,26 @@
       <li>統合の段階で出典が消える → 主張・抜粋・URL・文書名・ページを<strong>分けた構造</strong>で渡す</li>
     </ul>
   </div>
-  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/subagents#what-subagents-inherit">What subagents inherit</a></p>
+  <h3 id="context-brief">依頼文に入れるもの（試験で一番多く問われる形）</h3>
+  <p>「サブエージェントの答えが的外れ」「同じことを聞き直す」「前提を知らない」という症状の多くは、<strong>コーディネーターだけが知っていることを依頼文に書いていない</strong>のが原因です。サブエージェントのモデルやツールを替えても直りません。</p>
+  <div class="bad-good">
+    <div class="bad"><h4>✕ コーディネーターの頭の中にだけある</h4><p>「この顧客の返金の可否を調べて」</p><p>→ 注文番号も、顧客が会話で伝えた「箱を開けていない」も、調べる期間も届かない</p></div>
+    <div class="good"><h4>✓ 依頼文に項目で書く</h4><p>「目的: 返金の可否の判断。注文番号: ORD-20481733。顧客の申告: 未開封・到着から5日。調べる範囲: 返品規定の現行版のみ（旧規定は対象外）。返す形: 可否・根拠の条項・確かめられなかった点」</p></div>
+  </div>
+  <p class="muted" style="font-size:12.5px">例はこのページ用に作ったものです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>入れるもの</th><th>例</th></tr>
+    <tr><td><strong>会話で分かった事実</strong></td><td>利用者が伝えた番号・日付・状況、コーディネーターが確定した ID や判定</td></tr>
+    <tr><td><strong>前の段の結果</strong>（要約しすぎない）</td><td>数値・版・条項の番号を含む結果を、1行の要約にせず構造のまま入れる。要約で落ちた数値は、サブエージェントには取り戻せない</td></tr>
+    <tr><td><strong>途中で決まったこと</strong></td><td>「金額は税抜に変える」と決めた経緯と内容。変更の意図を知らないと、下流の影響を正しく調べられない</td></tr>
+    <tr><td><strong>範囲と対象外</strong></td><td>調べる期間・対象（「国内の上場企業」「基準日 11月30日」）、触らないフォルダとその理由</td></tr>
+    <tr><td><strong>返してほしい形</strong></td><td>判断に要る項目（金額・期間・根拠の位置）を分けて返させる。返ってきた自由な文章を、コーディネーターが読み解き直さずに済む</td></tr>
+  </table></div>
+  <ul>
+    <li>入れすぎも害になります。サブエージェントごとに<strong>その役割に要る情報だけ</strong>を選んで渡します（指針を検索する役には、機器の種類・使う場面・地域だけ、など）。会話の全文を毎回渡すと、焦点がぼけてコストも増えます。</li>
+    <li><strong>独立した確認</strong>（検証・レビュー）には、フォークではなく、親の会話を持たない新しいサブエージェントを使い、確かめる対象（主張・判定・根拠の箇所）を依頼文で構造化して渡します。フォークは親の推論をそのまま受け継ぐので、同じ思い込みを確かめ直すことになります（<a href="#prompt">08</a> のフォーク）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/subagents#what-subagents-inherit">What subagents inherit</a> ・ <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>（委任では目的・出力の形・ツールの指針・作業の境界を詳しく伝える） ・ 試験ガイド 6章 タスク 1.3</p>
 
   <h2 id="parallel"><span class="num">07</span>並列に生成する</h2>
   <p>独立したサブタスクは、<strong>コーディネーターの1つの応答の中で、複数の Task（Agent）ツール呼び出しを出す</strong>と並列に動きます。別々のターンに分けると、1つ終わるのを待ってから次が始まります。</p>

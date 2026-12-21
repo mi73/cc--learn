@@ -69,6 +69,7 @@
     <a href="#two">2つの分解パターン</a>
     <a href="#review">大きなレビューの分け方</a>
     <a href="#adaptive">オープンエンドなタスク</a>
+    <a href="#mix">2つを組み合わせる</a>
     <a href="#sort">どちらを選ぶ？（練習）</a>
   </div>
   <a href="05-sessions.html">1.7 セッション管理</a>
@@ -90,7 +91,7 @@
     <p>複雑なワークフローのためのタスク分解戦略を設計する。</p>
     <p class="muted" style="margin-bottom:0">知識: 固定の逐次パイプライン（プロンプトチェーン）と、中間的な発見に基づく動的で適応的な分解の使い分け、レビューを逐次ステップに分けるプロンプトチェーン、発見に応じてサブタスクを作る適応的な調査計画の価値。<br>スキル: 予測可能な多面的レビューにはプロンプトチェーン、オープンエンドな調査には動的な分解を選ぶ、大規模レビューをファイルごとのパスとファイル横断のパスに分ける、オープンエンドなタスクを優先順位付きの適応する計画に分解する。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: 試験ガイド v1.0（6章 1.6）＋ Anthropic Engineering の記事（2026-11-16 確認）。主なシナリオ: <span class="pill blue">シナリオ5 CI</span> <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-21 に 01〜04 を加筆）／ 出典: 試験ガイド v1.0（6章 1.6）＋ Anthropic Engineering の記事（2026-11-16 確認）。主なシナリオ: <span class="pill blue">シナリオ5 CI</span> <span class="pill blue">シナリオ4 開発者の生産性</span> <span class="pill blue">シナリオ3 リサーチ</span></p>
 
   <h2 id="two"><span class="num">01</span>2つの分解パターン</h2>
   <div class="two">
@@ -114,6 +115,15 @@
     </div>
   </div>
   <p>Anthropic の記事では、手順が固定のサブタスクに分けられるものにはプロンプトチェーン、必要なサブタスクが入力によって変わるものにはオーケストレーター（動的な分解）を挙げています。</p>
+  <h3 id="gate">チェーンの段の間に「関所」を置く</h3>
+  <p>プロンプトチェーンの強みは、段と段の間に<strong>コードによる確認</strong>（ゲート）を挟めることです。Anthropic の記事も、途中の段にプログラムによる確認を足して、処理が正しく進んでいるかを確かめられるとしています。</p>
+  <div class="table-wrap"><table>
+    <tr><th>段の間でやること</th><th>例</th><th>ねらい</th></tr>
+    <tr><td>形の確認</td><td>抽出の段の出力が JSON スキーマに合うか、必須の欄がそろっているかをスクリプトで確かめる</td><td>壊れた出力を次の段に流さない</td></tr>
+    <tr><td>中身の確認</td><td>合計の金額が明細の和と一致するか、日付が期間の中にあるか</td><td>誤りを早い段で止める</td></tr>
+    <tr><td>記録</td><td>各段の入力・出力と、どの段を通ったかを残す</td><td>おかしな結果が出たとき、<strong>どの段で崩れたか</strong>を特定できる。段ごとに直して試せる</td></tr>
+  </table></div>
+  <p>1回の大きなプロンプトに「抽出して、照合して、判定して」と全部を頼むと、どこで間違えたかが外から見えません。段に分けると、各段の焦点が絞られて精度が上がるうえ、<strong>段ごとにテストと改善ができる</strong>ようになります。その代わり呼び出しの回数が増え、待ち時間は長くなります。</p>
   <p class="src">出典: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents（Prompt chaining / Orchestrator-workers）</a></p>
 
   <h2 id="review"><span class="num">02</span>大きなコードレビューを2段階に分ける</h2>
@@ -138,6 +148,8 @@
     <p>大きな PR のレビューで深さがばらつく・矛盾する → <strong>ファイルごとのパス＋横断の統合パス</strong>に分ける。「大きなモデル／大きなコンテキストに替える」「開発者に PR を小さくさせる」「同じレビューを何回も回して多数決」は、根本原因（注意の分散）を直していません。</p>
   </div>
 
+  <p>この「単位ごとに同じ観点で見る → その結果を入力にして単位をまたぐ問題を見る」形は、コードに限りません。<strong>書類ごとに抽出してから突き合わせる</strong>（請求書・納品書・発注書の照合）、<strong>拠点ごとに集計を見直してから拠点をまたぐ二重計上を探す</strong>、なども同じ形です。突き合わせの段には、元の書類ではなく<strong>前の段の結果だけ</strong>を渡すと、焦点がぶれません。</p>
+
   <h2 id="adaptive"><span class="num">03</span>オープンエンドなタスクを分解する</h2>
   <p>例: シナリオ4で「<strong>レガシーなコードベースに包括的なテストを追加して</strong>」と頼まれた。最初から全ファイルの手順を決めることはできません。</p>
   <div class="plan">
@@ -149,7 +161,28 @@
   <p class="muted">リサーチ（シナリオ3）でも同じです。最初の検索で分かったことに応じて、次に掘る切り口を決めます（Anthropic のリサーチ機能の記事でも、研究は経路に依存し、固定の一発パイプラインでは扱えないとしています）。</p>
   <p class="src">出典: <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a></p>
 
-  <h2 id="sort"><span class="num">04</span>どちらを選ぶ？（クリックで練習）</h2>
+  <h3 id="fanout">見つかった数だけサブタスクを作る</h3>
+  <p>動的な分解では、サブタスクの<strong>数そのもの</strong>も前もって決まりません。最初の調べで「関わる部品が3つ」「影響を受ける製品が5つ」と分かったら、<strong>見つかった数だけ</strong>サブタスクを作って任せ、結果をまとめます。調べた先でさらに使われ先が見つかれば、そこにもサブタスクを足します。最初に決めた固定の数（「いつも3つのサブエージェント」）で切ると、範囲の抜けや無駄な呼び出しが出ます。</p>
+
+  <h2 id="mix"><span class="num">04</span>2つを組み合わせる</h2>
+  <p>1つのシステムの中で、どちらか一方に決める必要はありません。<strong>毎回同じ確認はチェーン、調べてみないと分からない部分は動的な分解</strong>、と部分ごとに選びます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>部分</th><th>選ぶ形</th><th>理由</th></tr>
+    <tr><td>PR ごとのレビュー（決まった4つの観点）</td><td>プロンプトチェーン</td><td>観点と順番が毎回同じ。段ごとに確かめられる</td></tr>
+    <tr><td>不具合の原因の調査</td><td>動的な分解</td><td>何を調べるかは、前の調べの結果で決まる</td></tr>
+    <tr><td>記事の作成（体裁の確認＋素材の調べ）</td><td>体裁はチェーン、素材は動的</td><td>体裁の規則は固定。素材は最初の調べで分かったことに応じて掘る</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:12.5px">例はこのページ用に作ったものです。</p>
+  <div class="callout trap">
+    <span class="label">✕ よくある誤答のパターン</span>
+    <ul>
+      <li>手順が決まっているのに、毎回エージェントに計画から考えさせる → 結果がぶれ、コストも読めない。</li>
+      <li>手順が読めない調査を、全部の手順を前もって決めた固定の流れにする → 途中の発見を生かせない。</li>
+      <li>コーディネーターが範囲を狭く切りすぎる → 調べるべき切り口が抜ける（<a href="02-multi-agent.html#split">1.2</a>）。</li>
+    </ul>
+  </div>
+
+  <h2 id="sort"><span class="num">05</span>どちらを選ぶ？（クリックで練習）</h2>
   <p>4つの場面それぞれで、プロンプトチェーンか動的な分解かを選びます。判断の軸は1つだけです: <strong>手順を前もって決められるか</strong>（決められる → チェーン、調べてみないと次の手が決まらない → 動的な分解）。選ぶとすぐに正誤と理由が出ます。</p>
   <div class="sort" id="sort-box"></div>
   <div class="sort-bar"><span id="sort-prog" aria-live="polite">0 / 4 問 解答</span><button type="button" id="sort-reset">やり直す</button></div>
