@@ -483,9 +483,9 @@ BANK.forEach(q => { EXQ[q.id] = Object.assign({}, q, { src: 'bank' }); });
 MQ.forEach(q => { const sk = SK[q.s]; if (!sk) return; const id = 'mock-' + hashId(q.q); EXQ[id] = Object.assign({}, q, { id, d: sk.d, c: q.c != null ? 'M' + q.c : undefined, src: 'mock' }); });
 const EXALL = Object.values(EXQ);
 // CCAR-F のシナリオ: 問題集の S01・S02 は模擬試験のシナリオ1と同じ種類（サポート）、S03・S04 はシナリオ2（Claude Code での開発）…のように、
-// 番号の2つずつが模擬試験の6つの種類に当たる。本番と同じく6種類から4つを抽選し、種類ごとに3つのシナリオのどれかを使う
+// 番号の2つずつが模擬試験の6つの種類に当たる（S13 以降はシナリオの type で種類を持つ）。本番と同じく6種類から4つを抽選し、種類ごとにどれか1つのシナリオを使う
 const EXSCN = {};
-Object.keys(SCN).forEach(k => { EXSCN[k] = { name: SCN[k].name, ctx: SCN[k].ctx, src: '問題集', type: String(Math.ceil(parseInt(k.replace(/\D/g, ''), 10) / 2)) }; });
+Object.keys(SCN).forEach(k => { EXSCN[k] = { name: SCN[k].name, ctx: SCN[k].ctx, src: '問題集', type: SCN[k].type || String(Math.ceil(parseInt(k.replace(/\D/g, ''), 10) / 2)) }; });
 Object.keys(MSCN_X).forEach(k => { EXSCN['M' + k] = { name: MSCN_X[k].name + (MSCN_X[k].co ? `・${MSCN_X[k].co}` : ''), ctx: MSCN_X[k].ctx, src: '模擬試験', type: String(k) }; });
 Object.keys(MSCN).forEach(k => { EXSCN['M' + k] = { name: MSCN[k].name + (MSCN[k].co ? `（${MSCN[k].co}）` : ''), ctx: MSCN[k].ctx, src: '模擬試験', type: String(k) }; });
 // 分野ごとの問題数: 60 × 配点 を最大剰余法で整数にする
@@ -872,7 +872,7 @@ def build(bank, out, mock, label, store):
     meta_js = block(src, 'DOMAINS') + '\n' + block(src, skills_name).replace(f'const {skills_name} =', 'const SK =', 1) + '\n'
     keep = ('id', 'd', 's', 'c', 'multi', 'q', 'o', 'a', 'e', 'l')
     slim = [{k: q[k] for k in keep if k in q and q[k] not in (None, False, '')} for q in qs]
-    scn = {k: {'name': v['name'], 'co': v.get('co', ''), 'ctx': v['ctx']} for k, v in data.get('scenarios', {}).items()}
+    scn = {k: dict({'name': v['name'], 'co': v.get('co', ''), 'ctx': v['ctx']}, **({'type': str(v['type'])} if v.get('type') else {})) for k, v in data.get('scenarios', {}).items()}  # type: CCAR-F の模擬試験の種類（1〜6）。ないときは番号から決める
     data_js = ('const BANK = ' + json.dumps(slim, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
                + 'const SCN = ' + json.dumps(scn, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n')
     # 枠: head〜サイドナビの前まで、サイドナビ、main の前後
@@ -899,7 +899,7 @@ def build(bank, out, mock, label, store):
                        skill_label='タスクステートメント' if is_arf else 'スキル',
                        scn_select=('<label>シナリオ<select id="qb-c"></select><small>本番と同じく、問題は共通のシナリオの下に置いています。</small></label>' if is_arf else
                                    '<label>共通シナリオ<select id="qb-c"></select><small>1つのシナリオに5〜6問が続く形（受験者の体験にもとづく）の問題です。シナリオの中はストーリーの順に出ます。</small></label>' if has_scn else ''),
-                       scn_note=(' CCAR-F の問題は、本番と同じく共通のシナリオの下に置いています（12シナリオ）。' if is_arf else
+                       scn_note=(' CCAR-F の問題は、本番と同じく共通のシナリオの下に置いています（' + str(len(data.get('scenarios', {}))) + 'シナリオ）。' if is_arf else
                                  f' 問題は、受験者の体験にもとづき、本番と同じく<strong>{len(data["scenarios"])}の共通シナリオ（500〜600字ほど）に5〜6問ずつ</strong>続く形にしています（{sum(1 for q in qs if q.get("c"))}問。公式に示された形式ではありません）。' if has_scn else ''))
     vb = re.search(r'  <div class="version-bar[^"]*">.*?</div>\n', src)
     if vb:
