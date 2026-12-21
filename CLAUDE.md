@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## このリポジトリの目的
 
-ユーザーが Claude Certified（Anthropic の Claude 資格）を取るための学習用の作業場。コードのプロジェクトではなく、調べた内容をもとに学習ドキュメントや練習コンテンツを作る場所。ビルド・リント・テストのコマンドはない（git 管理もされていない）。
+ユーザーが Claude Certified（Anthropic の Claude 資格）を取るための学習用の作業場。コードのプロジェクトではなく、調べた内容をもとに学習ドキュメントや練習コンテンツを作る場所。ビルド・リント・テストのコマンドはない。
+
+**このフォルダ（`~/Repository/cc--learn`）が作業用のフォルダで、git で管理し GitHub（`mi73/cc--learn`）に push する**（2026-12-21 に `~/ccSandbox/claude-certified` から移した。旧フォルダは更新しない）。コミットと push は利用者に頼まれたときだけ行う。`docs/` と `exports/` は生成物なので、`build_exports.py` で作り直したものをそのままコミットする。
 
 会話・ドキュメントは日本語で書く。
 
