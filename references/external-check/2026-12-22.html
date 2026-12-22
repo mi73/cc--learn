@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外の情報との照合（2026-12-22）｜Claude Certified 学習ノート</title>
+<style>
+  :root {
+    --bg: #faf8f4; --surface: #fff; --surface-2: #f3f0ea; --ink: #1f1d1a; --ink-2: #57524a; --ink-3: #8a847a;
+    --line: #e4dfd5; --accent: #c2512c; --accent-soft: #f8e6de; --green: #2f7d4f; --green-soft: #e2f1e7;
+    --blue: #2c5fa8; --blue-soft: #e2ebf7; --amber: #a86b12; --amber-soft: #fbefd9; --red: #b4323a; --red-soft: #f8e1e2;
+    --violet: #6b4bb0; --violet-soft: #ece6f7;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --surface: #201e1b; --surface-2: #2a2723; --ink: #eeeae3; --ink-2: #bdb6aa; --ink-3: #8f887c;
+      --line: #3a3631; --accent: #e9825c; --accent-soft: #3b2820; --green: #6cc08e; --green-soft: #1d3326; --blue: #84aee8;
+      --blue-soft: #1c2a3e; --amber: #e0ac5a; --amber-soft: #3a2e1a; --red: #ec8a90; --red-soft: #3b2023; --violet: #b49ce8; --violet-soft: #2c2440; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.8 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 28px 14px 28px 20px; font-size: 13.5px; border-right: 1px solid var(--line); }
+  nav.toc b { display: block; font-size: 12px; letter-spacing: .08em; color: var(--ink-3); margin-bottom: 8px; }
+  nav.toc a { display: block; color: var(--ink-2); text-decoration: none; padding: 3px 8px; border-radius: 6px; }
+  nav.toc a:hover { background: var(--surface-2); color: var(--ink); }
+  main { padding: 32px 40px 80px; min-width: 0; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 22px 16px 60px; } }
+  .eyebrow { font: 700 12px/1 var(--mono); letter-spacing: .12em; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-top: 6px; display: flex; gap: 10px; align-items: baseline; scroll-margin-top: 12px; }
+  h2 .num { font: 700 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); padding: 5px 8px; border-radius: 6px; }
+  h3 { font-size: 16.5px; margin: 26px 0 8px; scroll-margin-top: 12px; }
+  p { margin: 8px 0; }
+  .lead { font-size: 16.5px; color: var(--ink-2); }
+  .muted { color: var(--ink-3); font-size: 13.5px; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+  .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.6; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { background: var(--surface-2); font-size: 13px; white-space: nowrap; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.ours td, tr.ours th { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .callout { border-radius: var(--radius); padding: 12px 16px; margin: 14px 0; background: var(--surface); border: 1px solid var(--line); }
+  .callout .label { display: block; font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+  .callout.key { background: var(--accent-soft); border-color: transparent; } .callout.key .label { color: var(--accent); }
+  .callout.tip { background: var(--green-soft); border-color: transparent; } .callout.tip .label { color: var(--green); }
+  .callout.warn { background: var(--amber-soft); border-color: transparent; } .callout.warn .label { color: var(--amber); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .card h4 { margin: 0 0 4px; font-size: 14.5px; }
+  .card p, .card li { font-size: 13.8px; color: var(--ink-2); }
+  .card ul { margin: 4px 0 0; padding-left: 1.2em; }
+  /* 問題文の構成の帯 */
+  .anatomy { display: grid; gap: 6px; margin: 14px 0; }
+  .anatomy > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 10px; padding: 10px 14px; }
+  .anatomy b { color: var(--c); font-size: 14px; }
+  .anatomy p { margin: 0; font-size: 14px; }
+  .anatomy .ex { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
+  @media (max-width: 600px) { .anatomy > div { grid-template-columns: 1fr; gap: 2px; } }
+  /* 例題 */
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 10px 0; }
+  .q .h { font: 700 12px/1 var(--mono); letter-spacing: .06em; color: var(--ink-3); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+  .q .h span { color: #fff; background: var(--ink-3); padding: 3px 8px; border-radius: 99px; }
+  .q.after .h span { background: var(--green); } .q.before .h span { background: var(--red); }
+  .q .stem { margin: 0 0 6px; }
+  .q .lead-in { margin: 10px 0 8px; font-weight: 700; }
+  .q ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+  .q li { font-size: 14px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
+  .q li.ok { outline: 2px solid var(--green); }
+  .q .exp { margin-top: 10px; font-size: 14px; color: var(--ink-2); border-top: 1px dashed var(--line); padding-top: 8px; }
+  .q .exp dt { font-weight: 700; color: var(--ink); margin-top: 6px; }
+  .q .exp dd { margin: 0 0 0 1em; }
+  mark { background: color-mix(in srgb, var(--amber) 22%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
+  mark.ev { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  mark.ax { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .legend { font-size: 13px; color: var(--ink-2); }
+  .legend mark { margin-right: 4px; }
+  .check { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+  .check li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 8px 38px; position: relative; font-size: 14px; }
+  .check li::before { content: "□"; position: absolute; left: 13px; top: 7px; color: var(--ink-3); font-size: 16px; }
+  .bar { display: inline-block; height: 9px; border-radius: 99px; background: var(--accent); vertical-align: middle; margin-right: 6px; }
+  .src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2); margin-right: 4px; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <b>目次</b>
+  <a href="#why">01 何を確かめたか</a>
+  <a href="#numbers">02 数で比べた結果</a>
+  <a href="#reports">03 受験記との照合</a>
+  <a href="#findings">04 一致・ずれ・不明</a>
+  <a href="#actions">05 直すことの候補</a>
+  <a href="#next">06 次の照合のやり方</a>
+  <a href="#sources">07 出典</a>
+</nav>
+<main>
+  <p class="eyebrow">EXTERNAL CHECK ・ 2026-12-22</p>
+  <h1>外の情報との照合（2026-12-22）</h1>
+  <p class="lead">このサイトの問題集と模擬試験が、公式の試験ガイドと受験者の体験からずれていないかを確かめた記録です。サイトの中だけで作ると、ノートと問題が内側で一致するだけで、本番とのずれに気づけません。そのため年に数回、外の情報と並べて確かめます。</p>
+  <p class="muted">作成 2026-12-22 ／ 数は <code>python3 -I references/external_check.py</code> の出力。受験記は公開されている記事だけを読み、問題の中身ではなく形式と感想だけを拾った。</p>
+
+  <div class="callout warn"><span class="label">前提</span>
+    <p>本番の問題は機密保持契約の対象です。ここにあるのは<strong>形式（問題数・選び方・長さ・画面）と受験者の感想</strong>だけで、問題の内容は扱いません。受験記は個人の記録で、公式の情報ではありません。</p>
+  </div>
+
+  <h2 id="why"><span class="num">01</span>何を確かめたか</h2>
+  <div class="table-wrap"><table>
+    <tr><th>比べたもの</th><th>外の基準</th><th>この基準の強さ</th></tr>
+    <tr><td>分野ごとの問題数の割合</td><td>試験ガイドの配点</td><td>公式。強い</td></tr>
+    <tr><td>選ぶ数（1つ／2つ）、コードを含む問題</td><td>試験ガイドの形式の記述、受験記</td><td>ガイドは公式だが記述が短い。受験記は個人の記録</td></tr>
+    <tr><td>前提・問題文・選択肢・解説の長さ</td><td>公式のサンプル問題（英語版の語数）、第三者の対策サイト（dojo）、ユーザーの受験体験</td><td>サンプルは各3問と少ない。dojo は非公式。ユーザーの体験は1人の記憶</td></tr>
+    <tr><td>共通シナリオの形、画面の配置</td><td>受験記</td><td>個人の記録。改訂後の CCAO-F・CCAR-P の記録はまだない</td></tr>
+  </table></div>
+
+  <h2 id="numbers"><span class="num">02</span>数で比べた結果</h2>
+  <div class="table-wrap"><table>
+    <tr><th>試験</th><th>分野の割合と配点の差</th><th>複数選択</th><th>コードを含む問題</th><th>前提の中央値</th><th>問題文の中央値</th><th>選択肢・解説の中央値</th></tr>
+    <tr><td>CCAO-F</td><td>すべて一致（差 0）</td><td>0%</td><td>0問</td><td>551字（dojo 541）</td><td>234字（dojo 217）</td><td>55字・557字（dojo 56・553）</td></tr>
+    <tr><td>CCDV-F</td><td>すべて一致</td><td>0%</td><td>21問（4%）</td><td>572字（dojo 572、<strong>ユーザーの体験 200〜300字</strong>）</td><td>251字（dojo 248）</td><td>59字・633字（dojo 60・654）</td></tr>
+    <tr><td>CCAR-P</td><td>すべて一致</td><td>0%</td><td>0問</td><td>569字（dojo 554）</td><td>259字（dojo 281）</td><td>64字・611字（dojo 65・642）</td></tr>
+    <tr><td>CCDV-P</td><td>すべて一致</td><td>15%</td><td>0問</td><td>575字（dojo 581）</td><td>230字（dojo 212）</td><td>72字・574字（dojo 72・572）</td></tr>
+    <tr><td>CCAR-F</td><td>すべて一致</td><td>5%</td><td>0問</td><td>558字（dojo 490）</td><td>277字（dojo 275）</td><td>63字・596字（dojo 64・664）</td></tr>
+  </table></div>
+  <p><strong>公式のサンプル問題の問題文の長さ</strong>（英語版ガイド、各3問の中央値）は、改訂のたびに長くなっています。CCDV-F は 33語（v1.0）→ 39語（v1.1、2026-11）→ <strong>62語</strong>（改訂版 v1.1、2026-12-07）、CCAO-F は 32 → 40 → <strong>63語</strong>、CCAR-P は 33 → 40 → <strong>82語</strong>、CCDV-P は 79語です。サンプルは共通シナリオを持たない1問ずつの形で、状況の説明は問題文の中にあります。</p>
+  <div class="callout key"><span class="label">読み方</span>
+    <p>長さは2026-12-11 にユーザーの指示で dojo に合わせたので、dojo と一致するのは当然です。<strong>dojo との一致は、外の目での確認にはなりません</strong>。独立した基準は、公式のサンプル（形が違う）とユーザーの受験体験（前提 200〜300字）だけで、どちらもこのサイトより短い方向を示しています。</p>
+  </div>
+
+  <h2 id="reports"><span class="num">03</span>受験記との照合</h2>
+  <p>公開されている受験記を10件読みました。<strong>改訂版（2026-12-07〜）の CCAO-F・CCAR-P を受けた記録は見つかりませんでした</strong>。CCDV-F の改訂版の記録も、日付が「2026年12月」とだけある英語の短い感想（CertSafari）と、ユーザー自身の体験だけです。読み取れた形式の情報は次のとおりです。</p>
+  <div class="table-wrap"><table>
+    <tr><th>試験</th><th>受験記から分かること</th><th>このサイトの想定</th></tr>
+    <tr><td>CCDV-F</td><td>ほぼすべて1つ選ぶ（CertSafari の複数の感想、ユーザーの体験）。Python のコード、フック、ツールの呼び出しの JSON を読む問題がある。英語の受験では「問題が長く時間が足りない」という感想が複数ある一方、日本語の受験記では約90分で見直しまで終えている</td><td>全問1つ選ぶ。コードを読む問題 21問。70問・120分で練習</td></tr>
+    <tr><td>CCAR-F</td><td>左にシナリオ、同じシナリオに複数の問題（CertSafari の感想）。「すべて1つ選ぶ」という感想が1件。問題は練習問題の1.5〜2倍の長さだったという感想。JSON・CI/CD の話題がある</td><td>6シナリオから4つ。複数選択 5%。コードを含む問題なし</td></tr>
+    <tr><td>CCDV-P</td><td>左に共通のシナリオ、右に設問の2カラム（Zenn）。択一式と複数選択式。デバッグの事例が多く、時間が厳しい（usize-tech、Qiita）。「1問ずつ事例」と書く記録もある</td><td>共通シナリオ型、複数選択 15%</td></tr>
+    <tr><td>CCAO-F・CCAR-P</td><td>改訂前の記録だけ（改訂前は1問ずつの独立した問題、CCAR-P は複数選択あり）。改訂後の記録はない</td><td>CCDV-F と同じ共通シナリオ型・全問1つ選ぶ（ガイドの形式の記述が同じため）</td></tr>
+    <tr><td>全試験（日本語で受験）</td><td>訳しにくい用語はカタカナや英語のまま。直訳で読みにくい箇所がある（複数の記録）</td><td>ノートは日本語の言い換えが中心。用語集に英語の用語がある</td></tr>
+  </table></div>
+
+  <h2 id="findings"><span class="num">04</span>一致・ずれ・不明</h2>
+  <div class="table-wrap"><table>
+    <tr><th>項目</th><th>判定</th><th>根拠</th></tr>
+    <tr><td>分野の割合</td><td>一致</td><td>5試験とも配点との差が 0〜1ポイント</td></tr>
+    <tr><td>CCDV-F の選ぶ数・コードを読む問題</td><td>一致</td><td>受験記とユーザーの体験の両方に合う（コードは本番 2〜3問 / 70問 ≒ 3〜4%、問題集 4%）</td></tr>
+    <tr><td>前提の長さ（CCDV-F）</td><td><strong>ずれの可能性</strong></td><td>ユーザーの体験は 200〜300字、このサイトは約570字（dojo に合わせた）。公式のサンプルも前提を持たない短い形。読む量が本番より多い練習になっている可能性がある</td></tr>
+    <tr><td>CCAO-F・CCAR-P の選ぶ数</td><td>不明</td><td>改訂版ガイドは「選ぶ数は問題ごとに明記」としていて、2つ選ぶ問題がありうる書き方。このサイトは全問1つ選ぶ。改訂後の受験記がない</td></tr>
+    <tr><td>CCAR-F の複数選択</td><td>不明（小さい）</td><td>ガイドは複数選択ありとする。受験記に「すべて1つ」が1件。5% は残してよい</td></tr>
+    <tr><td>設定ファイル・JSON を読む問題（CCAR-F・CCDV-P）</td><td>不足の可能性</td><td>CCAR-F の受験記に JSON・CI/CD の話題。CCDV-F 以外はコード・設定の断片を読む問題が 0問</td></tr>
+    <tr><td>日本語の訳語</td><td>不足</td><td>本番はカタカナ・英語の用語が多い。このサイトの問題は日本語の言い換えが多く、本番の訳語に慣れる練習になっていない</td></tr>
+  </table></div>
+
+  <h2 id="actions"><span class="num">05</span>直すことの候補</h2>
+  <ol>
+    <li><strong>前提を短くした版を用意する（CCDV-F から）。</strong>問題集の「本番形式」や模擬試験に、200〜300字の前提で解く回を足し、短い前提でも答えが決まるかを確かめる。いまの約570字の前提は、ユーザーの指示（2026-12-11）で dojo に合わせたもので、変えるかどうかはユーザーが決める。</li>
+    <li><strong>CCAO-F・CCAR-P に2つ選ぶ問題を少し入れる（例: 5〜10%）。</strong>ガイドの「選ぶ数は問題ごとに明記」に備える。受験記が出たら割合を直す。</li>
+    <li><strong>CCAR-F・CCDV-P に、設定ファイルや JSON の断片を読む問題を足す。</strong>CLAUDE.md・settings・フックの設定、ツールの結果の JSON、CI の設定など（各20問ほど）。</li>
+    <li><strong>本番の訳語に慣れる工夫。</strong>用語集で英語の用語を引けるようにし、学び方ページの「本番前の1週間」に「本番はカタカナ・英語の用語が多い」と書く。</li>
+  </ol>
+  <p class="muted">分野の割合・CCDV-F の形式は、いまのままでよい。</p>
+
+  <h2 id="next"><span class="num">06</span>次の照合のやり方</h2>
+  <p>試験ガイドの改訂が出たとき、または3か月ごとに、次を行います。</p>
+  <ol>
+    <li><code>references/exam-guides/README.md</code> の手順で最新の試験ガイドを取り、テキスト版を作る。配点が変わったら <code>external_check.py</code> の <code>WEIGHTS</code> を直す。</li>
+    <li><code>python3 -I references/external_check.py</code> を実行し、分野の差・選ぶ数・コードの数・長さ・公式サンプルの語数を見る。</li>
+    <li>「Claude Certified 受験記」「CCDV-F 合格」「exam experience」などで、前回より後の受験記を探す。改訂後の日付のものだけを拾い、形式と感想だけを書き写す（問題の中身は書かない）。</li>
+    <li>このフォルダに <code>YYYY-MM-DD.html</code> として新しい報告を作り、前回の「直すことの候補」が片付いたかも書く。</li>
+  </ol>
+
+  <h2 id="sources"><span class="num">07</span>出典</h2>
+  <ul class="src">
+    <li>公式: <code>references/exam-guides/</code> の各試験ガイド（v1.0、v1.1-2026-11、改訂版 v1.1-2026-12-07、CCDV-P v1.0）の出題形式・配点・サンプル問題</li>
+    <li>第三者の対策サイト: dojo の長さは <code>references/question-style/research_dojo_v1.1.md</code>（2026-12-11 に数えた）</li>
+    <li>ユーザーの受験体験（CCDV-F 改訂版、2026-12-11 ごろ）: 前提 200〜300字に設問5〜6問、どれも1つ選ぶ、コードを読む問題 2〜3問</li>
+    <li>受験記（2026-12-22 に読んだ。すべて非公式）:
+      <a href="https://www.certsafari.com/exam-experiences/anthropic/claude-developer-foundations">CertSafari CCDV-F</a>、
+      <a href="https://www.certsafari.com/exam-experiences/anthropic/claude-certified-architect-foundations">CertSafari CCAR-F</a>、
+      <a href="https://zenn.dev/acntechjp/articles/bc0074cde66605">Zenn（CCDV-P）</a>、
+      <a href="https://blog.usize-tech.com/claude-ccdv-p-exam-review/">usize-tech（CCDV-P）</a>、
+      <a href="https://qiita.com/kanoshin/items/3c1802a666e69ad8d59b">Qiita kanoshin（5試験）</a>、
+      <a href="https://note.com/kano_shinichiro/n/ndbaba06e0d82">note 狩野（5試験）</a>、
+      <a href="https://qiita.com/shimizu_432/items/7e05faa3f8fa3c051e45">Qiita shimizu_432（5試験）</a>、
+      <a href="https://note.com/fallen_pear/n/n1e62ab78f1d2">note STACK（CCAR-P）</a>、
+      <a href="https://qiita.com/yasuda_nextscape/items/91c18165b84e44d6266c">Qiita yasuda（CCAO-F・CCAR-P）</a>、
+      <a href="https://qiita.com/takeshi_Qiita/items/f8298084825898921cb4">Qiita takeshi（CCDV-F 改訂前）</a></li>
+  </ul>
+</main>
+</div>
+</body>
+</html>

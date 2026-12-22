@@ -26,6 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `references/exam-guides/`: 公式の試験ガイド（日本語版・英語版の PDF）、認定資格利用規約、試験ポリシー。**一番の参考資料**。v1.0（2026年7月）、現行 v1.1（2026年11月、〜12/6）、改訂版 v1.1（2026-12-07〜）、新試験 CCDV-P がある。どの版をいつ使うかは同じフォルダの `README.md`
 - `references/quiz_length_check.py`: 確認問題の選択肢の長さの偏りを数えるスクリプト
+- `references/external_check.py` と `references/external-check/`（2026-12-22 から）: 外の目での照合。問題集の分野の割合・選ぶ数・コードの数・長さを、試験ガイドの配点・公式サンプルの語数・dojo・受験体験の値と並べるスクリプトと、照合の報告（`YYYY-MM-DD.html`）。試験ガイドの改訂が出たときか3か月ごとに、報告の「次の照合のやり方」の手順で行う。受験記からは形式と感想だけを書き写す
   - **参照するときは `references/exam-guides/text/*.txt`（テキスト版）を読む**。Read ツールでは PDF を開けないため。数値や表を引用するときは、PDF の表記と食い違っていないか注意する
 
 - `question-bank/`: サイトに入れる前の練習問題（試験別の JSON）。形と確かめ方は同じフォルダの `README.md`。`python3 -I references/question_bank_check.py <JSON>` で形・重複・問題文の基準・長さの偏りをまとめて確かめる
