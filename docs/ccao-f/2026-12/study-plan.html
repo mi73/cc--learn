@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCAO-F の学び方 | Claude Certified 学習ノート</title>
+<style>
+/* ==== 共通の土台（site/assets/style.css を埋め込み） ==== */
+/* Claude Certified 学習サイト 共通スタイル
+   ページ固有の図や部品は各ページの <style> に書く。ここには全ページ共通の土台だけを置く。 */
+
+:root {
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #f3f1ea;
+  --ink: #1f1e1b;
+  --ink-2: #5b5a55;
+  --ink-3: #8a8880;
+  --line: #e4e1d6;
+  --accent: #c96442;        /* clay */
+  --accent-soft: #f6e3da;
+  --blue: #3b6ea8;   --blue-soft: #e3ecf6;
+  --green: #3d7a4f;  --green-soft: #e2f0e5;
+  --amber: #a86b12;  --amber-soft: #fbefd9;
+  --red: #b23b3b;    --red-soft: #f8e1e1;
+  --violet: #6a4fa3; --violet-soft: #ece6f6;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(31,30,27,.06), 0 4px 16px rgba(31,30,27,.05);
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18; --surface: #242320; --surface-2: #2c2b27;
+    --ink: #ece9e1; --ink-2: #b9b6ac; --ink-3: #8b887f; --line: #3a3934;
+    --accent: #e08a68; --accent-soft: #3d2a22;
+    --blue: #7fa9d8; --blue-soft: #1f2c3b;
+    --green: #7cbf8d; --green-soft: #1f3226;
+    --amber: #e0ac5a; --amber-soft: #3a2e1a;
+    --red: #e08585; --red-soft: #3b2222;
+    --violet: #b39ce0; --violet-soft: #2c2540;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--blue); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+code, kbd {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: .08em .4em; border-radius: 6px; white-space: nowrap;
+}
+pre {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.65;
+  background: #1f1e1b; color: #ece9e1; padding: 16px 18px;
+  border-radius: var(--radius); overflow-x: auto; margin: 16px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+pre .k { color: #e8a87c; } pre .s { color: #a5d6a7; } pre .c { color: #8a8880; }
+
+/* ---------- レイアウト ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: 56px;
+  display: flex; align-items: center; gap: 14px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.topbar .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
+.topbar .brand span { color: var(--accent); }
+.topbar .crumbs { font-size: 13.5px; color: var(--ink-3); }
+.topbar .crumbs a { color: var(--ink-2); text-decoration: none; }
+.topbar .crumbs a:hover { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.sidenav {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); overflow-y: auto;
+  padding: 28px 18px 40px 24px; font-size: 14px; border-right: 1px solid var(--line);
+}
+.sidenav h4 { font-size: 11.5px; letter-spacing: .12em; color: var(--ink-3); margin: 18px 0 6px; font-weight: 600; }
+.sidenav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--ink-2); text-decoration: none; line-height: 1.5;
+}
+.sidenav a:hover { background: var(--surface-2); color: var(--ink); }
+.sidenav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav a small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sidenav .toc a { font-size: 13px; padding: 3px 10px 3px 18px; }
+
+main { padding: 36px 48px 96px; min-width: 0; }
+.content { max-width: 860px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 24px 18px 72px; }
+}
+
+/* ---------- 見出しとテキスト ---------- */
+h1 { font-size: 30px; line-height: 1.4; margin: 6px 0 12px; letter-spacing: .01em; }
+h2 {
+  font-size: 22px; line-height: 1.45; margin: 56px 0 14px; padding-top: 8px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num {
+  font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+  padding: 2px 9px; border-radius: 99px; flex: none;
+}
+h3 { font-size: 17.5px; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+.lead { font-size: 17px; color: var(--ink-2); }
+.muted { color: var(--ink-3); font-size: 14px; }
+ul, ol { padding-left: 1.4em; } li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+strong { font-weight: 700; }
+mark { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 28%, transparent) 55%); color: inherit; padding: 0 1px; }
+
+/* ---------- 汎用の部品 ---------- */
+.eyebrow { font-size: 12.5px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600;
+  padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  border: 1px solid var(--line); white-space: nowrap; line-height: 1.7;
+}
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.blue { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+.pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.pill.red { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border-color: transparent; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 16px 0; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* 囲み（注意・ヒント・試験・落とし穴・出典） */
+.callout {
+  border-radius: var(--radius); padding: 14px 18px 14px 18px; margin: 18px 0;
+  border: 1px solid var(--line); background: var(--surface); position: relative;
+}
+.callout > .label { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.callout.exam { background: var(--blue-soft); border-color: transparent; }
+.callout.exam > .label { color: var(--blue); }
+.callout.trap { background: var(--red-soft); border-color: transparent; }
+.callout.trap > .label { color: var(--red); }
+.callout.warn { background: var(--amber-soft); border-color: transparent; }
+.callout.warn > .label { color: var(--amber); }
+.callout.tip { background: var(--green-soft); border-color: transparent; }
+.callout.tip > .label { color: var(--green); }
+.callout p:first-of-type { margin-top: 0; } .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.ok { color: var(--green); font-weight: 700; } td.ng { color: var(--red); font-weight: 700; }
+
+/* 配点バー */
+.weight { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.weight .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.weight .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* 出典 */
+.src { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.src a { color: var(--ink-3); }
+.src a:hover { color: var(--accent); }
+
+/* ページ送り */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 64px; }
+.pager a {
+  display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; color: var(--ink); background: var(--surface);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--ink-3); font-size: 12px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+/* 折りたたみ */
+details.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 12px 0; }
+details.fold > summary { cursor: pointer; padding: 12px 18px; font-weight: 600; list-style: none; }
+details.fold > summary::before { content: "▸ "; color: var(--accent); }
+details.fold[open] > summary::before { content: "▾ "; }
+details.fold > div { padding: 0 18px 14px; }
+
+/* ---------- 試験の版（改定前 / 改定後）の表示 ---------- */
+/* NEW: 改定後の試験ガイドで新しく範囲に入った知識。移動: 別の分野から移ってきた内容。重み増: 扱いが大きくなった内容 */
+.tag-new, .tag-moved, .tag-up {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  padding: 1px 8px; border-radius: 6px; vertical-align: middle; line-height: 1.6; white-space: nowrap;
+}
+.tag-new { background: #d6336c; color: #fff; }
+.tag-moved { background: var(--violet-soft); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 40%, transparent); }
+.tag-up { background: var(--amber-soft); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); }
+.is-new { position: relative; border-left: 4px solid #d6336c !important; padding-left: 14px; }
+section.is-new, div.is-new { background: color-mix(in srgb, #d6336c 5%, transparent); border-radius: 0 var(--radius) var(--radius) 0; }
+
+.version-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius); margin: 0 0 18px; font-size: 14px;
+}
+.version-bar.old { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.version-bar.new { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-left: 0; padding-right: 0; font-size: 12.5px; color: var(--ink-3); }
+.version-bar.new b { color: var(--ink-2); font-weight: 600; }
+.version-bar.new a { font-weight: 400; color: var(--ink-3); }
+/* 改定前の版（アーカイブ）のページ: 先頭に「アーカイブ」の印を出す（2026-12-07 に新形式へ統一） */
+.version-bar.old::before { content: "アーカイブ"; display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 99px; background: var(--ink-3); color: var(--bg); font-size: 12px; font-weight: 800; }
+.version-bar b { color: var(--ink); }
+.version-bar a { font-weight: 700; text-decoration: none; white-space: nowrap; }
+@media print { .version-bar { display: none; } }
+
+/* 狭い画面で長いコード（JSON・コマンド）が横にはみ出さないように */
+@media (max-width: 640px) {
+  code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+  td code, th code { white-space: nowrap; } /* 表は .table-wrap の中で横にスクロールする */
+  .opt code, .q code { white-space: normal !important; }
+  .opt > * { min-width: 0; }
+}
+
+/* ---------- 用語の注釈（ツールチップ） ---------- */
+/* <span class="term" tabindex="0" data-tip="説明">用語</span>。マウスを乗せるか、タップ（フォーカス）で説明が出る。狭い画面では画面の下に固定して出す */
+.term { border-bottom: 1px dotted currentColor; cursor: help; position: relative; outline-offset: 2px; }
+.term:hover::after, .term:focus::after {
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 60;
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 11px; border-radius: 8px;
+  background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 400; line-height: 1.6;
+  letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none;
+}
+@media (max-width: 640px), (hover: none) {
+  .term:hover:not(:focus)::after { content: none; }
+  .term:focus::after { position: fixed; left: 16px; right: 16px; bottom: 16px; top: auto; width: auto; max-width: none; font-size: 14px; }
+}
+/* 表は横スクロールの枠（.table-wrap）の中にあり（はみ出しを隠すほかの枠には class="clip-tips" を付ける）、枠の外にはみ出した吹き出しが切れる。表の中の用語は、画面の下に固定して出す（固定した要素は枠に切られない） */
+.table-wrap .term:hover::after, .table-wrap .term:focus::after, table .term:hover::after, table .term:focus::after,
+.clip-tips .term:hover::after, .clip-tips .term:focus::after {
+  position: fixed; top: auto; bottom: 20px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(560px, calc(100vw - 32px)); font-size: 14px;
+}
+@media (max-width: 640px), (hover: none) {
+  .table-wrap .term:focus::after, table .term:focus::after, .clip-tips .term:focus::after { left: 16px; right: 16px; transform: none; width: auto; max-width: none; }
+}
+@media print { .term { border-bottom: 0; } .term::after { content: none !important; } }
+
+/* ---------- 解答中（模擬試験・問題集）: 左の目次を隠して、問題とシナリオを広く使う（2026-12-14） ---------- */
+body.answering .layout { grid-template-columns: minmax(0, 1fr); max-width: 1240px; }
+body.answering .sidenav { display: none; }
+body.answering .content { max-width: 1160px; margin: 0 auto; }
+</style>
+<style>
+  .hero { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px; box-shadow: var(--shadow); border-top: 6px solid #d6336c; }
+  .hero .code { font-family: var(--mono); font-weight: 800; font-size: 15px; color: var(--blue); }
+  .route { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0 0; counter-reset: st; }
+  .route a { position: relative; display: block; padding: 12px 14px 12px 44px; border-radius: 12px; background: var(--bg); text-decoration: none; color: var(--ink); border: 1px solid transparent; }
+  .route a:hover { border-color: var(--blue); }
+  .route a::before { counter-increment: st; content: counter(st); position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; border-radius: 99px; background: var(--blue); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+  .route b { display: block; font-size: 14.5px; }
+  .route span { font-size: 12.5px; color: var(--ink-3); }
+  .lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .lv div { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--c); font-size: 14px; }
+  .lv b { display: block; font-size: 15px; }
+  @media (max-width: 700px) { .lv { grid-template-columns: 1fr; } }
+  /* 学習計画の部品 */
+  .planner { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .planner .row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; }
+  .planner label.sel { display: grid; gap: 4px; font-size: 13.5px; font-weight: 700; }
+  .planner select { font: inherit; font-weight: 400; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+  .weak { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin: 14px 0 4px; font-size: 14px; }
+  .weak label { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 9px; background: var(--bg); cursor: pointer; }
+  .weak small { color: var(--ink-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .plan-out { margin-top: 16px; }
+  .plan-sum { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; margin: 0 0 10px; }
+  .plan-sum b { font-variant-numeric: tabular-nums; }
+  .phase { margin: 12px 0; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+  .phase h4 { margin: 0; padding: 9px 14px; font-size: 14.5px; background: var(--bg); border-left: 5px solid var(--c); display: flex; justify-content: space-between; gap: 10px; }
+  .phase h4 span { font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .phase ol { margin: 0; padding: 8px 14px 10px 34px; font-size: 14px; }
+  .phase li { margin: 4px 0; }
+  .phase li .d { display: inline-block; min-width: 6.5em; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+  .phase li .w { color: #c2410c; font-weight: 700; font-size: 12.5px; }
+  .plan-warn { font-size: 13.5px; color: #b45309; }
+  .steps5 { display: grid; gap: 8px; margin: 12px 0; counter-reset: s5; }
+  .steps5 div { position: relative; padding: 10px 14px 10px 46px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; }
+  .steps5 div::before { counter-increment: s5; content: counter(s5); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 8px; background: var(--blue-soft); color: var(--blue); font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+  .steps5 small { color: var(--ink-3); }
+  .rhythm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; font-size: 13.5px; }
+  .rhythm div { padding: 10px 8px; border-radius: 12px; background: var(--bg); }
+  .rhythm b { display: block; font-size: 16px; }
+  @media (max-width: 640px) { .rhythm { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../index.html">Claude <span>Certified</span> 学習ノート</a>
+  <nav class="crumbs"><a href="../../index.html">ホーム</a> / <a href="index.html">CCAO-F 新試験</a> / 学び方</nav>
+</header>
+<div class="layout">
+<aside class="sidenav">
+  <h4>CCAO-F 新試験</h4>
+  <a href="index.html">試験の概要</a>
+  <a class="active" href="study-plan.html">🧭 学び方と学習計画</a>
+  <div class="toc">
+    <a href="#map">資料の使い分け</a>
+    <a href="#diag">最初の1時間（診断）</a>
+    <a href="#plan">学習計画を作る</a>
+    <a href="#cycle">1つの分野の回し方</a>
+    <a href="#review">復習のリズム</a>
+    <a href="#hands">手を動かす小さな実習</a>
+    <a href="#final">本番前の1週間</a>
+    <a href="#limits">このサイトで足りないこと</a>
+  </div>
+  <a href="cheatsheet.html">📋 チートシート（自己チェック）</a>
+  <a href="mock-exam-story.html">📖 模擬試験（共通シナリオ型） <small>70問</small></a>
+  <a href="question-bank.html">🗂️ 問題集 <small>500問</small></a>
+  <h4>分野ごとのノート</h4>
+  <a href="domain1/index.html">1 タスク定義とプロンプト作成 <small>15%</small></a>
+  <a href="domain2/index.html">2 出力の評価と品質管理 <small>20%</small></a>
+  <a href="domain3/index.html">3 機能・モデル・コンテキストの選択 <small>15%</small></a>
+  <a href="domain4/index.html">4 ワークフローの設計と統合 <small>18%</small></a>
+  <a href="domain5/index.html">5 設定とナレッジ管理 <small>15%</small></a>
+  <a href="domain6/index.html">6 責任ある利用・データ保護・ガバナンス <small>17%</small></a>
+</aside>
+<main><div class="content">
+  <div class="version-bar new"><span><b>改訂版（2026-12-07〜）</b>の試験に向けた学び方です。</span><a href="../../archive-2026-12.html">改定前の版（アーカイブ）</a></div>
+
+  <section class="hero">
+    <div class="code">CCAO-F ・ 学び方</div>
+    <h1>CCAO-F の学び方と学習計画</h1>
+    <p class="lead">このサイトには、分野ノート21ページ、分野ごとの確認問題、500問の問題集、70問の模擬試験があります。全部を順に読む必要はありません。<strong>診断で弱い分野を見つけ、配点の大きい分野と弱い分野から回し、間隔を空けて解き直す</strong>のが、限られた時間でいちばん効く進め方です。</p>
+    <div class="route">
+      <a href="#diag"><b>診断する</b><span>問題集で各分野2問（約30分）</span></a>
+      <a href="#plan"><b>計画を作る</b><span>日数と弱い分野から自動で</span></a>
+      <a href="#cycle"><b>分野を回す</b><span>ノート → 確認問題 → 問題集</span></a>
+      <a href="#review"><b>解き直す</b><span>1日後・14日後に出し直す</span></a>
+      <a href="#final"><b>仕上げる</b><span>模擬試験を時間を計って</span></a>
+    </div>
+  </section>
+
+  <div class="callout exam">
+    <b>◎ この試験で問われる力</b>
+    <p>改訂版の試験ガイドは、CCAO-F の対象者を、Claude を日々の業務の中心的な道具として使い、Claude Projects を作るビジネス職としています（ガイド 3章）。問題はシナリオ形式で、<strong>この業務で、どの機能・指示・確かめ方・データの扱いを選ぶか</strong>を問います。用語を覚えるだけでは足りず、ノートの「試験で問われる判断」と「よくある落とし穴」の囲みが、学ぶことの中心になります。</p>
+  </div>
+  <p class="muted">作成日 2026-12-22 ／ 出典: <a href="../../references/exam-guides/CCAO-F_exam-guide_v1.1-2026-12-07_ja.pdf">改訂版の試験ガイド v1.1（2026-12-07 発効、日本語）</a>。学習の順番・時間の目安・復習の間隔は、このサイトの提案です（公式の推奨ではありません）。</p>
+
+  <h2 id="map"><span class="num">01</span>資料の使い分け</h2>
+  <div class="table-wrap"><table>
+    <tr><th>資料</th><th>使う場面</th><th>使い方のコツ</th></tr>
+    <tr><td><a href="index.html">試験の概要</a></td><td>最初に1回</td><td>分野と配点、公式が勧める準備を確かめる。配点の大きい分野2（20%）・分野4（18%）・分野6（17%）で、全体の半分を超える。6分野の配点の差は小さいので、どの分野も落とさないことが大事</td></tr>
+    <tr><td>分野ノート（各分野の目次と要点）</td><td>分野を学ぶとき</td><td>まず目次ページの要点だけ読み、確認問題で外した所のスキルのページを詳しく読む。通読より、問題から戻る読み方のほうが残る</td></tr>
+    <tr><td>確認問題（各分野）</td><td>分野を読んだ直後</td><td>スキルごとの結果が出る。外したスキルのノートに戻る</td></tr>
+    <tr><td><a href="question-bank.html">問題集</a>（500問）</td><td>診断・分野の演習・復習</td><td>分野・スキル・「まだ解いていない」「前回まちがえた」「復習の時期が来た」で絞れる。「これまでの記録」に一番弱いスキルが出る</td></tr>
+    <tr><td><a href="cheatsheet.html">チートシート</a></td><td>分野を回し終えたとき・直前</td><td>全スキルの要点を自分でチェックする。説明できない項目が、そのまま復習の一覧になる</td></tr>
+    <tr><td><a href="mock-exam-story.html">模擬試験</a>（70問・120分）</td><td>仕上げ（本番の1〜2週間前から）</td><td>時間を計って通しで解く。問題集の「本番形式」でも、毎回違う組み合わせで解ける</td></tr>
+    <tr><td><a href="../../glossary.html">用語集</a></td><td>分からない言葉が出たとき</td><td>点線の付いた用語は、ノートの中でも押せば説明が出る</td></tr>
+  </table></div>
+
+  <h2 id="diag"><span class="num">02</span>最初の1時間: 診断する</h2>
+  <p>はじめに、いまの自分がどの分野に弱いかを知ります。読む前に解くと、何を知らないかが分かり、そのあと読むノートが頭に入りやすくなります。</p>
+  <div class="steps5">
+    <div><b>問題集で「診断を始める」を押す</b><br><small><a href="question-bank.html#diag">問題集の診断</a>は、6分野から2問ずつ、計12問を出します。1問ずつ答え合わせが出ますが、解説は流し読みで構いません。共通シナリオの前提も読むので、約30分かかります。</small></div>
+    <div><b>「これまでの記録」で分野ごとの正答率を見る</b><br><small>問題集のページの下にあります。2問だけなので目安ですが、0問正解の分野は、ほぼ確実に優先して学ぶべき分野です。</small></div>
+    <div><b>チートシートの準備度で自己評価を足す</b><br><small><a href="cheatsheet.html#dashboard">準備度ダッシュボード</a>で、説明できるスキルにチェックを付けます。問題の結果と自己評価がずれた分野（できると思ったのに外した）は、思い込みがあるので要注意です。</small></div>
+  </div>
+  <div class="lv">
+    <div style="--c:#dc2626"><b>弱い（正答率 50% 未満）</b>ノートの要点から学び直す。下の計画で「弱い分野」に印を付ける</div>
+    <div style="--c:#d97706"><b>ふつう（50〜75%）</b>確認問題と問題集で外したスキルのページだけ読む</div>
+    <div style="--c:#16a34a"><b>仕上げ段階（75% 以上）</b>問題集の演習と復習で保つ。ノートは落とし穴の囲みだけ</div>
+  </div>
+  <p class="muted">境目の 50%・75% はこのサイトの目安です。合格点の 720（1,000点満点）は公式の採点方法で出す点数で、正答率とそのまま対応するわけではありません。</p>
+
+  <h2 id="plan"><span class="num">03</span>学習計画を作る</h2>
+  <p>試験までの日数と1日に使える時間を選び、診断で弱かった分野に印を付けると、何日目に何をやるかの計画が出ます。基礎（ノートと確認問題）は配点の大きい分野と弱い分野に多く時間を割り、最後の期間は演習と模擬試験に充てます。入力はこのブラウザに保存されます。</p>
+  <div class="planner" id="planner-demo">
+    <div class="row">
+      <label class="sel">試験までの日数<select id="pl-days"><option value="7">1週間</option><option value="14" selected>2週間</option><option value="21">3週間</option><option value="28">4週間</option><option value="42">6週間</option></select></label>
+      <label class="sel">1日に使える時間<select id="pl-min"><option value="30">30分</option><option value="60" selected>1時間</option><option value="90">1時間30分</option><option value="120">2時間</option><option value="180">3時間</option></select></label>
+    </div>
+    <div class="weak" id="pl-weak" aria-label="診断で弱かった分野"></div>
+    <div class="plan-out" id="pl-out" aria-live="polite"></div>
+  </div>
+  <p class="muted">時間の見積もりはこのサイトの目安です（ノートと確認問題は配点1%あたり約12分で、配点10%の分野なら約2時間。弱い分野はその1.6倍。問題集は1問約3分、模擬試験は1回120分と見直しに60分）。実際にかかった時間で、日数や順番を変えてください。</p>
+
+  <h2 id="cycle"><span class="num">04</span>1つの分野の回し方</h2>
+  <p>計画の「基礎」の期間は、1つの分野をこの5段で回します。読むことより、<strong>解いて外して戻る</strong>ことに時間を使います。</p>
+  <div class="steps5">
+    <div><b>目次ページの要点と「試験で問われる判断」を読む</b> <small>10〜15分</small><br><small>全体の地図を持つ。スキルごとのページはまだ詳しく読まない。</small></div>
+    <div><b>分野の確認問題を解く</b> <small>15〜20分</small><br><small>スキルごとの結果が出る。外したスキルを書き出す。</small></div>
+    <div><b>外したスキルのページを読む</b> <small>20〜40分</small><br><small>解説のリンクから該当の見出しに飛べる。なぜ自分の選んだ案が違うのか（「ほかの案」）を言葉にする。</small></div>
+    <div><b>問題集でその分野を10問</b> <small>30分</small><br><small>「分野」を選び、「まだ解いていない問題」で出す。共通シナリオは他分野の問題とも混ざるので、業務の状況を読む練習にもなる。</small></div>
+    <div><b>チートシートの該当スキルを自分で説明してみる</b> <small>5分</small><br><small>声に出すか書く。言えない項目に印を付けて、翌日の復習に回す。</small></div>
+  </div>
+  <div class="callout trap"><b>✕ よくある落とし穴: ノートを全部読んでから問題を解く</b><p>読んだだけの知識は、選択肢の比べ方の練習にはなりません。21ページを通読すると、それだけで基礎の時間を使い切ります。問題で外した所から戻るほうが、同じ時間で多くの判断を練習できます。</p></div>
+
+  <h2 id="review"><span class="num">05</span>復習のリズム</h2>
+  <p>一度正解しても、時間がたつと忘れます。間隔を空けて思い出すと記憶が残りやすいことは、学習の研究でよく知られています（一般知識）。問題集の「出す問題」に<strong>「復習の時期が来た問題」</strong>を用意しました。まちがえた問題は1日後、正解した問題は14日後に、もう一度出ます。</p>
+  <div class="rhythm">
+    <div><b>当日</b>まちがえた問題の解説とノートを読む</div>
+    <div><b>翌日</b>「復習の時期が来た問題」を解く（まちがえた問題が出る）</div>
+    <div><b>毎日の最初の10分</b>同じく「復習の時期」を解いてから、その日の分野に進む</div>
+    <div><b>14日後</b>正解した問題も出てくる。まだ解けるかを確かめる</div>
+  </div>
+  <p>同じ問題を何度も解くと、選択肢の文で答えを覚えてしまいます。2回目以降に正解したときは、<strong>正解の決め手を自分の言葉で言えたか</strong>で判断してください。言えなければ、まだ覚えた「つもり」です。</p>
+
+  <h2 id="hands"><span class="num">06</span>手を動かす小さな実習</h2>
+  <p>試験ガイドは、Claude を実際の業務で使った経験を前提にしています。各分野で、Claude のアプリ（claude.ai やデスクトップ版）で5〜15分で試せる実習を1つずつ挙げます（このサイトの提案です）。コードもAPIキーも要りません。使えない機能があるときは、プランと組織の設定を確かめてください。</p>
+  <div class="table-wrap"><table>
+    <tr><th>分野</th><th>実習</th><th>確かめること</th><th>公式ドキュメント</th></tr>
+    <tr><td>1</td><td>いつもの依頼を1つ選び、目的・読み手・形式・良い例を足した版に書き直して、元の依頼と答えを比べる</td><td>どの情報を足したときに答えが一番変わったか。足りない情報を Claude に質問させる頼み方も試す</td><td><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview">Prompt engineering overview</a></td></tr>
+    <tr><td>2</td><td>Claude に事実を含む文章を書かせ、主張を3つ選んで元の資料や公式の情報で確かめる</td><td>どの種類の主張（数値、日付、固有名詞）が外れやすいか。確かめる項目を決めたチェックリストを作る</td><td><a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Reduce hallucinations</a></td></tr>
+    <tr><td>3</td><td>同じ調べ物を、Web 検索・拡張思考・Research のそれぞれで頼んで比べる</td><td>時間、出典の付き方、答えの深さの違い。どんな質問にどれを使うか</td><td><a href="https://support.claude.com/en/articles/11095361-when-should-i-use-web-search-extended-thinking-and-research">When should I use web search, extended thinking, and Research?</a></td></tr>
+    <tr><td>4</td><td>毎週くり返す作業を1つ選び、手順と出力の形を Skill として書いてみる</td><td>手順を書き出すと、どこに人の確認が要るかが見えること</td><td><a href="https://support.claude.com/en/articles/12512198-how-to-create-custom-skills">How to create custom skills</a></td></tr>
+    <tr><td>5</td><td>Project を作り、資料と指示を入れたときと入れないときで、同じ質問の答えを比べる</td><td>指示（毎回守らせること）と知識（参照させる資料）の役割の違い</td><td><a href="https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects">How can I create and manage projects?</a></td></tr>
+    <tr><td>6</td><td>自分の組織のプランで、会話のデータの扱い（保持・学習への利用・共有の範囲）をヘルプと管理の設定で確かめる</td><td>どの情報を入れてよく、どれを入れてはいけないかを、自分の言葉で説明できるか</td><td><a href="https://support.claude.com/en/articles/10035659-where-can-i-learn-more-about-anthropic-s-privacy-practices">Anthropic’s privacy practices</a></td></tr>
+  </table></div>
+  <div class="callout warn"><b>注意</b><p>実習には、個人情報や社外秘の情報を入れないでください。組織のアカウントでは、組織の利用ルールに従ってください。</p></div>
+
+  <h2 id="final"><span class="num">07</span>本番前の1週間</h2>
+  <ul>
+    <li><strong>模擬試験を時間を計って通しで解く</strong>（<a href="mock-exam-story.html">模擬試験</a>、または問題集の「本番形式」）。70問・120分で、1問あたり約1分40秒です。共通シナリオ1つ（5〜6問）を10分前後で解くペースを体で覚えます。</li>
+    <li>採点のあと、<strong>分野ごとの正答率</strong>を見て、低い分野のノートの「落とし穴」の囲みと、間違えた問題の解説だけを読み直します。新しいページを読み始めるのはこの時期には向きません。</li>
+    <li>2回目の模擬試験は、1回目と違う組み合わせ（問題集の「本番形式」は毎回違う問題を引く）で解きます。同じ問題で点が上がっても、覚えただけの可能性があります。</li>
+    <li>前日は、<a href="cheatsheet.html">チートシート</a>の印を付けた項目と、<a href="cheatsheet.html#gone">改定で消えた範囲</a>（もう問われない内容）を見直す程度にします。</li>
+  </ul>
+
+  <h2 id="limits"><span class="num">08</span>このサイトで足りないこと</h2>
+  <div class="callout warn">
+    <b>このサイトの問題と模擬試験は、本番の問題ではありません</b>
+    <ul>
+      <li>問題はすべてこのサイトのオリジナルです。本番の問題の内容は機密保持の対象で、公開されていません。</li>
+      <li>共通シナリオに5〜6問という形式は、<strong>受験者の体験談にもとづく想定</strong>で、公式の形式の説明ではありません。問題文の長さも、第三者の対策サイトを参考にしています。</li>
+      <li>ノートと問題は同じ作り手が書いているので、ノートで学べば問題が解けるという内側の一致が起きやすくなります。<strong>公式ドキュメントを読み、実際に手を動かす</strong>ことで、このサイトの外の切り口にも備えてください。</li>
+      <li>仕様は速く変わります。各ページの確認日より新しい情報は、公式ドキュメントで確かめてください。</li>
+    </ul>
+  </div>
+  <p class="src">出典: <a href="../../references/exam-guides/CCAO-F_exam-guide_v1.1-2026-12-07_ja.pdf">改訂版の試験ガイド v1.1（2026-12-07 発効、日本語）</a>（試験の対象者、出題形式、準備の進め方）・ 実習の各行の公式ドキュメント（2026-12-22 確認）。学習の順番・時間の目安・復習の間隔・実習の内容は、このサイトの提案です。</p>
+
+  <nav class="pager">
+    <a href="index.html"><small>← 試験の概要</small>試験の概要</a>
+    <a class="next" href="domain1/index.html"><small>分野1から始める →</small>タスク定義とプロンプト作成</a>
+  </nav>
+</div></main>
+</div>
+<script>
+(() => {
+  // 分野: 名前・配点（%）・問題集の問題数（改訂版の試験ガイドと問題集）
+  const D = [
+    [1, 'タスク定義とプロンプト作成', 15, 75], [2, '出力の評価と品質管理', 20, 100], [3, '機能・モデル・コンテキストの選択', 15, 75], [4, 'ワークフローの設計と統合', 18, 90],
+    [5, '設定とナレッジ管理', 15, 75], [6, '責任ある利用・データ保護・ガバナンス', 17, 85],
+  ];
+  const KEY = 'plan-ccao-f-2026-12';
+  const MIN_PER_PCT = 12, MIN_PER_Q = 3, MOCK = 180, WEAK_X = 1.6;
+  const $ = id => document.getElementById(id);
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  if (st.days) $('pl-days').value = st.days;
+  if (st.min) $('pl-min').value = st.min;
+  const weak = new Set(Array.isArray(st.weak) ? st.weak : []);
+  $('pl-weak').innerHTML = '<b style="grid-column:1/-1;font-size:13.5px">診断で弱かった分野（正答率 50% 未満）に印を付ける</b>' + D.map(([n, name, w]) =>
+    `<label><input type="checkbox" value="${n}" ${weak.has(n) ? 'checked' : ''}>分野${n} ${name}<small>${w}%</small></label>`).join('');
+  const hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? Math.round(m % 60) + '分' : ''}` : `${Math.round(m)}分`;
+  const dr = (a, b) => a === b ? `${a}日目` : `${a}〜${b}日目`;
+
+  function render() {
+    const days = +$('pl-days').value, per = +$('pl-min').value;
+    const ws = new Set([...$('pl-weak').querySelectorAll('input:checked')].map(x => +x.value));
+    try { localStorage.setItem(KEY, JSON.stringify({ days, min: per, weak: [...ws] })); } catch (e) {}
+    const total = days * per;
+    // 仕上げ: 模擬試験（1週間なら1回、それより長ければ2回）と直前の見直し
+    const mocks = days <= 7 ? 1 : 2;
+    const finalMin = Math.min(total * 0.35, mocks * MOCK + per * 2);
+    // 基礎: 配点に比例し、弱い分野は 1.6 倍。1週間のときは弱い分野だけ
+    const order = D.slice().sort((a, b) => (ws.has(b[0]) - ws.has(a[0])) || b[2] - a[2]);
+    const baseTargets = order.filter(d => days > 7 || ws.has(d[0])).map(d => ({ d, need: d[2] * MIN_PER_PCT * (ws.has(d[0]) ? WEAK_X : 1) }));
+    const needBase = baseTargets.reduce((s, x) => s + x.need, 0);
+    let rest = total - finalMin;
+    // 基礎は残りの6割まで。ただし問題集を全部解いても時間が余るなら、その分も基礎に回す
+    const pracMax = D.reduce((s, d) => s + d[3], 0) * MIN_PER_Q;
+    const baseBudget = Math.min(needBase, Math.max(rest * 0.6, rest - pracMax));
+    const scale = needBase ? baseBudget / needBase : 0;
+    baseTargets.forEach(x => { x.min = x.need * scale; });
+    rest -= baseBudget;
+    // 演習: 残りの時間を問題集に。配点と弱さで分ける
+    const pw = D.map(d => d[2] * (ws.has(d[0]) ? WEAK_X : 1)), pws = pw.reduce((a, b) => a + b, 0);
+    const prac = D.map((d, i) => ({ d, q: Math.min(d[3], Math.round(rest * pw[i] / pws / MIN_PER_Q)) })).sort((a, b) => (ws.has(b.d[0]) - ws.has(a.d[0])) || b.d[2] - a.d[2]);
+    const pracQ = prac.reduce((s, x) => s + x.q, 0);
+
+    // 日に割り付ける
+    // 積み上げた分数から、何日目から何日目までかを出す（日数を超えたら最終日にまとめる）
+    let cum = 0;
+    const put = m => { const a = Math.min(days, Math.floor(cum / per + 1e-6) + 1); cum += m; const b = Math.min(days, Math.max(a, Math.ceil(cum / per - 1e-6))); return dr(a, b); };
+    const baseLis = baseTargets.map(x => `<li><span class="d">${put(x.min)}</span>分野${x.d[0]} ${x.d[1]}（${hm(x.min)}）${ws.has(x.d[0]) ? ' <span class="w">弱い分野</span>' : ''}: <a href="domain${x.d[0]}/index.html">要点</a> → 確認問題 → 外したスキルのページ</li>`).join('');
+    const pracLis = prac.filter(x => x.q > 0).map(x => `<li><span class="d">${put(x.q * MIN_PER_Q)}</span>分野${x.d[0]} を問題集で ${x.q}問${ws.has(x.d[0]) ? ' <span class="w">弱い分野</span>' : ''}</li>`).join('');
+    let finLis = '';
+    for (let k = 1; k <= mocks; k++) finLis += `<li><span class="d">${put(Math.min(MOCK, finalMin / (mocks + 0.5)))}</span>模擬試験 ${k}回目（120分）と、間違えた問題の見直し</li>`;
+    finLis += `<li><span class="d">${dr(days, days)}</span>チートシートで印を付けた項目と「復習の時期が来た問題」を見直す</li>`;
+    const short = needBase > 0 && baseBudget < needBase * 0.8;
+    $('pl-out').innerHTML =
+      `<div class="plan-sum"><span>使える時間 <b>${hm(total)}</b></span><span>基礎 <b>${hm(baseBudget)}</b></span><span>演習 <b>${pracQ}問</b>（約${hm(pracQ * MIN_PER_Q)}）</span><span>模擬試験 <b>${mocks}回</b></span></div>` +
+      (short ? `<p class="plan-warn">⚠ 時間が足りないので、基礎は配点と弱さの順に短くしています。${days <= 7 ? '1週間の計画では、印を付けた分野だけ基礎を入れます。' : ''}ノートは目次ページの要点と、確認問題で外したスキルのページに絞ってください。</p>` : '') +
+      (total - baseBudget - pracQ * MIN_PER_Q - finalMin > per * 2 ? `<p class="muted" style="font-size:13.5px">時間に約${hm(total - baseBudget - pracQ * MIN_PER_Q - finalMin)}の余裕があります。<a href="#hands">手を動かす小さな実習</a>と、公式ドキュメントを読む時間に充ててください。</p>` : '') +
+      (days <= 7 && !ws.size ? '<p class="plan-warn">⚠ 弱い分野に印がないので、基礎の時間を入れていません。先に診断をしてください。</p>' : '') +
+      (baseLis ? `<div class="phase" style="--c:#2563eb"><h4>基礎: ノートと確認問題<span>${hm(baseBudget)}</span></h4><ol>${baseLis}</ol></div>` : '') +
+      `<div class="phase" style="--c:#d97706"><h4>演習: 問題集（毎日の最初の10分は「復習の時期が来た問題」）<span>${pracQ}問</span></h4><ol>${pracLis}</ol></div>` +
+      `<div class="phase" style="--c:#16a34a"><h4>仕上げ: 模擬試験と見直し<span>${mocks}回</span></h4><ol>${finLis}</ol></div>`;
+  }
+  ['pl-days', 'pl-min'].forEach(id => $(id).addEventListener('change', render));
+  $('pl-weak').addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
