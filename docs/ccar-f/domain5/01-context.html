@@ -316,6 +316,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <a href="#degrade">長いセッションの劣化</a>
     <a href="#scratchpad">スクラッチパッドと委任</a>
     <a href="#manifest">クラッシュからの復旧</a>
+    <a href="#window">スライディングウィンドウとツール定義</a>
   </div>
   <a href="02-escalation-errors.html">エスカレーションとエラー伝播 <small>5.2・5.3</small></a>
   <a href="03-review-provenance.html">人のレビューと情報の出所 <small>5.5・5.6</small></a>
@@ -336,7 +337,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <p><strong>5.1</strong> 長いやり取りを通じて重要な情報を保持するために、会話コンテキストを管理する。<br>
     <strong>5.4</strong> 大規模なコードベースの探索において、コンテキストを効果的に管理する。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野5）＋ 公式ドキュメント・Anthropic Engineering の記事（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ1 サポート</span> <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span> <span class="pill blue">シナリオ2・4 コード</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-22 にガイド v1.2 の追加分を 10 に加筆）／ 出典: CCAR-F 試験ガイド v1.0・v1.2（6章 分野5）＋ 公式ドキュメント・Anthropic Engineering の記事（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ1 サポート</span> <span class="pill blue">シナリオ3 マルチエージェントリサーチ</span> <span class="pill blue">シナリオ2・4 コード</span></p>
 
   <h2 id="summary-risk"><span class="num">01</span>段階的な要約のリスク</h2>
   <p>長い会話を要約して縮めるとき、<strong>数値・パーセンテージ・日付・顧客が言った期待</strong>が、ぼんやりした言葉に置き換わりがちです。</p>
@@ -445,6 +446,23 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     </ul>
   </div>
   <p class="src">出典: <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> ・ 試験ガイド 6章 タスク 5.4</p>
+
+  <h2 id="window"><span class="num">10</span>スライディングウィンドウと、ツール定義が消費するコンテキスト <span class="tag-new">v1.2 で追加</span></h2>
+  <p>ガイド v1.2 は 5.1 に「会話履歴と取得結果に対するスライディングウィンドウ、およびツール定義が消費するコンテキスト」を足しました。コンテキストウィンドウには、メッセージだけでなく<strong>システムプロンプトとツールの定義</strong>も毎回入ります。</p>
+  <div class="vs">
+    <div class="card"><h4>🪟 スライディングウィンドウ</h4>
+      <ul><li>直近の N ターン（または N トークン）だけを残し、古い履歴や古い取得結果を落とす</li><li>長所: 長い会話でも上限を超えない、コストが一定に近い</li><li>短所: 窓から外れた情報は<strong>完全に消える</strong>。序盤に出た注文番号や金額も消える</li><li>対策: 消えては困る事実は、窓の外の「ケースの事実」ブロック（02）に移してから落とす</li></ul></div>
+    <div class="card"><h4>🧰 ツール定義の大きさ</h4>
+      <ul><li>ツールの名前・説明・入力スキーマは、毎回のリクエストのコンテキストを使う</li><li>MCP サーバーを何個もつなぐと、作業を始める前に数万トークンを定義だけで使うことがある</li><li>対策: エージェントの役割に必要なツールだけを渡す（2.3）、使う時点で定義を読み込むツール検索（tool search）を使う</li></ul></div>
+  </div>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「長い会話で、序盤に確認した返金額をエージェントが忘れた。履歴はスライディングウィンドウで直近20ターンだけ残している」→ 窓を広げるより、<strong>取引の事実を窓の外の事実ブロックに残す</strong>。</li>
+      <li>「短い会話なのに、入力トークンが多い。つないだ MCP サーバーは8つ、ツールは120個」→ 会話の履歴ではなく<strong>ツール定義</strong>が原因。役割ごとにツールを絞る。</li>
+    </ul>
+  </div>
+  <p class="src">出典: CCAR-F 試験ガイド v1.2 6章 タスク 5.1 ・ <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a>（2026-12-22 取得）</p>
 
   <nav class="pager">
     <a href="index.html"><small>← 目次</small>分野5の目次と要点</a>

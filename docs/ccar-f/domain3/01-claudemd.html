@@ -315,6 +315,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <a href="#paths">paths でパス別に読み込む</a>
     <a href="#try">試す: どのルールが読み込まれる？</a>
     <a href="#dir-vs-rule">ディレクトリの CLAUDE.md と比べる</a>
+    <a href="#enforce">方針・禁止・必須の使い分け</a>
   </div>
   <a href="02-skills.html">コマンドとスキル <small>3.2</small></a>
   <a href="03-plan-iterate.html">プランモードと反復改良 <small>3.4・3.5</small></a>
@@ -336,7 +337,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <p><strong>3.1</strong> 適切な階層、スコープ設定、モジュール構成で CLAUDE.md ファイルを設定する。<br>
     <strong>3.3</strong> 規約を条件付きで読み込むために、パス固有のルールを適用する。</p>
   </div>
-  <p class="muted">作成日 2026-11-16 ／ 出典: CCAR-F 試験ガイド v1.0（6章 分野3、8章 演習2）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ2 コード生成</span> <span class="pill blue">シナリオ5 CI</span></p>
+  <p class="muted">作成日 2026-11-16（2026-12-22 にガイド v1.2 の追加分を 08 に加筆）／ 出典: CCAR-F 試験ガイド v1.0・v1.2（6章 分野3、8章 演習2）＋ 公式ドキュメント（2026-11-16 取得）。関係するシナリオ: <span class="pill blue">シナリオ2 コード生成</span> <span class="pill blue">シナリオ5 CI</span></p>
 
   <h2 id="hierarchy"><span class="num">01</span>設定の階層: 「誰に届くか」で置き場所を決める</h2>
   <p>CLAUDE.md は置いた場所によって<strong>届く範囲</strong>が変わります。見つかったファイルは上書きし合わず、<strong>すべてつなげて</strong>読み込まれます（広い範囲 → 狭い範囲の順）。</p>
@@ -475,6 +476,35 @@ paths:
     <p>「パス別ルールにすれば絶対に守られる」わけではありません。読み込まれる<strong>タイミング</strong>を制御する仕組みで、中身は CLAUDE.md と同じく Claude が読んで判断する指示です。</p>
   </div>
   <p class="src">出典: <a href="https://code.claude.com/docs/en/large-codebases#choose-between-per-directory-claude-md-and-path-scoped-rules">Set up Claude Code in a monorepo or large codebase</a> ・ 試験ガイド 6章 タスク 3.3</p>
+
+  <h2 id="enforce"><span class="num">08</span>要件の種類で、CLAUDE.md・権限ルール・フックを使い分ける <span class="tag-new">v1.2 で追加</span></h2>
+  <p>ガイド v1.2 は 3.1 に「設定ファイルの権限ルールと、<strong>強制力のある設定</strong>としてのフック」を足し、要件が「望ましい方針」「禁止事項」「毎回必ず実行すべきアクション」のどれに当たるかで、3つを使い分けるスキルを加えました。公式ドキュメントも、CLAUDE.md は Claude が読む<strong>コンテキスト</strong>で、強制される設定ではないと書いています。</p>
+  <table>
+    <thead><tr><th>要件の種類</th><th>置き場所</th><th>どう効くか</th><th>例</th></tr></thead>
+    <tbody>
+      <tr><td>望ましい方針</td><td><strong>CLAUDE.md</strong>（またはパス別ルール）</td><td>Claude が読んで判断に使う。守られやすくはなるが、保証はない</td><td>「関数には型注釈を付ける」「テストは Vitest で書く」</td></tr>
+      <tr><td>禁止事項</td><td><strong>設定ファイルの権限ルール</strong>（<code>permissions.deny</code>）</td><td>Claude Code が実行の前に判定する。モデルが何を考えても、一致した操作は実行されない</td><td><code>Bash(git push *)</code>、<code>Read(./.env)</code> を拒否する</td></tr>
+      <tr><td>毎回必ず実行すべきアクション</td><td><strong>フック</strong>（<code>PostToolUse</code>・<code>PreToolUse</code> など）</td><td>決まったイベントで、決まったコマンドを必ず実行する。モデルが忘れることはない</td><td>ファイルを編集するたびにフォーマッターを走らせる</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>権限ルールは deny → ask → allow の順に判定され、最初に一致したものが決まります。広い deny（例 <code>Bash(aws *)</code>）に、狭い allow で例外を開けることはできません。</li>
+    <li>ルールの内容しだいで決まらない禁止（「本番のデータベースに書き込むコマンドは、引数を見て止める」など）は、<code>PreToolUse</code> のフックで入力を調べて止めます。</li>
+    <li>チームで共有する設定は <code>.claude/settings.json</code>、組織で強制する設定は管理された設定（managed settings）に置きます。</li>
+  </ul>
+  <div class="callout exam">
+    <span class="label">◎ 試験で問われる判断</span>
+    <ul>
+      <li>「CLAUDE.md に『絶対に〜しない』と書いたのに、まれに実行された」→ 書き方を強めるのではなく、<strong>権限ルールの deny</strong> に移す。</li>
+      <li>「CLAUDE.md に『編集したら毎回フォーマッターを実行』と書いたが、ときどき忘れる」→ <strong>フック</strong>にする。</li>
+      <li>「コードのスタイルの好み」を権限やフックで縛るのは行き過ぎ。判断の余地がある方針は CLAUDE.md に書く。</li>
+    </ul>
+  </div>
+  <div class="callout trap">
+    <span class="label">✕ よくある落とし穴</span>
+    <p>「allowed-tools や allow のルールに書けば、ほかの操作は禁止される」と考えがちです。allow は<strong>事前承認</strong>で、一致しない操作は権限モードによっては確認のうえ実行されます。止めたいものは deny に書きます。</p>
+  </div>
+  <p class="src">出典: CCAR-F 試験ガイド v1.2（2026年12月）6章 タスク 3.1 ・ <a href="https://code.claude.com/docs/en/permissions">Configure permissions</a> ・ <a href="https://code.claude.com/docs/en/memory">How Claude remembers your project（memory）</a> ・ <a href="https://code.claude.com/docs/en/hooks-guide">Automate workflows with hooks</a> ・ <a href="https://code.claude.com/docs/en/settings">Claude Code settings</a>（2026-12-22 取得）</p>
 
   <nav class="pager">
     <a href="index.html"><small>← 目次</small>分野3の目次と要点</a>
