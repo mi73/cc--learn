@@ -339,7 +339,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
       <a href="#diag"><b>診断する</b><span>問題集で各分野2問（約30分）</span></a>
       <a href="#plan"><b>計画を作る</b><span>日数と弱い分野から自動で</span></a>
       <a href="#cycle"><b>分野を回す</b><span>ノート → 確認問題 → 問題集</span></a>
-      <a href="#review"><b>解き直す</b><span>1日後・14日後に出し直す</span></a>
+      <a href="#review"><b>解き直す</b><span>間違いは翌日、正解は間隔を広げて</span></a>
       <a href="#final"><b>仕上げる</b><span>模擬試験を時間を計って</span></a>
     </div>
   </section>
@@ -400,12 +400,12 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   <div class="callout trap"><b>✕ よくある落とし穴: ノートを全部読んでから問題を解く</b><p>読んだだけの知識は、選択肢の比べ方の練習にはなりません。21ページを通読すると、それだけで基礎の時間を使い切ります。問題で外した所から戻るほうが、同じ時間で多くの判断を練習できます。</p></div>
 
   <h2 id="review"><span class="num">05</span>復習のリズム</h2>
-  <p>一度正解しても、時間がたつと忘れます。間隔を空けて思い出すと記憶が残りやすいことは、学習の研究でよく知られています（一般知識）。問題集の「出す問題」に<strong>「復習の時期が来た問題」</strong>を用意しました。まちがえた問題は1日後、正解した問題は14日後に、もう一度出ます。</p>
+  <p>一度正解しても、時間がたつと忘れます。間隔を空けて思い出すと記憶が残りやすいことは、学習の研究でよく知られています（一般知識）。問題集のページの上に<strong>「今日の復習」</strong>が出ます。まちがえた問題は翌日に、正解した問題は続けて正解するたびに3日・7日・14日・30日と間隔を広げて、もう一度出ます。問題集の「本番形式」で答えた問題集の問題も、この記録に入ります（「出す問題」の「復習の時期が来た問題」でも、分野を絞って同じものを出せます）。</p>
   <div class="rhythm">
     <div><b>当日</b>まちがえた問題の解説とノートを読む</div>
-    <div><b>翌日</b>「復習の時期が来た問題」を解く（まちがえた問題が出る）</div>
-    <div><b>毎日の最初の10分</b>同じく「復習の時期」を解いてから、その日の分野に進む</div>
-    <div><b>14日後</b>正解した問題も出てくる。まだ解けるかを確かめる</div>
+    <div><b>翌日</b>問題集の「今日の復習」を解く（まちがえた問題が先に出る）</div>
+    <div><b>毎日の最初の10分</b>「今日の復習」を片付けてから、その日の分野に進む</div>
+    <div><b>3・7・14・30日後</b>正解した問題も間隔を広げて出てくる。まだ解けるかを確かめる</div>
   </div>
   <p>同じ問題を何度も解くと、選択肢の文で答えを覚えてしまいます。2回目以降に正解したときは、<strong>正解の決め手を自分の言葉で言えたか</strong>で判断してください。言えなければ、まだ覚えた「つもり」です。</p>
 
@@ -499,7 +499,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     const pracLis = prac.filter(x => x.q > 0).map(x => `<li><span class="d">${put(x.q * MIN_PER_Q)}</span>分野${x.d[0]} を問題集で ${x.q}問${ws.has(x.d[0]) ? ' <span class="w">弱い分野</span>' : ''}</li>`).join('');
     let finLis = '';
     for (let k = 1; k <= mocks; k++) finLis += `<li><span class="d">${put(Math.min(MOCK, finalMin / (mocks + 0.5)))}</span>模擬試験 ${k}回目（120分）と、間違えた問題の見直し</li>`;
-    finLis += `<li><span class="d">${dr(days, days)}</span>チートシートで印を付けた項目と「復習の時期が来た問題」を見直す</li>`;
+    finLis += `<li><span class="d">${dr(days, days)}</span>チートシートで印を付けた項目と「今日の復習」を見直す</li>`;
     const short = needBase > 0 && baseBudget < needBase * 0.8;
     $('pl-out').innerHTML =
       `<div class="plan-sum"><span>使える時間 <b>${hm(total)}</b></span><span>基礎 <b>${hm(baseBudget)}</b></span><span>演習 <b>${pracQ}問</b>（約${hm(pracQ * MIN_PER_Q)}）</span><span>模擬試験 <b>${mocks}回</b></span></div>` +
@@ -507,7 +507,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
       (total - baseBudget - pracQ * MIN_PER_Q - finalMin > per * 2 ? `<p class="muted" style="font-size:13.5px">時間に約${hm(total - baseBudget - pracQ * MIN_PER_Q - finalMin)}の余裕があります。<a href="#hands">手を動かす小さな実習</a>と、公式ドキュメントを読む時間に充ててください。</p>` : '') +
       (days <= 7 && !ws.size ? '<p class="plan-warn">⚠ 弱い分野に印がないので、基礎の時間を入れていません。先に診断をしてください。</p>' : '') +
       (baseLis ? `<div class="phase" style="--c:#2563eb"><h4>基礎: ノートと確認問題<span>${hm(baseBudget)}</span></h4><ol>${baseLis}</ol></div>` : '') +
-      `<div class="phase" style="--c:#d97706"><h4>演習: 問題集（毎日の最初の10分は「復習の時期が来た問題」）<span>${pracQ}問</span></h4><ol>${pracLis}</ol></div>` +
+      `<div class="phase" style="--c:#d97706"><h4>演習: 問題集（毎日の最初の10分は「今日の復習」）<span>${pracQ}問</span></h4><ol>${pracLis}</ol></div>` +
       `<div class="phase" style="--c:#16a34a"><h4>仕上げ: 模擬試験と見直し<span>${mocks}回</span></h4><ol>${finLis}</ol></div>`;
   }
   ['pl-days', 'pl-min'].forEach(id => $(id).addEventListener('change', render));

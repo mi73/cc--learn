@@ -220,6 +220,10 @@
   .qb-skills { padding: 0 0 6px 16px; } .qb-skills .qb-row { font-size: 13px; padding: 3px 0; }
   .qb-bar.rate i.ok { background: var(--green); }
   .qb-next-box { border-left: 4px solid var(--accent); }
+  .qb-review { margin: -4px 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft, var(--surface-2)); border-left: 4px solid var(--accent); }
+  .qb-review h3 { margin: 0 0 4px; font-size: 15px; }
+  .qb-review p { margin: 2px 0; font-size: 14px; }
+  .qb-review .qb-actions { margin-top: 8px; }
   .qb-next-box h3 { margin: 0 0 6px; font-size: 15px; }
   .qb-next-box p { margin: 4px 0; font-size: 14px; }
   @media (max-width: 520px) { .qb-row { grid-template-columns: minmax(0, 1fr) auto; } .qb-row .qb-bar { grid-column: 1 / -1; } }
@@ -288,11 +292,12 @@
   <p class="muted qb-guide-link">はじめての方は、<a href="#guide">使い方と説明</a>を先に読んでください。</p>
 
   <section id="setup" class="qb-panel" aria-label="出題の設定">
+    <div class="qb-review" id="review" aria-live="polite" hidden></div>
     <div class="qb-filters">
       <label>分野<select id="qb-d"></select><small>試験ガイドの分野。（ ）は問題数です。</small></label>
       <label>スキル<select id="qb-s"></select><small>分野の中の細かい項目。分野を選ぶと、その分野のものだけになります。</small></label>
       <label>共通シナリオ<select id="qb-c"></select><small>1つのシナリオに5〜6問が続く形（受験者の体験にもとづく）の問題です。シナリオの中はストーリーの順に出ます。</small></label>
-      <label>出す問題<select id="qb-pool"><option value="all">すべて</option><option value="new">まだ解いていない問題</option><option value="wrong">前回まちがえた問題</option><option value="due">復習の時期が来た問題</option></select><small>「前回まちがえた」は、最後に解いたときに不正解だった問題です。「復習の時期」は、まちがえてから1日以上、正解してから14日以上たった問題です。</small></label>
+      <label>出す問題<select id="qb-pool"><option value="all">すべて</option><option value="new">まだ解いていない問題</option><option value="wrong">前回まちがえた問題</option><option value="due">復習の時期が来た問題</option></select><small>「前回まちがえた」は、最後に解いたときに不正解だった問題です。「復習の時期」は、まちがえた問題は1日後、続けて正解するたびに3日・7日・14日・30日と間隔を空けて出します。</small></label>
       <label>順番<select id="qb-order"><option value="rand">ランダム</option><option value="seq">番号順</option></select><small>番号順は、問題集に載っている順です。</small></label>
       <label>問題数<select id="qb-num"><option value="10">10問</option><option value="20" selected>20問</option><option value="0">全部</option></select><small>途中でやめても、それまでの記録は残ります。</small></label>
     </div>
@@ -716,17 +721,22 @@ const STORE = 'qb-ccdv-f-2026-12';
 const SKEY = Object.keys(SK);
 const SKL = 'スキル';
 const $ = id => document.getElementById(id);
-// 記録の形: { <問題の id>: { n: 解いた回数, ok: 最後の解答が正解か, t: 時刻 } }。形の合わない値は読み飛ばす（古い記録や壊れた値で落ちないように）
+// 記録の形: { <問題の id>: { n: 解いた回数, ok: 最後の解答が正解か, t: 時刻, b: 続けて正解した回数（不正解で 0） } }。形の合わない値は読み飛ばす（古い記録や壊れた値で落ちないように）
 function load() {
   try {
     const v = JSON.parse(localStorage.getItem(STORE));
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
     const out = {};
-    Object.keys(v).forEach(k => { const r = v[k]; if (r && typeof r === 'object') out[k] = { n: +r.n || 1, ok: !!r.ok, t: +r.t || 0 }; });
+    Object.keys(v).forEach(k => { const r = v[k]; if (r && typeof r === 'object') out[k] = { n: +r.n || 1, ok: !!r.ok, t: +r.t || 0, b: r.b != null ? Math.max(0, +r.b || 0) : (r.ok ? 1 : 0) }; });
     return out;
   } catch (e) { return {}; }
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(R)); } catch (e) {} }
+// 1問の結果を記録する（1問ずつの練習と本番形式の採点の両方から呼ぶ）
+function record(id, ok) {
+  const prev = R[id] || { n: 0, b: 0 };
+  R[id] = { n: prev.n + 1, ok, t: Date.now(), b: ok ? (prev.b || 0) + 1 : 0 };
+}
 let R = load();
 function shuffle(a) { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } return a; }
 // 問題文の最後の1文（設問文）を別の段落に分ける（模擬試験と同じ処理）
@@ -765,11 +775,11 @@ function pool() {
   return BANK.filter(q => (!d || String(q.d) === d) && (!s || q.s === s) && (!c || (c === '*' ? !!q.c : q.c === c))
     && (p === 'all' || (p === 'new' && !R[q.id]) || (p === 'wrong' && R[q.id] && !R[q.id].ok) || (p === 'due' && isDue(q.id))));
 }
-// 復習の時期: まちがえた問題は1日、正解した問題は14日たったら、もう一度出す（間隔を空けて思い出すため）
-const DAY = 86400000;
+// 復習の時期: まちがえた問題は1日後。続けて正解するたびに、3日・7日・14日・30日と間隔を広げて出す（間隔を空けて思い出すため）
+const DAY = 86400000, GAPS = [1, 3, 7, 14, 30];
+function dueAt(id) { const r = R[id]; return r ? r.t + GAPS[Math.min(r.ok ? r.b : 0, GAPS.length - 1)] * DAY : Infinity; }
 function isDue(id) {
-  const r = R[id]; if (!r) return false;
-  return Date.now() - r.t >= (r.ok ? 14 : 1) * DAY;
+  return dueAt(id) <= Date.now();
 }
 function updateMatch() {
   const n = pool().length, num = +$('qb-num').value, p = $('qb-pool').value;
@@ -812,6 +822,26 @@ $('qb-start').addEventListener('click', () => {
   const n = +$('qb-num').value; if (n) l = l.slice(0, n);
   start(l);
 });
+// 今日の復習: まちがえた問題を先に、そのあと間隔の来た正解の問題を、時期の古い順に最大20問
+function dueList() {
+  const due = BANK.filter(q => isDue(q.id));
+  const by = (a, b) => dueAt(a.id) - dueAt(b.id);
+  return due.filter(q => !R[q.id].ok).sort(by).concat(due.filter(q => R[q.id].ok).sort(by));
+}
+function renderReview() {
+  const box = $('review'); if (!box) return;
+  const list = dueList(), wrong = list.filter(q => !R[q.id].ok).length;
+  if (!Object.keys(R).length) { box.hidden = true; return; }
+  box.hidden = false;
+  if (list.length) {
+    box.innerHTML = `<h3>今日の復習: ${list.length}問</h3><p>まちがえた問題 ${wrong}問と、正解してから間隔が来た問題 ${list.length - wrong}問です。まちがえた問題から先に出します。</p><div class="qb-actions"><button class="qb-btn primary" id="qb-review" type="button">復習を始める（${Math.min(20, list.length)}問）</button></div>`;
+    $('qb-review').addEventListener('click', () => start(dueList().slice(0, 20)));
+  } else {
+    const next = Math.min(...BANK.filter(q => R[q.id]).map(q => dueAt(q.id)));
+    const d = new Date(next), soon = BANK.filter(q => R[q.id] && dueAt(q.id) <= next + DAY).length;
+    box.innerHTML = `<h3>今日の復習: なし</h3><p>復習の時期が来た問題はありません。次は <strong>${d.getMonth() + 1}月${d.getDate()}日</strong>ごろから ${soon}問です。新しい問題を解きましょう。</p>`;
+  }
+}
 // 診断: 分野ごとに2問。まだ解いていない問題から選び、足りなければ解いた問題からも選ぶ
 function diagList() {
   return Object.keys(DOMAINS).flatMap(k => {
@@ -858,8 +888,7 @@ $('qb-check').addEventListener('click', () => {
     if (isA) b.classList.add('is-answer'); else if (mine) b.classList.add('is-wrong');
     if (isA || mine) b.lastElementChild.insertAdjacentHTML('afterbegin', `<span class="qb-marks">${isA ? '<span class="qb-mark ok">✓ 正解</span>' : ''}${mine ? `<span class="qb-mark you ${isA ? '' : 'ng'}">${isA ? 'あなたの答え' : '× あなたの答え'}</span>` : ''}</span>`);
   });
-  const prev = R[q.id] || { n: 0 };
-  R[q.id] = { n: prev.n + 1, ok, t: Date.now() }; save();
+  record(q.id, ok); save();
   run.res.push({ q, ok });
   const link = sk.page ? `<p><a href="${sk.page}${q.l || ''}">ノートで確認する: ${sk.no || q.s} ${sk.name} →</a></p>` : '';
   $('qb-res').innerHTML = `<div class="qb-res ${ok ? 'ok' : 'ng'}"><div class="vd ${ok ? 'ok' : 'ng'}">${ok ? '○ 正解' : '× 不正解'}</div><p>${q.e.replace(/^決め手/, '<strong>決め手</strong>').replace('ほかの案: ', '<br><strong>ほかの案:</strong> ')}</p>${link}</div>`;
@@ -900,6 +929,7 @@ function renderStats() {
     return `<details class="qb-dom" data-d="${k}" ${open.has(k) ? 'open' : ''}><summary>${row(`分野${k} ${DOMAINS[k].name}`, tally(qs))}</summary><div class="qb-skills">${sks.map(s => row(skName(s), tally(qs.filter(q => q.s === s)))).join('')}</div></details>`;
   }).join('');
   $('qb-reset').disabled = !T.done;
+  renderReview();
   renderAdvice(T);
 }
 // 次にやること: 解いた数が2問以上のスキルのうち、正答率が一番低いもの
@@ -1193,6 +1223,9 @@ function exScore(r) {
 function exFinish() {
   exStop();
   const r = EX.run; r.done = true; r.paused = false;
+  // 問題集の問題は、答えた分を問題集の記録にも入れる（まちがえた問題が「今日の復習」に出るように）。模擬試験から引いた問題は入れない
+  r.ids.forEach(id => { if (EXQ[id].src === 'bank' && !exNeeds(id)) record(id, exOk(id)); });
+  save(); renderStats(); updateMatch();
   if (r.mode === 'full') {
     const sc = exScore(r);
     EX.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), ok: sc.ok, n: r.ids.length, score: sc.score, min: Math.round(r.elapsed / 60), scn: r.scn ? r.scn.map(c => EXSCN[c] ? EXSCN[c].name : c) : null });
