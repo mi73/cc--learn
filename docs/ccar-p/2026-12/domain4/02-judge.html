@@ -309,6 +309,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   <a class="active" href="02-judge.html">LLM-as-judge の設計とバイアス</a>
   <div class="toc">
     <a href="#design">judge の設計（公式のコツ）</a>
+    <a href="#graders">3種類の採点者と部分点</a>
     <a href="#biases">4つのバイアス</a>
     <a href="#pattern">食い違いの型から原因を当てる</a>
     <a href="#calibrate">人の採点で校正する</a>
@@ -337,7 +338,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <span class="label">試験ガイドの定義（改訂版 v1.1）</span>
     <p>結果が人間によるレビューと一致しないLLM-as-judgeまたは<span class="term" tabindex="0" data-tip="採点の観点と、点数ごとの基準を表にした採点表">ルーブリック</span>ベースの評価の設計を評価し、原因となっているバイアス（位置、冗長性、自己優先、judgeのドリフト）に対処する修正を選択すること。</p>
   </div>
-  <p class="muted">確認日 2026-11-18。旧 v1.0 には LLM 採点のバイアスを扱う目標がなく、改訂版で新しく範囲に入りました。</p>
+  <p class="muted">確認日 2026-11-18（2026-12-21 に「3種類の採点者」を加筆）。旧 v1.0 には LLM 採点のバイアスを扱う目標がなく、改訂版で新しく範囲に入りました。</p>
   <div class="callout warn">
     <span class="label">⚠ このページの書き分け</span>
     <p>judge の作り方のコツと「人の採点で校正する」ことは公式（評価のドキュメントと Anthropic の記事）で確かめた内容です。<strong>4つのバイアスの名前と典型的な対策は、Anthropic の公式ドキュメントでは確認できませんでした</strong>。試験ガイドが挙げる名前に沿って、研究・実務で知られている一般知識として書いています <span class="pill">一般知識</span>。</p>
@@ -363,6 +364,22 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   </table></div>
   <p>Anthropic の記事は、モデルによる採点の方法として<strong>ルーブリック採点・自然文のアサーション・ペア比較・参照解答との比較・複数 judge の合意</strong>を挙げ、弱みとして「非決定的」「コードより高い」「<strong>精度のために人の採点での校正が必要</strong>」を挙げています。</p>
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">Define success criteria and build evaluations</a>（Grade your evaluations・Tips for LLM-based grading） ・ <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Model-based graders・Step 5: Design graders thoughtfully）</p>
+
+  <h3 id="graders">3種類の採点者を組み合わせる</h3>
+  <p>同じ記事は、採点者（grader）を<strong>コード・モデル・人</strong>の3種類に分け、「<strong>できるところはコードのような決定的な採点、必要なところで LLM の採点</strong>、人はその確認に」とすすめています。judge を入れる前に、コードで確かめられる観点がないかを先に見ます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>採点者</th><th>やり方の例</th><th>強み</th><th>弱み</th></tr>
+    <tr><td><strong>コード</strong></td><td>文字列の一致・正規表現、テストの合否、静的解析、最終的な状態の確認、ツール呼び出しとその引数の確認、ターン数やトークン数</td><td>速い・安い・客観的・再現できる・原因を追いやすい</td><td>正しいのに期待の形と少し違う答えに弱い。主観的な質は測れない</td></tr>
+    <tr><td><strong>モデル</strong>（judge）</td><td>ルーブリック採点、ペア比較、参照解答との比較、複数 judge の合意</td><td>自由な文章や答えの決まらないタスクも扱える</td><td>非決定的、コードより高い、<strong>人の採点での校正が要る</strong></td></tr>
+    <tr><td><strong>人</strong></td><td>専門家のレビュー、抜き取りの確認、採点者どうしの一致の測定</td><td>品質の基準そのもの。judge の校正に使う</td><td>高い・遅い・専門家を集めにくい</td></tr>
+  </table></div>
+  <ul>
+    <li>番号・日付・金額・仕様の数値のように<strong>照合できる観点は judge から外してコードで</strong>採点し、judge は論証や説明の質のようにコードで測れない観点に使います。judge に数値の照合までさせると、見落としと費用の両方が増えます。</li>
+    <li>1つのタスクに複数の採点者を使うとき、合否の決め方は<strong>重み付き</strong>（合計点がしきい値を超えれば合格）、<strong>全部合格</strong>（すべての採点者が合格）、その<strong>組み合わせ</strong>から選びます。</li>
+    <li>エージェントのタスクは、たどった手順より<strong>できあがった結果</strong>（最終的な状態）を採点するのが基本です。手順を細かく決めて採点すると、想定外だが正しいやり方を不当に落とします。手順の記録は、危険な操作がなかったかの確認などに使います。</li>
+    <li>要素が複数あるタスクには<strong>部分点</strong>を入れます。記事の例では、問題を特定して本人確認まで済ませたが返金で失敗したサポートのエージェントは、最初から失敗したものより明らかに良く、その違いが結果に表れるべきだとしています。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Types of graders for agents・Step 5: Design graders thoughtfully）</p>
 
   <h2 id="biases" class="is-new"><span class="num">02</span>4つのバイアス <span class="tag-new">NEW</span> <span class="pill">一般知識</span></h2>
   <div class="bias-grid">

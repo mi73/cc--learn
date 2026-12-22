@@ -64,7 +64,9 @@
     <a href="#why">なぜ揺れるのか</a>
     <a href="#design">比べ方の3原則</a>
     <a href="#trials">ケースあたりの試行回数</a>
+    <a href="#isolate">試行ごとのきれいな環境</a>
     <a href="#budget">予算の中で配分する</a>
+    <a href="#saturation">評価の飽和</a>
     <a href="#sim">ノイズの幅を試す</a>
     <a href="#stages">オフラインの後の段階</a>
   </div>
@@ -90,7 +92,7 @@
     <span class="label">試験ガイドの定義（改訂版 v1.1）</span>
     <p>記載されたサンプル数とコストの予算の範囲内で、2つの候補のプロンプト構成またはモデル構成を解釈可能な形で比較できる実験計画を適用すること。これには、構成による効果を実行ごとのばらつきから切り分けるために必要な、ケースあたりの試行回数が含まれます。</p>
   </div>
-  <p class="muted">確認日 2026-11-18。旧 v1.0 の「<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/B テスト</span>と反復的な改善」を引き継ぎ、改訂版では<strong>予算の制約</strong>と<strong>ケースあたりの試行回数</strong>が明記されました。</p>
+  <p class="muted">確認日 2026-11-18（2026-12-21 に「きれいな環境」「飽和」を加筆）。旧 v1.0 の「<span class="term" tabindex="0" data-tip="利用者や流量を2つの群に分けて別々の版を出し、結果を比べる実験">A/B テスト</span>と反復的な改善」を引き継ぎ、改訂版では<strong>予算の制約</strong>と<strong>ケースあたりの試行回数</strong>が明記されました。</p>
   <div class="callout warn">
     <span class="label">⚠ 情報源について</span>
     <p>「<span class="term" tabindex="0" data-tip="比べるときの基準にする、変更前の値や構成">ベースライン</span>を繰り返してノイズの幅を知る」「ホールドアウトで採用を決める」「試行を複数回行う」は公式の記事とドキュメントにあります。対応のある比較・試行回数と件数の配分・<span class="term" tabindex="0" data-tip="測った値の誤差の幅。95% 信頼区間なら、真の値がこの範囲に入ると見込める幅">信頼区間</span>などの統計の考え方は <span class="pill">一般知識</span> です。</p>
@@ -139,6 +141,16 @@
   </div>
   <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（pass@k・pass^k、75% で 3 試行の例）。k の目安は一般知識</p>
 
+  <h3 id="isolate">試行ごとに、きれいな環境から始める</h3>
+  <p>試行を何回も重ねるなら、<strong>各試行を互いに独立させる</strong>必要があります。記事は、各試行を<strong>きれいな環境から始めて分離する</strong>よう書いています。前の試行が残したファイル・キャッシュ・使い切った資源のような共有の状態は、次の2つの方向で結果をゆがめます。</p>
+  <div class="table-wrap"><table>
+    <tr><th>ゆがみ</th><th>例</th></tr>
+    <tr><td>実力と関係ない失敗が<strong>そろって</strong>起きる</td><td>メモリ不足のような環境の制限で複数の試行が同じように落ちる。試行が独立していないので、失敗の数がエージェントの性能を表さない</td></tr>
+    <tr><td>成績が<strong>不当に上がる</strong></td><td>記事の例では、Claude が前の試行の git の履歴を調べて、一部のタスクで不当に有利になっていた</td></tr>
+  </table></div>
+  <p>評価のエージェントと環境は、本番とおおよそ同じように動くようにし、環境そのものが揺れの原因にならないようにします。コンテナを試行ごとに作り直す、テストのキャッシュを持ち越さない、などです。</p>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Step 4: Build a robust eval harness with a stable environment）</p>
+
   <h2 id="budget" class="is-new"><span class="num">04</span>予算の中で配分する <span class="tag-new">NEW</span> <span class="pill">一般知識</span></h2>
   <p>費用の合計は、おおよそ<strong>ケース数 N × 試行回数 k × 構成の数 × 1試行の費用</strong>（＋ベースラインの反復）です。予算が決まっているとき、N と k の配分を考えます。</p>
   <ul>
@@ -148,6 +160,15 @@
     <li>待てる評価は <strong>Batch API</strong>（入出力とも 50% 引き、24 時間以内）で流すと、同じ予算で試行を増やせる（公式）。</li>
   </ul>
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">Optimizing for cost and intelligence</a>（Batch work that can wait）。配分の考え方は一般知識</p>
+
+  <h3 id="saturation">飽和した評価は、改善の差を映さない</h3>
+  <p>能力評価（このエージェントに何がうまくできるか）は、<strong>低い合格率から始まり、登る余地がある</strong>のが健全な状態です。エージェントが解けるタスクをほぼ全部解くようになると、評価は<strong>飽和</strong>します。記事は「100% の評価は回帰の検出には使えるが、改善の手がかりにはならない」としています。</p>
+  <ul>
+    <li>飽和に近づくと、残るのは一番難しいタスクだけになり、<strong>大きな能力の向上が小さな点数の差にしか見えない</strong>。新しいモデルを「たいして変わらない」と誤って判断しかねない。記事では、1回で終わるコーディングの評価では長く複雑なタスクでの向上が見えず、エージェント型の新しい評価を作り直した例を挙げている。</li>
+    <li>合格率が高くなった能力評価のタスクは、<strong>回帰評価に「卒業」</strong>させ、ずれを見張るために継続して流す（「そもそもできるか」から「今も安定してできるか」へ）。改善を測るには、難しいタスクを足した新しい能力評価を用意する（<a href="01-coverage.html#decision">能力評価と回帰評価の使い分け</a>）。</li>
+    <li>上の<a href="#budget">予算の配分</a>で、毎回結果が変わらないケースを減らすのも同じ考え方です。差を映さないケースに試行を使っても情報は増えません。</li>
+  </ul>
+  <p class="src">出典: <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>（Capability vs. regression evals・Step 7: Monitor for capability eval saturation）</p>
 
   <h2 id="sim"><span class="num">05</span>ノイズの幅を試す</h2>
   <p><strong>まったく同じ構成</strong>を2回流したとき、合格率の差がどれくらい出るかをシミュレーションします（ケースごとの真の成功率は 20〜100% にばらつく設定）。ここに出る幅より小さい差は、構成の効果と言えません。</p>
