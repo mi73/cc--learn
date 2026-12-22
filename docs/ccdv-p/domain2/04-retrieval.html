@@ -311,10 +311,17 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   <a class="active" href="04-retrieval.html">大規模な検索と知識グラウンディング</a>
   <div class="toc">
     <a href="#choose">エージェント型検索と RAG</a>
+    <a style="padding-left:30px" href="#split">入れる分と取りに行く分</a>
+    <a style="padding-left:30px" href="#agentic-stop">エージェント型検索の止め方</a>
     <a href="#chunk">チャンキングと埋め込み</a>
+    <a style="padding-left:30px" href="#embed-ops">埋め込みの運用の失敗</a>
+    <a style="padding-left:30px" href="#cr-cost">文脈の生成の費用</a>
     <a href="#hybrid">ハイブリッド検索とリランキング</a>
+    <a style="padding-left:30px" href="#query">クエリの変換</a>
     <a href="#ground">グラウンディングの手法</a>
+    <a style="padding-left:30px" href="#ground-limits">Citations の制約の回り方</a>
     <a href="#diagnose">段階ごとの診断</a>
+    <a style="padding-left:30px" href="#freshness">取り込みの鮮度の監視</a>
     <a href="#diaglab">どの段階の障害かを当てる</a>
   </div>
   <a href="quiz.html">確認問題 <small>14問</small></a>
@@ -346,7 +353,7 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
       <li>根拠が無いときに<strong>答えない・確信の低さを伝える</strong>仕組みを、プロンプトの指示だけでなく出典とスコアで支える。</li>
     </ul>
   </div>
-  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a>、<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a></p>
+  <p class="muted">確認日 2026-11-18（2026-12-22 に入れる分と取りに行く分の振り分け・エージェント型検索の止め方・埋め込みの運用の失敗・文脈の生成の費用・クエリの変換・Citations の制約の回り方・取り込みの監視を加筆）／ 主な出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a>、<a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a>、<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering</a></p>
 
   <h2 id="choose"><span class="num">01</span>全部入れる・RAG・エージェント型検索</h2>
   <div class="table-wrap ab"><table>
@@ -357,6 +364,27 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   </table></div>
   <p>公式のコンテキストエンジニアリングの記事は、必要なときに必要な分だけ取りに行く<strong>ジャストインタイム</strong>の取得と、事前に入れておく方式を組み合わせる考え方を紹介しています。本番では、<strong>よく聞かれる単純な質問は RAG、難しい質問だけエージェント型</strong>という振り分けがよく使われます（一般知識）。</p>
   <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（A note on simply using a longer prompt）・ <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>（2026-11-18 確認）</p>
+
+  <h3 id="split">事前に入れる分と取りに行く分を分ける</h3>
+  <p>1つのアプリで方式を1つに決める必要はありません。資料の性質ごとに置き場所を分けると、検索の取りこぼしと費用の両方を抑えられます（振り分けの目安は一般知識）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>資料の性質</th><th>置き場所</th><th>理由</th></tr>
+    <tr><td>小さく、ほとんどの質問に関わる（品目の一覧表、用語表、共通の規則）</td><td>キャッシュした前置きに<strong>いつも入れておく</strong></td><td>検索の上位に入らないと答えを取り違える。毎回読むならキャッシュで安くなる</td></tr>
+    <tr><td>大きく、質問ごとに一部だけ要る（手順書、過去の報告書）</td><td>索引に入れて<strong>質問のたびに検索</strong></td><td>全部を毎回入れると入力が膨らみ、遅くなる</td></tr>
+    <tr><td>全体が20万トークン未満で改訂が少なく、章をまたいだ原則と例外の読み合わせが多い</td><td><strong>全部入れてキャッシュ</strong>し、検索の段をなくす</td><td>別々のチャンクに分かれた原則と例外を、検索で両方拾う必要がなくなる</td></tr>
+    <tr><td>よく変わる値（価格、在庫、キャンペーン、予約の空き）</td><td>索引に入れず、<strong>都度 API を引くツール</strong>で取る</td><td>索引に古い値が残ると、それが根拠に使われる。索引の文書からも値の記述を外しておく</td></tr>
+  </table></div>
+
+  <h3 id="agentic-stop">エージェント型検索の止め方</h3>
+  <p>エージェント型検索は、答えが見つかるまで検索を繰り返せるのが強みです。その裏返しで、<strong>答えが存在しない質問</strong>では止まる理由がなく、時間と費用を使い続けます。止める条件はモデルの判断に任せず、ハーネスの側で数えて打ち切ります（一般知識）。</p>
+  <ul>
+    <li><strong>検索の呼び出し回数の上限</strong>: 答えにたどり着く質問の回数の分布を見て、それより少し上に置く。</li>
+    <li><strong>新しい結果が出なくなったら止める</strong>: 前の回と同じ文書しか返らない、言い換えても候補が変わらない。</li>
+    <li>止めたら「見つからない」と答えさせるか、人へ回す。「見つからない」も利用者には次の調べ方を決める情報になる。</li>
+    <li>単純な質問まで全部をエージェント型にしない。突き合わせが要る質問などを判定し、その分だけを回す（上の 01 の振り分け）。</li>
+  </ul>
+  <div class="callout trap"><b>✕ よくある落とし穴: 返す件数を増やして止める</b><p>答えが文書に無いなら、1回の件数を増やしても見つからないことは変わらず、1回ごとの入力が増えて費用がかえって膨らみます。</p></div>
+  <p class="src">出典: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>（just in time の取得と事前の取得の組み合わせ）・ <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（A note on simply using a longer prompt）（2026-12-22 確認）。止める条件の具体的な作り方と振り分けの目安は一般知識です。</p>
 
   <h2 id="chunk"><span class="num">02</span>チャンキングと埋め込み</h2>
   <p class="muted">用語に慣れていなければ、先に <a href="../../ccao-f/2026-12/domain5/02-connectors-knowledge.html#what-rag">コラム「埋め込みと RAG の仕組み」</a>（CCAO-F 5-2）を読むと分かりやすくなります。</p>
@@ -375,6 +403,25 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   <p>記事では、検索の失敗が<strong>49%減り、リランキングと組み合わせると67%減った</strong>と報告されています。文脈の生成は文書ごとにプロンプトキャッシュを使うと安くできます。</p>
   <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>（How to get embeddings with Anthropic ／ Available models ／ input_type）（2026-11-18 確認）。例のチャンクは記事の例を短く言い換えたものです。</p>
 
+  <h3 id="embed-ops">埋め込みの運用で起きる失敗</h3>
+  <div class="table-wrap"><table>
+    <tr><th>症状</th><th>原因</th><th>直し方</th></tr>
+    <tr><td>埋め込みモデルを更新した直後から recall が急に落ちた</td><td>質問は新しいモデル、文書は前のモデルのベクトルで、違う空間どうしを比べている</td><td>質問を前のモデルに戻して検索を続け、裏で文書を埋め込み直し、新旧の索引を評価セットで比べてから移る。リランキングでは直らない（候補に正解が入らないため）</td></tr>
+    <tr><td>短い口語の質問で取りこぼしが多い</td><td>質問の埋め込みにも <code>input_type="document"</code> を使っている（または指定していない）</td><td>質問だけ <code>input_type="query"</code> にする。文書の側のベクトルは作り直さなくてよい</td></tr>
+    <tr><td>答えが図や写真にだけあるページが、候補に一度も出ない</td><td>テキスト専用のモデルでは、そのページのチャンクがほぼ空になる</td><td>マルチモーダルの埋め込みモデルを評価セットで比べて選び、埋め込み直す</td></tr>
+    <tr><td>金融・法律などの専門の質問だけ recall が低い</td><td>汎用のモデルが専門の言い回しの近さをうまく測れていない</td><td>分野別のモデルを<strong>同じ評価セット</strong>で先に比べ、勝つと確かめてから全文書を埋め込み直す</td></tr>
+  </table></div>
+  <p class="muted">埋め込み直しは文書の量に比例して時間と費用がかかります。どの行も「先に評価セットで比べてから切り替える」が共通の進め方です（一般知識）。</p>
+
+  <h3 id="cr-cost">文脈の生成の費用を下げる</h3>
+  <p>Contextual Retrieval は、チャンクごとに文書の全文を Claude に読ませて説明を書かせます。チャンクごとに全文をキャッシュなしで送り直すと、費用の大半が全文の入力になります。</p>
+  <ul>
+    <li><strong>文書ごとにプロンプトキャッシュを使う</strong>: 全文を前置きに置いてキャッシュのブレークポイントを付け、同じ文書のチャンクを続けて処理する。2つ目以降のチャンクでは、全文をキャッシュから読む（記事が勧める方法）。</li>
+    <li><strong>急がないなら Message Batches API</strong>: 費用は通常の 50%。プロンプトキャッシュの割引と重ねられる。バッチは5分より長くかかることがあるので、共通の前置きには<strong>1時間のキャッシュ</strong>が勧められている。バッチの中のキャッシュのヒットはベストエフォート。</li>
+    <li>説明を付けること自体をやめる、チャンクを大きくする、は費用のための手ではない（検索の精度という目的を失う）。</li>
+  </ul>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>（input_type ／ Available models）・ <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（prompt caching で文脈の生成を安くする）・ <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing">Batch processing</a>（50% の割引、プロンプトキャッシュとの併用、1時間のキャッシュ）（2026-12-22 確認）</p>
+
   <h2 id="hybrid"><span class="num">03</span>ハイブリッド検索とリランキング</h2>
   <div class="grid two">
     <div class="card"><b>BM25（語の一致）</b><p style="font-size:14px;margin:4px 0 0">エラーコード（例「TS-999」）、製品の型番、人名のような<strong>正確な語</strong>に強い。意味の言い換えには弱い。</p></div>
@@ -387,6 +434,15 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   </ul>
   <p class="src">出典: <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>（BM25 と埋め込みの組み合わせ、Further boosting performance with Reranking）・ <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings</a>（rerankers）（2026-11-18 確認）</p>
 
+  <h3 id="query">クエリの変換（書き換え・分解）</h3>
+  <p>検索に渡すのは、利用者が書いた質問そのままとは限りません。05 の「② クエリ」の段で、検索に向く形に直してから検索します（手法の名前と進め方は一般知識）。</p>
+  <div class="table-wrap"><table>
+    <tr><th>症状</th><th>変換</th><th>例</th></tr>
+    <tr><td>利用者の言い方と文書の正式な言葉が違い、口語の質問だけ recall が低い。文書は書き換えられない</td><td><strong>書き換え</strong>: 正式な名前や用語に置き換える・補う</td><td>「引っ越しの手続き」→「転入届・転居届」を補って検索</td></tr>
+    <tr><td>1つの質問で複数のことを聞いていて、上位の結果が片方の話題に偏る</td><td><strong>分解</strong>: 項目ごとの部分の質問に分け、それぞれ検索して結果をまとめる</td><td>「引火点と保管の温度は？」→「引火点」「保管の温度」の2回</td></tr>
+  </table></div>
+  <p>どちらも、変換の前後で<strong>評価セットの recall@k を比べて</strong>効果を確かめます。複数の段階を踏む質問がさらに多いなら、01 のエージェント型検索に回すことも考えます。</p>
+
   <h2 id="ground"><span class="num">04</span>グラウンディングの手法</h2>
   <div class="table-wrap"><table>
     <tr><th>手法</th><th>Claude の機能・設計</th><th>注意</th></tr>
@@ -396,6 +452,17 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <tr><td>確信度のシグナル（一般知識）</td><td>検索のスコアがしきい値未満なら答えずに人へ回す。引用の網羅率（主張のうち出典の付いた割合）を測る</td><td>モデルの自己申告の確信度だけに頼らない</td></tr>
   </table></div>
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a>（How citations work ／ Token costs ／ Feature compatibility）・ <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a>（2026-11-18 確認）</p>
+
+  <h3 id="ground-limits">Citations の制約の回り方</h3>
+  <div class="table-wrap"><table>
+    <tr><th>やりたいこと</th><th>ぶつかる制約</th><th>回り方</th></tr>
+    <tr><td>引用付きで、値を JSON で受け取りたい</td><td>Citations と構造化出力（<code>output_config.format</code>）は併用できず 400</td><td>項目ごとに1行ずつ答えさせ、返った行と引用をアプリのコードで JSON に組み立てる（公式の Get structured data with citations）</td></tr>
+    <tr><td>一部の文書（社内メモなど）は引用させずに判断にだけ使いたい</td><td>1つのリクエストで、Citations が有効な文書と無効な文書は混ぜられない</td><td>全部の文書で有効にそろえ、見せたくない文書からの引用は、アプリの表示の側で外す</td></tr>
+    <tr><td>Managed Agents で、検索結果に引用を付けたい</td><td><code>search_result</code> は <code>user.message</code> には入れられない</td><td>検索をカスタムツールにし、結果の <code>search_result</code> ブロック（<code>citations.enabled=true</code>）を <code>user.custom_tool_result</code> で返す</td></tr>
+    <tr><td>根拠を示しつつ出力の費用を下げたい</td><td>「引用を書き写して」と指示すると、引用の文が出力トークンになる</td><td>文書の Citations を有効にして書き写す指示を外す。<code>cited_text</code> は出力トークンに数えない</td></tr>
+  </table></div>
+  <p>構造化出力で項目を埋めさせる抽出では、根拠が見つからない項目を推定で埋めてしまうことがあります。スキーマで「確認できなかった」を選べる値を許し、根拠が無いときはそれを選んでよいとプロンプトに書きます（一般知識）。モデルが自分で付けた確信度だけで「根拠あり」と判断しないのは、上の表のとおりです。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a>（Citations and structured outputs are incompatible ／ Get structured data with citations ／ Token costs）・ <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a>（Managed Agents: Accepted only in tool results, such as a user.custom_tool_result event）（2026-12-22 確認）</p>
 
   <h2 id="diagnose"><span class="num">05</span>段階ごとの診断</h2>
   <p>「答えが間違っている」の原因は、どの段階にもありえます。段階ごとに<strong>別々の指標</strong>で測ると、どこを直すべきかが分かります（指標の名前は一般知識。評価の作り方は<a href="../domain5/index.html">分野5</a>）。</p>
@@ -411,6 +478,14 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
     <span class="label">✕ よくある落とし穴: まずモデルを替える</span>
     <p>正解のチャンクが文脈に入っていないなら、どんなモデルでも正しく答えられません。トレースで<strong>「渡した文脈に正解があったか」</strong>を先に確かめます。あれば生成の問題、なければ検索側の問題です。</p>
   </div>
+
+  <h3 id="freshness">取り込みの鮮度を監視する</h3>
+  <p>① 取り込みの障害は、ジョブが「成功」で終わっていても起きます。新しい文書が入らず、古い版のチャンクだけが残ると、モデルとプロンプトに問題が無くても古い値で答えます（監視の作り方は一般知識）。</p>
+  <ul>
+    <li>索引の<strong>文書の件数と最終の更新日時</strong>を毎日確かめ、前の日から動かなくなったら担当者に通知する。ジョブの終了コードだけを見ない。</li>
+    <li>改訂した文書を入れたら、<strong>改訂前の版のチャンクを検索の対象から外す</strong>。新旧が並ぶと、どちらが根拠に使われるか分からない。</li>
+    <li>最終の正答率だけでは、どの段で壊れたか分からない。評価の質問ごとに<strong>正解の根拠のチャンク</strong>を付けて recall@k を測り（③）、文脈に正解があった質問で<strong>答えが文脈に忠実か</strong>を採点する（⑤）。この2つで検索側と生成側を分けられる。</li>
+  </ul>
 
   <h2 id="diaglab"><span class="num">06</span>🔍 どの段階の障害かを当てる（練習）</h2>
   <p>「答えが間違っている」という報告が6件届きました。それぞれのトレースを見て、<a href="#diagnose">05</a> の6つの段階のどこで壊れたかを選んでください（自作の練習）。</p>
