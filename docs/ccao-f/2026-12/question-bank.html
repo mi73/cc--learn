@@ -414,6 +414,8 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
   .qb-btn { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
   .qb-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
   .qb-btn:disabled { opacity: .45; cursor: default; }
+  .qb-diag { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; }
+  .qb-diag > span { flex: 1 1 260px; color: var(--muted); }
   .qb-count { font-size: 13px; color: var(--ink-2); }
   .qb-stats { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .qb-stats td, .qb-stats th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -538,11 +540,12 @@ body.answering .content { max-width: 1160px; margin: 0 auto; }
       <label>分野<select id="qb-d"></select><small>試験ガイドの分野。（ ）は問題数です。</small></label>
       <label>スキル<select id="qb-s"></select><small>分野の中の細かい項目。分野を選ぶと、その分野のものだけになります。</small></label>
       <label>共通シナリオ<select id="qb-c"></select><small>1つのシナリオに5〜6問が続く形（受験者の体験にもとづく）の問題です。シナリオの中はストーリーの順に出ます。</small></label>
-      <label>出す問題<select id="qb-pool"><option value="all">すべて</option><option value="new">まだ解いていない問題</option><option value="wrong">前回まちがえた問題</option></select><small>「前回まちがえた」は、最後に解いたときに不正解だった問題です。</small></label>
+      <label>出す問題<select id="qb-pool"><option value="all">すべて</option><option value="new">まだ解いていない問題</option><option value="wrong">前回まちがえた問題</option><option value="due">復習の時期が来た問題</option></select><small>「前回まちがえた」は、最後に解いたときに不正解だった問題です。「復習の時期」は、まちがえてから1日以上、正解してから14日以上たった問題です。</small></label>
       <label>順番<select id="qb-order"><option value="rand">ランダム</option><option value="seq">番号順</option></select><small>番号順は、問題集に載っている順です。</small></label>
       <label>問題数<select id="qb-num"><option value="10">10問</option><option value="20" selected>20問</option><option value="0">全部</option></select><small>途中でやめても、それまでの記録は残ります。</small></label>
     </div>
     <div class="qb-actions"><button class="qb-btn primary" id="qb-start" type="button">この条件で始める</button><span class="qb-count" id="qb-match" aria-live="polite"></span></div>
+    <div class="qb-diag" id="diag"><b>はじめての方は診断から</b><span>各分野から2問ずつ、まだ解いていない問題を出します（約<span id="qb-diag-n"></span>問）。終わったら下の「これまでの記録」で、分野ごとの正答率を見てください。</span><button class="qb-btn" id="qb-diag" type="button">診断を始める</button></div>
   </section>
 
   <section id="practice" hidden>
@@ -1003,7 +1006,13 @@ function fillSkills() {
 function pool() {
   const d = $('qb-d').value, s = $('qb-s').value, p = $('qb-pool').value, c = $('qb-c') ? $('qb-c').value : '';
   return BANK.filter(q => (!d || String(q.d) === d) && (!s || q.s === s) && (!c || (c === '*' ? !!q.c : q.c === c))
-    && (p === 'all' || (p === 'new' && !R[q.id]) || (p === 'wrong' && R[q.id] && !R[q.id].ok)));
+    && (p === 'all' || (p === 'new' && !R[q.id]) || (p === 'wrong' && R[q.id] && !R[q.id].ok) || (p === 'due' && isDue(q.id))));
+}
+// 復習の時期: まちがえた問題は1日、正解した問題は14日たったら、もう一度出す（間隔を空けて思い出すため）
+const DAY = 86400000;
+function isDue(id) {
+  const r = R[id]; if (!r) return false;
+  return Date.now() - r.t >= (r.ok ? 14 : 1) * DAY;
 }
 function updateMatch() {
   const n = pool().length, num = +$('qb-num').value, p = $('qb-pool').value;
@@ -1012,6 +1021,7 @@ function updateMatch() {
   if (n) msg += take < n ? ` → このうち ${take}問を出します` : ` → ${take}問を出します`;
   else if (p === 'wrong') msg += '（この条件で、最後に不正解だった問題はまだありません）';
   else if (p === 'new') msg += '（この条件の問題は、すべて一度は解いています）';
+  else if (p === 'due') msg += '（この条件で、復習の時期が来た問題はまだありません）';
   $('qb-match').textContent = msg; $('qb-start').disabled = !n;
 }
 $('qb-d').innerHTML = '<option value="">すべて</option>' + Object.keys(DOMAINS).map(k => `<option value="${k}">分野${k} ${DOMAINS[k].name}（${BANK.filter(q => String(q.d) === k).length}問）</option>`).join('');
@@ -1045,6 +1055,16 @@ $('qb-start').addEventListener('click', () => {
   const n = +$('qb-num').value; if (n) l = l.slice(0, n);
   start(l);
 });
+// 診断: 分野ごとに2問。まだ解いていない問題から選び、足りなければ解いた問題からも選ぶ
+function diagList() {
+  return Object.keys(DOMAINS).flatMap(k => {
+    const qs = BANK.filter(q => String(q.d) === k);
+    const fresh = shuffle(qs.filter(q => !R[q.id])), old = shuffle(qs.filter(q => R[q.id]));
+    return fresh.concat(old).slice(0, 2);
+  });
+}
+$('qb-diag-n').textContent = Object.keys(DOMAINS).length * 2;
+$('qb-diag').addEventListener('click', () => start(diagList()));
 function selHint(q) {
   const need = isMulti(q) ? q.a.length : 1;
   $('qb-selhint').textContent = need > 1 ? `選んだ数: ${run.sel.length} / ${need}` : (run.sel.length ? '' : '選択肢を1つ選んでください');
