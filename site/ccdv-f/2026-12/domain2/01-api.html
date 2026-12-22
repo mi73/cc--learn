@@ -177,7 +177,7 @@
       <li>利用者が待つか待たないかで、<strong>リアルタイム（ストリーミング）とバッチ</strong>を選ぶ。</li>
     </ul>
   </div>
-  <p class="muted">確認日 2026-11-18 ／ 旧版ノート（2026-11-16 時点の公式ドキュメント）の内容を引き継ぎ、構造化出力と stop_reason を補いました。</p>
+  <p class="muted">確認日 2026-11-18（2026-12-21 に「SDK のヘルパー」を加筆）／ 旧版ノート（2026-11-16 時点の公式ドキュメント）の内容を引き継ぎ、構造化出力と stop_reason を補いました。</p>
 
 <h2 id="messages"><span class="num">01</span>Messages API の基本</h2>
   <div class="anatomy">
@@ -252,7 +252,7 @@
   <div class="table-wrap"><table>
     <tr><th>delta の種類</th><th>中身</th></tr>
     <tr><td><code>text_delta</code></td><td>文章の断片</td></tr>
-    <tr><td><code>input_json_delta</code></td><td>ツール入力の JSON の<strong>断片</strong>。<code>content_block_stop</code> の後でまとめてパースする</td></tr>
+    <tr><td><code>input_json_delta</code></td><td>ツール入力の JSON の<strong>断片</strong>（<code>partial_json</code> の欄に入る文字列）。ブロックごとにつないでおき、<code>content_block_stop</code> の後でまとめてパースする。途中の断片は JSON として完結していないので、1つずつパースしない</td></tr>
     <tr><td><code>thinking_delta</code> / <code>signature_delta</code></td><td>思考の断片 ／ 思考ブロックの署名</td></tr>
   </table></div>
   <div class="grid two">
@@ -273,6 +273,21 @@
       <li>終わりの判定や途中のエラーの扱いを誤ったハンドラーの直し方は<a href="04-resilience.html#stream-terminal">統合のレジリエンス</a>で練習します。</li>
     </ul>
   </div>
+  <h3 id="stream-sdk">SDK のヘルパーを使う</h3>
+  <p>イベントを1つずつ自分で組み立てなくても、SDK のストリーミングのヘルパーが文章の断片を流しつつ、最後に<strong>完成したメッセージ</strong>をまとめてくれます。断片を自分でつなぐ処理の誤り（途中で打ち切る、ツール入力の JSON を途中でパースする）を避けられます。</p>
+<pre><code>with client.messages.stream(
+    model="claude-opus-5-5", max_tokens=16000,
+    messages=[{"role": "user", "content": "…"}],
+) as stream:
+    for text in stream.text_stream:       # 画面に少しずつ出す
+        print(text, end="", flush=True)
+    message = stream.get_final_message()  # すべて受け取った後の完成したメッセージ
+
+print(message.stop_reason)               # "end_turn"・"max_tokens"・"tool_use" など</code></pre>
+  <ul>
+    <li>途中の表示が要らず、<strong>長い出力でタイムアウトを避けたいだけ</strong>なら、ストリーミングで受けて <code>get_final_message()</code>（TypeScript は <code>finalMessage()</code>）で完成したメッセージだけを使う。</li>
+    <li>ツールを使う応答も、完成したメッセージの <code>tool_use</code> ブロックには<strong>パース済みの入力</strong>が入っている。ただし、ツールを実行する前に <code>stop_reason</code> を確かめる。<code>max_tokens</code> で止まっていれば、ツールの入力は途中で切れている。</li>
+  </ul>
   <p class="src">出典: <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming</a>（Event types）・ <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a>（Streaming considerations）・ <a href="https://platform.claude.com/docs/en/api/errors">Errors</a>（Long requests）</p>
 
   <h2 id="structured"><span class="num">04</span>構造化出力（structured outputs） <span class="tag-moved">移動</span></h2>

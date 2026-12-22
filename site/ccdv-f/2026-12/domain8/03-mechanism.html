@@ -85,7 +85,7 @@
       <li>「組み込みツールは社内 API にもつながる」→ ✕。<strong>自動ではつながらない</strong></li>
     </ul>
   </div>
-  <p class="muted">確認日 2026-11-18。Claude Code の拡張（Skill・プラグイン・フック・サブエージェント）の作り方そのものは分野3 の範囲です。</p>
+  <p class="muted">確認日 2026-11-18（2026-12-21 に 05 を加筆）。Claude Code の拡張（Skill・プラグイン・フック・サブエージェント）の作り方そのものは分野3 の範囲です。</p>
 
   <h2 id="four"><span class="num">01</span>4つの手段</h2>
   <div class="four">
@@ -160,6 +160,29 @@
     <li><strong>プラグイン</strong>は、Skill・フック・サブエージェント・MCP サーバーをまとめて配る包装の層（分野3）。</li>
     <li>MCP のツールが多すぎるときは tool search で定義を遅延読み込みする。</li>
   </ul>
+
+  <h2 id="builtin"><span class="num">05</span>組み込みツールとカスタムツールの具体例</h2>
+  <p>試験の場面では、「どの手段か」に加えて「その手段をどう使うか」まで問われます。よく出る組み合わせを整理します。</p>
+  <div class="table-wrap"><table>
+    <tr><th>したいこと</th><th>選ぶもの</th><th>使い方の要点</th></tr>
+    <tr><td>公開の Web の情報を調べて、出典つきで答える</td><td>組み込みの <strong>Web 検索</strong>・<strong>Web 取得</strong>（サーバーツール）</td><td>Web 検索で探し、Web 取得で特定のページの中身を読む。どちらも Anthropic のサーバーで動き、実装と保守は要らない。答えには出典（引用）が付く</td></tr>
+    <tr><td>CSV を集計して、表やグラフを作る</td><td>組み込みの<strong>コード実行</strong></td><td>ファイルを Files API でアップロードし、メッセージに <code>container_upload</code> のブロック（<code>file_id</code>）で入れてコンテナに渡す。Claude が書いたコードの<strong>実行結果</strong>で答えさせる（モデルが暗算しない）</td></tr>
+    <tr><td>社員ごとの権限で社内の Wiki を読む</td><td><strong>カスタムツール</strong></td><td>アプリのサーバーで、<strong>その社員の権限</strong>で取得して <code>tool_result</code> で返す。組み込みツールは社内のシステムにはつながらない</td></tr>
+    <tr><td>料率の表を引いて、決まった式で金額を出す</td><td>カスタムツール ＋ Skill、または Skill に同梱したスクリプト</td><td>最新の料率はツールで取り、計算の手順は Skill に書く。計算そのものは<strong>同梱のスクリプトを実行</strong>させ、出力された金額を使う（スクリプトは出力だけが文脈に入る）</td></tr>
+  </table></div>
+  <p class="muted">例の組み立てはこのノートで作ったものです。</p>
+<pre><code>uploaded = client.files.upload(file=open("sales.csv", "rb"))
+response = client.messages.create(
+    model="claude-opus-5-5", max_tokens=16000,
+    tools=[{"type": "code_execution_20260521", "name": "code_execution"}],
+    messages=[{"role": "user", "content": [
+        {"type": "text", "text": "地域ごとの月別の売上を集計して、表にしてください。"},
+        {"type": "container_upload", "file_id": uploaded.id},
+    ]}],
+)</code></pre>
+  <h3 id="audit">外から入手した Skill は、使う前に全部のファイルを読む</h3>
+  <p>Skill は手順だけでなく、スクリプトや画像などのファイルも同梱できます。公式は、信頼できない出どころの Skill をどうしても使うなら、<code>SKILL.md</code>・スクリプト・画像などの<strong>同梱のファイルをすべて</strong>確かめ、<strong>想定外のネットワークへの通信、ファイルへのアクセス、Skill の説明にない処理</strong>がないかを見るよう書いています。Claude に与えた権限しだいで、悪意のある Skill はデータの持ち出しや不正なアクセスにつながります。</p>
+  <p class="src">出典: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool">Code execution tool</a> ・ <a href="https://platform.claude.com/docs/en/build-with-claude/files">Files API</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool">Web fetch tool</a> ・ <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a>（Security considerations）。確認日 2026-12-21</p>
 
   <nav class="pager">
     <a href="02-mcp.html"><small>← 前へ</small>MCP サーバーの開発と統合</a>

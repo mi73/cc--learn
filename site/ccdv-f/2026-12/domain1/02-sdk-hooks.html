@@ -132,7 +132,7 @@
       <li>エージェントの設定やフックの設定を読んで、<strong>どこが誤っているか</strong>（マッチャー、失敗時の扱い、停止条件、読み込む設定）を見つける。</li>
     </ul>
   </div>
-  <p class="muted">確認日 2026-11-18 ／ 主な出典: <a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK overview</a>、<a href="https://code.claude.com/docs/en/agent-sdk/hooks">Agent SDK hooks</a>、<a href="https://code.claude.com/docs/en/agent-sdk/permissions">Agent SDK permissions</a></p>
+  <p class="muted">確認日 2026-11-18（2026-12-21 に「入口は query() と ClaudeSDKClient」を加筆）／ 主な出典: <a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK overview</a>、<a href="https://code.claude.com/docs/en/agent-sdk/hooks">Agent SDK hooks</a>、<a href="https://code.claude.com/docs/en/agent-sdk/permissions">Agent SDK permissions</a></p>
 
 <h2 id="ways"><span class="num">01</span>4つの作り方</h2>
   <p>公式の比較表は、<strong>誰がエージェントを動かすか・何が最初から入っているか</strong>で4つに分けています。下のメーターは「自分で書く量」の目安（自作）です。</p>
@@ -205,6 +205,34 @@ messages = [{<span class="s">"role"</span>: <span class="s">"user"</span>, <span
     <tr><td>セッション</td><td><code>session_id</code> で再開（resume）・分岐（fork）</td></tr>
     <tr><td>スキル・コマンド・メモリ</td><td>プロジェクトの <code>.claude/</code> や <code>~/.claude/</code> から読み込む</td></tr>
   </table></div>
+  <h3 id="entry">入口は <code>query()</code> と <code>ClaudeSDKClient</code></h3>
+  <p>Python の SDK には、エージェントを動かす入口が2つあります。<code>query()</code> は呼ぶたびに<strong>新しいセッション</strong>を作り、メッセージを届いた順に返す非同期のイテレーターです。前のやり取りは覚えていないので、続きをさせるには <code>resume</code>（または <code>continue_conversation=True</code>）を渡します。</p>
+<pre><code>from claude_agent_sdk import query, ClaudeAgentOptions, ResultMessage
+
+async def run(prompt, session_id=None):
+    options = ClaudeAgentOptions(
+        allowed_tools=["Read", "Grep"],
+        max_turns=10,
+        resume=session_id,             # 2回目からは保存した ID を渡して続きにする
+    )
+    async for message in query(prompt=prompt, options=options):
+        if isinstance(message, ResultMessage):
+            if message.subtype == "success":
+                return message.result, message.session_id   # ID を利用者ごとに保存
+            raise RuntimeError(message.subtype)   # error_max_turns など。完了として扱わない</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th></th><th><code>query()</code></th><th><code>ClaudeSDKClient</code></th></tr>
+    <tr><td>セッション</td><td>既定で呼ぶたびに新しい</td><td>同じセッションを使い続ける</td></tr>
+    <tr><td>会話の続き</td><td><code>resume</code> か <code>continue_conversation</code> を自分で渡す</td><td>自動</td></tr>
+    <tr><td>途中で止める（interrupt）</td><td>できない</td><td>できる</td></tr>
+    <tr><td>向く使い方</td><td>1回で終わるタスク（CI の1ジョブ、夜間の一括処理）</td><td>チャットの画面のような対話、Claude の応答で次の動きが変わるもの</td></tr>
+  </table></div>
+  <ul>
+    <li><code>ResultMessage</code> の <code>subtype</code> は <code>success</code>・<code>error_during_execution</code>・<code>error_max_turns</code>・<code>error_max_budget_usd</code>・<code>error_max_structured_output_retries</code> のどれか。<code>success</code> 以外を完了として保存しない。</li>
+    <li>「前の会話を覚えていない」という症状は、<code>query()</code> を毎回 <code>resume</code> なしで呼んでいるのが典型の原因。</li>
+  </ul>
+  <p class="src">出典: <a href="https://code.claude.com/docs/en/agent-sdk/python">Agent SDK reference - Python</a>（Choosing between query() and ClaudeSDKClient、ResultMessage） ・ <a href="https://code.claude.com/docs/en/agent-sdk/sessions">Sessions</a>。コードはこのノートで作成した例（確認日 2026-12-21）</p>
+
   <h3>ループを制御するオプション</h3>
   <div class="table-wrap"><table>
     <tr><th>オプション（Python / TS）</th><th>役割</th><th>既定</th></tr>
